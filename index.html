@@ -4,8 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <title>Николай Кондрашин — разработчик</title>
-  <meta name="description" content="Портфолио Николая Кондрашина. Инструменты для тестирования, приложения для Android и утилиты для компьютера.">
+  <title>Николай Кондрашин — разработчик и Senior SDET</title>
+  <meta name="description" content="Программы для компьютера и Android, проекты с открытым кодом и опыт Николая Кондрашина в автоматизации мобильного тестирования.">
+  <link rel="canonical" href="https://kavabunga6.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Николай Кондрашин · Разработчик и Senior SDET">
+  <meta property="og:description" content="Программы для повседневных задач, проекты на GitHub и опыт в автоматизации тестирования Android и iOS.">
+  <meta property="og:image" content="https://kavabunga6.github.io/assets/art/portfolio.png">
+  <meta property="og:url" content="https://kavabunga6.github.io/">
   <link rel="icon" href="./assets/art/terminal.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script>
@@ -38,6 +44,26 @@
     </symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+    </symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24">
+      <rect x="2" y="6" width="20" height="15" rx="2.5"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 12q10 3 20 0M12 12.5V15"/>
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+      <path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/>
+    </symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24">
+      <rect x="2" y="2" width="11" height="20" rx="2.5"/><path d="M6.5 18.5h2M16 5h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4m1-3.5h1"/>
+    </symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24">
+      <circle cx="6" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="19" r="3"/>
+      <path d="M6 8v8m5-11h1c4 0 6 2 6 6v5"/>
+    </symbol>
+    <symbol id="i-server" viewBox="0 0 24 24">
+      <rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/>
+      <path d="M6 6.5h.2M6 17.5h.2m4-11h.2m-.2 11h.2"/>
+    </symbol>
     <symbol id="i-copy" viewBox="0 0 24 24">
       <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1 .8 2 2 2h1"/>
     </symbol>
@@ -58,7 +84,7 @@
       </a>
       <nav class="navigation" id="navigation" data-label="navigation">
         <a href="#projects" data-text="projects">Проекты</a>
-        <a href="#about" data-text="about">Обо мне</a>
+        <a href="#experience" data-text="experience">Опыт и резюме</a>
         <a href="#contact" data-text="contact">Контакты</a>
       </nav>
       <div class="tools">
@@ -105,10 +131,10 @@
           <span data-text="hello">Привет, я</span>
         </p>
         <h1 id="name"><span data-text="first">Николай</span><br><span data-text="last">Кондрашин</span><span class="period"></span></h1>
-        <p class="pitch" data-text="pitch">Разрабатываю инструменты для тестирования, утилиты для ПК и приложения для Android.</p>
+        <p class="pitch" data-text="pitch">Пишу программы для ПК и Android. Помогаю командам находить ошибки в мобильных приложениях до релиза.</p>
         <div class="hero-actions">
-          <a class="button primary" href="#projects"><span data-text="show">Смотреть проекты</span><svg class="icon"><use href="#i-down"/></svg></a>
-          <a class="button secondary" href="#contact"><svg class="icon"><use href="#i-mail"/></svg><span data-text="write">Связаться</span></a>
+          <a class="button primary" href="#projects"><span data-text="show">Мои проекты</span><svg class="icon"><use href="#i-down"/></svg></a>
+          <a class="button secondary" href="#experience"><svg class="icon"><use href="#i-briefcase"/></svg><span data-text="experience">Опыт и резюме</span></a>
         </div>
       </div>
       <div class="illustration" aria-hidden="true">
@@ -126,31 +152,73 @@
     </section>
     <section class="wrap projects block" id="projects" aria-labelledby="projects-heading">
       <div class="project-header">
-        <h2 id="projects-heading" data-text="selected">Избранные проекты</h2>
+        <h2 id="projects-heading" data-text="selected">Мои проекты</h2>
         <div class="filters" role="group" data-label="filters">
           <button type="button" data-filter="all" aria-pressed="true" data-text="all">Все</button>
-          <button type="button" data-filter="testing" aria-pressed="false" data-text="testing">Тестирование</button>
-          <button type="button" data-filter="desktop" aria-pressed="false" data-text="desktop">Десктоп</button>
+          <button type="button" data-filter="desktop" aria-pressed="false" data-text="desktop">Для ПК</button>
           <button type="button" data-filter="android" aria-pressed="false">Android</button>
+          <button type="button" data-filter="testing" aria-pressed="false" data-text="testing">Для QA</button>
         </div>
       </div>
       <p class="sr-only" aria-live="polite" id="filter-count"></p>
       <div class="cards"></div>
       <noscript><a href="https://github.com/kavabunga6?tab=repositories&amp;type=source">Посмотреть проекты на GitHub</a></noscript>
     </section>
-    <section class="wrap about block" id="about" aria-labelledby="about-heading">
-      <h2 id="about-heading" data-text="about">Обо мне</h2>
-      <div class="about-body">
-        <div class="bio">
-          <p data-text="bio"></p>
-          <p data-text="workflow"></p>
+    <section id="experience" class="wrap block experience" aria-labelledby="work-heading">
+      <div id="about" class="work-head">
+        <div>
+          <p class="eyebrow"><span data-text="full">Николай Кондрашин</span> / Mobile QA</p>
+          <h2 id="work-heading">Senior SDET</h2>
         </div>
-        <dl class="skills">
-          <div><dt data-text="languages">Языки</dt><dd>TypeScript, C#, Rust, Kotlin, Java</dd></div>
-          <div><dt data-text="ui">Интерфейсы</dt><dd>React, WPF, Avalonia</dd></div>
-          <div><dt data-text="tools">Инструменты</dt><dd>Docker, PostgreSQL, ADB, Allure</dd></div>
-        </dl>
+        <div class="profile-actions">
+          <a class="button primary cv" download href="./output/pdf/nikolay-kondrashin-ru.pdf">
+            <svg class="icon"><use href="#i-download"/></svg><span data-text="cv">Резюме · PDF</span>
+          </a>
+          <a class="button secondary" href="mailto:devkondrashin@gmail.com"><svg class="icon"><use href="#i-mail"/></svg><span data-text="write">Связаться</span></a>
+        </div>
       </div>
+      <p class="summary" data-text="summary"></p>
+      <div id="career">
+        <article>
+          <svg class="icon" aria-hidden="true"><use href="#i-devices"/></svg>
+          <h3 data-text="devices"></h3>
+          <p data-text="devicesStory"></p>
+          <p class="tech">Kotlin · Spring · Android · iOS</p>
+        </article>
+        <article>
+          <svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg>
+          <h3 data-text="pipeline"></h3>
+          <p data-text="pipelineStory"></p>
+          <p class="tech">Espresso · Appium · Jenkins · GitLab CI</p>
+        </article>
+        <article>
+          <svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>
+          <h3 data-text="mocks"></h3>
+          <p data-text="mocksStory"></p>
+          <p class="tech">Python · mitmproxy · HTTP</p>
+        </article>
+      </div>
+      <p class="mentoring" data-text="mentoring"></p>
+      <section class="evidence" aria-labelledby="samples-heading">
+        <h3 id="samples-heading" data-text="cases">Примеры из моих проектов</h3>
+        <div class="case-tabs" role="group" aria-labelledby="samples-heading">
+          <button type="button" data-case="farm" aria-controls="example" aria-pressed="true">Remote Device Farm</button>
+          <button type="button" data-case="history" aria-controls="example" aria-pressed="false">TestHistory</button>
+          <button type="button" data-case="preview" aria-controls="example" aria-pressed="false">QuickPreview</button>
+        </div>
+        <article class="example" id="example">
+          <button class="example-view" aria-haspopup="dialog">
+            <img id="example-shot" loading="lazy" src="./assets/screens/farm.webp" width="1400" height="875" alt="">
+            <span><svg class="icon small"><use href="#i-up-right"/></svg></span>
+          </button>
+          <div class="example-content" aria-live="polite">
+            <p class="tech" id="example-stack"></p>
+            <h4 id="example-title"></h4>
+            <p id="example-description"></p>
+            <div class="sources"></div>
+          </div>
+        </article>
+      </section>
     </section>
     <section class="wrap contact block" id="contact" aria-labelledby="contact-heading">
       <div>
@@ -186,12 +254,26 @@
       </div>
       <div id="project-view"></div>
       <p id="project-details"></p>
+      <ul class="project-stack" id="detail-stack"></ul>
       <div class="dialog-actions">
         <a class="button primary repo" target="_blank" rel="noopener noreferrer">
           <svg class="icon"><use href="#i-github"/></svg><span data-text="repo">Код на GitHub</span><svg class="icon small"><use href="#i-up-right"/></svg>
         </a>
         <a class="button secondary releases" target="_blank" rel="noopener noreferrer"><span data-text="release">Последний релиз</span><svg class="icon small"><use href="#i-up-right"/></svg></a>
       </div>
+    </div>
+  </dialog>
+  <dialog id="download-dialog" aria-labelledby="download-heading">
+    <div class="dialog-body">
+      <div class="dialog-top">
+        <h2 id="download-heading"></h2>
+        <button type="button" class="square close" data-label="close" autofocus><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <p id="install-info"></p>
+      <div class="installers"></div>
+      <a class="versions" target="_blank" rel="noopener noreferrer">
+        <span data-text="versions">Все версии на GitHub</span><svg class="icon small"><use href="#i-up-right"/></svg>
+      </a>
     </div>
   </dialog>
   <template id="card">
@@ -202,9 +284,17 @@
         <svg class="spark a2"><use href="#i-star"/></svg>
         <svg class="spark a3"><use href="#i-star"/></svg>
       </div>
-      <h3><button type="button" class="project-title" aria-haspopup="dialog"><span></span><svg class="icon"><use href="#i-up-right"/></svg></button></h3>
+      <h3><button type="button" class="project-title" aria-haspopup="dialog"><span></span><svg class="icon"><use href="#i-chevron"/></svg></button></h3>
       <p class="project-description"></p>
-      <ul class="project-stack"></ul>
+      <div class="project-stack">
+        <span class="platform"></span>
+        <button type="button" class="quick-link" aria-haspopup="dialog">
+          <svg class="icon small"><use href="#i-download"/></svg><span data-text="download">Скачать</span>
+        </button>
+        <a class="quick-link" target="_blank" rel="noopener noreferrer">
+          <svg class="icon small"><use href="#i-github"/></svg>GitHub
+        </a>
+      </div>
     </article>
   </template>
 </body>

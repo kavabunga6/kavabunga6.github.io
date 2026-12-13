@@ -2,38 +2,54 @@
 
 const text = {
   ru: {
-    title: 'Николай Кондрашин — разработчик',
+    title: 'Николай Кондрашин — разработчик и Senior SDET',
     skip: 'Перейти к проектам', navigation: 'Навигация', projects: 'Проекты',
-    about: 'Обо мне', contact: 'Контакты', menu: 'Меню', settings: 'Язык и тема',
+    experience: 'Опыт и резюме', contact: 'Контакты', menu: 'Меню', settings: 'Язык и тема',
     language: 'Язык', theme: 'Тема', system: 'Системная', light: 'Светлая', dark: 'Тёмная',
     hello: 'Привет, я', first: 'Николай', last: 'Кондрашин',
-    pitch: 'Разрабатываю инструменты для тестирования, утилиты для ПК и приложения для Android.',
-    show: 'Смотреть проекты', write: 'Связаться', selected: 'Избранные проекты',
-    filters: 'Фильтр проектов', all: 'Все', testing: 'Тестирование', desktop: 'Десктоп',
+    pitch: 'Пишу программы для ПК и Android. Помогаю командам находить ошибки в мобильных приложениях до релиза.',
+    show: 'Мои проекты', write: 'Связаться', selected: 'Мои проекты',
+    filters: 'Фильтр проектов', all: 'Все', testing: 'Для QA', desktop: 'Для ПК',
     count: 'Показано проектов', stack: 'Технологии', close: 'Закрыть',
-    repo: 'Код на GitHub', release: 'Последний релиз',
-    bio: 'Занимаюсь автоматизацией тестирования. Для работы с Android я создал ферму эмуляторов с управлением из браузера. А чтобы сравнивать результаты автотестов от сборки к сборке, разрабатываю TestHistory.',
-    workflow: 'Ещё пишу небольшие программы для рабочего стола. Например, моё расширение для Проводника показывает миниатюры 3D-моделей. Так можно найти нужную деталь, не открывая каждый файл.',
-    languages: 'Языки', ui: 'Интерфейсы', tools: 'Инструменты',
-    invitation: 'Есть вопрос или идея для проекта? Напишите мне.',
+    repo: 'Код на GitHub', release: 'Релиз на GitHub', download: 'Скачать', cv: 'Резюме · PDF',
+    versions: 'Все версии на GitHub',
+    cases: 'Примеры из моих проектов',
+    summary: 'Специализируюсь на автоматизации тестирования Android и iOS. Пишу автотесты и разрабатываю сервисы, которые помогают запускать их при каждом изменении кода.',
+    devices: 'Ферма устройств',
+    devicesStory: 'С нуля разработал сервис, который управляет реальными устройствами и эмуляторами. Через него команды запускают тесты на Android, iOS и Smart TV.',
+    pipeline: 'Автотесты в CI',
+    pipelineStory: 'Ускорил полный регресс Android за счёт параллельного запуска тестов и доработки раннеров. Настроил быстрые проверки при каждом запросе на слияние кода.',
+    mocks: 'Изоляция тестов',
+    mocksStory: 'Разработал мок-сервер, который подменяет ответы бэкенда. Так команды воспроизводят нужные условия в сквозных тестах независимо от состояния сервера.',
+    mentoring: 'Разработал программу адаптации для QA. Провожу технические собеседования и помогаю новым инженерам освоиться в команде.',
+    inspect: 'Посмотреть проект',
+    invitation: 'Вопрос о программе, идея или предложение о работе? Напишите мне.',
     copy: 'Скопировать адрес', copied: 'Адрес скопирован', copyManually: 'Адрес выделен для копирования',
     support: 'Поддержать разработчика', back: 'Наверх'
   },
   en: {
-    title: 'Nikolay Kondrashin — Software Developer',
+    title: 'Nikolay Kondrashin — Developer and Senior SDET',
     skip: 'Skip to projects', navigation: 'Navigation', projects: 'Projects',
-    about: 'About me', contact: 'Contact', menu: 'Menu', settings: 'Language and theme',
+    experience: 'Experience & CV', contact: 'Contact', menu: 'Menu', settings: 'Language and theme',
     language: 'Language', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
     hello: 'Hi, I’m', first: 'Nikolay', last: 'Kondrashin',
-    pitch: 'I build software testing tools, desktop utilities and Android apps.',
-    show: 'View projects', write: 'Get in touch', selected: 'Selected projects',
-    filters: 'Filter projects', all: 'All', testing: 'Testing', desktop: 'Desktop',
+    pitch: 'I build desktop and Android apps. I help teams catch bugs in mobile apps before they reach users.',
+    show: 'My projects', write: 'Get in touch', selected: 'My projects',
+    filters: 'Filter projects', all: 'All', testing: 'QA tools', desktop: 'Desktop',
     count: 'Projects shown', stack: 'Technologies', close: 'Close',
-    repo: 'Code on GitHub', release: 'Latest release',
-    bio: 'I work on test automation. I built an Android emulator farm that you can control from a browser. I’m also developing TestHistory to compare automated test results across builds.',
-    workflow: 'I write small desktop utilities, too. My extension for Windows File Explorer shows thumbnails of 3D models so you can find the right part without opening each file.',
-    languages: 'Languages', ui: 'Interfaces', tools: 'Tools',
-    invitation: 'Have a question or a project idea? Send me an email.',
+    repo: 'Code on GitHub', release: 'GitHub release', download: 'Download', cv: 'Download CV · PDF',
+    versions: 'All releases on GitHub',
+    cases: 'Examples from my own projects',
+    summary: 'I specialize in Android and iOS test automation. I write tests and build services that help teams run them on every code change.',
+    devices: 'Device farm',
+    devicesStory: 'I built a service from scratch to manage physical devices and emulators. Teams use it to run tests on Android, iOS and Smart TV.',
+    pipeline: 'Continuous testing',
+    pipelineStory: 'I sped up the Android regression suite by improving test runners and running tests in parallel. I also set up smoke checks for pull requests.',
+    mocks: 'Test isolation',
+    mocksStory: 'I built a mock server that substitutes backend responses. Teams can reproduce specific conditions in end-to-end tests independently of the live backend.',
+    mentoring: 'I designed an onboarding programme for the QA team. I conduct technical interviews and mentor new engineers.',
+    inspect: 'View project',
+    invitation: 'Questions about an app, a project idea or a job opportunity? Get in touch.',
     copy: 'Copy email address', copied: 'Email address copied', copyManually: 'Email address selected for copying',
     support: 'Support the developer', back: 'Back to top'
   }
@@ -41,7 +57,7 @@ const text = {
 
 const projects = [
   {
-    id: 'farm', name: 'Remote Device Farm', repo: 'remote-device-farm',
+    id: 'farm', name: 'Remote Device Farm', repo: 'remote-device-farm', platform: 'Android · Alpha',
     categories: ['testing', 'android'], stack: ['TypeScript', 'React', 'Docker'],
     ru: {
       brief: 'Ферма Android-эмуляторов для тестирования в браузере и CI.',
@@ -55,10 +71,10 @@ const projects = [
     }
   },
   {
-    id: 'history', name: 'TestHistory', repo: 'TestHistory',
+    id: 'history', name: 'TestHistory', repo: 'TestHistory', platform: 'Web · Allure',
     categories: ['testing'], stack: ['TypeScript', 'React', 'PostgreSQL'],
     ru: {
-      brief: 'История запусков и аналитика автотестов на основе результатов Allure.',
+      brief: 'Сравнивайте запуски автотестов и находите шаг, на котором появилась ошибка.',
       details: 'Платформа собирает данные из allure-results. В карточке теста можно сравнить запуски, найти шаг, на котором возникла ошибка, и изучить вложения. Проект в разработке. На скриншоте показаны демонстрационные данные.',
       alt: 'Панель TestHistory с результатами тестов'
     },
@@ -69,50 +85,62 @@ const projects = [
     }
   },
   {
-    id: 'preview', name: 'QuickPreview', repo: 'QuickPreview-Windows', released: true,
+    id: 'preview', name: 'QuickPreview', repo: 'QuickPreview-Windows', platform: 'Windows 10 / 11',
+    version: '1.3.13', files: { x64: 'QuickPreview-Setup.exe' },
     categories: ['desktop'], stack: ['C#', 'WPF', 'Rust'],
     ru: {
-      brief: 'Быстрый просмотр файлов в Проводнике Windows по нажатию пробела.',
+      brief: 'Выберите файл в Проводнике и нажмите пробел, чтобы посмотреть, что внутри.',
+      install: 'Для Windows 10 и 11 на процессорах Intel или AMD. Запустите установщик, затем выберите файл в Проводнике и нажмите пробел.',
       details: 'Выберите файл и нажмите пробел, чтобы увидеть его содержимое. Можно листать изображения стрелками, читать код и вращать 3D-модели прямо в окне просмотра. Работает в Windows 10 и 11.',
       alt: 'Просмотр объёмной модели турбины в QuickPreview'
     },
     en: {
       brief: 'Press Space in Windows File Explorer to preview a selected file.',
+      install: 'For Windows 10 and 11 on Intel or AMD processors. Run the installer, select a file in File Explorer and press Space.',
       details: 'Select a file and press Space to see what’s inside. Browse images with the arrow keys, read source code or rotate 3D models in the preview window. Supports Windows 10 and 11.',
       alt: 'QuickPreview showing a 3D turbine model'
     }
   },
   {
-    id: 'models', name: '3D Thumbnail Preview', repo: 'STL-3MF-Thumbnail-Preview-Windows', released: true,
+    id: 'models', name: '3D Thumbnail Preview', repo: 'STL-3MF-Thumbnail-Preview-Windows', platform: 'Windows x64',
+    version: '1.2.5', files: { x64: 'STL-3MF-Thumbnail-Preview-Windows-1.2.5.exe' },
     categories: ['desktop'], stack: ['C#', '.NET', 'COM'],
     ru: {
-      brief: 'Миниатюры 3D-моделей и файлов для печати в Проводнике Windows.',
+      brief: 'Находите нужную 3D-модель по миниатюре в папке, не открывая файлы по очереди.',
+      install: 'Для Windows 10 и 11 x64. Требуется .NET 6 Desktop Runtime. При установке выберите форматы файлов, затем включите крупные значки в Проводнике.',
       details: 'Расширение для Windows 10 и 11 x64 создаёт миниатюры STL, 3MF, OBJ и других моделей прямо в папке. Для некоторых STEP-файлов виден только каркас. Изображения формируются локально, запускать CAD-программу не нужно.'
     },
     en: {
       brief: 'Thumbnails for 3D models and print files in Windows File Explorer.',
+      install: 'For Windows 10 and 11 x64. Requires .NET 6 Desktop Runtime. Select the file types during installation and use large icons in File Explorer.',
       details: 'This shell extension for Windows 10 and 11 x64 renders thumbnails of STL, 3MF, OBJ and other model files right in the folder. Some STEP files display as wireframes. All rendering happens locally without opening a CAD application.'
     }
   },
   {
-    id: 'widget', name: 'Device Widget', repo: 'device-widget-for-android', released: true,
+    id: 'widget', name: 'Device Widget', repo: 'device-widget-for-android', platform: 'Windows + Android',
+    version: '0.1.14', files: {
+      x64: 'DeviceWidget-for-Android-0.1.14-win-x64-Setup.exe',
+      ARM64: 'DeviceWidget-for-Android-0.1.14-win-arm64-Setup.exe'
+    },
     categories: ['desktop', 'android'], stack: ['C#', 'Avalonia', 'Kotlin'],
     ru: {
-      brief: 'Виджет для управления Android-устройствами с компьютера через ADB.',
+      brief: 'Перетаскивайте файлы на телефон и смотрите его экран на компьютере.',
+      install: 'Установите виджет на компьютер. Для Intel или AMD выберите x64, для Windows на ARM — ARM64. Тип системы указан в настройках Windows в разделе «О системе».',
       details: 'Каждому телефону соответствует своя карточка. Перетащите на неё файл для отправки на устройство, установите APK или откройте трансляцию экрана через scrcpy. Для работы не нужен аккаунт. В релизе доступны сборки для Windows.',
       alt: 'Карточка подключённого телефона в Device Widget'
     },
     en: {
-      brief: 'A desktop widget to manage connected Android devices over ADB.',
+      brief: 'Drag files to your Android phone and mirror its screen on your computer.',
+      install: 'Install the widget on your PC. Choose x64 for Intel or AMD, or ARM64 for Windows on ARM. Look for System type under Settings → System → About.',
       details: 'Each phone has its own card. Drop a file on a card to send it, install an APK or mirror the screen with scrcpy. No account is required. The published release includes Windows builds.',
       alt: 'Connected phone card in Device Widget'
     }
   },
   {
-    id: 'space', name: 'Space Cleaner', repo: 'space-cleaner',
+    id: 'space', name: 'Space Cleaner', repo: 'space-cleaner', platform: 'Desktop + Android',
     categories: ['desktop', 'android'], stack: ['Rust', 'Java', 'Android'],
     ru: {
-      brief: 'Интерактивная карта диска для поиска крупных файлов на ПК и Android.',
+      brief: 'Посмотрите, какие папки занимают больше всего места, и выберите файлы для удаления.',
       details: 'Размер каждого сектора показывает, сколько места занимает папка. Выберите сектор, проверьте файлы и решите, что удалить. Сканирование выполняется локально. Версия для Android пока тестовая.',
       alt: 'Кольцевая карта диска и дерево папок в Space Cleaner'
     },
@@ -124,6 +152,29 @@ const projects = [
   }
 ];
 
+const examples = {
+  farm: {
+    stack: 'TypeScript · Playwright · OpenAPI',
+    ru: ['Когда тесту нужен реальный API', 'В большинстве браузерных тестов я имитирую ответы API. Запуск сессии, изменение прав и выход проверяю ещё и через реальные HTTP-маршруты с временной базой. Запросы и ответы сверяются с контрактом OpenAPI.', 'Интеграционные тесты', 'Запуск в CI'],
+    en: ['Where to use a real API', 'I mock API responses for most browser scenarios. For session startup, permission changes and sign-out, I also test against real HTTP routes with a temporary database. The suite checks requests and responses against the OpenAPI contract.', 'Integration tests', 'CI run'],
+    links: ['blob/main/frontend/e2e-api/api-ui.spec.ts#L35-L88', 'actions/runs/45851449339/job/140018716595']
+  },
+  history: {
+    stack: 'Java · Espresso · JUnit · Allure',
+    ru: ['Как сохранить причину падения', 'В тестовом Android-приложении я намеренно вызываю сбои. Правило JUnit снимает экран до закрытия приложения и сохраняет Logcat. Так можно проверить, что в отчёт попадут данные для разбора ошибки.', 'Сценарии сбоев', 'Сбор артефактов'],
+    en: ['Preserving failure evidence', 'I deliberately trigger failures in a sample Android app. A JUnit rule takes a screenshot before the activity closes and collects Logcat. This lets me check that the report contains enough evidence to investigate the failure.', 'Failure scenarios', 'Evidence collection'],
+    links: ['blob/main/samples/android-allure-testhistory/app/src/androidTest/java/com/testhistory/sample/FailureShowcaseTest.java#L22-L45', 'blob/main/samples/android-allure-testhistory/app/src/androidTest/java/com/testhistory/sample/evidence/AllureEvidenceRule.java#L103-L158']
+  },
+  preview: {
+    stack: 'C# · Windows UI Automation · Rust',
+    ru: ['Проверка в Проводнике Windows', 'При быстрой навигации окно просмотра может отстать от выбора в папке. Тест меняет сортировку, размер окна и вид значков, затем сверяет выбранный файл с содержимым превью в настоящем Проводнике.', 'Тесты навигации', 'Сравнение изображений'],
+    en: ['Testing in Windows File Explorer', 'When users move quickly through a folder, the preview can lag behind the selection. The test changes sorting, window size and icon layout, then compares the preview with the selected file in Windows File Explorer.', 'Navigation tests', 'Image comparison'],
+    links: ['blob/main/tests/DirectionalNavigationSmoke/FullDirectionalCases.cs#L32-L114', 'blob/main/tests/ImageWorkerComparison/Program.cs#L75-L94']
+  }
+};
+
+const order = ['preview', 'widget', 'models', 'space', 'farm', 'history'];
+projects.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 const find = selector => document.querySelector(selector);
 const github = find('.github').href;
 const dialog = find('#project-dialog');
@@ -133,6 +184,7 @@ const language = navigator.language.toLowerCase().startsWith('en') ? 'en' : 'ru'
 let locale = language;
 let theme = document.documentElement.dataset.theme || 'system';
 let selected = 'all';
+let exampleId = 'farm';
 try { locale = localStorage.getItem('language') || language; } catch {}
 if (!['en', 'ru'].includes(locale)) locale = language;
 if (!['system', 'dark', 'light'].includes(theme)) theme = 'system';
@@ -145,12 +197,18 @@ function renderCards() {
     card.querySelector('.project-title span').textContent = project.name;
     card.querySelector('.project-title').addEventListener('click', () => showProject(project, card));
     card.querySelector('.project-description').textContent = project[locale].brief;
-    const stack = card.querySelector('.project-stack');
-    stack.setAttribute('aria-label', text[locale].stack);
-    for (const tech of project.stack) {
-      const tag = document.createElement('li');
-      tag.textContent = tech;
-      stack.append(tag);
+    card.querySelector('.platform').textContent = project.platform;
+    const button = card.querySelector('button.quick-link');
+    const link = card.querySelector('a.quick-link');
+    if (project.files) {
+      link.remove();
+      button.setAttribute('aria-label', text[locale].download + ' · ' + project.name);
+      button.querySelector('span').textContent = text[locale].download;
+      button.addEventListener('click', () => showDownloads(project));
+    } else {
+      button.remove();
+      link.href = github + '/' + project.repo;
+      link.setAttribute('aria-label', 'GitHub · ' + project.name);
     }
     return card;
   });
@@ -158,11 +216,35 @@ function renderCards() {
   find('#filter-count').textContent = text[locale].count + ': ' + cards.length;
 }
 
+function showDownloads(project) {
+  const releases = github + '/' + project.repo + '/releases';
+  find('#download-heading').textContent = project.name;
+  find('#install-info').textContent = project[locale].install;
+  find('.installers').replaceChildren(...Object.entries(project.files).map(([arch, file]) => {
+    const link = document.createElement('a');
+    link.className = 'button primary';
+    link.href = releases + '/download/v' + project.version + '/' + file;
+    link.title = file;
+    link.append(find('.cv svg').cloneNode(true), 'Windows ' + arch + ' · .exe');
+    return link;
+  }));
+  find('.versions').href = releases;
+  find('.versions span').textContent = 'v' + project.version + ' · ' + text[locale].versions;
+  find('#download-dialog').showModal();
+}
+
 function showProject(project, card) {
   const view = find('#project-view');
   const content = project[locale];
   find('#dialog-heading').textContent = project.name;
   find('#project-details').textContent = content.details;
+  const stack = find('#detail-stack');
+  stack.setAttribute('aria-label', text[locale].stack);
+  stack.replaceChildren(...project.stack.map(tech => {
+    const tag = document.createElement('li');
+    tag.textContent = tech;
+    return tag;
+  }));
   if (content.alt) {
     const image = new Image();
     image.src = './assets/screens/' + project.id + '.webp';
@@ -174,11 +256,44 @@ function showProject(project, card) {
   dialog.dataset.id = project.id;
   const url = github + '/' + project.repo;
   find('.repo').href = url;
-  find('.releases').hidden = !project.released;
-  if (project.released) find('.releases').href = url + '/releases/latest';
+  find('.releases').hidden = !project.files;
+  if (project.files) find('.releases').href = url + '/releases/latest';
   else find('.releases').removeAttribute('href');
   dialog.showModal();
   dialog.scrollTop = 0;
+}
+
+function renderExample() {
+  const example = examples[exampleId];
+  const project = projects.find(item => item.id === exampleId);
+  const [title, description, ...links] = example[locale];
+  find('#example-stack').textContent = example.stack;
+  find('#example-title').textContent = title;
+  find('#example-description').textContent = description;
+  const image = find('#example-shot');
+  image.src = './assets/screens/' + project.id + '.webp';
+  image.alt = project[locale].alt;
+  find('.example-view').setAttribute('aria-label', text[locale].inspect + ' · ' + project.name);
+  find('.example-view').onclick = () => showProject(project);
+  find('.sources').replaceChildren(...links.map((label, index) => {
+    const link = document.createElement('a');
+    link.href = github + '/' + project.repo + '/' + example.links[index];
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = label;
+    link.append(find('.github .small').cloneNode(true));
+    return link;
+  }));
+}
+
+for (const tab of document.querySelectorAll('[data-case]')) {
+  tab.addEventListener('click', () => {
+    if (exampleId === tab.dataset.case) return;
+    find('[data-case][aria-pressed=true]').setAttribute('aria-pressed', 'false');
+    tab.setAttribute('aria-pressed', 'true');
+    exampleId = tab.dataset.case;
+    renderExample();
+  });
 }
 
 function localize() {
@@ -187,6 +302,7 @@ function localize() {
   document.title = strings.title;
   find('meta[name=description]').content = strings.pitch;
   find('#language').textContent = locale.toUpperCase();
+  find('.cv').href = './output/pdf/nikolay-kondrashin-' + locale + '.pdf';
   find('input[name=language][value=' + locale + ']').checked = true;
   for (const el of document.querySelectorAll('[data-text]')) {
     el.textContent = el.dataset.text === 'full' ? strings.first + ' ' + strings.last : strings[el.dataset.text];
@@ -196,6 +312,7 @@ function localize() {
     if (el.matches('button, a')) el.title = strings[el.dataset.label];
   }
   renderCards();
+  renderExample();
 }
 
 function toggle(button, open) {
@@ -250,10 +367,12 @@ find('.filters').addEventListener('click', event => {
   renderCards();
 });
 
-find('.close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => {
-  if (event.target === dialog) dialog.close();
-});
+for (const modal of document.querySelectorAll('dialog')) {
+  modal.querySelector('.close').addEventListener('click', () => modal.close());
+  modal.addEventListener('click', event => {
+    if (event.target === modal) modal.close();
+  });
+}
 
 let copyTimeout;
 find('.copy').addEventListener('click', async () => {
