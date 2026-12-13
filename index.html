@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Николай Кондрашин — разработчик</title>
+  <meta name="description" content="Портфолио Николая Кондрашина. Инструменты для тестирования, приложения для Android и утилиты для компьютера.">
+  <link rel="icon" href="./assets/art/terminal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('theme') || 'system';
+    } catch {}
+  </script>
+  <script src="./portfolio.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.06 11.06 0 0 1 5.83 0c2.21-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.49 4.49 0 0 1 1.19 3.12c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.3"/>
+      <path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.6 4.6l1.8 1.8m11.2 11.2 1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20.9 14.3A9.2 9.2 0 0 1 9.7 3.1a9.2 9.2 0 1 0 11.2 11.2Z"/>
+    </symbol>
+    <symbol id="i-system" viewBox="0 0 24 24">
+      <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24">
+      <rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 8 6a1.7 1.7 0 0 0 2 0l8-6"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1 .8 2 2 2h1"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24">
+      <path d="M12 21 3.5 12.5C-2 6.7 5.9-.5 11 4.9l1 1.1 1-1.1C18.1-.5 26 6.7 20.5 12.5Z"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 13 13">
+      <path fill="currentColor" stroke="none" d="M6 0h1v3h1v2h2v1h3v1h-3v1H8v2H7v3H6v-3H5V8H3V7H0V6h3V5h2V3h1Z"/>
+    </symbol>
+  </svg>
+  <a class="skip" href="#projects" data-text="skip">Перейти к проектам</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img src="./assets/art/terminal.svg" alt="" width="36" height="36">
+        <span>kavabunga6</span>
+      </a>
+      <nav class="navigation" id="navigation" data-label="navigation">
+        <a href="#projects" data-text="projects">Проекты</a>
+        <a href="#about" data-text="about">Обо мне</a>
+        <a href="#contact" data-text="contact">Контакты</a>
+      </nav>
+      <div class="tools">
+        <div class="preferences">
+          <button type="button" class="settings-toggle" aria-expanded="false" aria-controls="settings" data-label="settings">
+            <svg class="icon sun"><use href="#i-sun"/></svg>
+            <svg class="icon moon"><use href="#i-moon"/></svg>
+            <span id="language">RU</span>
+            <svg class="icon small"><use href="#i-chevron"/></svg>
+          </button>
+          <div class="settings" id="settings" hidden>
+            <fieldset>
+              <legend data-text="language">Язык</legend>
+              <div class="choices">
+                <label><input type="radio" name="language" value="ru"><span lang="ru">Русский</span></label>
+                <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-text="theme">Тема</legend>
+              <div class="choices theme-choices">
+                <label><input type="radio" name="theme" value="system"><span><svg class="icon"><use href="#i-system"/></svg><span data-text="system">Системная</span></span></label>
+                <label><input type="radio" name="theme" value="light"><span><svg class="icon"><use href="#i-sun"/></svg><span data-text="light">Светлая</span></span></label>
+                <label><input type="radio" name="theme" value="dark"><span><svg class="icon"><use href="#i-moon"/></svg><span data-text="dark">Тёмная</span></span></label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        <a class="button secondary github" href="https://github.com/kavabunga6" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <svg class="icon"><use href="#i-github"/></svg><span>GitHub</span>
+          <svg class="icon small"><use href="#i-up-right"/></svg>
+        </a>
+        <button class="menu-toggle square" aria-expanded="false" aria-controls="navigation" data-label="menu">
+          <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="wrap hero" aria-labelledby="name">
+      <div class="intro">
+        <p class="hello">
+          <img src="./assets/art/wave.svg" alt="" width="30" height="30">
+          <span data-text="hello">Привет, я</span>
+        </p>
+        <h1 id="name"><span data-text="first">Николай</span><br><span data-text="last">Кондрашин</span><span class="period"></span></h1>
+        <p class="pitch" data-text="pitch">Разрабатываю инструменты для тестирования, утилиты для ПК и приложения для Android.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#projects"><span data-text="show">Смотреть проекты</span><svg class="icon"><use href="#i-down"/></svg></a>
+          <a class="button secondary" href="#contact"><svg class="icon"><use href="#i-mail"/></svg><span data-text="write">Связаться</span></a>
+        </div>
+      </div>
+      <div class="illustration" aria-hidden="true">
+        <img class="computer" src="./assets/art/computer.webp" width="1448" height="1086" alt="" fetchpriority="high">
+        <svg class="spark s1"><use href="#i-star"/></svg>
+        <svg class="spark s2"><use href="#i-star"/></svg>
+        <svg class="spark s3"><use href="#i-star"/></svg>
+        <svg class="spark s4"><use href="#i-star"/></svg>
+        <svg class="spark s5"><use href="#i-star"/></svg>
+        <svg class="sleep" viewBox="0 0 32 26" fill="currentColor">
+          <path d="M1 17h9v3H8v2H6v1h4v3H1v-3h2v-2h2v-1H1Z"/>
+          <path d="M16 1h14v4h-3v3h-3v3h6v4H16v-4h3V8h3V5h-6Z"/>
+        </svg>
+      </div>
+    </section>
+    <section class="wrap projects block" id="projects" aria-labelledby="projects-heading">
+      <div class="project-header">
+        <h2 id="projects-heading" data-text="selected">Избранные проекты</h2>
+        <div class="filters" role="group" data-label="filters">
+          <button type="button" data-filter="all" aria-pressed="true" data-text="all">Все</button>
+          <button type="button" data-filter="testing" aria-pressed="false" data-text="testing">Тестирование</button>
+          <button type="button" data-filter="desktop" aria-pressed="false" data-text="desktop">Десктоп</button>
+          <button type="button" data-filter="android" aria-pressed="false">Android</button>
+        </div>
+      </div>
+      <p class="sr-only" aria-live="polite" id="filter-count"></p>
+      <div class="cards"></div>
+      <noscript><a href="https://github.com/kavabunga6?tab=repositories&amp;type=source">Посмотреть проекты на GitHub</a></noscript>
+    </section>
+    <section class="wrap about block" id="about" aria-labelledby="about-heading">
+      <h2 id="about-heading" data-text="about">Обо мне</h2>
+      <div class="about-body">
+        <div class="bio">
+          <p data-text="bio"></p>
+          <p data-text="workflow"></p>
+        </div>
+        <dl class="skills">
+          <div><dt data-text="languages">Языки</dt><dd>TypeScript, C#, Rust, Kotlin, Java</dd></div>
+          <div><dt data-text="ui">Интерфейсы</dt><dd>React, WPF, Avalonia</dd></div>
+          <div><dt data-text="tools">Инструменты</dt><dd>Docker, PostgreSQL, ADB, Allure</dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="wrap contact block" id="contact" aria-labelledby="contact-heading">
+      <div>
+        <h2 id="contact-heading" data-text="contact">Контакты</h2>
+        <p data-text="invitation"></p>
+      </div>
+      <div class="contact-actions">
+        <div class="address">
+          <a class="email" href="mailto:devkondrashin@gmail.com">devkondrashin@gmail.com</a>
+          <button class="square copy" data-label="copy"><svg class="icon"><use href="#i-copy"/></svg></button>
+          <span role="status" id="copy-result"></span>
+        </div>
+        <div class="profiles">
+          <a class="button secondary profile-link" target="_blank" rel="noopener noreferrer">
+            <svg class="icon"><use href="#i-github"/></svg><span>@kavabunga6</span><svg class="icon small"><use href="#i-up-right"/></svg>
+          </a>
+          <a class="button square secondary support" href="https://boosty.to/kavabunga6" target="_blank" rel="noopener noreferrer" data-label="support">
+            <svg class="icon"><use href="#i-heart"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>© <span id="year"></span> <span data-text="full">Николай Кондрашин</span></span>
+    <a href="#top"><span data-text="back">Наверх</span><svg class="icon"><use href="#i-down"/></svg></a>
+  </footer>
+  <dialog id="project-dialog" aria-labelledby="dialog-heading">
+    <div class="dialog-body">
+      <div class="dialog-top">
+        <h2 id="dialog-heading"></h2>
+        <button type="button" class="square close" data-label="close" autofocus><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="project-view"></div>
+      <p id="project-details"></p>
+      <div class="dialog-actions">
+        <a class="button primary repo" target="_blank" rel="noopener noreferrer">
+          <svg class="icon"><use href="#i-github"/></svg><span data-text="repo">Код на GitHub</span><svg class="icon small"><use href="#i-up-right"/></svg>
+        </a>
+        <a class="button secondary releases" target="_blank" rel="noopener noreferrer"><span data-text="release">Последний релиз</span><svg class="icon small"><use href="#i-up-right"/></svg></a>
+      </div>
+    </div>
+  </dialog>
+  <template id="card">
+    <article class="project-card">
+      <div class="artwork" aria-hidden="true">
+        <span class="sprite"></span>
+        <svg class="spark a1"><use href="#i-star"/></svg>
+        <svg class="spark a2"><use href="#i-star"/></svg>
+        <svg class="spark a3"><use href="#i-star"/></svg>
+      </div>
+      <h3><button type="button" class="project-title" aria-haspopup="dialog"><span></span><svg class="icon"><use href="#i-up-right"/></svg></button></h3>
+      <p class="project-description"></p>
+      <ul class="project-stack"></ul>
+    </article>
+  </template>
+</body>
+</html>
