@@ -1,0 +1,90 @@
+/* Card art sits below both corner indices. Never change card hit areas. */
+.pt-face:has(>.look-art){border-radius:inherit;overflow:hidden}
+.pt-face:has(>.look-art)>.pt-pips{display:none}
+#table-size [data-go=cardLooks]{min-height:44px;color:var(--accent)}
+#card-looks{
+ --gutter:clamp(12px,4vw,22px);
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:22px;
+ width:min(550px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;
+ padding:0;box-shadow:0 20px 72px #08051f52;overscroll-behavior:contain
+}
+#card-looks[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#card-looks [hidden]{display:none!important}
+#card-looks::backdrop{background:#08051f98}
+#card-looks :is(header,.look-label,.look-note){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#card-looks header{padding:14px var(--gutter) 8px}
+#card-looks h2{font-size:1.24rem;line-height:1.18}
+#card-looks .round{background:var(--soft);border-radius:14px;width:42px;height:42px;min-height:42px;min-width:42px}
+#card-looks p,#card-looks small{color:var(--muted);font-size:.875rem;line-height:1.4}
+#card-looks .look-body{display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:minmax(0,1fr);gap:15px;overflow:auto;padding:2px var(--gutter) 10px;overscroll-behavior:contain}
+.look-preview{border-radius:16px;background:radial-gradient(ellipse at 50% 20%,#267967,#0d4947);box-shadow:inset 0 0 0 1px #06383544;overflow:hidden}
+.look-preview>div{display:flex;align-items:center;justify-content:center;gap:2%;padding:20px 0 23px}
+.look-preview .cl-card{
+ display:grid;place-items:center;position:relative;padding:0;width:min(21%,88px,15dvh);
+ border-radius:7px;box-shadow:0 3px 6px #04182760;font-family:inherit
+}
+.look-preview .cl-card .red{color:#c52946}
+.look-preview .cl-card:first-child{transform:rotate(-6deg) translateY(3%)}
+.look-preview .cl-card:nth-child(2){transform:rotate(-2deg)}
+.look-preview .cl-card:nth-child(3){transform:rotate(2deg)}
+.look-preview .cl-card:last-child{transform:rotate(6deg) translateY(3%)}
+#card-looks .look-skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#card-looks [data-skin]{
+ display:grid;justify-items:center;align-content:center;min-height:66px;gap:6px;padding:8px 0;border-radius:12px;
+ border:1px solid var(--line);color:var(--ink);font-weight:620;font-size:.88rem;line-height:1.2
+}
+#card-looks [data-skin] i{display:block;width:28px;height:17px;border-radius:5px;border:1px solid #0002;background:linear-gradient(115deg,#704ac5 50%,#fff5db 50%)}
+#card-looks [data-skin=night] i{background:linear-gradient(115deg,#122341 50%,#ffc36d 50%)}
+#card-looks [data-skin=mint] i{background:linear-gradient(115deg,#006757 50%,#c2ffdf 50%)}
+#card-looks [data-skin=paper] i{background:linear-gradient(115deg,#931337 50%,#edd5af 50%)}
+#card-looks [data-skin=custom] i{background:linear-gradient(115deg,#f38779 5%,#f6c465 30%,#66d4a9 55%,#8f85eb 90%)}
+#card-looks [data-skin][aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+#card-looks .look-custom{display:grid;gap:12px}
+#card-looks .look-pair,#card-looks footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+#card-looks .look-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+#card-looks .look-upload:has([data-pick=batch]){grid-template-columns:1fr}
+#card-looks .look-upload .btn{min-width:0;padding:7px 8px;border-radius:12px;gap:6px;font-size:.9rem;overflow-wrap:normal}
+#card-looks .look-upload .look-remove{width:44px;color:var(--danger)}
+#card-looks .look-remove:disabled{color:var(--muted)}
+#card-looks [data-pick]{background:var(--soft)}
+#card-looks :is([data-pick],.look-remove) .ico{width:18px;height:18px;flex:none}
+#card-looks .look-single{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+#card-looks .look-label{font-size:.9rem;font-weight:650}
+#card-looks select{line-height:1.25;font-weight:650}
+#card-looks details{border-radius:0;background:none;margin:0;padding:0;border:0}
+#card-looks summary{font-size:.91rem;min-height:40px;padding:8px 0;color:var(--accent);font-weight:650}
+#card-looks details p{margin-bottom:10px}
+#card-looks details b{white-space:nowrap;color:var(--ink)}
+#card-looks .look-note{flex-wrap:wrap;gap:3px 10px}
+#card-looks .look-note p{font-size:.81rem}
+#card-looks [data-clear]{font-size:.85rem;font-weight:600;min-height:38px;color:var(--danger)}
+#card-looks footer .btn{min-width:0;padding-inline:5px;font-size:min(1rem,5vw)}
+#card-looks .look-bottom{padding:12px var(--gutter) 16px;border-top:1px solid var(--line)}
+#card-looks [role=status]{padding-bottom:10px;font-weight:580}
+#card-looks .look-error{color:var(--danger)}
+@media(max-width:500px){
+ #card-looks .look-skins{gap:4px}
+ #card-looks [data-skin]{font-size:min(.85rem,3.3vw);min-height:59px}
+ #card-looks .look-custom,#card-looks .look-body{gap:10px}
+ #card-looks .look-pair{gap:7px}
+ #card-looks .look-upload [data-pick]:not([data-pick=batch]) .ico{display:none}
+ #card-looks .look-upload .btn{padding-inline:4px;font-size:.84rem}
+ #card-looks .look-pair .look-remove{width:40px}
+ #card-looks .look-label{flex-wrap:wrap;gap:4px}
+}
+@media(max-width:425px){
+ #card-looks .look-custom>.look-pair{grid-template-columns:1fr}
+ #card-looks .look-custom>.look-pair [data-pick] .ico{display:block}
+ #card-looks .look-single .look-pair{grid-template-columns:minmax(96px,2fr) minmax(0,3fr)}
+}
+@media(max-width:375px){
+ #card-looks .look-skins{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ #card-looks [data-skin]{grid-column:span 2;display:flex;align-items:center;justify-content:center;min-height:42px;font-size:13px;gap:4px}
+ #card-looks [data-skin] i{width:12px;height:14px;flex:none;border-radius:4px}
+ #card-looks [data-skin]:nth-child(n+4){grid-column:span 3}
+}
+@media(max-height:500px){
+ #card-looks header,#card-looks .look-bottom{padding-block:6px}
+ #card-looks .look-body{gap:8px}
+ .look-preview>div{padding-block:11px}
+}

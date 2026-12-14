@@ -418,21 +418,42 @@
 
 /* Scale controls are local to the current device and stay outside the zoomed table. */
 #table-size{
+ --pad-size:16px;--control:42px;
  position:fixed;inset:var(--size-top) max(10px,calc((100vw - 95rem)/2 + 32px)) auto auto;
- width:min(340px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - var(--size-top) - 12px);
+ width:min(360px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - var(--size-top) - 12px);
  margin:0;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--surface);
- border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 56px #08051f42;padding:16px
+ border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 56px #08051f42;padding:var(--pad-size)
 }
-#table-size[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#table-size[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #table-size::backdrop{background:#12102716}
 #table-size header,#table-size .size-range{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #table-size h2{font-size:1.19rem}
-#table-size .size-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px}
-#table-size label{font-weight:620}
-#table-size output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:670}
+#table-size .size-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#table-size .size-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
+#table-size label{display:flex;align-items:center;gap:8px;font-size:.94rem;font-weight:620;line-height:1.25}
+#table-size label .ico{width:18px;height:18px;color:var(--muted);flex:none}
+#table-size output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:670;font-size:.94rem}
 #table-size .size-range{grid-column:1/-1}
-#table-size .round{height:42px;width:42px;min-width:42px;min-height:42px;padding:8px;border-radius:13px;background:var(--soft)}
-#table-size input[type=range]{margin:0;padding:0;min-height:42px;accent-color:var(--accent);background:none;cursor:pointer;border:none;touch-action:pan-y}
+#table-size .round{height:var(--control);width:var(--control);min-width:var(--control);min-height:var(--control);padding:8px;border-radius:13px;background:var(--soft)}
+#table-size input[type=range]{margin:0;padding:0;height:var(--control);min-height:var(--control);accent-color:var(--accent);background:none;cursor:pointer;border:none;touch-action:pan-y}
+#table-size [data-go=resetScale]{min-height:44px;background:var(--soft)}
+#table-size input[type=range]:focus-visible{outline-offset:0;outline-width:2px}
+#table-size:has(input[type=range]:active){background:transparent;box-shadow:none;border-color:transparent}
+#table-size:has(input[type=range]:active) :is(header,.size-row:not(:has(:active)),[data-go=resetScale],[data-go=cardLooks]){opacity:0}
+#table-size .size-row:has(input[type=range]:active){background:var(--surface);box-shadow:0 0 0 10px var(--surface),0 0 0 11px var(--line);border-radius:8px}
+@media(max-height:650px),(max-width:370px){
+ #table-size{--pad-size:12px;--control:40px}
+ #table-size[open],#table-size .size-rows{gap:7px}
+ #table-size .size-row{row-gap:2px}
+}
+@media(max-height:560px) and (min-width:640px){
+ #table-size:has(.size-row:nth-child(3)){width:min(720px,calc(100vw - 20px));inset:8px 10px auto auto;max-height:calc(100dvh - 16px)}
+ #table-size:has(.size-row:nth-child(3)) .size-rows{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+ #table-size .size-row{grid-template-rows:1fr auto}
+}
+@media(max-height:450px) and (max-width:639px){
+ #table-size{inset:8px 10px auto auto;max-height:calc(100dvh - 16px)}
+}
 @media(max-width:530px){
  #app .bar:has(.pt-size-button){gap:7px;padding-inline:10px}
  #app .bar:has(.pt-size-button) .inline{gap:5px}
@@ -611,6 +632,14 @@
  .tc-game .tc-talk>.btn{min-height:46px}
 }
 
+/* Names and scores use the player's local preferences, including when a
+   board has its own pan/zoom system. Never zoom the map or its hit targets. */
+#app .shell.play .pt-person{zoom:calc(var(--seatScale,1) / var(--tableScale,1))}
+#app .shell.play :is(.kd-player strong,.kd-seat>.pt-avatar,.bg-person strong,.bg-seat>.pt-avatar,.rp-seat bdi,.rp-who h2 bdi,.st-person,.fp-person){zoom:var(--seatScale,1)}
+#app .shell.play :is(.kd-count,.bg-count b,.rp-seat small,.st-health>span,.st-stats strong,.st-character .st-result strong,.fp-stats b,.fp-glance b,.fp-score b,.dk-score){zoom:var(--scoreScale,1)}
+#app .shell.play :is(.st-journal .st-feed,.st-index [data-draft^=story-log-] .st-prose,.fp-entry){zoom:var(--logScale,1)}
+#app .shell.play :is(.cl-total,.ts-center .pt-score){zoom:calc(var(--scoreScale,1) / var(--tableScale,1))}
+.pt-ledger .pt-score{zoom:var(--scoreScale,1)}
 /* Live scores are independent of the player's zoom on the felt and the hand. */
 .pt-ledger{
  container-type:inline-size;min-width:0;width:100%;max-width:44rem;justify-self:center;
@@ -619,7 +648,7 @@
 .pt-score{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem;line-height:1.25;text-align:right}
 .pt-score th{font-weight:600}
 .pt-score :is(th,td){padding:4px 6px}
-.pt-score :is(th,td):not(:first-child){white-space:nowrap}
+.pt-score :is(th,td):not(:first-child),.pt-score thead th{white-space:nowrap}
 .pt-score th:first-child{text-align:left}
 .pt-score tbody tr{border-top:1px solid var(--line)}
 .pt-score td:last-child{font-weight:750}

@@ -1,0 +1,90 @@
+/* Personal card artwork. Use the same vector on the stock and opponents'
+   backs, independent of the number of cards, scale and device pixel ratio.
+   Keep the game's card dimensions, hit areas, outlines and button shadows. */
+[data-card-skin=night] {
+  --cs-front:radial-gradient(ellipse at 30% 0%,#233966,#122341 76%,#101934);
+  --cs-edge:#e8c07a;
+  --cs-black:#ffdb91;
+  --cs-red:#ff8c83;
+  --cs-panel:#566dab;
+  --cs-back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cg stroke='%23efd291' fill='none'%3E%3Crect x='4' y='4' width='92' height='132' rx='8'/%3E%3Cpath d='M7 25V15Q15 15 15 7H85Q85 15 93 15V125Q85 125 85 133H15Q15 125 7 125Z' opacity='.65'/%3E%3Ccircle cx='50' cy='70' r='32' opacity='.5'/%3E%3Ccircle cx='50' cy='70' r='26'/%3E%3Cpath d='M50 16V35M50 105V124M18 38L82 102M18 102L82 38' opacity='.5'/%3E%3C/g%3E%3Cg fill='%23f3ce80'%3E%3Cpath d='M50 29L55 57L67 53L63 65L86 70L63 75L67 87L55 83L50 111L45 83L33 87L37 75L14 70L37 65L33 53L45 57Z'/%3E%3Cpath d='M50 11L54 19L50 27L46 19ZM50 113L54 121L50 129L46 121ZM25 20L27 25L32 27L27 29L25 34L23 29L18 27L23 25ZM75 106L77 111L82 113L77 115L75 120L73 115L68 113L73 111Z'/%3E%3Ccircle cx='72' cy='23' r='2'/%3E%3Ccircle cx='80' cy='32' r='1.5'/%3E%3Ccircle cx='20' cy='108' r='1.5'/%3E%3Ccircle cx='28' cy='117' r='2'/%3E%3C/g%3E%3Cpath d='M50 50L54 66L69 70L54 74L50 90L46 74L31 70L46 66Z' fill='%2319284b'/%3E%3Cpath d='M50 60L55 70L50 80L45 70Z' fill='%23ffeac1'/%3E%3C/svg%3E") center/100% 100% no-repeat,linear-gradient(155deg,#274477,#152747 48%,#122039);
+}
+[data-card-skin=mint] {
+  --cs-front:linear-gradient(150deg,#f3fff8,#d6f7ec 65%,#c7efde);
+  --cs-edge:#95dbc1;
+  --cs-black:#005546;
+  --cs-red:#a1193e;
+  --cs-panel:#7bd9b5;
+  --cs-back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cpattern id='grid' width='24' height='24' patternUnits='userSpaceOnUse' x='2' y='10'%3E%3Cpath d='M0 12L12 0L24 12L12 24Z' stroke='%237ee3bd' stroke-width='1' fill='none' opacity='.6'/%3E%3Cpath d='M9 12L12 9L15 12L12 15Z' fill='%2386e4c2'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100' height='140' fill='url(%23grid)'/%3E%3Cg stroke='%23baf4ce' fill='%23075a53'%3E%3Crect x='4' y='4' width='92' height='132' rx='7' stroke-width='2' fill='none'/%3E%3Cpath d='M5 33L33 5H5ZM67 5L95 33V5ZM5 107L33 135H5ZM95 107L67 135H95Z'/%3E%3Cpath d='M50 26L86 70L50 114L14 70Z' stroke-width='2'/%3E%3Cpath d='M50 33L80 70L50 107L20 70Z'/%3E%3C/g%3E%3Cpath d='M50 42Q66 58 50 70Q34 58 50 42ZM50 98Q34 82 50 70Q66 82 50 98ZM26 70Q38 56 50 70Q38 84 26 70ZM74 70Q62 84 50 70Q62 56 74 70Z' fill='%23aff7d1'/%3E%3Cpath d='M50 61L57 70L50 79L43 70Z' fill='%23ffd985' stroke='%23075a53' stroke-width='2'/%3E%3C/svg%3E") center/100% 100% no-repeat,linear-gradient(150deg,#129480,#07544d);
+}
+[data-card-skin=paper] {
+  --cs-front:
+    repeating-linear-gradient(15deg,#cc853609 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse,#fff5d8,#f9e9c2 67%,#efd4a5);
+  --cs-edge:#dfb980;
+  --cs-black:#462e25;
+  --cs-red:#941f34;
+  --cs-panel:#dbaa6a;
+  --cs-back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cpattern id='weave' width='9' height='9' patternUnits='userSpaceOnUse'%3E%3Cpath d='M0 0L9 9M9 0L0 9' stroke='%23f08e81' stroke-width='.8' opacity='.48'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100' height='140' fill='url(%23weave)'/%3E%3Cg stroke='%23ffd99e' fill='none'%3E%3Crect x='4' y='4' width='92' height='132' rx='8' stroke-width='1.6'/%3E%3Cpath d='M8 28Q28 28 28 8H72Q72 28 92 28V112Q72 112 72 132H28Q28 112 8 112Z'/%3E%3Cpath d='M50 14Q46 35 27 39Q8 43 20 57Q8 70 20 83Q8 97 27 101Q46 105 50 126Q54 105 73 101Q92 97 80 83Q92 70 80 57Q92 43 73 39Q54 35 50 14Z' fill='%2384243e' stroke-width='1.5'/%3E%3Ccircle cx='50' cy='70' r='25'/%3E%3Ccircle cx='50' cy='70' r='20' stroke-width='2'/%3E%3C/g%3E%3Cg fill='%23ffdcaa'%3E%3Cpath d='M50 56C45 47 35 54 37 62C39 68 47 75 50 81C53 75 61 68 63 62C65 54 55 47 50 56Z' transform='translate(0 4)'/%3E%3Cpath d='M50 25L54 34L50 42L46 34ZM50 98L54 106L50 115L46 106Z'/%3E%3Ccircle cx='15' cy='15' r='4'/%3E%3Ccircle cx='85' cy='15' r='4'/%3E%3Ccircle cx='15' cy='125' r='4'/%3E%3Ccircle cx='85' cy='125' r='4'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat,#801c36;
+}
+[data-card-skin=custom][data-card-back] {
+  --cs-back:var(--personal-back) center/cover no-repeat,#243655;
+  --cs-edge:#fff5da;
+}
+
+/* The settings preview owns its skin, even if the app has a different one.
+   The stock, empty slots and story deck have their own art. Keep the gold
+   exchange selection and its dark indices on selected poker cards. */
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper])
+  :is(.cl-card,.du-card,.kc-card,.au-card):has(>.pt-face,>.kc-face):not(.pk-hand [aria-pressed=true]) {
+  background:var(--cs-front);
+  border-color:var(--cs-edge);
+}
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper])
+  :is(.pt-face,.kc-face):not(.pk-hand [aria-pressed=true]>*) {
+  color:var(--cs-black);
+  border-radius:inherit;
+  box-shadow:inset 0 0 0 1px var(--cs-edge);
+}
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper])
+  :is(.pt-face,.kc-face).red:not(.pk-hand [aria-pressed=true]>*) {color:var(--cs-red)}
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper])
+  .pt-pips>rect {fill:var(--cs-panel)}
+/* Darker court coats keep the faces separate from the gold and coral pips. */
+:is(#app[data-page=play],.look-preview [data-card-skin])[data-card-skin=night] .pt-pips:has(>rect) path[fill=currentColor]:not([transform]) {
+  fill:#1b3c78;
+  stroke:currentColor;
+  stroke-width:1.2;
+}
+:is(#app[data-page=play],.look-preview [data-card-skin])[data-card-skin=night] .red .pt-pips:has(>rect) path[fill=currentColor]:not([transform]) {fill:#b03350}
+:is(#app[data-page=play],.look-preview [data-card-skin])[data-card-skin=paper] .pt-face text {font-family:Georgia,serif}
+
+/* Photo backs on narrative decks are game assets. A free table's discard
+   slot is also distinct from the face-down stock and its live counter. */
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper],[data-card-skin=custom][data-card-back])
+  :is(.cl-back,.du-back,.kc-back:not(.empty,.stack-back),.pt-fan i:not(.fp-play *,.pt-photo-back *)) {
+  background:var(--cs-back);
+  border-color:var(--cs-edge);
+}
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper],[data-card-skin=custom][data-card-back])
+  :is(.cl-back,.du-back,.pt-fan i:not(.fp-play *,.pt-photo-back *))::after,
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper],[data-card-skin=custom][data-card-back])
+  .du-back::before {content:none}
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper],[data-card-skin=custom][data-card-back])
+  :is(.cl-back>.ico,.du-back>i) {visibility:hidden}
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper],[data-card-skin=custom][data-card-back])
+  .kc-back:not(.empty,.stack-back)>span {
+  color:#182337;
+  background:#fff6e2;
+  box-shadow:0 0 0 1px #18233766;
+}
+/* In Marriage the stock icon can indicate that the deck is closed. */
+:is(#app[data-page=play],.look-preview [data-card-skin]):is([data-card-skin=night],[data-card-skin=mint],[data-card-skin=paper],[data-card-skin=custom][data-card-back])
+  .mr-stack .cl-back>.ico {
+  visibility:visible;
+  transform:none;
+  color:#fff9e9;
+  background:#171932e6;
+  padding:.24em;
+  border-radius:50%;
+}

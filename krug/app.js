@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.2'
+const version='0.19.3'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -175,7 +175,7 @@ function go(next,remember=true){
  if(returning)root.querySelector('[data-go="cast"].round')?.focus({preventScroll:true})
 }
 function back(){
- const editorModal=$('#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
+ const editorModal=$('#card-looks[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
  if(editorModal){
    if(editorModal.requestClose)editorModal.requestClose()
    else if(editorModal.dispatchEvent(new Event('cancel',{cancelable:true})))editorModal.close()
@@ -191,6 +191,7 @@ function back(){
    game=configureSource.game;pack=configureSource.pack;defaultRules=configureSource.original;configureSource=null
  }
  if(page==='play'&&snapshot?.role)return go('exit')
+ if(outfit.close())return
  if(page==='settings'&&confirmProfileExit())return
  if(closeScale())return
  if(trial&&['menu','play','gate'].includes(page))return finishTrial()
@@ -210,6 +211,7 @@ const textField=(label,k,value='',limit=24,req=true,placeholder='')=>'<label cla
 const seg=(tag,entries,val)=>'<div class="segment switcher '+tag+'">'+entries.map(([key,label])=>cmd(tag+':'+key,label,({system:'device',light:'sun',dark:'moon',local:'device',online:'globe',lan:'wifi',bt:'bluetooth'})[key],'','aria-pressed="'+(val===key)+'"')).join('')+'</div>'
 const data=obj=>'data-act="'+esc(JSON.stringify(obj))+'"'
 const baseUI=()=>({t,esc,data,icon,local,pack})
+const outfit=createCardOutfit({root,prefs,store,show,t,icon})
 const experience=createExperience({t,esc,icon,read,store,show,root,handle,tabletopArt})
 const guideOn=()=>prefs.hints!==false
 const guidedGame=k=>['backgammon','durak','match','marriage','thousand','eights','poker','draughts','ochko'].includes(k)
@@ -232,9 +234,19 @@ function setHints(on){
 }
 // Device-local display options. A modal lives outside the replaceable turn
 // markup so the host can keep moving a slider while a bot is playing.
-const scaleValue=key=>Number.isFinite(prefs[key])?Math.max(65,Math.min(135,prefs[key])):100
+const scaleParts={
+ tableScale:{match:'.pt-wrap',icon:'grid',label:['Стол','Table'],range:35},
+ cardScale:{match:'[data-fan]',icon:'cards',label:['Карты в руке','Cards in hand'],range:35},
+ seatScale:{match:'.pt-person,.kd-player,.bg-person,.rp-seat,.st-person,.fp-person',icon:'users',label:['Игроки','Players'],range:25},
+ scoreScale:{match:'.pt-score,.cl-total,.dk-score,.kd-count,.bg-count,.rp-seat small,.st-health,.st-stats,.fp-stats,.fp-glance:not(:empty),.fp-score',icon:'crown',label:['Счёт и показатели','Scores and stats'],range:25},
+ logScale:{match:'.moves,.fp-entry,.st-journal .st-feed,.st-index [data-draft^="story-log-"] .st-prose',icon:'clock',label:['Журнал ходов','Move history'],range:25}
+}
+function scaleValue(key){
+ const {range}=scaleParts[key],value=prefs[key]
+ return Number.isFinite(value)?Math.max(100-range,Math.min(100+range,Math.round(value/5)*5)):100
+}
 function applyScale(){
- for(const key of ['tableScale','cardScale'])root.style.setProperty('--'+key,scaleValue(key)/100)
+ for(const key of Object.keys(scaleParts))root.style.setProperty('--'+key,scaleValue(key)/100)
 }
 applyScale()
 function closeScale(){
@@ -245,12 +257,48 @@ function closeScale(){
  $('[data-go=sizing]')?.focus({preventScroll:true})
  return true
 }
+// The journal can move to the title bar on a phone. Keep its controls available
+// there, and retain slider focus through a repaint if the visible parts are unchanged.
+function scaleKeys(){
+ return Object.keys(scaleParts).filter(key=>root.querySelector(scaleParts[key].match))
+}
 function sizeControl(){
- const table=$('.shell.play .pt-wrap'),hand=$('.shell.play [data-fan]')
- if(!table&&!hand||$('[data-outcome]')){closeScale();return}
+ const keys=scaleKeys()
+ // The board stays visible behind a results dialog. Keep the toolbar the same height.
+ if(!keys.length||root.querySelector('[data-outcome]:not(dialog)')){closeScale();return}
+ if(root.querySelector('dialog[data-outcome][open]'))closeScale()
  const label=t('Масштаб','Scale')
  $('.bar .inline').insertAdjacentHTML('afterbegin',cmd('sizing','', 'zoomIn','round pt-size-button',
    'aria-haspopup="dialog" aria-label="'+label+'" title="'+label+'"'))
+ const dialog=$('#table-size')
+ if(dialog)syncScaleRows(dialog,keys)
+}
+function updateScaleRow(input){
+ const value=Number(input.value),row=input.closest('.size-row')
+ row.querySelector('output').value=value+'%'
+ input.setAttribute('aria-valuetext',value+'%')
+ for(const button of row.querySelectorAll('[data-by]')){
+  const next=value+Number(button.dataset.by)
+  button.disabled=next<Number(input.min)||next>Number(input.max)
+ }
+}
+function syncScaleRows(dialog,keys){
+ const signature=keys.join(' ')
+ if(dialog.dataset.parts===signature)return
+ const focus=dialog.querySelector('input:focus')?.id
+ dialog.dataset.parts=signature
+ dialog.querySelector('.size-rows').innerHTML=keys.map(key=>{
+   const part=scaleParts[key],title=t(...part.label)
+   const step=by=>'<button type="button" class="btn round" aria-label="'+title+(by>0?' +':' −')+'" data-by="'+by+'">'+icon(by>0?'plus':'minus')+'</button>'
+   return '<div class="size-row"><label for="'+key+'">'+icon(part.icon)+title+'</label><output for="'+key+'"></output>'+
+    '<div class="size-range">'+step(-5)+'<input id="'+key+'" type="range" min="'+(100-part.range)+'" max="'+(100+part.range)+
+    '" step="5" value="'+scaleValue(key)+'">'+step(5)+'</div></div>'
+ }).join('')
+ for(const input of dialog.querySelectorAll('input'))updateScaleRow(input)
+ if(focus)(dialog.querySelector('#'+focus)||dialog.querySelector('input'))?.focus({preventScroll:true})
+}
+function outfitButton(){
+ return cmd('cardLooks',t('Оформление карт','Card style'),'cards','ex-shortcut','aria-haspopup="dialog"')
 }
 function openScale(){
  const button=$('[data-go=sizing]')
@@ -258,41 +306,34 @@ function openScale(){
  const dialog=document.createElement('dialog')
  dialog.id='table-size'
  dialog.setAttribute('aria-labelledby','size-heading')
- const row=(key,title)=>'<div class="size-row"><label for="'+key+'">'+title+'</label><output for="'+key+'"></output>'+
-   '<div class="size-range"><button type="button" class="btn round" aria-label="'+title+' −" data-by="-5">'+icon('minus')+'</button>'+
-   '<input id="'+key+'" type="range" min="65" max="135" step="5" value="'+scaleValue(key)+'">'+
-   '<button type="button" class="btn round" aria-label="'+title+' +" data-by="5">'+icon('plus')+'</button></div></div>'
  dialog.innerHTML='<header><h2 id="size-heading">'+t('Масштаб','Scale')+'</h2>'+short('closeScale',t('Закрыть','Close'),'close')+'</header>'+
-  ($('.shell.play .pt-wrap')?row('tableScale',t('Стол','Table')):'')+
-  ($('.shell.play [data-fan]')?row('cardScale',t('Карты в руке','Cards in hand')):'')+
-  cmd('resetScale',t('Сбросить до 100%','Reset to 100%'))
- const sliders=Array.from(dialog.querySelectorAll('input'))
- function refresh(save=false){
-  for(const input of sliders){
-    const value=Number(input.value)
-    const group=input.closest('.size-row')
-    group.querySelector('output').value=value+'%'
-    input.setAttribute('aria-valuetext',value+'%')
-    for(const b of group.querySelectorAll('[data-by]'))b.disabled=value+Number(b.dataset.by)<65||value+Number(b.dataset.by)>135
-    if(save)prefs[input.id]=value
+  '<div class="size-rows"></div>'+cmd('resetScale',t('Сбросить до 100%','Reset to 100%'),'undo')+
+  (root.querySelector('.cl-game,.du-card,.kc-card,.du-back,.cl-card')?outfitButton():'')
+ syncScaleRows(dialog,scaleKeys())
+ function commit(input){
+  if(input){
+   prefs[input.id]=Number(input.value)
+   updateScaleRow(input)
+  }else{
+   for(const el of dialog.querySelectorAll('input')){
+    el.value=100
+    prefs[el.id]=100
+    updateScaleRow(el)
+   }
   }
-  if(save){
-   applyScale()
-   store('prefs',prefs)
-  }
+  applyScale()
+  if(!store('prefs',prefs))show(t('Настройка действует до перезагрузки.','Setting applies until reload.'))
  }
- refresh()
- dialog.addEventListener('input',()=>refresh(true))
+ dialog.addEventListener('input',e=>commit(e.target))
  dialog.addEventListener('click',e=>{
    const b=e.target.closest('button')
    if(b?.dataset.go==='closeScale')return closeScale()
-   if(b?.dataset.go==='resetScale'){
-     for(const el of sliders)el.value=100
-     refresh(true)
-   }else if(b?.dataset.by){
+   if(b?.dataset.go==='cardLooks'){closeScale();return outfit.open()}
+   if(b?.dataset.go==='resetScale')commit()
+   else if(b?.dataset.by){
      const el=b.parentElement.querySelector('input')
      el.value=Number(el.value)+Number(b.dataset.by)
-     refresh(true)
+     commit(el)
    }else if(e.target===dialog){
      const r=dialog.getBoundingClientRect()
      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeScale()
@@ -587,7 +628,7 @@ function settings(){
    seg('uiScale',interfaceScales.map(k=>[k,k==='auto'?t('Авто','Auto'):k+'%']),selectedScale())+
    '<small id="interface-size"></small></div>'+
   '<div class="pref-language">'+subhead('globe',t('Язык','Language'))+seg('lang',[['ru','Русский'],['en','English']],lang())+'</div>'+
-  '<div class="pref-play">'+subhead('cards',t('За столом','At the table'))+guideField()+cmd('effects',experience.soundIcon()+experience.fxLabel(),'','ex-shortcut','aria-haspopup="dialog"')+'</div></section>'+
+  '<div class="pref-play">'+subhead('cards',t('За столом','At the table'))+guideField()+outfitButton()+cmd('effects',experience.soundIcon()+experience.fxLabel(),'','ex-shortcut','aria-haspopup="dialog"')+'</div></section>'+
   '<section class="panel pref-links">'+link('passport',t('Мой профиль','My profile'),'crown')+link('help',titles().help,'book')+link('report',problemLabel(),'flag')+link('about',titles().about,'info','v'+version)+'</section></div>'
 }
 
@@ -1576,6 +1617,7 @@ function paint(){
  const focus=document.activeElement, fkey=focus?.dataset?.draft, start=focus?.selectionStart,end=focus?.selectionEnd
  const scrolls=page==='play'?Array.from(root.querySelectorAll('[data-fan]'),el=>el.scrollLeft):[]
  if(page!=='play')closeScale()
+ if(page!=='play'&&page!=='settings')outfit.close()
  const passBefore=root.dataset.page===page?root.querySelector('input[name=roomPass]')?.value:''
  const movesState=page==='play'?TableActivity.preserve():null
  const previousFinale=StoryFinale.preserve()
@@ -1638,7 +1680,7 @@ function paint(){
      el.focus({preventScroll:true});if(start!=null)el.setSelectionRange(start,end)
    }
  }
- if(page==='play'){TableActivity.restore(movesState);PlaySurface.layoutHands(root,scrolls);sizeControl()}
+ if(page==='play'){TableActivity.restore(movesState);outfit.faces();PlaySurface.layoutHands(root,scrolls);sizeControl()}
  experience.after(page,snapshot)
 }
 
@@ -2062,6 +2104,7 @@ function handle(cmdName){
  }
  case 'report':return reportProblem()
  case 'sizing':return openScale()
+ case 'cardLooks':return outfit.open()
  case 'hints':setHints(!guideOn());paint();root.querySelector('[data-go=hints]')?.focus({preventScroll:true});return show(guideOn()?t('Подсказки включены','Move hints on'):t('Подсказки выключены','Hints off'))
  case 'searchAll':case 'clearSearch':
   if(k==='clearSearch')searchText=''

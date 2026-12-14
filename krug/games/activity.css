@@ -12,16 +12,16 @@
 .moves summary>.ico:last-child{margin-inline-start:auto;transform:rotate(180deg);width:16px}
 .moves summary b{font-weight:680;min-width:0}
 .moves ol{position:relative;max-height:calc(100dvh - 156px);display:flex;flex-direction:column;list-style:none;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:thin;padding:0 12px;margin:0;border-top:1px solid var(--line)}
-.moves li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:13px 0;font-size:.88rem;line-height:1.35;overflow-wrap:anywhere;flex:none}
+.moves li{--avatar-size:calc(30px * var(--logScale,1));display:grid;grid-template-columns:var(--avatar-size) minmax(0,1fr);gap:calc(10px * var(--logScale,1));align-items:start;padding:calc(13px * var(--logScale,1)) 0;font-size:calc(.88rem * var(--logScale,1));line-height:1.35;overflow-wrap:anywhere;flex:none}
 .moves li+li{border-top:1px solid var(--line)}
 .moves li>div{display:grid;gap:3px}
 .moves li bdi{font-weight:675}
 .moves li>div span{color:var(--muted)}
 .moves li:first-child bdi{color:var(--accent)}
 .moves li:first-child>div span{color:var(--ink)}
-.moves-system,.moves .pt-avatar{width:30px;height:30px}
+.moves-system,.moves .pt-avatar{width:var(--avatar-size);height:var(--avatar-size)}
 .moves-system{display:grid;place-items:center;background:var(--tint);color:var(--accent);border-radius:50%}
-.moves-system>.ico{width:16px;height:16px}
+.moves-system>.ico{width:54%;height:54%}
 @media(min-width:1100px){
  .with-moves:has(.moves:not([open])){grid-template-columns:50px minmax(0,1fr)}
  .moves-latest,.moves:not([open]) summary :is(b,.ico:last-child){display:none}
@@ -37,7 +37,7 @@
  .moves[open] summary>.ico:last-child{transform:rotate(-90deg)}
  .moves-latest{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
  .moves ol{max-height:min(56dvh,26rem)}
- .moves li{padding-block:10px}
+ .moves li{padding-block:calc(10px * var(--logScale,1))}
 }
 @media(max-width:570px),(max-width:1099px) and (max-height:520px){
  .moves:not([open]) summary b,.moves[open] .moves-latest{display:none}
@@ -65,7 +65,11 @@
 
 /* A separate track for the live scores leaves the rest of the sidebar for history. */
 @media(min-width:1100px){
- .with-moves:has(>aside>.pt-ledger){grid-template-columns:clamp(304px,24%,364px) minmax(0,1fr)}
+ .with-moves:has(.moves:where([open])){grid-template-columns:clamp(194px,calc(clamp(222px,19%,282px) * var(--logScale,1)),30%) minmax(0,1fr)}
+ .with-moves:has(>aside>.pt-ledger){
+  --side-scale:max(var(--scoreScale,1),var(--logScale,1));
+  grid-template-columns:clamp(256px,calc(clamp(304px,24%,364px) * var(--side-scale)),36%) minmax(0,1fr)
+ }
  .with-moves>aside:has(>.pt-ledger){
   display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;height:calc(100dvh - clamp(92px,12dvh,116px))
  }
@@ -73,5 +77,5 @@
  .pt-ledger+.moves :is(summary,ol){background:var(--surface);border:1px solid var(--line)}
  .pt-ledger+.moves summary{border-radius:18px 18px 0 0}
  .pt-ledger+.moves ol{border-top:0;border-radius:0 0 18px 18px;max-height:calc(100cqh - 48px)}
- .pt-ledger+.moves li{padding-block:10px}
+ .pt-ledger+.moves li{padding-block:calc(10px * var(--logScale,1))}
 }

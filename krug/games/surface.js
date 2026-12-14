@@ -98,7 +98,8 @@
       const extras={6:[],7:[48],8:[48,92],9:[70],10:[39,101]}
       middle=ys.map(y=>pip(32,y,.93)+pip(68,y,.93)).join('')+extras[n].map(y=>pip(50,y,.93)).join('')
     }
-    return '<svg class="pt-face kc-face '+(k%2?'red':'black')+'" viewBox="0 0 100 140" aria-hidden="true">'+corner+middle+'<g transform="rotate(180 50 70)">'+corner+'</g></svg>'
+    return '<svg class="pt-face kc-face '+(k%2?'red':'black')+'" data-card-key="'+val+'CDSH'[k]+'" viewBox="0 0 100 140" aria-hidden="true">'+
+      '<g class="pt-pips">'+middle+'</g>'+corner+'<g transform="rotate(180 50 70)">'+corner+'</g></svg>'
   }
  // Rows use each game's public scores. The last column is the running total.
  function scores({players,id,t,esc},headings,row,summary=false){
