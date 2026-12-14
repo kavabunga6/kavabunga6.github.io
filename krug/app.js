@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.3'
+const version='0.19.4'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -160,9 +160,10 @@ function finishTrial(){
  ;({stack,game,pack,mode,members,editing,who}=ctx)
  go(ctx.page,false)
 }
-const titles=()=>({resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Мастерская','Workshop'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счёт','Dice and scores'),exit:t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Как играть','How to play')})
+const titles=()=>({rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Мастерская','Workshop'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счёт','Dice and scores'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Как играть','How to play')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
+ if(page==='exit'&&next!=='exit')switchTo=''
  if(page==='archive'&&next!==page)portable=null
  if(!canEdit&&['studio','forge','editor','routeEdit'].includes(next))return
  if(next!==page)$('#feedback').textContent=''
@@ -175,6 +176,8 @@ function go(next,remember=true){
  if(returning)root.querySelector('[data-go="cast"].round')?.focus({preventScroll:true})
 }
 function back(){
+ if(closing)return
+ if(page==='home'&&closeLibraryMenu())return
  const editorModal=$('#card-looks[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
  if(editorModal){
    if(editorModal.requestClose)editorModal.requestClose()
@@ -522,9 +525,66 @@ function searchGames(){
  $('#library-more').hidden=!more||!visible
  feedback.querySelector('[data-go=searchAll]').hidden=!more
 }
+function unfinished(){
+ const active=new Set(myRooms.list().filter(r=>r.role==='host').map(r=>r.uid))
+ return saves.filter(s=>!s.manual&&!s.state.done&&!active.has(s.uid)).sort((a,b)=>b.time-a.time)
+}
+function myRoomsPage(){
+ return myRooms.page(!!snapshot)
+}
+function unfinishedGames(){
+ return unfinished().map(s=>'<article class="my-game panel">'+saveSummary(s)+
+  cmd('resume:'+s.uid,t('Продолжить','Continue'),'play')+'</article>').join('')
+}
+function roomHero(){
+ const latest=myRooms.list()[0],recent=latest?null:unfinished()[0]||saves.find(s=>!s.state.done)
+ const away=latest&&myRooms.away(latest.session)
+ const guest=latest&&latest.role!=='host'&&!away
+ const info=latest?'<div class="club-last latest-room">'+icon('clock')+'<span>'+t('Последняя комната','Last room')+'<bdi> · '+esc(latest.room.slice(-4))+'</bdi></span></div>':
+   recent?'<div class="club-last">'+icon('clock')+t('Последняя партия','Latest game')+'<span>· '+when(recent.time)+'</span></div>':experience.intro()
+ const heading=latest?esc(latest.group||latest.title||t('Ведущий · ','Host · ')+latest.host):recent?name(recent.game,recent.pack):t('Во что сыграем?','What shall we play?')
+ const detail=away?'<span class="latest-host">'+t('Ведущий вне сети','Host offline')+'</span>':latest&&(latest.group||latest.title)?'<span class="latest-host">'+t('Ведущий · ','Host · ')+esc(latest.host)+'</span>':''
+ const direct=guest?cmd('rejoin:'+latest.session,t('Вернуться','Rejoin'),'enter','primary'):
+  recent?cmd('resume:'+recent.uid,t('Продолжить','Continue'),'play','primary'):''
+ const rooms=cmd('myRooms',titles().rooms,'users',latest&&!guest?'primary':'')
+ return info+'<h1>'+heading+'</h1>'+detail+'<div class="row room-links">'+direct+
+  (latest||recent?rooms:'')+cmd('gather',t('Создать комнату','Create room'),'plus',latest||recent?'':'primary')+
+  cmd('join',t('Войти по коду','Join by code'),'link')+(!latest&&!recent?rooms:'')+'</div>'
+}
+function libraryBar(categories){
+ const favorite=category==='favorites'
+ const current=category==='all'?t('Все категории','All categories'):favorite?t('Категории','Categories'):categories[category]
+ const filters=Object.entries(categories).filter(([id])=>id!=='favorites').map(([id,label])=>
+   cmd('filter:'+id,label+icon('check'),'','','aria-pressed="'+(category===id)+'"')).join('')
+ const files=t('Файлы','Files'),filesLabel=t('Сохранения и импорт игры','Saved games and import')
+ return '<div class="library-head"><h2>'+t('Библиотека','Library')+'</h2>'+
+  '<label class="library-search">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" placeholder="'+t('Поиск','Search')+'" aria-label="'+t('Поиск игр','Search games')+'" value="'+esc(searchText)+'"></label>'+
+  '<div class="library-tools">'+
+   '<details class="library-pop library-categories"><summary class="btn" aria-label="'+t('Категория игр','Game category')+' · '+current+'">'+current+'</summary>'+
+    '<div class="library-menu">'+filters+'</div></details>'+
+   cmd('filter:favorites','<span>'+categories.favorites+'</span>','heart','library-favorites','aria-label="'+categories.favorites+'" title="'+categories.favorites+'" aria-pressed="'+favorite+'"')+
+   '<details class="library-pop library-files"><summary class="btn" aria-label="'+filesLabel+'" title="'+filesLabel+'">'+icon('folder')+'<span>'+files+'</span></summary>'+
+    '<div class="library-menu">'+cmd('saves',t('Сохранения','Saves'),'save')+cmd('import',t('Импорт игры','Import game'),'upload')+'</div></details>'+
+  '</div></div>'
+}
+function closeLibraryMenu(except){
+ const menu=root.querySelector('.library-pop[open]')
+ if(!menu||menu.contains(except||null))return false
+ menu.open=false
+ if(!except)menu.querySelector('summary').focus({preventScroll:true})
+ return true
+}
+for(const type of ['click','focusin'])document.addEventListener(type,e=>{
+ if(page==='home')closeLibraryMenu(e.target)
+},true)
+root.addEventListener('toggle',e=>{
+ const pop=e.target
+ if(!pop.matches('.library-pop[open]'))return
+ // Keep the summary and choices on screen on short phones and with large fonts.
+ pop.querySelector('.library-menu').scrollIntoView({block:'nearest',inline:'nearest'})
+},true)
 function home(){
- const libraryAction=(act,label,img)=>cmd(act,label,img,'library-action','aria-label="'+label+'" title="'+label+'"')
- const title=titles(),recent=saves.find(s=>!s.state.done),examplesHere=examples()
+ const title=titles(),examplesHere=examples()
  const order=['town','durak','draughts','backgammon','story','thousand','marriage','rpg','ochko','council','cards','vault','eights','mafia','war','spire','match','whale','poker','market']
  const categories={all:t('Все','All'),favorites:t('Избранное','Favourites'),deck:t('Карточные','Cards'),company:t('Для компании','Party'),story:t('Сюжетные','Stories'),two:t('На двоих','For two')}
  if(canEdit)categories.open=t('Со схемой','Open graphs')
@@ -536,19 +596,8 @@ function home(){
  const file=embedded&&!packs.some(sameEmbedded)?cover(embedded.game,embedded,null):''
  const saved=file+packs.map((p,i)=>cover(p.game,p,i)).join('')
  const extras=category==='favorites'?catalog.favoriteItems().filter(item=>!displayedGames.has(item.id)).map(item=>cover(item.p.game,item.p,undefined,'',item)).join(''):''
- const tabs=Object.entries(categories).map(([id,label])=>cmd('filter:'+id,label,id==='open'?'nodes':id==='favorites'?'heart':'','tab','aria-pressed="'+(category===id)+'"')).join('')
- const nameOfRecent=recent?name(recent.game,recent.pack):''
- return '<section class="heading club">'+tabletopArt()+'<div class="club-content">'+
-  (recent?'<div class="club-last">'+icon('clock')+t('Последняя партия','Latest game')+'<span>· '+when(recent.time)+'</span></div>':experience.intro())+
-  '<h1>'+ (recent?nameOfRecent:t('Во что сыграем?','What shall we play?'))+'</h1><div class="row">'+
-  (recent?cmd('resume:'+recent.uid,t('Продолжить','Continue'),'play','primary'):'')+
-  cmd('gather',t('Создать комнату','Create room'),'plus',recent?'':'primary')+
-  cmd('join',t('Войти по коду','Join by code'),'link')+'</div></div></section>'+
-  '<div class="library-head"><h2>'+t('Библиотека','Library')+'</h2>'+
-  '<label class="library-search">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" placeholder="'+t('Поиск','Search')+'" aria-label="'+t('Поиск игр','Search games')+'" value="'+esc(searchText)+'"></label><div class="inline">'+
-  libraryAction('saves',t('Сохранения','Saves'),'folder')+
-  libraryAction('import',t('Импорт игры','Import game'),'upload')+'</div></div>'+
-  '<nav class="tabs" aria-label="'+t('Категории игр','Game categories')+'">'+tabs+'</nav>'+
+ return '<section class="heading club">'+tabletopArt()+'<div class="club-content">'+roomHero()+'</div></section>'+
+  libraryBar(categories)+
   '<section class="shelf">'+saved+games+extras+'</section>'+
   '<div class="panel stack" id="library-feedback" hidden><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
   '<div class="library-options">'+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch',t('Сбросить поиск и фильтр','Clear search and filter'),'close')+'</div></div>'+
@@ -783,6 +832,38 @@ function relayOrigin(value){
 }
 const installedServer=relayOrigin(window.KrugServer)
 const savedServer=()=>installedServer||relayOrigin(read('onlineServer',''))
+const myRooms=createMyRooms({t,esc,icon,cmd,read,store,net,origin:savedServer,show,roomHero,unfinishedGames})
+let closing=false,switchTo=''
+const closingRoom=()=>host&&mode!=='local'&&!!room&&page!=='waiting'&&!!(ticket||mode==='bt'||address)
+function rememberRoom(){
+ if(mode!=='online'||trial)return
+ const s=host?room:snapshot
+ if(!s)return
+ const p=host?room.users():s.players
+ const first=p?.find(x=>x.id==='p0')
+ const playing=host?room.running:s.kind==='state'
+ const selected=playing||s.selected||s.restore||s.party
+ const source=host?room.pack:s
+ const title=selected?(tr(source?.title)||gameList()[s.game]?.[0]||''):''
+ myRooms.remember({room:host?ticket:autoRoom,role:host?'host':s.role||'player',
+   host:first?.name,nickname:host?first?.name:guestName,group:s.group||'',game:s.game,title,
+   locked:protectedRoom,uid:host&&room.party?room.party.uid:undefined})
+}
+function resumeTable(){
+ if(!snapshot)return
+ stack=[]
+ go(blocked?'gate':'play',false)
+}
+function rejoinRoom(id){
+ if(!['rooms','home'].includes(page))return
+ const item=myRooms.find(id)
+ if(!item||item.role==='host')return myRooms.refresh()
+ if(snapshot){switchTo=id;return go('exit')}
+ role=item.role;guestName=item.nickname;autoRoom=item.room;roomInput=RoomCode.pretty(item.room)
+ onlineOrigin=item.origin;host=false;mode='online';protectedRoom=!!item.locked;incorrectPassword=false
+ snapshot=null;fromInvitation=false;joinOnline=true
+ launch()
+}
 const preferredMode=()=>savedServer()||native?'online':'local'
 function transports(){
  const tabs=[['online',t('Онлайн','Online')]]
@@ -833,9 +914,9 @@ function restoreTab(){
  }catch{recovering=false;leave();return false}
 }
 function connectStatus(event){
- if(event.type==='clock'){continuity.clock(event.ttlMs);return}
+ if(event.type==='clock'){myRooms.clock(event.ttlMs);continuity.clock(event.ttlMs);return}
  if(event.type==='resuming'){
-   ticket=event.room;protectedRoom=!!event.protected;continuity.attach(event);return
+   ticket=event.room;protectedRoom=!!event.protected;continuity.attach(event);myRooms.start(event.session,onlineOrigin);return
  }
  if(event.type==='interrupted'||event.type==='away'){
    clearTimeout(waitID);clearTimeout(btime);waiting=false
@@ -1079,13 +1160,17 @@ function join(){
   submit(standalone?t('Продолжить','Continue'):t('Войти в комнату','Join room'))+
   (fromInvitation?cmd('changeCode',t('Ввести другой код','Use a different code'),'','quiet'):'')+'</form>'+bt
 }
+function playerSite(){
+ return !native&&installedServer&&/^https?:$/.test(location.protocol)?new URL('./',location.href).href:''
+}
 function onlineLink(raw){
  try{
    const url=new URL(raw)
-   if(url.username||url.password||url.pathname!=='/'||url.search||!relayOrigin(url.origin))return null
+   const localSite=url.origin+url.pathname.replace(/index\.html$/,'')===playerSite()
+   if(url.username||url.password||(!localSite&&url.pathname!=='/')||url.search||!relayOrigin(url.origin))return null
    const code=RoomCode.clean(new URLSearchParams(url.hash.slice(1)).get('join')||'')
    if(!RoomCode.online(code))return null
-   return {origin:url.origin,code}
+   return {origin:localSite?installedServer:url.origin,code}
  }catch{return null}
 }
 // Old QR links already contain the destination. Convert them to the same code
@@ -1194,7 +1279,7 @@ function invitation(){
  if(!host||mode==='local')return ''
  if(mode==='bt')return '<div class="panel stack"><h3>'+esc(address)+'</h3><span>'+t('Сопрягите телефоны и выберите этот стол в приложении через Bluetooth.','Pair your devices and select this Bluetooth table in the app.')+'</span></div>'
  const online=mode==='online'
- const links=online?[onlineOrigin+'/']:address?[address]:info.urls?.length?info.urls:[location.origin+'/']
+ const links=online?[playerSite()||onlineOrigin+'/']:address?[address]:info.urls?.length?info.urls:[location.origin+'/']
  const i=links[activeSlot]?activeSlot:0
  const displayCode=online?RoomCode.pretty(ticket):RoomCode.encode(links[i],ticket)
  invite=links[i]+(online?'#join='+ticket:ticket?'?join='+ticket:'')
@@ -1565,6 +1650,7 @@ function pageBody(){
    case 'about':return about()
    case 'editor':return editor()
    case 'config':return config()
+   case 'rooms':return myRoomsPage()
    case 'join':return join()
    case 'lobby':return lobby()
    case 'settings':return settings()
@@ -1582,8 +1668,8 @@ function pageBody(){
      const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+t('Передайте устройство игроку','Pass the device to')+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+'</div>'
      return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
    }
-   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+cmd('exit',t('Выйти из партии','Leave game'),'close','danger')+'</div>'
-   case 'exit':return '<p>'+(unsaved?t('Не удалось сохранить партию. Прогресс может быть потерян.','Save failed. Progress may be lost.'):host&&!room?.party?t('Комната будет закрыта.','The room will be closed.'):host?(mode==='local'?t('Партия сохранена на этом устройстве.','The game is saved on this device.'):t('Комната закроется для всех. Сохранение останется у хозяина.','This closes the room for everyone. The host keeps the save.')):t('Чтобы вернуться, подключитесь с того же устройства.','Rejoin from this device to return.'))+'</p>'+cmd('leave',t('Выйти','Leave'),'close','danger')+cmd('back',t('Отмена','Cancel'))
+   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger')+'</div>'
+   case 'exit':return exitPanel()
    case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
    case 'drop':return saveSummary(saves.find(x=>x.uid===saveId))+confirmText(t('Эту партию нельзя будет восстановить.','This saved game cannot be recovered.'),'dropOK')
    case 'error':return '<p>'+esc(trouble)+'</p>'+(mode==='bt'?cmd('appSettings',t('Настройки приложения','App settings'),'settings')+cmd('btSettings',t('Настройки Bluetooth','Bluetooth settings')):'')+cmd('retry',t('Повторить','Try again'),'link','primary')+problemButton()+cmd('leave',t('В меню','Main menu'))
@@ -1593,6 +1679,38 @@ function pageBody(){
 function content(){
  const mark={exit:'enter',forget:'trash',drop:'trash',error:'wifi'}[page]
  return mark?'<section class="panel stack center empty confirm">'+badge(mark)+pageBody()+'</section>':pageBody()
+}
+function exitPanel(){
+ const end=closingRoom()
+ const note=end?t('Все участники отключатся, а код и ссылка перестанут действовать.','Everyone will disconnect. The room code and link will stop working.')+
+   (room.party?' '+(unsaved?t('Не удалось сохранить партию. Прогресс может быть потерян.','Save failed. Progress may be lost.'):
+    t('Партия останется в сохранениях.','Your saved game will remain.')):''):
+   unsaved?t('Не удалось сохранить партию. Прогресс может быть потерян.','Save failed. Progress may be lost.'):
+   host&&room?.party?t('Партия сохранена на этом устройстве.','The game is saved on this device.'):
+   !host&&snapshot&&mode==='online'?t('Остальные продолжат играть. Пока комната открыта, вы сможете вернуться через «Мои комнаты».','Others can keep playing. Rejoin from My rooms while the room is open.'):
+   t('Чтобы вернуться, подключитесь с того же устройства.','Rejoin from this device to return.')
+ const dest=switchTo&&myRooms.find(switchTo)
+ const target=dest?'<h3>'+t('Перейти в комнату','Switch to room')+' · '+esc(dest.host)+' · '+esc(dest.room.slice(-4))+'?</h3>':''
+ return '<section class="panel stack room-exit">'+target+'<p>'+note+'</p><div class="room-exit-actions">'+
+  cmd('back',t('Отмена','Cancel'))+cmd('leave',dest?(end?t('Закрыть и перейти','Close and switch'):t('Выйти и перейти','Leave and switch')):end?t('Закрыть комнату','Close room'):t('Выйти','Leave'),'close','danger')+'</div></section>'
+}
+async function confirmExit(){
+ if(closing)return
+ const dest=switchTo
+ if(dest&&!myRooms.find(dest)){back();return show(t('Комната уже закрыта.','Room already closed.'))}
+ function finish(){leave();if(dest)rejoinRoom(dest)}
+ if(page!=='exit'||!closingRoom()||mode!=='online')return finish()
+ closing=true
+ for(const b of root.querySelectorAll('button'))b.disabled=true
+ const button=root.querySelector('[data-go=leave]')
+ button.textContent=t('Закрываем…','Closing…')
+ const closed=await net.closeRoom()
+ closing=false
+ if(closed)return finish()
+ if(page==='exit'){
+   paint()
+   show(t('Сервер не подтвердил закрытие. Проверьте соединение и повторите.','Close not confirmed. Check your connection and try again.'))
+ }
 }
 function confirmText(msg,k){return '<p>'+msg+'</p><div class="actions">'+cmd('back',t('Отмена','Cancel'))+cmd(k,t('Удалить','Delete'),'trash','danger')+'</div>'}
 let watchTick,watchEpoch=0
@@ -1614,6 +1732,8 @@ function searchVote(text){
  if($('#gc-empty'))$('#gc-empty').hidden=!list.length||list.some(row=>!row.hidden)
 }
 function paint(){
+ if(page!=='rooms')myRooms.stop()
+ if(page==='lobby'||page==='play')rememberRoom()
  const focus=document.activeElement, fkey=focus?.dataset?.draft, start=focus?.selectionStart,end=focus?.selectionEnd
  const scrolls=page==='play'?Array.from(root.querySelectorAll('[data-fan]'),el=>el.scrollLeft):[]
  if(page!=='play')closeScale()
@@ -1649,6 +1769,7 @@ function paint(){
  }
  if(page==='home'){searchGames();syncCount()}
  if(page==='settings')fitInterface()
+ if(page==='rooms'||page==='home')myRooms.refresh()
  if(waiting&&!host)markBusy()
  if(page==='configure'&&$('.rule-settings'))$('.rule-settings').open=true
 
@@ -1885,6 +2006,7 @@ function restore(id){
 }
 function launch(password){
  clearTimeout(retryTimer)
+ myRooms.finish()
  ticket='';address='';devices=[];activeSlot=0;trouble='';waiting=false
  rotating=false
  if(mode==='online'){
@@ -1905,6 +2027,7 @@ function launch(password){
  }
 }
 function exitHost(){
+ myRooms.finish(host)
  continuity.end();recovering=false;incorrectPassword=false;protectedRoom=false
  if(room&&host)for(const peer of [...room.seats.keys(),...room.audience.keys(),...room.pending.keys()])net.send(peer,{kind:'ended'})
  else if(!host&&snapshot)net.send('host',{kind:'leave'})
@@ -1921,6 +2044,7 @@ function leave(){
 }
 let retryTimer,retries=0
 function fail(code){
+ myRooms.finish(code==='ended'||code==='gone'||code==='expired')
  ProblemReport.connection(code)
  continuity.end();recovering=false
  clearTimeout(retryTimer)
@@ -1931,7 +2055,7 @@ function fail(code){
    snapshot=null
    clearPrivate()
  }
- const reasons={expired:t('Время возврата истекло или сервер перезапущен. Продолжите партию из сохранений.','The return window ended or the server restarted. Resume from your saves.'),away:t('Хозяин временно без связи. Попробуйте позже.','The host is reconnecting. Try again shortly.'),closed:t('Хозяин закрыл вход в комнату.','The host has locked this room.'),full:t('В комнате слишком много подключений. Попробуйте позже.','Too many connections. Please try again later.'),rate:t('Слишком много попыток. Подождите минуту.','Too many attempts. Wait a minute.'),lost:t('Связь прервана. Откройте комнату заново с того же устройства.','Connection lost. Rejoin using the same device.'),denied:t('Нет разрешения на подключение. Разрешите доступ в настройках или играйте по Wi-Fi.','Allow nearby devices in settings or use Wi-Fi instead.'),disabled:t('Включите Bluetooth в настройках.','Turn on Bluetooth in settings.'),unavailable:t('Этот способ подключения недоступен. Проверьте сеть и устройство.','Connection unavailable. Check your device and network.'),reject:t('Нет свободного места или вход отклонён.','Room full or entry declined.'),ended:t('Комната закрыта хозяином.','The host has closed this room.'),replaced:t('Ваше место открыто в другом окне.','Your seat is open in another window.')}
+ const reasons={gone:t('Комната закрыта или код изменился. Попросите у ведущего новое приглашение.','Room closed or code changed. Ask the host for a new invitation.'),expired:t('Время возврата истекло или сервер перезапущен. Продолжите партию из сохранений.','The return window ended or the server restarted. Resume from your saves.'),away:t('Хозяин временно без связи. Попробуйте позже.','The host is reconnecting. Try again shortly.'),closed:t('Хозяин закрыл вход в комнату.','The host has locked this room.'),full:t('В комнате слишком много подключений. Попробуйте позже.','Too many connections. Please try again later.'),rate:t('Слишком много попыток. Подождите минуту.','Too many attempts. Wait a minute.'),lost:t('Связь прервана. Откройте комнату заново с того же устройства.','Connection lost. Rejoin using the same device.'),denied:t('Нет разрешения на подключение. Разрешите доступ в настройках или играйте по Wi-Fi.','Allow nearby devices in settings or use Wi-Fi instead.'),disabled:t('Включите Bluetooth в настройках.','Turn on Bluetooth in settings.'),unavailable:t('Этот способ подключения недоступен. Проверьте сеть и устройство.','Connection unavailable. Check your device and network.'),reject:t('Нет свободного места или вход отклонён.','Room full or entry declined.'),ended:t('Комната закрыта хозяином.','The host has closed this room.'),replaced:t('Ваше место открыто в другом окне.','Your seat is open in another window.')}
  trouble=reasons[code]||(mode==='online'?t('Сервер или комната недоступны. Проверьте интернет и актуальность приглашения.','Server or room unavailable. Check your connection and invitation.'):t('Не удалось подключиться. Проверьте код комнаты и подключение к сети ведущего.','Could not connect. Check the room code and the host’s Wi-Fi network.'))
  waiting=false;clearTimeout(waitID);net.stop()
  go('error',false)
@@ -1956,13 +2080,14 @@ net.listen(event=>{
    rotating=false
    if(type==='rotateFailed')return show(t('Смена кода не подтверждена. Проверьте сеть и повторите.','Code change unconfirmed. Check your connection and retry.'))
    ticket=event.room
+   rememberRoom()
    room.pending.clear()
    for(const peer of [...room.seats.keys(),...room.audience.keys()])net.send(peer,{kind:'renew',room:ticket})
    paint()
    return show(t('Новый код готов. Старая ссылка больше не работает.','New code ready. Previous invitation expired.'))
  }
  if(type==='ready'&&host){
-   if(mode==='online'){continuity.attach(event);protectedRoom=!!event.protected;if(room)room.protectedRoom=protectedRoom}
+   if(mode==='online'){myRooms.start(event.session,onlineOrigin);continuity.attach(event);protectedRoom=!!event.protected;if(room)room.protectedRoom=protectedRoom}
    if(room?.running){if(event.address)address=event.address;paint();return}
    address=event.address||'';ticket=event.room||''
    // Phone servers host one room each. The web relay allocates its own codes.
@@ -1970,7 +2095,7 @@ net.listen(event=>{
    stack=[];go('lobby',false);return
  }
  if(type==='devices'){devices=event.devices||[];paint();return}
- if(type==='open'&&!host){if(mode==='online')protectedRoom=!!event.protected;net.send('host',{kind:'join',name:guestName,token:personalKey(event.session),role,avatar:prefs.avatar,...(role==='player'?{profileId:passport.id()}:{}),...(info.guest&&mode==='lan'?{room:autoRoom}:{})});return}
+ if(type==='open'&&!host){if(mode==='online'){myRooms.start(event.session,onlineOrigin);protectedRoom=!!event.protected}net.send('host',{kind:'join',name:guestName,token:personalKey(event.session),role,avatar:prefs.avatar,...(role==='player'?{profileId:passport.id()}:{}),...(info.guest&&mode==='lan'?{room:autoRoom}:{})});return}
  if(type==='close'){
    if(host)room?.close(id)
    else if(page!=='home')fail('lost')
@@ -1985,6 +2110,7 @@ net.listen(event=>{
  if(host){try{room?.receive(id,m)}catch{}return}
  if(m.kind==='renew'&&mode==='online'&&RoomCode.online(m.room)){
    autoRoom=m.room;roomInput=RoomCode.pretty(m.room)
+   rememberRoom()
    if(location.hash.startsWith('#join='))history.replaceState(null,'',location.pathname+'#join='+autoRoom)
    return
  }
@@ -2076,7 +2202,13 @@ function handle(cmdName){
  const [k,v,w]=cmdName.split(':')
  switch(k){
  case 'returnToPlay':case 'back':return back()
- case 'home':case 'leave':return leave()
+ case 'home':return leave()
+ case 'leave':return confirmExit()
+ case 'myRooms':return go('rooms')
+ case 'resumeTable':return resumeTable()
+ case 'refreshRooms':return myRooms.refresh()
+ case 'rejoin':return rejoinRoom(v)
+ case 'hideRoom':if(page==='rooms'){myRooms.remove(v);myRooms.refresh()}return
  case 'heart':case 'github':case 'mail':return external(k)
  case 'tour':if(!room&&!host&&!snapshot)return experience.tour();return
  case 'effects':return experience.settings()
@@ -2109,7 +2241,14 @@ function handle(cmdName){
  case 'searchAll':case 'clearSearch':
   if(k==='clearSearch')searchText=''
   category='all';paint();$('#game-search').focus();return
- case 'filter':category=v;paint();root.querySelector('[data-go="filter:'+v+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});return
+ case 'filter':{
+   category=v==='favorites'&&category==='favorites'?'all':v
+   paint()
+   const trigger=root.querySelector(v==='favorites'?'.library-favorites':'.library-categories summary')
+   trigger?.focus({preventScroll:true})
+   trigger?.scrollIntoView({block:'nearest',inline:'nearest'})
+   return
+ }
  case 'example':return openExample(v)
  case 'embedded':if(embedded)openEmbedded();return
  case 'addEmbedded':if(embedded&&sampleKey==='@file')savePack(clone(embedded),true);return
@@ -2205,6 +2344,7 @@ root.addEventListener('click',e=>{
  if(b.closest('[data-catalog]'))return catalog.click(b.closest('[data-catalog]'))
  if(b.closest('[data-evening]'))return evenings.click(b.closest('[data-evening]'))
  if(b.dataset.go==='tvInfo')return toggleTV(b)
+ if(b.closest('.library-menu'))closeLibraryMenu()
  if(b.dataset.reject)return show(b.dataset.reject)
  if(b.dataset.studio)return studio?.action(b.dataset.studio)
  if(b.dataset.go)return handle(b.dataset.go)

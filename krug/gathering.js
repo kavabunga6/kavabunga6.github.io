@@ -65,7 +65,11 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
    const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!=='p0'&&!s.ready.includes(p.id)).length:0
    const r=s.limits,enough=n>=r.min&&n<=r.max
    const cover=selected?'<div class="hero mini"><div class="stack"><div class="hero-count">'+icon('users')+(r.min===r.max?r.min:r.min+'–'+r.max)+'</div><h2>'+selectedTitle+'</h2></div>'+gameArt(s.game,s)+'</div>':''
-   const top=s.group||s.role?'<div class="gc-top">'+(s.group?'<h2>'+esc(s.group)+'</h2>':'')+(s.role?'<strong>'+icon('device')+(s.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</strong>':'')+'</div>':''
+   const group=s.group?'<h2>'+esc(s.group)+'</h2>':''
+   const watching=s.role?'<strong class="gc-watching">'+icon('device')+(s.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</strong>':''
+   const role=local||group||watching?'':'<strong>'+icon(room?'crown':'person')+(room?t('Хозяин','Host'):t('Игрок','Player'))+'</strong>'
+   const exit=local?'':cmd('exit',room?t('Закрыть комнату','Close room'):t('Выйти из комнаты','Leave room'),'close',room?'gc-exit danger':'gc-exit')
+   const top=group||watching||exit?'<div class="gc-top">'+group+watching+role+exit+'</div>':''
    const action=room&&selected?'<section class="panel stack gc-start">'+
     (missing?'<small>'+(s.restore?t('Отправьте новое приглашение. В каждой заявке выберите «Передать место» с именем игрока.','Share the new invitation. For each request, choose Transfer seat next to the player’s name.'):t('Подключите пропавших игроков или продолжите за одним экраном.','Reconnect the missing players or share a device.'))+'</small>'+cmd('offline',t('За одним экраном','Share one screen')):!enough?'<small>'+t('Минимум игроков — ','Players required · ')+r.min+'</small>':wait?'<small>'+t('Ожидаем готовности · ','Waiting for ready · ')+wait+'</small>':'')+
     '<div class="gc-line">'+cmd('start',s.restore?t('Продолжить','Continue'):t('Начать игру','New game'),'play','primary',missing||!enough||wait?'disabled':'')+

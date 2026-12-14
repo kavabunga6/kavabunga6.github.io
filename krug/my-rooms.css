@@ -1,0 +1,60 @@
+/* The available width depends on the artwork and the user's UI scale. */
+[data-page=home] .club-content{container-type:inline-size}
+.club-content h1,.latest-host{overflow-wrap:anywhere}
+[data-page=home] .latest-room span{display:inline}
+@media(max-width:48rem){[data-page=home] .latest-host{max-width:65%}}
+[data-page=home] .latest-host{color:#f3eeff;margin-top:-.6em}
+[data-page=home] .heading.club .room-links{display:grid;grid-template-columns:repeat(3,max-content);gap:.65em;max-width:100%;align-items:stretch}
+[data-page=home] .heading.club .room-links:has(:nth-child(4)){grid-template-columns:repeat(4,max-content)}
+[data-page=home] .heading.club .room-links .btn{min-width:0;white-space:nowrap;overflow-wrap:normal;padding-inline:1em}
+@container(max-width:46em){
+ [data-page=home] .heading.club .room-links:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,26em)}
+}
+@container(max-width:36em){
+ [data-page=home] .heading.club .room-links{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,26em);gap:8px}
+ [data-page=home] .heading.club .room-links .btn:nth-child(3):last-child{grid-column:1/-1}
+ [data-page=home] .heading.club .room-links .btn{padding-inline:6px;gap:6px}
+}
+@container(max-width:27em){[data-page=home] .latest-room bdi{display:none}}
+@container(max-width:23em){
+ [data-page=home] .heading.club .room-links .btn{font-size:min(.94rem,4.7cqw);padding-inline:3px}
+ [data-page=home] .heading.club .room-links .btn .ico{display:none}
+}
+.my-rooms{gap:24px}
+.my-rooms section{gap:12px}
+.my-rooms :is(h2,h3){line-height:1.24;overflow-wrap:anywhere}
+.my-rooms-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.my-rooms-heading h2{font-size:1.25rem}
+.my-rooms-heading .round,.my-room-actions .round{border-radius:14px}
+.my-rooms #room-issue:empty{display:none}
+.my-rooms :is(.my-room,.my-game,.my-empty){padding:clamp(14px,2.4vw,20px)}
+.my-room,.my-game{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+.my-room-info{display:grid;min-width:0;gap:5px}
+.my-room-info small{overflow-wrap:anywhere}
+.my-room-info h3{font-size:1.1rem}
+.my-room-meta,.my-room-actions,.my-empty{display:flex;align-items:center;gap:9px}
+.my-empty{align-items:flex-start;gap:14px}
+.my-empty .ico{width:24px;height:24px;color:var(--accent);flex:none}
+.my-empty h3{font-size:1rem;margin-bottom:4px}
+.my-empty p{font-size:.92rem;color:var(--muted)}
+.my-room-meta{color:var(--muted);font-size:.83rem;font-weight:600;flex-wrap:wrap}
+.my-room-meta .ico{height:16px;width:16px}
+.my-room-meta span{display:inline-flex;align-items:center;gap:7px}
+.my-room-meta span:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.my-room[data-state=open] .my-room-meta span{color:#09715b}
+:root[data-theme=dark] .my-room[data-state=open] .my-room-meta span{color:#82ddbf}
+.my-room[data-state=away] .my-room-meta span{color:var(--gold)}
+.my-rooms .my-room-actions{align-items:stretch}
+.my-room-actions .round{color:var(--muted);background:var(--soft)}
+.my-room-actions>.primary,.my-game>.btn{min-width:9rem}
+.my-room-actions small{max-width:14rem}
+.my-rooms-create,.room-exit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.my-rooms-create .btn,.room-exit-actions .btn{min-width:0;overflow-wrap:normal}
+.room-exit-actions .danger{border-color:var(--danger)}
+@media(max-width:40rem){
+ .my-room,.my-game{grid-template-columns:minmax(0,1fr);gap:12px}
+ .my-room-actions>.primary{flex:1;min-width:0}
+ .my-room-actions small{max-width:none}
+ .my-rooms-create,.room-exit-actions{grid-template-columns:minmax(0,1fr);gap:8px}
+ .my-rooms-heading h2{font-size:1.12rem}
+}

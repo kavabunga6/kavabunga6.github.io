@@ -1,9 +1,13 @@
 /* A lobby stays in place across games. */
 #app[data-page=lobby] .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:16px;max-width:1260px}
+#app[data-page=lobby]:has(.gc-exit)>.shell{padding-top:0}
+#app[data-page=lobby]:has(.gc-exit):not(:has(.gc-invites))>.bar{max-width:min(1260px,calc(52rem + 2 * var(--gutter)))}
 .gc-top,.gc-top strong,.gc-line,.gc-player,.gc-game,.gc-game-label small{display:flex;align-items:center;gap:10px;min-width:0}
 .gc-top,.gc-line{flex-wrap:wrap}
-.gc-top{justify-content:space-between}
-.gc-top strong{color:var(--accent)}
+.gc-top{justify-content:space-between;max-width:52rem;width:100%;margin-inline:auto;overflow-wrap:anywhere}
+.gc-top strong{color:var(--accent);gap:6px}
+.gc-top .gc-exit{margin-inline-start:auto;flex:none;overflow-wrap:normal;max-width:100%}
+.gc-top .gc-exit.danger{border-color:color-mix(in srgb,var(--danger) 32%,var(--line))}
 .gc-line{align-items:stretch}
 .gc-line>.btn:not(.round){flex:1 0 max-content;max-width:100%}
 .gc-layout,.gc-players,.gc-games{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-items:start}
@@ -72,6 +76,7 @@
  .gc-nav .btn{padding-inline:6px;background:var(--tint)}
 }
 @media(min-width:920px){
+ .gc-top:has(+.gc-layout .gc-invites){max-width:none}
  .gc-layout:has(.gc-invites){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;max-width:none}
 }
 @media(max-width:919px){
@@ -80,6 +85,11 @@
  .gc-layout:has(.gc-invites) .gc-invites>.ticket{order:1}
 }
 @media(max-width:480px){
+ .gc-top,.gc-top .gc-exit{gap:6px;font-size:.9rem}
+ .gc-top .ico{width:18px;height:18px}
+ .gc-top .gc-exit{padding-inline:8px}
+ .gc-top:has(h2,.gc-watching) .gc-exit{width:100%}
+ .gc-top strong{gap:4px}
  .gc-avatars>div{gap:2px}
  .gc-avatars label{padding:1px}
  .gc-layout .panel{padding:14px}

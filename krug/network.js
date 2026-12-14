@@ -135,7 +135,7 @@ window.Transport=(()=>{
     const sync=!!c.resync
     try{
       const data=await request('poll','GET',c.id,undefined,'',c.base,c.cancel.signal,sync)
-      if(c!==active)return
+      if(c!==active||c.closing)return
       c.fails=0
       if(c.base){
         const {resync,room,peers,ttlMs,hostAway,remainingMs}=data
@@ -171,6 +171,7 @@ window.Transport=(()=>{
       }
     }catch(e){
       if(c!==active)return
+      if(c.closing)return
       if(e.status===404||++c.fails>=4&&(!c.base||Date.now()>=c.deadline))return reportLoss(c)
       if(c.base)interrupt(c)
     }finally{c.polling=false}
@@ -193,8 +194,28 @@ window.Transport=(()=>{
            {type:'open',id:'host',session:result.session,protected:result.protected})
       poll(c)
     }catch(e){
-      if(c===active)reportLoss(c,session?'expired':['rate','full','password','away'].includes(e.code)?e.code:'failed',!!password)
+      if(c===active)reportLoss(c,session?'expired':base&&!host&&e.status===404?'gone':['rate','full','password','away'].includes(e.code)?e.code:'failed',!!password)
     }
+  }
+  // A host who deliberately ends a room must get an acknowledgement.
+  // Leave the transport usable if the server could not be reached.
+  async function closeRoom(){
+    const c=active
+    if(!c?.base||!c.host||!c.id||c.closing)return false
+    c.closing=true
+    try{
+      await request('close','POST',c.id,undefined,'',c.base,c.cancel.signal)
+    }catch(error){
+      if(c!==active)return false
+      if(error.status!==404){
+        c.closing=false
+        wake()
+        return false
+      }
+    }
+    if(c!==active)return false
+    stop(false)
+    return true
   }
   function stop(close=true){
     const c=active;active=null
@@ -261,5 +282,7 @@ window.Transport=(()=>{
     if(active?.native)receive(active,event)
     else if(event.type==='back'||active?.base&&event.type==='suspend')fire(event)
   }
-  return {listen(fn){listener=fn},http,send,native,stop,rotate,wake,stats:(base,signal)=>request('stats','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
+  return {listen(fn){listener=fn},http,send,native,stop,rotate,wake,closeRoom,
+   rooms:(base,rooms,signal)=>request('rooms','POST','',JSON.stringify({rooms}),'',base,signal),
+   stats:(base,signal)=>request('stats','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
 })()
