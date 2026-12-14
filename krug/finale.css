@@ -1,0 +1,78 @@
+body:has(#story-finale[open]){overflow:hidden}
+body:has(#story-finale[open]) #feedback{visibility:hidden}
+#story-finale{
+ --inset:clamp(16px,4.2vw,26px);
+ --room:min(90dvh,calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+ width:min(35rem,calc(100vw - 24px));max-width:none;max-height:none;overflow:hidden;margin:auto;padding:0;
+ background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;
+ box-shadow:0 24px 96px #07062075;text-align:left;overflow-wrap:anywhere
+}
+#story-finale::backdrop{background:rgba(9,8,26,.68);backdrop-filter:blur(7px)}
+.finale-frame{position:relative;display:grid;max-height:90vh;max-height:var(--room);grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.finale-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.finale-bar{position:absolute;inset:0 0 auto;z-index:3;pointer-events:none}
+.finale-bar b{display:none}
+#story-finale[data-pinned] .finale-bar{height:54px;display:flex;align-items:center;padding:0 var(--inset);background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 4px 12px #1007290a}
+#story-finale[data-pinned] .finale-bar b{display:block}
+#story-finale[data-pinned] .finale-bar .finale-close{top:6px;color:var(--ink);background:var(--soft);border-color:var(--line)}
+.finale-scroll:focus-visible{outline-offset:-3px}
+#story-finale .finale-close{pointer-events:auto;position:absolute;top:12px;right:12px;z-index:3;min-height:42px;width:42px;height:42px;padding:0;color:white;background:#21155998;border:1px solid #ffffff47}
+#story-finale .finale-close:hover{background:#291769}
+.finale-hero{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:16px var(--inset) 24px;color:white;
+ background:radial-gradient(ellipse at 50% 5%,#9870ff 0,transparent 58%),linear-gradient(112deg,#302070,#6844d4 60%,#423094)}
+.finale-hero::before,.finale-hero::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.finale-hero::before{inset:0;background:radial-gradient(#fff3 1px,transparent 1.5px) 0 0/17px 17px;mask-image:linear-gradient(90deg,black,transparent 45%,transparent 55%,black)}
+.finale-hero::after{border-radius:50%;border:1px solid #fff3;width:114%;height:111%;left:-8%;top:-50%;transform:rotate(-9deg);box-shadow:0 0 0 22px #ffffff08,0 0 0 52px #ffffff07}
+#story-finale .pt-prize{display:block;width:auto;height:clamp(72px,12vh,104px);max-width:70%;margin:0 auto 6px;filter:drop-shadow(0 6px 6px #4c277c55)}
+#story-finale h1{font-size:clamp(1.48rem,5vw,2rem);font-weight:800;line-height:1.13;letter-spacing:-.03em;outline:none;margin:0;text-wrap:balance}
+.finale-hero p{margin:6px 0 0;color:#eeebff;font-size:.94rem;line-height:1.35;font-weight:550}
+.finale-content{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);padding:22px var(--inset)}
+.finale-content:empty{display:none}
+.finale-content h2,.finale-content h3,.finale-content p,.finale-content ul{padding:0;margin:0}
+.finale-content h3{font-size:.92rem;font-weight:650;color:var(--muted);margin:0 0 10px}
+.finale-content ul{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.finale-scene>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.finale-scene h2{font-size:1.29rem;line-height:1.25;font-weight:740}
+.finale-scene b{font-size:.88rem;color:var(--accent)}
+.finale-scene p{white-space:pre-wrap;line-height:1.55;margin-top:8px}
+.finale-rewards li{display:flex;gap:11px;min-width:0;align-items:center;border-radius:14px;background:var(--soft);padding:10px 12px}
+.finale-rewards li>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;color:#884509;background:linear-gradient(140deg,#ffe6a1,#ffb83c);box-shadow:inset 0 0 0 3px #ffffff30}
+.finale-rewards li b{font-size:.95rem;line-height:1.3}
+.finale-rewards ul:has(li:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#story-finale .pt-standing{border-radius:14px;min-width:0;padding:10px 14px;gap:12px}
+#story-finale .pt-standing .pt-avatar{width:39px}
+#story-finale .pt-standing b{display:flex;align-items:center;gap:5px;font-size:.85rem}
+#story-finale .pt-standing b .ico{width:1.1em;height:1.1em}
+#story-finale .pt-standing strong{display:block;font-size:.96rem;white-space:normal;overflow-wrap:anywhere}
+#story-finale .pt-final-actions{border-top:1px solid var(--line);padding:18px var(--inset);background:var(--surface);display:grid;grid-template-columns:none;gap:10px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#story-finale .pt-final-actions:has(:nth-child(3)){grid-template-columns:minmax(0,1.2fr) minmax(0,1.15fr) minmax(0,.8fr)}
+#story-finale .pt-final-actions .btn{min-width:0;padding-inline:8px;gap:6px;min-height:48px}
+#story-finale .pt-final-actions [data-go=exit]{border-color:transparent;background:var(--soft)}
+#story-finale .pt-final-actions .btn:hover{border-color:var(--accent)}
+#story-finale .pt-final-actions .btn:only-child{width:100%}
+.bar .finale-open{margin:0;color:var(--accent);background:var(--tint)}
+@media(max-width:560px){
+ #story-finale{border-radius:20px}
+ #story-finale .pt-prize{height:78px}
+ .finale-hero{padding:12px 14px 18px}
+ .finale-content{gap:16px;padding-block:18px}
+ .finale-rewards ul:has(li:nth-child(2)){grid-template-columns:minmax(0,1fr)}
+ #story-finale .pt-final-actions,#story-finale .pt-final-actions:has(:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:8px;padding:14px var(--inset)}
+ #story-finale .pt-final-actions:has(:nth-child(3))>:first-child,#story-finale .pt-final-actions>:only-child{grid-column:1/-1}
+ #story-finale .pt-final-actions .btn{min-height:46px;font-size:.91rem;padding-inline:4px}
+ #story-finale .pt-standing{gap:8px;padding:9px}
+ #story-finale .pt-standing b .ico{display:none}
+ .bar .finale-open span{display:none}
+ .bar .finale-open{width:44px;padding-inline:0}
+}
+@media(max-width:370px){
+ #story-finale .pt-final-actions .btn:not(.primary) .ico{display:none}
+}
+@media(max-height:500px){
+ #story-finale{--room:calc(100dvh - 14px)}
+ .finale-hero{padding:14px 54px}
+ #story-finale .pt-prize{height:45px;margin-bottom:3px}
+ #story-finale h1{font-size:1.35rem}
+ #story-finale .pt-final-actions{padding-block:10px}
+ .finale-content{padding-block:12px;gap:12px}
+}

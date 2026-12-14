@@ -1,0 +1,5 @@
+.table-round{width:100%;max-width:780px;margin:auto}
+.table-round>.panel:first-child{padding:10px}
+.table-round>.table-hint{background:var(--soft);border:0}
+.table-hint p{white-space:pre-line}
+.table-round>.town-stack{max-width:none}

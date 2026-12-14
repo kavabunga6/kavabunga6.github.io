@@ -1,0 +1,265 @@
+'use strict'
+window.Transport=(()=>{
+  let active=null,listener=()=>{}
+  const fire=event=>listener(event)
+  // Send large media from the seat-specific view in bounded ASCII chunks
+  // before the ordinary snapshot. Older players ignore extra parts and still play.
+  // Leave room for escaped quotes in an array of up to 144 photos.
+  const maxClip=1800000,chunkSize=kind=>kind==='photoPart'?199500:199800
+  const sameTurn=(a,m)=>a&&typeof m.session==='string'&&m.session===a.session&&
+    Number.isSafeInteger(m.v?.step)&&a.step===m.v.step
+  function packets(c,id,m){
+    const field=m.game==='flow'?'photos':m.game==='route'?'clip':null
+    if(!c.host||m.kind!=='state'||!field||!m.v?.[field]){
+      if(m.kind==='state'||m.kind==='lobby'||m.kind==='ended'||m.kind==='replaced')c.clips?.delete(id)
+      return [JSON.stringify(m)]
+    }
+    const photos=field==='photos'?m.v.photos:null
+    const frame=ref=>JSON.stringify({...m,v:{...m.v,[field]:undefined},[photos?'photoRef':'clipRef']:ref})
+    const known=c.clips?.get(id)
+    if(known&&known.session===m.session&&known.field===field&&
+       (photos?photos.length===known.photos.length&&photos.every((p,i)=>p===known.photos[i]):sameTurn(known,m)))
+      return [frame(known.ref)]
+    c.clips?.delete(id)
+    const text=JSON.stringify(m)
+    if(text.length<=460000&&(text.length<=153333||new TextEncoder().encode(text).length<=460000))return [text]
+    const data=JSON.stringify(m.v[field])
+    if(data.length>maxClip||/[^\x20-\x7e]/.test(data))return [frame()]
+    const ref=c.clipSeq=(c.clipSeq||0)+1
+    const parts=[],kind=photos?'photoPart':'clipPart',partSize=chunkSize(kind)
+    for(let at=0;at<data.length;at+=partSize){
+      const part=JSON.stringify({kind,clipRef:ref,at,total:data.length,data:data.slice(at,at+partSize)})
+      if(part.length>200000)return [frame()]
+      parts.push(part)
+    }
+    parts.push(frame(ref))
+    c.clips??=new Map()
+    c.clips.set(id,{ref,session:m.session,step:m.v.step,field,photos})
+    return parts
+  }
+  function receive(c,event){
+    if(event.type==='close')c.clips?.delete(event.id)
+    if(event.type!=='data'||typeof event.text!=='string')return fire(event)
+    if(!c.effect&&!event.text.includes('clipPart')&&!event.text.includes('photoPart'))return fire(event)
+    let m
+    try{m=JSON.parse(event.text)}catch{return}
+    if(m?.kind==='clipPart'||m?.kind==='photoPart'){
+      const partSize=chunkSize(m.kind)
+      if(c.host||event.id!=='host')return
+      const {clipRef:ref,at,total,data}=m
+      if(!Number.isSafeInteger(ref)||ref<1||!Number.isInteger(total)||total<1||total>maxClip||
+        typeof data!=='string'||!data.length||data.length>partSize||/[^\x20-\x7e]/.test(data))return
+      // Only one assembly per guest, exact offsets and bounded part count.
+      if(at===0)c.effect={kind:m.kind,ref,total,text:''}
+      const a=c.effect
+      if(!a||a.kind!==m.kind||a.ref!==ref||a.total!==total||a.text.length!==at||data.length!==Math.min(total-at,partSize))return
+      a.text+=data
+      return
+    }
+    if(!c.host&&event.id==='host'&&(m?.kind==='state'||m?.kind==='lobby')){
+      const a=c.effect
+      c.effect=null
+      if(a?.kind==='photoPart'&&m.kind==='state'&&m.game==='flow'&&m.photoRef===a.ref&&m.v&&!m.v.photos){
+        let photos
+        if(a.photos&&m.session===a.session)photos=a.photos
+        else if(a.text?.length===a.total&&a.total>0){
+          try{photos=JSON.parse(a.text)}catch{}
+        }
+        // One cached set per receiving device, never shared across rooms.
+        if(Array.isArray(photos)&&photos.length<=144&&photos.every(Games.flow.validPhoto)){
+          c.effect={kind:a.kind,ref:a.ref,session:m.session,photos}
+          event={...event,cardPhotos:photos}
+        }
+      }
+      if(a?.kind==='clipPart'&&m.kind==='state'&&m.game==='route'&&m.clipRef===a.ref&&m.v&&!m.v.clip){
+        let clip
+        if(a.clip&&sameTurn(a,m))clip=a.clip
+        else if(a.text?.length===a.total&&a.total>0){
+          try{clip=JSON.parse(a.text)}catch{}
+        }
+        if(window.Games?.route?.validClip(clip)){
+          c.effect={kind:a.kind,ref:a.ref,session:m.session,step:m.v.step,clip}
+          event={...event,routeClip:clip}
+        }
+      }
+    }
+    fire(event)
+  }
+  async function request(route,method='GET',id='',body,other='',base='',signal,resync=false){
+    const headers={}
+    if(resync)headers['X-Resync']='1'
+    if(id)headers['X-Peer']=id
+    if(other)headers['X-To']=other
+    const controller=new AbortController()
+    const abort=()=>controller.abort()
+    signal?.addEventListener('abort',abort,{once:true})
+    const timeout=!base?9000:route==='poll'?32000:['open','host'].includes(route)?95000:15000
+    const tm=setTimeout(abort,timeout)
+    try{
+      const res=await fetch((base?base+'/api/online/':'/api/')+route,{method,headers,body,signal:controller.signal,cache:'no-store',
+        redirect:'error',credentials:base===location.origin&&['host','resume','close'].includes(route)?'same-origin':'omit',referrerPolicy:base===location.origin?'same-origin':'no-referrer'})
+      if(!res.ok){
+        const err=await res.json().catch(()=>({}))
+        throw Object.assign(Error(),{status:res.status,code:err?.code})
+      }
+      return await res.json()
+    }finally{clearTimeout(tm);signal?.removeEventListener('abort',abort)}
+  }
+  function reportLoss(c,code='lost',triedPassword=false){
+    if(c!==active)return
+    stop(false);fire({type:'error',code,triedPassword})
+  }
+  function interrupt(c,away=false,remaining){
+    if(c!==active||!c.base)return
+    const next=away?'away':'interrupted'
+    if(c.outage!==next){
+      c.outage=next
+      fire({type:next,until:remaining===undefined?c.deadline:Date.now()+remaining})
+    }
+    if(!away&&c.host){
+      c.resync=true
+      c.clips?.clear()
+    }
+  }
+  function wake(){
+    const c=active
+    if(!c?.base||!c.id)return
+    clearTimeout(c.task)
+    if(!c.polling)poll(c)
+  }
+  window.addEventListener('online',wake)
+  window.addEventListener('offline',()=>{if(active?.base&&active.id)interrupt(active)})
+  async function poll(c){
+    if(c!==active||c.polling)return
+    c.polling=true
+    const sync=!!c.resync
+    try{
+      const data=await request('poll','GET',c.id,undefined,'',c.base,c.cancel.signal,sync)
+      if(c!==active)return
+      c.fails=0
+      if(c.base){
+        const {resync,room,peers,ttlMs,hostAway,remainingMs}=data
+        c.deadline=Date.now()+Math.min(c.host?600000:90000,ttlMs??Infinity)
+        if(Number.isFinite(ttlMs))fire({type:'clock',ttlMs})
+        if(!c.host&&hostAway)interrupt(c,true,remainingMs)
+        else if(c.host&&c.resync&&!sync&&!resync){
+          // A send failed while the previous poll was in flight. Synchronize before continuing.
+          data.messages=data.messages.filter(m=>{
+            if(m.type!=='data')return true
+            try{return ['join','leave'].includes(JSON.parse(m.text)?.kind)}catch{return false}
+          })
+        }else if(c.outage||resync||sync){
+          c.outage='';c.resync=false
+          fire({type:'resync',room,peers})
+          if(!c.host)send('host',{kind:'sync'})
+        }
+      }
+      for(const m of data.messages){
+        if(c!==active)return
+        // Keep only a one-way fingerprint in the host's seat map and tab checkpoint.
+        if(c.host&&c.base&&m.type==='data'&&crypto.subtle){
+          let packet
+          try{packet=JSON.parse(m.text)}catch{continue}
+          if(packet?.kind==='join'&&typeof packet.token==='string'&&/^[a-f0-9]{32}$/.test(packet.token)){
+            const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(packet.token))
+            if(c!==active)return
+            packet.token=Array.from(new Uint8Array(hash,0,16),x=>x.toString(16).padStart(2,'0')).join('')
+            m.text=JSON.stringify(packet)
+          }
+        }
+        receive(c,c.host?m:{type:'data',id:'host',text:m})
+      }
+    }catch(e){
+      if(c!==active)return
+      if(e.status===404||++c.fails>=4&&(!c.base||Date.now()>=c.deadline))return reportLoss(c)
+      if(c.base)interrupt(c)
+    }finally{c.polling=false}
+    if(c===active)c.task=setTimeout(()=>poll(c),c.fails?Math.min(5000,1000*c.fails):c.base?15:c.host?270:470)
+  }
+  async function http(host,room,base='',{password,session}={}){
+    stop()
+    const c=active={host,base,fails:0,lanes:new Map(),cancel:new AbortController(),resync:!!session}
+    if(base)window.Native?.online?.(true)
+    const rememberTab=host&&!!base&&!window.Native&&base===location.origin
+    try{
+      const route=session?'resume':host?'host':'open'
+      const payload=session?{session}:{room:host?undefined:room,password:base?password||undefined:undefined,rememberTab:rememberTab||undefined}
+      const result=await request(route,'POST','',JSON.stringify(payload),'',base,c.cancel.signal)
+      if(c!==active){request('close','POST',result.id,undefined,'',base).catch(()=>{});return}
+      if(base&&(!RoomCode.online(result.room)||!result.id||!result.session||session&&session!==result.session))throw Error()
+      c.id=result.id;c.deadline=Date.now()+(host?600000:90000)
+      if(base&&Number.isFinite(result.ttlMs))fire({type:'clock',ttlMs:result.ttlMs})
+      fire(host?{type:session?'resuming':'ready',room:result.room,session:result.session,remembered:result.remembered,protected:result.protected}:
+           {type:'open',id:'host',session:result.session,protected:result.protected})
+      poll(c)
+    }catch(e){
+      if(c===active)reportLoss(c,session?'expired':['rate','full','password','away'].includes(e.code)?e.code:'failed',!!password)
+    }
+  }
+  function stop(close=true){
+    const c=active;active=null
+    if(!c)return
+    clearTimeout(c.task)
+    c.cancel?.abort()
+    if(c.base)window.Native?.online?.(false)
+    if(c.native)window.Native.stop()
+    else if(close&&c.id)request('close','POST',c.id,undefined,'',c.base).catch(()=>{})
+  }
+  async function rotate(keep){
+    const c=active
+    if(!c?.base||!c.host||!c.id||c.rotating)return
+    c.rotating=true
+    try{
+      const {room}=await request('rotate','POST',c.id,JSON.stringify({keep}),'',c.base,c.cancel.signal)
+      if(!RoomCode.online(room))throw Error()
+      if(c===active)fire({type:'rotated',room})
+    }catch{if(c===active)fire({type:'rotateFailed'})}
+    finally{c.rotating=false}
+  }
+  function native(method,...args){
+    stop()
+    active={native:true,host:method==='hostLAN'||method==='hostBT'}
+    try{window.Native[method](...args)}catch{fire({type:'error',code:'unavailable'})}
+  }
+  async function transmit(c,id,batch){
+    for(const text of batch){
+      if(c.base&&c.host){
+        // All guest queues share one rate limit. Leave headroom for ordinary
+        // control requests and for differences in request arrival times.
+        const times=c.sentAt??=[]
+        while(true){
+          if(c!==active||c.outage)return
+          const now=Date.now()
+          while(times.length&&times[0]<=now-1050)times.shift()
+          if(times.length<180){times.push(now);break}
+          await new Promise(resolve=>setTimeout(resolve,Math.max(1,times[0]+1050-now)))
+        }
+      }
+      if(c!==active||c.outage)return
+      await request('send','POST',c.id,text,c.host?id:'',c.base,c.cancel.signal)
+    }
+  }
+  function send(id,value){
+    const c=active
+    if(!c||c.outage)return
+    const batch=packets(c,id,value)
+    if(c.native){for(const text of batch)window.Native.send(id,text);return}
+    // Independent queues keep a slow guest from delaying everyone else's turn.
+    const lane=c.base&&c.host?id:'default'
+    const next=(c.lanes.get(lane)||Promise.resolve()).then(()=>transmit(c,id,batch)).catch(e=>{
+      if(c!==active)return
+      c.clips?.delete(id)
+      if(c.base&&e.status!==404){
+        if(e.code==='away')interrupt(c,true)
+        else if(value.kind==='join')reportLoss(c,e.code==='rate'?'rate':'lost')
+        else interrupt(c)
+      }else fire({type:'close',id})
+    }).finally(()=>{if(c.lanes.get(lane)===next)c.lanes.delete(lane)})
+    c.lanes.set(lane,next)
+  }
+  window.onNative=event=>{
+    if(active?.native)receive(active,event)
+    else if(event.type==='back'||active?.base&&event.type==='suspend')fire(event)
+  }
+  return {listen(fn){listener=fn},http,send,native,stop,rotate,wake,stats:(base,signal)=>request('stats','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
+})()

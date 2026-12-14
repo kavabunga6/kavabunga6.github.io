@@ -1,0 +1,85 @@
+.room-password small{color:var(--muted);font-weight:450;line-height:1.45}
+.room-meta,.room-meta span{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px}
+.room-meta{font-size:.875rem;font-weight:550;color:var(--muted);column-gap:16px}
+.room-meta .ico{width:1.1em;height:1.1em}
+dialog.outage{width:min(calc(100% - 28px),28rem);margin:auto;box-shadow:0 12px 48px #10101e45;color:var(--ink)}
+dialog.outage::backdrop{background:#0b0b1bcc}
+dialog.outage strong{color:var(--accent);font-variant-numeric:tabular-nums}
+.outage-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:stretch;gap:10px}
+.outage-actions .btn{min-height:48px}
+@media(min-width:31.01rem) and (max-width:979px){.gc-layout .ticket .room-meta{justify-content:start}}
+/* One real field keeps the code pasteable and keyboard-accessible. */
+#joining{container-type:inline-size}
+#joining .join-help{color:var(--muted);max-width:56ch}
+:is(#joining,#joiningBT) :is(input,button[type=submit]){min-height:50px}
+#joining [name=room]{
+ background:var(--tint);border-color:transparent;color:var(--accent);
+ text-align:center;font-size:clamp(16px,5cqi,1.4rem);font-weight:750;
+ text-transform:uppercase;letter-spacing:.02em;line-height:1.2;font-variant-numeric:tabular-nums
+}
+#joining [name=room].long-key{font-size:clamp(12px,4cqi,1rem);letter-spacing:0;padding-inline:5px}
+#joining [name=room]::placeholder{opacity:.55;color:var(--muted)}
+#joining [name=room]:focus{border-color:var(--accent)}
+#joining [name=room]:user-invalid{border-color:var(--danger)}
+.ticket .invite-key{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;width:100%;min-width:0;container-type:inline-size}
+.ticket .invite-key b{font-size:.92rem;font-weight:650}
+.ticket .invite-key .btn{
+ padding:6px 12px;background:var(--tint);border-color:transparent;color:var(--accent);
+ gap:8px;border-radius:12px;line-height:1.1;max-width:100%;min-height:44px
+}
+.ticket .code,.ticket>span{-webkit-user-select:text;user-select:text}
+.ticket .code{font-size:clamp(16px,5.3cqi,1.38rem);letter-spacing:.025em;white-space:normal;line-height:1.28;overflow-wrap:anywhere;text-wrap:balance}
+.ticket .code:is([data-length="14"],[data-length="15"]){font-size:clamp(14px,5.5cqi,1.45rem);letter-spacing:.04em}
+.ticket .invite-key .btn,.ticket .code{min-width:0}
+.ticket .invite-key .btn{width:100%}
+.ticket .invite-key .btn svg{flex-shrink:0}
+.ticket .invite-key .code:is([data-length="24"],[data-length="27"],[data-length="29"],[data-length="30"]){font-size:clamp(16px,5.3cqi,1.23rem);max-width:14em}
+.home-bottom:has(a[download]){display:flex;flex-wrap:wrap}
+.home-bottom a[download]{text-decoration:none}
+#app :is(.switcher.mode,.switcher.transport){grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr))}
+#app :is(.switcher.mode,.switcher.transport) .btn{flex-direction:row;white-space:normal;justify-content:center;min-height:46px;padding:8px 6px}
+#app :is(.switcher.mode,.switcher.transport):has(.btn:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:46rem){
+ #app :is(.switcher.mode,.switcher.transport):has(.btn:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app :is(.switcher.mode,.switcher.transport) .btn{flex-direction:column;gap:4px;padding-inline:3px}
+}
+@media(max-width:36rem){
+ #app :is(.switcher.mode,.switcher.transport):not(:has(.btn:nth-child(4))){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app :is(.switcher.mode,.switcher.transport):has(.btn:nth-child(3)):not(:has(.btn:nth-child(4))) .btn:last-child{grid-column:1/-1;flex-direction:row}
+}
+@media(max-width:23rem){
+ #app :is(.switcher.mode,.switcher.transport) .btn{font-size:.82rem}
+}
+/* Selectable for the legacy clipboard fallback on HTTP. */
+.ticket .invite-url{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ticket .invite-url.manual-copy{position:static;width:auto;height:auto;clip-path:none;white-space:normal;overflow-wrap:anywhere}
+.ticket .invite-actions{min-width:0}
+@container (max-width:260px){.invite-key .btn .ico{display:none}}
+.ticket .invite-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}
+.ticket .invite-actions .btn{min-height:44px;font-size:.92rem;padding:8px 12px;gap:6px}
+.ticket small{max-width:46ch;text-wrap:pretty}
+.invite-note{display:grid;align-items:center}
+.invite-note span{grid-area:1/1}
+.invite-note [role=status]{color:var(--accent);font-weight:650}
+.invite-note:has([role=status]:not(:empty)) span:first-child{visibility:hidden}
+@media(max-width:440px){
+ .ticket .invite-actions:has([data-go=nextIP]) .btn{font-size:.875rem;padding-inline:8px}
+ .ticket .invite-actions:has([data-go=nextIP]) .ico{display:none}
+}
+@media(max-height:820px){
+ #seats:has(.seat-invite[open]) .roster-cover{min-height:86px;padding-block:12px}
+ #seats:has(.seat-invite[open]) .roster-body{padding-top:8px}
+ .seat-invite[open] .ticket{padding:10px}
+ .seat-invite[open] .ticket .qr{max-width:clamp(128px,22dvh,154px)}
+}
+@media(min-width:980px){
+ [data-page=lobby] .ticket+.rule-settings{grid-row:1;align-self:stretch;align-content:center}
+ [data-page=lobby] .ticket+.rule-settings+.panel{grid-area:2/2;align-self:start}
+}
+@media(min-width:31.01rem) and (max-width:979px){
+ [data-page=lobby] .ticket :is(.invite-actions,.invite-key){justify-content:start}
+}
+@media(max-height:510px) and (min-width:450px){
+ .seat-invite[open] .ticket :is(.invite-actions,.invite-key){justify-content:start}
+ .seat-invite[open] .ticket{text-align:start;justify-items:start}
+}

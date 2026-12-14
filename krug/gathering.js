@@ -1,0 +1,92 @@
+'use strict'
+// Only lobby metadata goes into these views. The host keeps all game packs.
+window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel})=>{
+ const admission=room=>!room||room.local?'':cmd('admission',room.closed?t('Открыть вход','Open entry'):t('Закрыть вход','Close entry'),room.closed?'enter':'lock')
+ const accessNote=room=>room?.closed&&!room.local?'<small>'+t('Вход закрыт. Игроки могут вернуться со своего устройства.','Entry closed. Players can rejoin on their original device.')+'</small>':''
+ const people=(s,room,local)=>{
+  const players=s.players.map((p,i)=>{
+   const missing=s.offline.includes(p.id),me=s.id===p.id
+   const status=i===0?t('Хозяин','Host'):p.bot?t('Бот','Bot'):missing?t('Нет связи','Offline'):local?'':s.ready.includes(p.id)?t('Готов','Ready'):t('В сети','Online')
+   let control=''
+   if(i&&room&&!room.party){
+    if(!p.bot&&!local&&!missing)control=room.audience.size<16?short('bench:'+p.id,t('Перевести в зрители','Move to spectators')+' · '+p.name,'device'):''
+    else control=short('dropSeat:'+p.id,t('Убрать','Remove')+' · '+p.name,'close')
+   }
+   return '<div class="gc-player person">'+PlaySurface.avatar(p)+'<div><b><span>'+esc(p.name)+'</span>'+(me?t(' · вы',' · you'):'')+'</b><small class="'+(missing?'gc-away':'')+'">'+status+'</small></div>'+control+'</div>'
+  }).join('')
+  const expected=room?.expected.filter(n=>!s.players.some(p=>p.name===n))||[]
+  return '<section class="panel stack"><div class="split gc-occupancy"><h3>'+t('За столом','At the table')+' · <span>'+s.players.length+' / '+s.limits.max+'</span></h3>'+admission(room)+(!room&&!s.role&&s.selected&&s.gather&&!s.restore?cmd('ready',s.ready.includes(s.id)?t('Готов','Ready'):t('Я готов','Ready up'),'check','', 'aria-pressed="'+s.ready.includes(s.id)+'"'):'')+'</div>'+accessNote(room)+'<div class="gc-players">'+players+'</div>'+
+    (expected.length?'<small>'+t('Ещё ждём · ','Still expected · ')+expected.map(esc).join(', ')+'</small>':'')+
+    (room&&!s.restore?'<div class="gc-line">'+(s.selected&&s.players.length<s.limits.max&&room.botOK?cmd('addbot',t('Добавить бота','Add bot'),'bot'):'')+(local&&s.players.length<s.limits.max?cmd('addPerson',t('Добавить игрока','Add player'),'person'):'')+cmd('group',t('Сохранить компанию','Save group'),'save')+'</div>':'')+
+    '</section>'
+ }
+ function requests(room){
+   if(!room)return ''
+   const missing=room.missing(),canWatch=room.audience.size<16
+   const list=[...room.pending].map(([peer,p])=>{
+    const seat=p.role==='player',full=seat&&room.full()
+    const duplicate=seat&&room.users().some(m=>m.name===p.name)
+    const role=p.role==='tv'?t('Общий экран','Shared screen'):p.role==='watch'?t('Зритель','Spectator'):t('Игрок','Player')
+    const why=full?(room.party?t('Состав партии уже определён.','The player list is final.'):t('Все места за столом заняты.','The table is full.')):duplicate?t('Такое имя уже занято. Попросите гостя выбрать другое.','This name is taken. Ask the guest to use another name.'):''
+    return '<div class="panel stack gc-request"><div class="split"><b>'+esc(p.name)+'</b><small>'+role+'</small></div>'+
+     (why?'<small>'+why+'</small>':'')+(!canWatch?'<small>'+t('Нет мест для зрителей.','Spectator seats are full.')+'</small>':'')+
+     '<div class="gc-answers">'+
+     ((seat?!full&&!duplicate:canWatch)?cmd('accept:'+peer,t('Принять','Accept'),'check','primary'):'')+
+     (seat&&canWatch?cmd('watch:'+peer,t('В зрители','Spectate'),'device'):'')+
+     cmd('reject:'+peer,t('Отказать','Decline'),'close','danger')+'</div>'+
+     (seat&&missing.length?'<div class="stack compact"><small>'+t('Перед передачей места сверьтесь с игроком. Он получит свои карты и роль.','Verify the player first. They will receive the cards and role for this seat.')+'</small>'+missing.map(m=>cmd('transfer:'+peer+':'+m.id,t('Передать место · ','Transfer seat · ')+esc(m.name),'person')).join('')+'</div>':'')+'</div>'
+   }).join('')
+   return list?'<section class="stack">'+subhead('users',t('Запросы на вход','Requests to join'))+list+'</section>':''
+ }
+ function audience(s,room){
+   if(!s.watching)return ''
+   return '<section class="panel stack"><h3>'+t('Зрители и экраны','Spectators and screens')+' · '+s.watching+'</h3>'+
+    (room?[...room.audience].map(([id,p])=>'<div class="gc-player">'+icon('device')+'<b>'+esc(p.name)+'</b>'+
+     (p.role!=='tv'&&!room.full()&&!room.members.some(m=>m.name===p.name)?cmd('promote:'+id,t('За стол','Seat'),'plus'):'')+
+     short('endView:'+id,t('Отключить','Disconnect')+' · '+p.name,'close')+'</div>').join(''):'')+'</section>'
+ }
+ function ballot(s,room,local){
+  if(s.restore||s.selected)return ''
+  const list=s.choices.slice().sort((a,b)=>b.count-a.count)
+  const rows=list.map(c=>{
+    const count=c.min===c.max?c.min:c.min+'–'+c.max
+    const vote=!local&&!s.role?cmd('vote:'+c.id,String(c.count),'heart','gc-vote','aria-label="'+esc(t('Голос за ','Vote for ')+c.title)+'" aria-pressed="'+(s.vote===c.id)+'"'):'<strong>'+(!local?c.count:'')+'</strong>'
+    const label='<span class="gc-game-label"><b>'+esc(c.title)+'</b><small>'+icon('users')+count+(c.min>s.players.length?t(' · нужны боты',' · bots needed'):'')+'</small></span>'
+    return '<div class="gc-game'+(s.selected===c.id?' chosen':'')+'">'+
+      (room?cmd('pick:'+c.id,label+(s.selected===c.id?icon('check'):icon('arrow')),'','gc-pick','aria-label="'+esc(t('Выбрать ','Choose ')+c.title)+'"'):label)+vote+'</div>'
+  }).join('')
+  return '<section class="panel stack gc-ballot"><h3>'+t('Во что сыграем?','What shall we play?')+'</h3><small>'+
+   (local?t('Выберите игру для вашей компании.','Choose a game for your group.'):s.role?t('Общий выбор игроков','Player votes'):
+   (room?t('Сердце — ваш голос. Нажмите на название, чтобы выбрать игру для всех.','Vote with the heart. Select a title to choose it for everyone.'):t('Отдайте один голос. Игра начнётся по решению хозяина.','Cast one vote. The host starts the game.')))+'</small>'+
+   '<label class="field gc-search"><input type="search" id="gc-filter" placeholder="'+t('Найти игру','Find a game')+'" aria-label="'+t('Найти игру','Find a game')+'"></label><small id="gc-empty" hidden>'+t('Ничего не найдено','No matches')+'</small><div class="gc-games">'+(rows||t('Нет подходящих игр. Измените состав.','No matches. Change the group size.'))+'</div></section>'
+ }
+ function lobby(s,room,local,selectedTitle){
+   const selected=!!s.selected||s.restore,n=s.players.length,missing=s.offline.length
+   const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!=='p0'&&!s.ready.includes(p.id)).length:0
+   const r=s.limits,enough=n>=r.min&&n<=r.max
+   const cover=selected?'<div class="hero mini"><div class="stack"><div class="hero-count">'+icon('users')+(r.min===r.max?r.min:r.min+'–'+r.max)+'</div><h2>'+selectedTitle+'</h2></div>'+gameArt(s.game,s)+'</div>':''
+   const top=s.group||s.role?'<div class="gc-top">'+(s.group?'<h2>'+esc(s.group)+'</h2>':'')+(s.role?'<strong>'+icon('device')+(s.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</strong>':'')+'</div>':''
+   const action=room&&selected?'<section class="panel stack gc-start">'+
+    (missing?'<small>'+(s.restore?t('Отправьте новое приглашение. В каждой заявке выберите «Передать место» с именем игрока.','Share the new invitation. For each request, choose Transfer seat next to the player’s name.'):t('Подключите пропавших игроков или продолжите за одним экраном.','Reconnect the missing players or share a device.'))+'</small>'+cmd('offline',t('За одним экраном','Share one screen')):!enough?'<small>'+t('Минимум игроков — ','Players required · ')+r.min+'</small>':wait?'<small>'+t('Ожидаем готовности · ','Waiting for ready · ')+wait+'</small>':'')+
+    '<div class="gc-line">'+cmd('start',s.restore?t('Продолжить','Continue'):t('Начать игру','New game'),'play','primary',missing||!enough||wait?'disabled':'')+
+    (!s.restore?cmd('configure',t('Настроить','Configure'),'settings')+cmd('unpick',t('Сменить игру','Change game'),'library'):'')+'</div></section>':''
+   const poll=ballot(s,room,local)
+   return top+'<div class="gc-layout"><div class="stack">'+requests(room)+cover+action+people(s,room,local)+
+    (selected?rulesPanel(s.tableRules):'')+audience(s,room)+
+    (!room&&selected?'<p>'+t('Ждём начала партии.','Waiting for the host.')+'</p>':'')+
+    poll+'</div>'+
+    (room&&!local?'<div class="stack gc-invites">'+invitation()+'</div>':'')+'</div>'
+ }
+ function setup({mode,tabs,nickname,group,names,groups,active,avatar,connection=''}){
+   const chooser=groups.length?'<label class="field">'+t('Сохранённые компании','Saved groups')+'<select name="company"><option value="">'+t('Новая компания','New group')+'</option>'+groups.map((g,i)=>'<option value="'+i+'"'+(active===g.id?' selected':'')+'>'+esc(g.name)+' · '+g.names.length+'</option>').join('')+'</select></label>':''
+   return '<div class="hero mini"><div class="stack"><h2>'+t('Вечер с друзьями','Game night')+'</h2><p>'+t('Одно приглашение на весь вечер.','One invitation for the whole evening.')+'</p></div>'+gameArt('town',{})+'</div>'+
+    (tabs.length>1?seg('transport',tabs,mode):'')+
+    '<form class="panel stack" id="gather">'+chooser+'<div class="fields">'+textField(t('Ваше имя','Your name'),'host',nickname)+textField(t('Компания','Group'),'group',group,40,false,t('Например, по субботам','Saturday friends'))+'</div>'+connection+
+    (names.length?'<small>'+t('Участники · ','Players · ')+names.map(esc).join(', ')+'</small>':'')+
+    avatar+submit(t('Создать комнату','Create room'))+'</form>'
+ }
+ function manage(room,s,bot){
+   return requests(room)+(room&&!room.local?'<div class="stack compact">'+admission(room)+accessNote(room)+'</div>':'')+audience(s,room)+(room&&bot?s.offline.map(id=>cmd('replaceBot:'+id,t('Заменить ботом · ','Replace with bot · ')+esc(s.players.find(p=>p.id===id).name),'bot')).join(''):'')
+ }
+ return {lobby,setup,manage}
+}

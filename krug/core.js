@@ -1,0 +1,54 @@
+'use strict'
+window.Games=Object.create(null)
+window.rollDice=function rollDice(expr){
+  const m=/^(\d{1,2})?[dд](\d{1,3})([+-]\d{1,4})?$/i.exec(String(expr).replace(/\s/g,''))
+  if(!m)return null
+  const n=Number(m[1]||1),sides=Number(m[2]),mod=Number(m[3]||0)
+  if(n<1||n>40||sides<2||sides>100)return null
+  const dice=Array.from({length:n},()=>1+Math.floor(Math.random()*sides))
+  return {dice,sides,mod,total:dice.reduce((a,b)=>a+b,mod)}
+}
+window.Table={
+  create(game,players,pack={}){
+    const rules=Games[game]
+    if(!rules||players.length<rules.min||players.length>rules.max||players.some((p,i)=>p.id!=='p'+i||!p.name||p.bot&&!rules.bots))throw Error('players')
+    return {version:1,game,players,pack,state:rules.init(players,pack),rev:0,log:[],rolls:{}}
+  },
+  snapshot(s,id,onSharedDevice=false){
+    if(!s.players.some(p=>p.id===id))throw Error('player')
+    return {game:s.game,players:s.players.map(({id,name,bot,avatar})=>({id,name,bot,...(avatar===undefined?{}:{avatar})})),id,rev:s.rev,
+      v:Games[s.game].view(s.state,id,s.players,s.pack,onSharedDevice),done:!!s.state.done,
+      log:s.log.filter(e=>!e.only||e.only===id).slice(-12),
+      cover:typeof s.pack.cover==='string'?s.pack.cover:null,title:s.pack.title||null,score:s.rolls[id]||0}
+  },
+  apply(s,id,a){
+    if(!s.players.some(p=>p.id===id)||s.state.done||!a||typeof a!=='object'||Array.isArray(a))return false
+    if(a.tool==='roll'||a.tool==='score'){
+      const e={id}
+      if(a.tool==='roll'){
+        e.result=rollDice(a.expr)
+        if(!e.result)return false
+      }else{
+        const inc=Number(a.amount)
+        if(!Number.isInteger(inc)||!inc||Math.abs(inc)>9999)return false
+        e.delta=inc
+        e.score=(s.rolls[id]||0)+inc
+        s.rolls[id]=e.score
+      }
+      if(a.private==='yes'&&e.result)e.only=id
+      s.log.push(e);s.log=s.log.slice(-100)
+    } else {
+      const copy=JSON.parse(JSON.stringify(s.state))
+      if(Games[s.game].act(copy,id,a,s.players,s.pack)!==true)return false
+      s.state=copy
+    }
+    s.rev++
+    return true
+  },
+  usable(s){
+    try{
+      if(!(s&&s.version===1&&Games[s.game]&&s.players.length>=Games[s.game].min&&s.players.length<=Games[s.game].max&&s.players.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&Number.isSafeInteger(s.rev)))return false
+      return s.players.every(p=>!!this.snapshot(s,p.id).v)
+    }catch{return false}
+  }
+}

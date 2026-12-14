@@ -1,0 +1,32 @@
+/* Space effects use the same controls on the editing and playing surfaces. */
+.re-media,.clip-widget{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.re-media{border-top:1px solid var(--line);padding-top:15px;container:clipbox / inline-size}
+.re-media>b{font-size:.98rem}
+.clip-choices,.clip-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:stretch}
+.re-media .clip-row{grid-template-columns:minmax(0,1fr) auto}
+#app .clip-choices .btn,#app .clip-play{background:var(--tint);border-color:transparent;color:var(--accent);gap:8px;min-width:0;padding-inline:8px}
+#app .clip-choices .btn:hover,#app .clip-play:hover{border-color:var(--accent)}
+#app .clip-play{position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.clip-play[aria-pressed=true]:after{content:'';position:absolute;inset:auto auto 0 0;background:currentColor;height:3px;width:var(--progress,0%)}
+.clip-play[aria-pressed=true] .ico:first-child,.clip-play[aria-pressed=false] .ico:nth-child(2){display:none}
+.clip-play .ico,.clip-choices .ico{flex:none;width:1.24rem;height:1.24rem}
+.clip-widget canvas{display:block;width:min(100%,19rem);aspect-ratio:16/9;height:auto;justify-self:center;object-fit:contain;background:#10101c;border-radius:12px}
+#clip-status,.clip-widget small{color:var(--muted);font-size:.9rem;line-height:1.4}
+#re-inspector [data-re="clip-remove"]{color:var(--danger)}
+#re-overlay .re-dot.has-clip::after{content:'';position:absolute;right:-5px;bottom:-4px;width:14px;height:14px;border:1px solid white;border-radius:100%;background:#342461}
+#re-overlay .re-dot.has-clip::before{content:'';position:absolute;z-index:1;right:-1px;bottom:0;border-left:6px solid white;border-block:4px solid transparent}
+.re-dense #re-overlay .re-dot.has-clip::before,.re-dense #re-overlay .re-dot.has-clip::after{display:none}
+.rp-turn .clip-auto{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:4px 0;font:inherit;font-size:.88rem;font-weight:600;line-height:1.3;color:var(--muted);border:0;background:transparent;cursor:pointer;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.clip-auto i{flex:none;width:40px;height:24px;padding:3px;border-radius:20px;background:var(--line)}
+.clip-auto i:after{content:'';display:block;width:18px;height:18px;border-radius:50%;background:var(--ink)}
+.rp-turn .clip-auto[aria-checked=true]{color:var(--accent)}
+.clip-auto[aria-checked=true] i{background:var(--accent)}
+.clip-auto[aria-checked=true] i:after{transform:translateX(16px);background:var(--on-accent)}
+@container clipbox (max-width:14rem){
+ .clip-choices{grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}
+ #app .clip-row .clip-play{gap:4px;font-size:.85rem}
+}
+@media (forced-colors:active){
+ .clip-auto i{border:1px solid ButtonText}
+ .clip-auto i:after,.clip-auto[aria-checked=true] i:after{background:ButtonText;forced-color-adjust:none}
+}

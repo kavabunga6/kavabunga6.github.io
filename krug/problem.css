@@ -1,0 +1,39 @@
+body:has(#problem-dialog[open]){overflow:hidden}
+#problem-dialog{
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+ padding:0;width:min(34rem,calc(100% - 24px));max-width:100%;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 70px #08082240
+}
+#problem-dialog::backdrop{background:#08091d99}
+#problem-dialog .problem-body{padding:clamp(14px,4vw,24px);gap:16px}
+#problem-dialog header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+#problem-dialog header h2{font-size:clamp(1.2rem,4vw,1.52rem);text-wrap:balance;overflow-wrap:normal}
+#problem-dialog textarea{font-size:max(16px,1rem);background:var(--bg);line-height:1.45}
+#problem-dialog textarea::placeholder{color:var(--muted);opacity:1}
+#problem-dialog textarea[aria-invalid=true]{border-color:var(--danger)}
+#problem-hint{font-weight:450}
+.problem-data{border-radius:14px;padding:4px 14px;min-width:0;background:var(--bg);border:1px solid var(--line)}
+.problem-data label{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:650;cursor:pointer;padding-block:6px;line-height:1.25}
+.problem-data summary{color:var(--accent);border-top:1px solid var(--line);font-size:.92rem}
+.problem-data details[open] summary{margin:0}
+#problem-preview{white-space:pre-wrap;overflow-wrap:anywhere;font:450 .875rem/1.6 var(--serif);font-variant-numeric:tabular-nums;margin:0 0 10px}
+.problem-delivery{display:grid;gap:3px}
+.problem-delivery small+small{font-weight:600;color:var(--ink)}
+.problem-actions{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.problem-actions .btn{padding-inline:10px}
+.problem-result{color:var(--muted);font-size:.9rem}
+.problem-result:empty{display:none}
+#problem-dialog:has([aria-invalid]) .problem-result{color:var(--danger)}
+@media(max-width:30em){
+ .problem-actions{grid-template-columns:minmax(0,1fr)}
+ #problem-dialog .problem-body{gap:12px}
+}
+@media(max-height:650px){
+ #problem-dialog .problem-body{gap:10px;padding-block:12px}
+ #problem-text{height:5.25rem;min-height:76px}
+}
+@media(max-width:22em){
+ #problem-dialog header h2{font-size:1.08rem}
+ .problem-data{padding-inline:10px}
+}

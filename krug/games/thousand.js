@@ -1,0 +1,222 @@
+'use strict'
+// Three-seat Thousand. Only the host sees the undealt talon and all three hands.
+;(()=>{
+ const ids=['p0','p1','p2'],suits=[0,1,2,3],prices=[60,80,40,100]
+ const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[0,3],mustBeat:[0,1],firstMeld:[0,1]}
+ const valid=n=>Object.entries(options).every(([key,values])=>n[key]===undefined||values.includes(n[key]))
+ const next=id=>ids[(ids.indexOf(id)+1)%3]
+ const map=fn=>Object.fromEntries(ids.map(id=>[id,fn(id)]))
+ const zero=()=>map(()=>0)
+ const suit=c=>Math.floor(c/6),rank=c=>c%6,value=c=>[0,2,3,4,10,11][rank(c)]
+ const inPair=(c,k)=>suit(c)===k&&(rank(c)===2||rank(c)===3)
+ const pairs=hand=>suits.filter(k=>hand.includes(k*6+2)&&hand.includes(k*6+3))
+ const byCard=(a,b)=>a-b
+ const beats=(c,best,trump)=>suit(c)===suit(best)?rank(c)>rank(best):suit(c)===trump
+ const highest=s=>s.trick.reduce((a,b)=>beats(b.card,a.card,s.trump)?b:a)
+
+ function deal(s,first){
+  const cards=Array.from({length:24},(_,i)=>i)
+  for(let i=23;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[cards[i],cards[j]]=[cards[j],cards[i]]
+  }
+  const hands=map(()=>cards.splice(0,7).sort(byCard))
+  Object.assign(s,{number:s.number+1,phase:'bid',first,turn:next(first),bidder:first,bid:100,
+   passed:[],declarer:null,contract:null,hands,talon:cards,recipient:null,trump:null,
+   pending:null,trick:[],last:null,tricks:zero(),score:zero(),melds:map(()=>[]),result:null})
+ }
+ function init(players,n={}){
+  if(players.length!==3||players.some((p,i)=>p.id!==ids[i]))throw Error('Three seats required')
+  if(!valid(n))throw Error('Invalid Thousand rules')
+  const rules=Object.fromEntries(Object.entries(options).map(([k,values])=>[k,n[k]??values[0]]))
+  const s={rules,target:rules.target,total:zero(),barrel:zero(),bolts:zero(),number:0,done:false,winners:[]}
+  deal(s,'p0')
+  return s
+ }
+ const can=(s,id)=>!s.done&&id===s.turn
+ function maxBid(s,id){
+  if(!can(s,id)||!['bid','contract'].includes(s.phase))return 0
+  const limit=pairs(s.hands[id]).reduce((sum,k)=>sum+prices[k],120)
+  // After the exchange the original bid remains binding, even for a broken pair.
+  return s.phase==='contract'?Math.max(s.bid,limit):limit
+ }
+ function available(s,id){
+  if(!can(s,id)||s.phase!=='play'||s.trick.length||s.pending!==null)return []
+  return s.tricks[id]||s.rules.firstMeld?pairs(s.hands[id]):[]
+ }
+ function legal(s,id){
+  if(!can(s,id))return []
+  const hand=s.hands[id]
+  if(s.phase==='pass')return hand.slice()
+  if(s.phase!=='play')return []
+  if(s.pending!==null)return hand.filter(c=>inPair(c,s.pending))
+  if(!s.trick.length)return hand.slice()
+  const same=hand.filter(c=>suit(c)===suit(s.trick[0].card))
+  const forced=same.length?same:hand.filter(c=>suit(c)===s.trump)
+  if(!forced.length)return hand.slice()
+  if(s.rules.mustBeat){
+   const best=highest(s).card,higher=forced.filter(c=>beats(c,best,s.trump))
+   if(higher.length)return higher
+  }
+  return forced
+ }
+
+ function settle(s){
+  const made=s.score[s.declarer]>=s.contract,old={...s.total}
+  const goal=s.target-1,ledge=goal-120
+  // In a tie the declarer has priority, then the seats in play order.
+  for(const id of [s.declarer,next(s.declarer),next(next(s.declarer))]){
+   const own=id===s.declarer
+   let delta=own?(made?s.contract:-s.contract):5*Math.round(s.score[id]/5)
+   if(!own&&s.rules.bolts&&!s.tricks[id]&&++s.bolts[id]===s.rules.bolts){
+    s.bolts[id]=0
+    delta=-120
+   }
+   if(s.barrel[id]){
+    if(delta<0)s.barrel[id]=0
+    else if(own&&made&&s.contract>=120)s.barrel[id]=0
+    else delta=--s.barrel[id]?0:-120
+   }
+   s.total[id]+=delta
+   if(s.total[id]>=goal){
+    if(!s.winners.length){
+     s.winners.push(id)
+     s.total[id]=s.target
+    }
+   }else if(s.rules.barrelDeals&&s.total[id]>=ledge&&!s.barrel[id]){
+    s.total[id]=ledge
+    s.barrel[id]=s.rules.barrelDeals
+   }
+  }
+  s.result={made,delta:map(id=>s.total[id]-old[id])}
+  s.done=!!s.winners.length
+  s.phase='result'
+  s.turn='p0'
+ }
+ function play(s,id,card){
+  const meld=s.pending
+  if(meld!==null){
+   s.trump=meld
+   s.score[id]+=prices[meld]
+   s.melds[id].push(meld)
+   s.pending=null
+  }
+  s.hands[id].splice(s.hands[id].indexOf(card),1)
+  s.trick.push({id,card,meld})
+  if(s.trick.length<3){s.turn=next(id);return}
+  const winner=highest(s).id,points=s.trick.reduce((sum,c)=>sum+value(c.card),0)
+  s.tricks[winner]++
+  s.score[winner]+=points
+  s.last={cards:s.trick,winner,points,meld:s.trick[0].meld}
+  s.trick=[]
+  s.turn=winner
+  if(!s.hands[winner].length)settle(s)
+ }
+ function act(s,id,a){
+  if(!can(s,id)||!a||typeof a!=='object'||Array.isArray(a))return false
+  const bidOK=()=>Number.isInteger(a.value)&&a.value%s.rules.bidStep===0&&a.value<=maxBid(s,id)
+  switch(s.phase){
+   case 'bid':
+    if(a.kind==='pass')s.passed.push(id)
+    else if(a.kind==='bid'&&a.value>s.bid&&bidOK()){
+     s.bidder=id
+     s.bid=a.value
+    }else return false
+    if(s.passed.length===2){
+     s.declarer=s.turn=s.bidder
+     s.hands[s.declarer].push(...s.talon)
+     s.hands[s.declarer].sort(byCard)
+     s.recipient=next(s.declarer)
+     s.phase='pass'
+    }else{
+     do{s.turn=next(s.turn)}while(s.passed.includes(s.turn))
+    }
+    return true
+   case 'pass':
+    if(a.kind!=='give'||!s.hands[id].includes(a.card))return false
+    s.hands[id].splice(s.hands[id].indexOf(a.card),1)
+    s.hands[s.recipient].push(a.card)
+    s.hands[s.recipient].sort(byCard)
+    s.recipient=next(s.recipient)
+    if(s.recipient===id){
+     s.recipient=null
+     s.talon=[]
+     s.phase='contract'
+    }
+    return true
+   case 'contract':
+    if(a.kind!=='contract'||a.value<s.bid||!bidOK())return false
+    s.contract=a.value
+    s.phase='play'
+    return true
+   case 'play':
+    if(a.kind==='meld'&&available(s,id).includes(a.suit))s.pending=a.suit
+    else if(a.kind==='play'&&legal(s,id).includes(a.card))play(s,id,a.card)
+    else return false
+    return true
+   case 'result':
+    if(a.kind!=='next')return false
+    deal(s,next(s.first))
+    return true
+  }
+  return false
+ }
+ function view(s,id){
+  const {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
+   trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result}=s
+  return {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
+   trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result,
+   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:phase==='pass'?s.talon.slice():[],
+   legal:legal(s,id),pairs:available(s,id),maxBid:maxBid(s,id)}
+ }
+
+
+ // Estimate tricks from our own cards only. A second marriage is less reliable
+ // because we must regain the lead with both cards still in hand.
+ function estimate(v){
+  const cards=v.hand,aces=cards.filter(c=>rank(c)===5).length
+  const marriages=pairs(cards).map(k=>prices[k]).sort((a,b)=>b-a)
+  const tens=cards.filter(c=>rank(c)===4).reduce((sum,c)=>sum+(cards.includes(c+1)?15:8),0)
+  const bonus=(marriages[0]||0)+(marriages[1]||0)*0.45
+  return aces*21+tens+Math.min(15,aces*6+5)+(aces||v.rules.firstMeld?bonus:bonus*0.55)
+ }
+ function bot(s,id){
+  if(!can(s,id))return null
+  const v=view(s,id),step=v.rules.bidStep
+  const choose=(cards,weight)=>cards.reduce((a,b)=>weight(b)>weight(a)?b:a)
+  const held=pairs(v.hand)
+  const keep=c=>value(c)+rank(c)*0.25+(held.some(k=>inPair(c,k))?18:0)
+  switch(v.phase){
+   case 'bid':{
+    const goal=estimate(v)+(v.barrel[id]?12:0)
+    return v.bid+step<=Math.min(v.maxBid,goal)?{kind:'bid',value:v.bid+step}:{kind:'pass'}
+   }
+   case 'pass':{
+    const weight=c=>-keep(c)+(v.hand.filter(x=>suit(x)===suit(c)).length===1?2:0)
+    return {kind:'give',card:choose(v.hand,weight)}
+   }
+   case 'contract':{
+    let goal=Math.floor((estimate(v)-12)/step)*step
+    if(v.barrel[id])goal=Math.max(120,goal)
+    return {kind:'contract',value:Math.max(v.bid,Math.min(v.maxBid,goal))}
+   }
+   case 'play':{
+    if(v.pairs.length)return {kind:'meld',suit:choose(v.pairs,k=>prices[k])}
+    let card
+    if(!v.trick.length){
+     const weight=c=>rank(c)*3+(suit(c)===v.trump?1:0)-(held.some(k=>inPair(c,k))?16:0)
+     card=choose(v.legal,weight)
+    }else{
+     const best=highest(v).card,wins=v.legal.filter(c=>beats(c,best,v.trump))
+     if(!wins.length)card=choose(v.legal,c=>-keep(c))
+     else if(v.trick.length===2)card=choose(wins,c=>2*value(c)-keep(c))
+     else card=choose(wins,c=>rank(c))
+    }
+    return {kind:'play',card}
+   }
+   case 'result':return {kind:'next'}
+  }
+  return null
+ }
+ window.Thousand={init,valid,options,act,view,bot,can}
+})()

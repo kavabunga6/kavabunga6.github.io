@@ -1,0 +1,125 @@
+/* One face and back renderer for authoring and actual play. */
+.dk-back {
+  --base:#47379a;--light:#836ce8;--foil:#ebe2ff;
+  --print:repeating-linear-gradient(45deg,transparent 0 7px,#fff3 7px 8px),repeating-linear-gradient(-45deg,transparent 0 7px,#fff3 7px 8px);
+  display:inline-grid;position:relative;place-items:center;isolation:isolate;
+  width:2.4rem;aspect-ratio:5/7;flex:none;border-radius:12% / 8.57%;
+  background:var(--print),linear-gradient(142deg,var(--light),var(--base));
+  color:var(--foil);box-shadow:inset 0 0 0 1.5px currentColor,0 2px 6px #0e0e202e;
+}
+.dk-back.dk-ruby {
+  --base:#861439;--light:#dc4160;--foil:#ffdfb6;
+  --print:radial-gradient(circle,#fff5 0 1px,transparent 1.6px) 0 0 / 8px 8px;
+}
+.dk-back.dk-teal {
+  --base:#075060;--light:#119995;--foil:#affff4;
+  --print:repeating-radial-gradient(circle at 0% 50%,transparent 0 5px,#fff3 5px 6px);
+}
+.dk-back.dk-gold {
+  --base:#844620;--light:#dd9936;--foil:#fff1b5;
+  --print:repeating-linear-gradient(-35deg,transparent 0 4px,#fff3 4px 5px);
+}
+.dk-back::before,.dk-back::after,.dk-back i,.dk-back i::before {
+  content:"";position:absolute;inset:8% 11%;border:1px solid currentColor;border-radius:inherit
+}
+.dk-back::after,.dk-back i,.dk-back i::before {inset:auto;width:42%;aspect-ratio:1;transform:rotate(45deg);border-radius:8%;background:var(--base)}
+.dk-back i {z-index:1;display:grid;place-items:center;width:22%;background:var(--light)}
+.dk-back i::before {background:var(--foil);border:0}
+.dk-back.dk-ruby i,.dk-back.dk-ruby::after {border-radius:50%}
+.dk-back.dk-teal i {border-radius:100% 0}
+.dk-back.dk-gold::after {transform:rotate(0)}
+.dk-face.dk-paper {--card-bg:#fff;--card-ink:#222046;--card-edge:#bfb1ed;--card-spot:#6444ba;--heart:#bd254a}
+.dk-face.dk-mint {--card-bg:#def9ed;--card-ink:#0b3739;--card-edge:#70c8b3;--card-spot:#08655c;--heart:#b01c3b}
+.dk-face.dk-night {--card-bg:#2e2653;--card-ink:#fff8f1;--card-edge:#988cd8;--card-spot:#ffda8b;--heart:#ff9eae}
+.dk-face.dk-ivory {--card-bg:#fff1cc;--card-ink:#552e1a;--card-edge:#d69f55;--card-spot:#8f4414;--heart:#aa2635}
+.dk-look .dk-face,.fp-card.dk-face {
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:center;
+  text-align:center;gap:.45rem;min-height:10.1rem;padding:.75rem;
+  border-radius:14px;border:1px solid var(--card-edge);box-shadow:inset 0 0 0 4px var(--card-bg),inset 0 0 0 5px var(--card-edge),0 3px 6px #0c0c2024;
+  background:var(--card-bg);color:var(--card-ink);font-weight:730;line-height:1.2;overflow-wrap:anywhere;
+}
+.dk-face.dk-ivory {font-family:Georgia,serif}
+.dk-face .dk-value {color:var(--card-spot);font:inherit;font-size:1.2rem;font-weight:800;padding:0;min-width:0;min-height:0;border:0;justify-self:start}
+.dk-content {display:grid;align-content:center;justify-items:center;gap:.22rem}
+.dk-emblem {width:min(3.2rem,75%);height:auto;max-height:3.2rem;filter:drop-shadow(0 1px 0 #ffffff46)}
+.dk-face .dk-pip {font:bold 2.15rem/1.1 Georgia,serif}
+.dk-face .dk-red {color:var(--heart)}
+.dk-face small {color:var(--card-spot);font-size:.77rem;font-weight:650;line-height:1.2}
+/* The copy stays on opaque surfaces regardless of the user-supplied image. */
+.dk-back>.dk-photo,.dk-face>.dk-photo {
+  position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;pointer-events:none
+}
+.dk-back:has(>.dk-photo)::before,.dk-back:has(>.dk-photo)::after {display:none}
+.dk-back>.dk-photo {border:1.5px solid var(--foil)}
+.dk-look .dk-face:has(>.dk-photo),.fp-card.dk-face:has(>.dk-photo) {
+  position:relative;isolation:isolate;gap:.22rem;
+  grid-template-rows:auto minmax(2rem,1fr) auto auto;
+}
+.dk-face>.dk-photo {z-index:-1}
+.dk-face:has(>.dk-photo) .dk-value,.dk-face:has(>.dk-photo) .dk-content,.dk-face:has(>.dk-photo) small {
+  padding:.15em .34em;border-radius:.45em;background:var(--card-bg);
+  box-shadow:0 1px 5px #100a2552;max-width:100%;justify-self:center
+}
+.dk-face:has(>.dk-photo) .dk-value {justify-self:start}
+.dk-look .dk-face:has(>.dk-photo) {min-height:auto;min-width:0;hyphens:auto}
+.dk-look .dk-face:has(>.dk-photo) .dk-content {font-size:.875rem}
+.dk-face:has(>.dk-photo) .dk-content {grid-row:3}
+.dk-face:has(>.dk-photo) .dk-emblem {width:min(2rem,68%);max-height:2rem}
+.dk-face:has(>.dk-photo) .dk-pip {font-size:1.35em}
+.dk-face:has(>.dk-photo) small {grid-row:4}
+button.dk-face:hover,button.dk-face:focus-visible {background:var(--card-bg);outline:2px solid var(--accent);outline-offset:1px}
+.dk-pile,.dk-prompt {display:flex;align-items:center;gap:.8rem;overflow-wrap:anywhere}
+.fp-sheet section:has(.dk-thumbnail) .dk-pile .dk-back {width:max(44px,2.4rem)}
+.dk-pile+.dk-pile {padding-top:12px;border-top:1px solid var(--line)}
+.dk-pile>div {display:grid;gap:3px}
+.dk-pile>div span {font-size:.86rem}
+.dk-prompt .dk-back {width:1.65rem}
+.fp-hand.dk-hand {
+  display:flex;gap:.7rem;overflow-x:auto;scroll-snap-type:x proximity;
+  padding:5px 5px 10px;justify-content:safe center;scroll-padding-inline:6px;max-width:100%;
+}
+.dk-hand .dk-face {scroll-snap-align:start}
+.dk-round .fp-body,.fp-sheet details:has(.dk-hand) {container-type:inline-size}
+#app .fp-hand.dk-hand[data-fan] {
+  --fit:calc((100cqw - 18px) / (1 + var(--fan-steps) * .93));
+  --fan-w:max(5.25rem,calc(min(var(--fit),var(--fan-base)) * var(--cardScale,1)));
+  --fan-space:8px;
+  padding-bottom:calc(var(--fan-w) * .065 + 9px)
+}
+#app .fp-hand.dk-hand[data-fan]>.dk-face {
+  padding-inline:clamp(9px,calc(var(--fan-w) * .095),16px);
+  font-size:clamp(.78rem,calc(var(--fan-w) * .124),1rem);hyphens:auto;letter-spacing:-.012em;text-wrap:balance
+}
+#app .fp-hand.dk-hand[data-fan]:has(.dk-photo)>.dk-face {min-height:max(8rem,calc(var(--fan-w) * 1.4))}
+.dk-turn,.dk-counts {display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center}
+.dk-score {margin-inline-start:auto}
+.dk-turn .dk-prompt .dk-back {width:1.28rem}
+.dk-turn .dk-prompt {gap:.4rem}
+.dk-round .fp-body .fp-prose {line-height:1.4;font-size:1rem}
+@container(max-width:35rem){
+ .dk-round .fp-focus :is(.tc-emblem,.fp-art) {display:none}
+ .dk-round .pt.pt-compact {--pt-h:clamp(182px,24dvh,240px)}
+ .dk-round .fp-body.panel {gap:10px;padding:12px}
+ .dk-round .dk-turn {font-size:.87rem;gap:.45rem .7rem}
+ .dk-round .dk-turn .fp-status {font-size:inherit}
+ .dk-round .dk-turn .fp-status .ico {display:none}
+ .dk-round .dk-face {font-size:.9rem;min-height:8.25rem}
+ .dk-round .dk-face small {font-size:.7rem}
+ .dk-round .dk-emblem {width:min(2.15rem,68%)}
+ .dk-round .fp-body .fp-prose {font-size:.95rem}
+ .dk-round .fp-body .fp-recent {font-size:.86rem;padding:8px 10px}
+}
+@container(max-width:26rem){
+ .dk-turn:has(.dk-inspect) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dk-turn:has(.dk-inspect) .dk-score {margin-inline-start:0}
+ .dk-turn:has(.dk-inspect) .dk-prompt {justify-self:end}
+ .dk-turn:has(.dk-inspect) .dk-inspect {justify-self:end}
+ .dk-turn:not(:has(.dk-prompt)) .dk-inspect {grid-column:2;grid-row:1/3}
+}
+@container(min-width:19rem) and (max-width:26rem){
+ .dk-turn .dk-inspect .dk-short {display:inline}
+}
+@media (forced-colors:active) {
+  .dk-back {border:1px solid CanvasText}
+  .dk-look .dk-face,.fp-card.dk-face {border-color:CanvasText}
+}

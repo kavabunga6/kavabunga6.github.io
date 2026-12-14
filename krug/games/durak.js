@@ -1,0 +1,193 @@
+'use strict'
+// Individual throw-in Durak. The host resolves exactly one card or pass per input.
+// Table cards are public. The stock order and other hands never enter a seat view.
+;(()=>{
+  const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'], suits=['♣','♦','♠','♥']
+  // IDs 0–35 stay identical to earlier saves. The extra low ranks occupy 36–51.
+  const rank=c=>c<36?4+c%9:c%4, suit=c=>c<36?Math.floor(c/9):Math.floor((c-36)/4)
+  const face=c=>({value:ranks[rank(c)],suit:suit(c)})
+  const beats=(c,x,trump)=>suit(c)===suit(x)?rank(c)>rank(x):suit(c)===trump
+  const rotate=(ids,first)=>ids.slice(ids.indexOf(first)).concat(ids.slice(0,ids.indexOf(first)))
+  const playersWithCards=s=>Object.keys(s.hands).filter(id=>s.hands[id].length)
+  function startBout(s,attacker){
+    const ids=rotate(playersWithCards(s),attacker)
+    s.lead=s.turn=attacker
+    s.guard=ids[1]
+    s.limit=Math.min(6,s.hands[s.guard].length)
+    s.phase='lead'
+    s.queue=[]
+    s.taking=false
+    s.round++
+  }
+  function init(players,n={}){
+    if(players.length<2||players.length>6)throw Error('Durak needs 2–6 seats')
+    const deckSize=[24,32,36,52].includes(n.deckSize)?n.deckSize:36
+    const handSize=Math.min(Math.floor(deckSize/players.length),
+      Number.isInteger(n.handSize)&&n.handSize>=4&&n.handSize<=8?n.handSize:6)
+    const stock=Array.from({length:52},(_,i)=>i).filter(c=>rank(c)>=13-deckSize/4)
+    for(let i=stock.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1))
+      ;[stock[i],stock[j]]=[stock[j],stock[i]]
+    }
+    const hands=Object.fromEntries(players.map(p=>[p.id,[]]))
+    for(let i=0;i<handSize;i++)for(const p of players)hands[p.id].push(stock.pop())
+    // The face-up card is drawn last. With the whole deck dealt, use the dealer’s last card.
+    const bottom=stock[0]??hands[players.at(-1).id].at(-1)
+    const trump=suit(bottom)
+    let lowest=13,first=players[0].id
+    for(const p of players)for(const c of hands[p.id]){
+      if(suit(c)===trump&&rank(c)<lowest){lowest=rank(c);first=p.id}
+    }
+    const s={trump,deckSize,handSize,stock,hands,table:[],discard:[],winners:[],done:false,round:0,last:null}
+    startBout(s,first)
+    return s
+  }
+  function finishBout(s){
+    const order=rotate(Object.keys(s.hands),s.lead)
+    const destination=s.taking?s.hands[s.guard]:s.discard
+    for(const pair of s.table){
+      destination.push(pair.attack)
+      if(pair.cover!==null)destination.push(pair.cover)
+    }
+    s.last={guard:s.guard,taken:s.taking,count:s.table.length}
+    s.table=[]
+    s.queue=[]
+    // Draw leader first, then the remaining attackers clockwise, defender last.
+    for(const id of [...order.filter(id=>id!==s.guard),s.guard]){
+      const hand=s.hands[id]
+      while(s.stock.length&&hand.length<s.handSize)hand.push(s.stock.pop())
+    }
+    for(const id of order)if(!s.hands[id].length&&!s.winners.includes(id))s.winners.push(id)
+    const active=playersWithCards(s)
+    if(active.length<2){
+      s.done=true
+      s.loser=active[0]||null
+      s.phase='end'
+      s.turn=null
+      return
+    }
+    const next=rotate(order,s.guard).slice(s.taking?1:0).find(id=>s.hands[id].length)
+    startBout(s,next)
+  }
+  function extras(s){
+    if(s.table.length>=s.limit)return finishBout(s)
+    // Primary attacker always gets the first chance after a new card.
+    s.queue=rotate(Object.keys(s.hands),s.lead).filter(id=>id!==s.guard&&s.hands[id].length)
+    if(!s.queue.length)return finishBout(s)
+    s.phase='extra'
+    s.turn=s.queue.shift()
+  }
+  function can(s,id){
+    return !s.done&&id===s.turn&&Object.hasOwn(s.hands,id)
+  }
+  function legal(s,id){
+    if(!can(s,id))return []
+    const hand=s.hands[id]
+    if(s.phase==='lead')return hand.slice()
+    if(s.phase==='defend')return hand.filter(c=>beats(c,s.table.at(-1).attack,s.trump))
+    return hand.filter(c=>s.table.some(p=>rank(p.attack)===rank(c)||(p.cover!==null&&rank(p.cover)===rank(c))))
+  }
+  function act(s,id,a){
+    if(!can(s,id)||!a||typeof a!=='object'||Array.isArray(a))return false
+    if(a.kind==='pass'&&s.phase==='extra'){
+      if(s.queue.length)s.turn=s.queue.shift()
+      else finishBout(s)
+      return true
+    }
+    if(a.kind==='take'&&s.phase==='defend'){
+      s.taking=true
+      extras(s)
+      return true
+    }
+    if(a.kind!=='play'||!Number.isInteger(a.card)||!legal(s,id).includes(a.card))return false
+    const hand=s.hands[id]
+    hand.splice(hand.indexOf(a.card),1)
+    if(s.phase==='defend'){
+      s.table.at(-1).cover=a.card
+      extras(s)
+    }else{
+      s.table.push({attack:a.card,cover:null})
+      if(s.taking)extras(s)
+      else{
+        s.phase='defend'
+        s.turn=s.guard
+      }
+    }
+    return true
+  }
+  function weight(c,trump){return rank(c)+(suit(c)===trump?13:0)}
+  function bot(s,id,players){
+    if(!can(s,id)||!players.some(p=>p.id===id&&p.bot))return null
+    const cards=legal(s,id).sort((a,b)=>weight(a,s.trump)-weight(b,s.trump))
+    if(!cards.length)return {kind:s.phase==='defend'?'take':'pass'}
+    if(s.phase==='extra'&&s.stock.length&&suit(cards[0])===s.trump)return {kind:'pass'}
+    return {kind:'play',card:cards[0]}
+  }
+  function view(s,id){
+    if(!Object.hasOwn(s.hands,id))throw Error('Unknown Durak seat')
+    const sort=c=>(suit(c)===s.trump?4:suit(c))*13+rank(c)
+    return {
+      lead:s.lead,guard:s.guard,turn:s.turn,phase:s.phase,round:s.round,limit:s.limit,
+      stock:s.stock.length,bottom:s.stock[0]??null,trump:s.trump,discard:s.discard.length,
+      counts:Object.fromEntries(Object.entries(s.hands).map(([k,v])=>[k,v.length])),
+      table:s.table.map(p=>({...p})),taking:s.taking,handSize:s.handSize,deckSize:s.deckSize??36,
+      hand:s.hands[id].slice().sort((a,b)=>sort(a)-sort(b)),legal:legal(s,id),
+      last:s.last?{...s.last}:null,done:s.done,loser:s.loser??null,winners:s.winners.slice()
+    }
+  }
+  function render(v,ui){
+    const {t,esc:e,id,players,data,icon}=ui
+    const name=pid=>e(players.find(p=>p.id===pid)?.name||'')
+    const active=v.turn===id&&!v.done,hints=ui.hints!==false,defending=v.phase==='defend'
+    const label=v.done?t('Партия завершена','Game over'):
+      active?(defending?t('Вы отбиваетесь','You defend'):v.phase==='lead'?t('Ваш ход','Your lead'):t('Подкинуть карты?','Throw in?')):
+      (defending?t('Отбивается · ','Defending · '):v.phase==='extra'?t('Подкидывает · ','Throwing in · '):t('Ходит · ','Playing · '))+name(v.turn)
+    const wrong=defending?t('Эта карта не бьёт карту на столе. Нужна старшая карта той же масти или козырь.','This card cannot cover the card on the table. Use a higher card of the same suit or a trump.'):
+      t('Подкинуть можно только достоинство, которое уже есть на столе.','You can only add a rank already on the table.')
+    const card=(c,hand=false)=>{
+      const legal=v.legal.includes(c),blocked=hand&&active&&hints&&!legal
+      const tag=hand?'button':'span'
+      const attrs=!hand?'':!active||blocked?'disabled':legal?data({kind:'play',card:c}):ui.reject(wrong)
+      const title=ranks[rank(c)]+' '+t(['трефы','бубны','пики','червы'],['clubs','diamonds','spades','hearts'])[suit(c)]
+      return '<'+tag+' '+attrs+' aria-label="'+title+'" class="du-card'+(suit(c)%2?' red':'')+(blocked?' blocked':'')+'">'+(window.PlaySurface?.face(ranks[rank(c)],suit(c))||ranks[rank(c)])+'</'+tag+'>'
+    }
+    const pack=(cards,caption)=>'<div class="du-stack"><div class="du-deck">'+cards+'</div><span>'+caption+'</span></div>'
+    const back='<span class="du-card du-back" aria-hidden="true"><i>✦</i></span>'
+    const stock=pack((v.stock?card(v.bottom)+back:'<span class="du-empty">'+suits[v.trump]+'</span>'),t('Колода','Deck')+'<i> · </i><b>'+v.stock+'</b>')
+    const discard=pack(v.discard?back:'<span class="du-empty">'+icon('cards')+'</span>',t('Отбой','Discard')+'<i> · </i><b>'+v.discard+'</b>')
+    const pairs=v.table.map(pair=>'<div class="du-pair">'+card(pair.attack)+(pair.cover!==null?card(pair.cover):'')+'</div>').join('')
+    const last=v.last?name(v.last.guard)+(v.last.taken?t(' забрал карты',' picked up'):t(' отбился',' defended')):hints?t('Выберите первую карту','Choose a lead card'):t('Первый ход','Opening lead')
+    const empty='<div class="du-origin">'+icon('cards')+'<span>'+(v.last||active?last:t('Ожидаем первую карту','Waiting for the first card'))+'</span></div>'
+    // Turn and defender are independent. The badge stays put through every throw-in.
+    const seats=players.map(p=>{
+      const guard=!v.done&&p.id===v.guard,turn=!v.done&&p.id===v.turn
+      const detail=guard?(v.taking?t('Берёт карты','Picking up'):t('Отбивается','Defending')):
+        v.winners.includes(p.id)?t('Без карт','Out'):turn?(v.phase==='extra'?t('Подкидывает','Throwing in'):t('Ходит','Leading')):''
+      return {id:p.id,count:v.counts[p.id],badge:guard,detail}
+    })
+    const center='<div class="du-felt">'+stock+'<div class="du-pairs" data-size="'+v.table.length+'">'+(pairs||empty)+'</div>'+discard+'</div>'
+    const meta='<span>'+t('Раунд ','Round ')+v.round+'</span>'+'<span class="du-trump">'+t('Козырь','Trump')+' <b>'+suits[v.trump]+'</b></span>'
+    let hint=''
+    if(!v.done){
+     if(v.winners.includes(id))hint=t('Вы вышли без карт. Оставшиеся игроки продолжают партию.','You are out of cards. The remaining players are still playing.')
+     else if(v.taking)hint=name(v.guard)+t(' берёт карты.',' picks up.')
+     else if(active&&hints){
+      if(v.phase==='lead')hint=t('Начните с любой карты','Lead with any card')
+      else if(defending)hint=v.legal.length?t('Побейте карту или заберите карты со стола','Cover the card or pick up'):t('Побить нечем. Заберите карты.','No covering card. Pick up.')
+      else hint=v.legal.length?t('Можно подкинуть карту того же достоинства','Add a matching rank'):t('Подходящих карт нет','No matching cards')
+     }
+    }
+    const passLabel=v.taking||players.length>2?t('Пас','Pass'):t('Бито','Pass')
+    const control=active&&v.phase!=='lead'?'<button type="button" class="btn '+(hints&&!v.legal.length?'primary':'')+'" '+
+      data({kind:defending?'take':'pass'})+'>'+(defending?t('Взять карты','Pick up'):passLabel)+'</button>':''
+    const felt=ui.table?ui.table({seats,turn:v.turn,center,meta}):center
+    return '<section class="du-table">'+felt+
+      '<div class="du-line"><div class="du-state"><strong aria-live="polite">'+(active?icon('play'):icon('clock'))+label+'</strong>'+(hint?'<span>'+hint+'</span>':'')+'</div>'+control+'</div>'+
+      (v.hand.length?'<div class="du-hand" role="group" aria-label="'+t('Ваши карты','Your hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div>':'')+
+
+      '<details class="kc-info" data-draft="du-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary><p>'+
+      t('Колода · '+v.deckSize+'. Ходит владелец младшего козыря. Каждый раз кладите по одной карте. Старшая карта той же масти бьёт младшую, козырь бьёт любую карту другой масти. Подкидывать можно по очереди, начиная с первого игрока, даже после решения взять. Вместе с первой картой можно подкинуть до шести карт. Их число не должно превышать размер руки отбивающегося в начале хода. После отбоя ходит тот, кто отбился. Если он взял карты, ходит следующий игрок. Добор до '+v.handSize+' карт, защитник берёт последним. Проигрывает последний с картами.',
+        'Deck · '+v.deckSize+'. The lowest trump leads. Play one card at a time. A higher card of the same suit or a trump over a plain suit beats the card on the table. Throw in by rank clockwise from the lead player, even after a pickup is announced. Each bout allows at most six cards, limited by the defender’s starting hand. The defender leads next after a successful defence, otherwise the next player leads. Draw to '+v.handSize+', defender last. The last player holding cards loses.')+'</p></details></section>'
+  }
+  window.Durak={init,act,can,bot,view,render,face}
+})()

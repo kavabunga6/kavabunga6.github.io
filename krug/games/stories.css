@@ -1,0 +1,207 @@
+/* Keep the reading column comfortable on desktop and avoid horizontal panning on a phone. */
+.st-wrap {
+  container-type:inline-size;
+  margin-inline:auto;
+  width:min(100%,760px);
+  overflow-wrap:anywhere;
+  line-height:1.55;
+  color:var(--ink);
+  --st-unit:12px;
+  --st-button:46px;
+}
+.st-wrap *, .st-wrap *::before, .st-wrap *::after {box-sizing:border-box;min-width:0}
+.st-layout-grid, .st-micro, .st-feed, .st-clue, .st-evidence {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:var(--st-unit);
+}
+.st-wrap.st-layout-grid {gap:16px}
+.st-micro, .st-feed, .st-evidence {gap:6px}
+.st-wrap form {margin:0}
+.st-wrap .btn, .st-wrap .st-tabs button, .st-wrap .st-tick, .st-wrap summary {
+  white-space:normal;
+  line-height:1.35;
+  min-height:var(--st-button);
+  height:auto;
+  text-wrap:pretty;
+  overflow-wrap:anywhere;
+  touch-action:manipulation;
+}
+.st-wrap :focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.st-wrap .btn {padding:10px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.st-wrap .btn:disabled {opacity:.55}
+.st-wrap .st-title {font-size:clamp(1.3rem,4cqw,1.65rem); margin:0;line-height:1.22;letter-spacing:-.02em}
+.st-cap, .st-layout-row, .st-health, .st-result, .st-tick {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.st-layout-row, .st-result {justify-content:space-between;flex-wrap:wrap;gap:var(--st-unit)}
+.st-cap {font-size:.875rem;line-height:1.4;font-weight:650;color:var(--accent)}
+.st-wrap .ico {width:19px;height:19px;flex-shrink:0}
+.st-note {font-size:.9rem;line-height:1.5;color:var(--muted)}
+.st-tabs {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px;
+  border-radius:16px;
+  padding:4px;
+  background:var(--soft);
+}
+.st-tabs button {
+  appearance:none;
+  background:transparent;
+  border:0;
+  color:var(--muted);
+  font:inherit;
+  font-size:.94rem;
+  font-weight:600;
+  padding:8px 4px;
+  border-radius:12px;
+  cursor:pointer;
+}
+.st-tabs button[aria-pressed=true] {color:var(--on-accent);background:var(--accent)}
+.st-tabs button:not([aria-pressed=true]):hover {color:var(--accent);background:var(--surface)}
+.st-prose {white-space:pre-wrap;overflow-wrap:anywhere}
+.st-story {font-size:1.065rem;line-height:1.67}
+.st-clue, .st-evidence {
+  padding:var(--st-unit);
+  border-radius:13px;
+  background:var(--soft);
+}
+.st-clue {background:color-mix(in srgb,var(--gold) 13%,var(--surface))}
+.st-clue .st-cap {color:var(--ink)}
+.st-entry>summary {
+  cursor:pointer;
+  font-weight:650;
+  align-content:center;
+  color:var(--accent);
+  padding-block:8px;
+}
+.st-entry[open]>*+* {margin-top:var(--st-unit)}
+.st-inline, .st-fields, .st-attributes, .st-stats, .st-duo {
+  display:grid;
+  gap:var(--st-unit);
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items:stretch;
+}
+.st-inline {grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto auto;row-gap:6px}
+.st-inline>button {grid-column:2;grid-row:2}
+.st-attributes, .st-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+.st-wrap .st-field {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto;
+  align-content:start;
+  align-items:start;
+  gap:6px;
+  margin:0;
+}
+.st-wrap .st-inline .st-field {grid-row:span 2}
+@supports (grid-template-rows:subgrid) {
+  .st-wrap :is(.st-inline,.st-fields,.st-attributes)>.st-field {
+    grid-row:span 2;
+    grid-template-rows:subgrid;
+    row-gap:6px;
+    align-items:stretch;
+  }
+}
+.st-wrap .st-field>span {font-size:.9rem;font-weight:600;text-align:start;color:var(--ink);line-height:1.4}
+.st-wrap .st-field :is(input,textarea,select) {
+  background-color:var(--surface);
+  color:var(--ink);
+  font:inherit;
+  font-size:max(16px,1rem);
+  line-height:1.35;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px var(--st-unit);
+  min-height:var(--st-button);
+  width:100%;
+  margin:0;
+}
+.st-wrap .st-field textarea {resize:vertical;min-height:5rem;line-height:1.5}
+.st-wrap .st-field select {padding-inline-end:44px;text-overflow:ellipsis}
+@media(forced-colors:active) {
+  .st-wrap .st-field select {appearance:auto;background-image:none;padding-inline-end:10px}
+}
+.st-wrap .st-tick {font:inherit;margin:0;cursor:pointer}
+.st-wrap .st-tick input {width:21px;height:21px;min-height:0;margin:0;flex-shrink:0;accent-color:var(--accent);appearance:auto}
+.st-health {font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.st-health>span {text-align:center;min-width:10ch}
+.st-wrap .st-health .btn {width:var(--st-button);padding:4px}
+.st-member {padding:var(--st-unit);border-radius:14px;background:var(--soft)}
+.st-member.st-active {box-shadow:inset 0 0 0 2px var(--accent)}
+.st-member .st-micro {flex:1 1 11rem}
+.st-result {font-variant-numeric:tabular-nums}
+.st-wrap .st-stats .btn {
+  display:grid;
+  grid-template-rows:1fr auto;
+  justify-items:center;
+  align-items:center;
+  gap:4px;
+  font-size:.95rem;
+  text-align:center;
+  padding:12px 8px;
+}
+.st-stats strong {font-variant-numeric:tabular-nums;font-size:1.3rem;color:var(--accent)}
+.st-feed + .st-feed {border-top:1px solid var(--line);padding-top:var(--st-unit)}
+.st-wrap.st-reader,.st-wrap.st-rpg {width:100%;max-width:84rem}
+.st-wrap .st-spread {gap:clamp(16px,1.9vw,30px);align-items:start}
+.st-wrap .st-reader-actions {gap:var(--st-unit)}
+.st-wrap .st-person {display:flex;align-items:center;gap:12px;flex:1 1 11rem}
+.st-wrap .st-person .pt-avatar,.st-wrap .st-person .tc-seal {width:42px;height:42px;flex:none;border-radius:50%}
+.st-wrap .st-focus>.ico {height:clamp(32px,8cqw,76px);width:auto;color:#ffdc94}
+.st-reader .st-focus h2 {font-size:clamp(1.05rem,3.8cqw,1.55rem);text-wrap:balance}
+.st-rpg .st-focus h2 {font-size:clamp(1.15rem,4.2cqw,1.85rem)}
+.st-rpg .st-focus b,.st-reader .st-focus b {text-wrap:balance}
+.st-wrap .st-empty-journal {display:grid;place-items:center;gap:var(--st-unit);text-align:center}
+.st-wrap .st-empty-journal .art {border-radius:14px}
+.st-wrap .st-journal:not(:has(.st-feed)) textarea {min-height:clamp(6rem,20svh,15rem)}
+.st-wrap .st-spread>.st-scene-art {border-radius:var(--radius)}
+.st-wrap .st-spread .st-index {gap:10px;overflow-wrap:anywhere}
+.st-spread .st-index .panel {box-shadow:var(--shadow)}
+.st-wrap :is(.st-person,.st-health) {min-width:0}
+.st-wrap .st-proof {background:var(--surface);gap:14px}
+.st-wrap .st-proof .st-clue {gap:12px}
+@container(min-width:55em){
+  .st-wrap .st-tabs {padding:5px;gap:6px;border-radius:18px}
+  .st-wrap .st-tabs button {font-size:1.04rem;min-height:clamp(46px,5.25svh,62px)}
+  .st-wrap .st-spread {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+  .st-wrap .st-spread.st-journal {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+  .st-wrap .st-spread>:only-child {grid-column:1/-1}
+  .st-wrap .st-focus h2 {max-width:22ch}
+  .st-reader .st-chapter .tc-picture {min-height:clamp(194px,min(27svh,26cqw),356px)}
+  .st-reader .st-spread>.tc-picture {min-height:clamp(230px,30svh,400px)}
+  .st-reader .st-story {font-size:clamp(1.09rem,1.48cqw,1.32rem)}
+  .st-reader .st-decisions {padding:clamp(20px,2.25cqw,32px)}
+  .st-reader .st-decisions>.btn {font-size:clamp(1rem,1.34cqw,1.14rem);min-height:clamp(60px,7.2svh,94px)}
+  .st-reader .st-evidence,.st-reader .st-clue {font-size:clamp(1rem,1.32cqw,1.11rem)}
+  .st-rpg .st-character .tc-picture {min-height:clamp(144px,min(20svh,23cqw),268px)}
+  .st-rpg .st-character .st-stats .btn {min-height:clamp(74px,9svh,114px);font-size:1rem}
+  .st-rpg .st-stats .btn strong {font-size:1.55rem}
+  .st-rpg .st-spread .st-company,.st-rpg .st-journal .panel {padding:var(--st-unit)}
+  .st-rpg :is(.st-member,.st-feed) {font-size:clamp(1rem,1.28cqw,1.15rem)}
+}
+@media(min-height:900px){
+  @container(max-width:54.99em){
+    .st-reader .st-chapter .tc-picture,.st-rpg .st-character .tc-picture {min-height:clamp(152px,min(22svh,44cqw),270px)}
+    .st-reader .st-decisions .btn {min-height:58px}
+    .st-reader .st-story {font-size:1.14rem}
+  }
+}
+@container (max-width:27em) {
+  .st-attributes, .st-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st-fields {grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:19em) {
+  .st-inline, .st-duo {grid-template-columns:minmax(0,1fr)}
+  .st-inline>button {grid-column:1;grid-row:auto}
+  .st-health {gap:5px}
+  .st-wrap .st-member {padding-inline:10px}
+  .st-wrap .st-person .pt-avatar,.st-wrap .st-person .tc-seal {width:32px;height:32px}
+}
+@container (max-width:15em) {
+  .st-tabs, .st-attributes, .st-stats {grid-template-columns:minmax(0,1fr)}
+}

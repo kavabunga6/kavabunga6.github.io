@@ -1,0 +1,22 @@
+.local-rating,.local-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
+.local-rating{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px}
+.local-rating>div:first-child{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.local-rating [role=group]{display:flex;flex-wrap:nowrap;max-width:100%;gap:2px}
+.local-star{display:grid;place-items:center;flex:0 1 44px;width:44px;min-width:0;height:44px;cursor:pointer;background:transparent;border:0;border-radius:12px;padding:4px;color:var(--muted)}
+.local-star svg{width:min(100%,25px);height:25px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round}
+.local-star[data-lit=true]{color:var(--gold)}
+.local-star[data-lit=true] svg{fill:currentColor}
+.local-star:focus-visible,.local-star:hover{background:var(--soft)}
+.local-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.local-actions .btn{min-width:0;padding-inline:5px;font-size:clamp(14px,4.4vw,1rem)}
+#pack-update{width:min(28rem,calc(100vw - 28px));max-width:none;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--radius);padding:clamp(16px,5vw,26px);background:var(--surface);color:var(--ink);box-shadow:0 24px 80px #061e2150}
+#pack-update::backdrop{background:#071d21a1;backdrop-filter:blur(6px)}
+#pack-update h2{font-size:1.35rem}
+#pack-update .stack{gap:16px}
+.ev-filter.ev-account{grid-template-columns:minmax(0,1fr) auto auto}
+.ev-filter.ev-account:only-child,.ev-filter.ev-account:not(:has(select)){display:flex;justify-content:flex-end}
+@media(max-width:780px){.ev-filter.ev-account{grid-template-columns:minmax(0,1fr)}.ev-filter.ev-account:not(:has(select)) .btn{width:100%}}
+#profile .gc-avatars{min-width:0;max-width:100%}
+.cat-summary .catalog-sources{font-size:.92rem;min-height:44px}
+.cat-summary:has(.catalog-sources){flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.local-rating{justify-content:center;text-align:center}.local-rating>div:first-child{flex-basis:100%}}

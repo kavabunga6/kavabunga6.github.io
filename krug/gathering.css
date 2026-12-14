@@ -1,0 +1,119 @@
+/* A lobby stays in place across games. */
+#app[data-page=lobby] .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:16px;max-width:1260px}
+.gc-top,.gc-top strong,.gc-line,.gc-player,.gc-game,.gc-game-label small{display:flex;align-items:center;gap:10px;min-width:0}
+.gc-top,.gc-line{flex-wrap:wrap}
+.gc-top{justify-content:space-between}
+.gc-top strong{color:var(--accent)}
+.gc-line{align-items:stretch}
+.gc-line>.btn:not(.round){flex:1 0 max-content;max-width:100%}
+.gc-layout,.gc-players,.gc-games{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-items:start}
+.gc-layout{width:100%;margin-inline:auto;max-width:52rem}
+.gc-layout>.stack,.gc-ballot{min-width:0}
+.gc-games{gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.gc-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px;align-items:stretch}
+.gc-player,.gc-game{background:var(--soft);border:1px solid transparent;border-radius:16px;padding:8px;align-self:stretch}
+.gc-player>div,.gc-player>b{flex:1;min-width:0;overflow-wrap:anywhere}
+.gc-player small{display:block;color:var(--muted)}
+.gc-player small.gc-away{color:var(--danger)}
+.gc-player .pt-avatar,.gc-avatars .pt-avatar{position:static;width:42px;height:42px;flex-shrink:0;transform:none;margin:0}
+.gc-player .btn{padding-inline:10px}
+.gc-player .ico{flex-shrink:0}
+.gc-game{gap:6px;padding:6px 9px}
+.gc-game.chosen{border-color:var(--accent);background:var(--tint)}
+.gc-game .gc-pick{background:transparent;border:none;box-shadow:none;padding:4px 2px;text-align:left;flex:1;align-self:stretch;min-height:48px}
+.gc-game-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.gc-game-label small{margin-top:4px;font-size:.81rem;font-weight:500;gap:4px;color:var(--muted)}
+.gc-game-label small .ico{width:15px;height:15px}
+.gc-vote{padding-inline:10px;gap:6px;font-variant-numeric:tabular-nums}
+.gc-vote[aria-pressed=true] .ico{fill:currentColor}
+.gc-occupancy h3 span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.gc-request{border-color:var(--accent);container-type:inline-size;overflow-wrap:anywhere;min-width:0}
+.gc-start{container-type:inline-size}
+.gc-answers,.gc-start>.gc-line{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}
+.gc-answers>.btn{padding-inline:10px;gap:7px;min-width:0}
+@container(min-width:19rem){
+ .gc-answers:has(:nth-child(2)):not(:has(:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(min-width:28rem){
+ .gc-answers:has(:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container(min-width:32rem){
+ .gc-start>.gc-line:has(:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:25rem){
+ .gc-occupancy>.btn{width:100%}
+}
+.gc-line .btn,.gc-player .btn,.gc-game .btn,.gc-avatars label{align-items:center}
+.gc-game .gc-pick:hover{color:var(--accent)}
+.gc-avatars{margin:0;padding:0;min-inline-size:0;border:none}
+.gc-avatars legend{font-weight:600;padding:0;margin-bottom:8px}
+.gc-avatars>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:26rem;gap:6px}
+.gc-avatars label{cursor:pointer;position:relative;display:grid;place-items:center;min-height:46px;padding:4px;border:2px solid transparent;border-radius:14px}
+.gc-avatars input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+.gc-avatars .pt-avatar{width:100%;max-width:42px;height:auto}
+.gc-avatars label:has(:checked){background:var(--tint);border-color:var(--accent)}
+.gc-avatars label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#app[data-page=lobby] .gc-invites>.ticket+.gc-ballot{grid-area:auto}
+#app[data-page=lobby] .gc-players>.gc-player{border:1px solid transparent;flex-wrap:nowrap}
+.gc-invites .ticket .invite-key,.gc-invites .ticket .invite-actions{justify-content:center}
+.gc-pause{max-width:38rem;width:100%;margin:8vh auto;text-align:center;justify-items:center}
+.gc-layout .panel,.gc-layout .hero,.gc-player,.gc-layout .stack{max-width:100%;overflow-wrap:anywhere}
+.gc-layout .ticket{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.gc-layout .ticket>.qr{width:clamp(150px,22vh,215px)}
+.gc-layout .ticket .invite-actions{display:flex;flex-wrap:wrap;justify-content:center}
+.gc-layout .invite-actions .btn{max-width:100%}
+#seats .roster-body>.stack{margin-bottom:14px}
+.gc-nav{display:flex;align-items:stretch;gap:8px;margin-right:auto}
+.gc-nav .btn{background:transparent;border-color:transparent;color:var(--accent);min-height:44px}
+.gc-nav .btn:hover{background:var(--tint)}
+@media(max-width:58rem){
+ .club-bar:has(.gc-nav){flex-wrap:wrap}
+ .gc-nav{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gc-nav .btn{padding-inline:6px;background:var(--tint)}
+}
+@media(min-width:920px){
+ .gc-layout:has(.gc-invites){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;max-width:none}
+}
+@media(max-width:919px){
+ .gc-layout:has(.gc-invites),.gc-layout:has(.gc-invites)>.stack{display:contents}
+ .gc-layout:has(.gc-invites) .gc-ballot{order:2}
+ .gc-layout:has(.gc-invites) .gc-invites>.ticket{order:1}
+}
+@media(max-width:480px){
+ .gc-avatars>div{gap:2px}
+ .gc-avatars label{padding:1px}
+ .gc-layout .panel{padding:14px}
+ .gc-line,.gc-player{gap:7px}
+ .gc-line>.btn:not(.round){padding-inline:10px}
+ .gc-game-label b,.gc-player .btn:not(.round){font-size:.92rem}
+}
+.gc-game[hidden]{display:none}
+.gc-tv{width:100%;max-width:34rem;text-align:start;padding-top:10px;border-top:1px solid var(--line);font-size:.92rem}
+.gc-tv p{margin-block:10px}
+.gc-tv bdi{overflow-wrap:anywhere;user-select:text;color:var(--accent)}
+.gc-search input{min-height:46px}
+#gc-elapsed{font-feature-settings:"tnum";color:var(--accent);font-weight:750}
+.gc-invite{color:var(--accent)}
+@media(max-width:40rem){
+ #app:is([data-page=gather],[data-page=configure],[data-page=lobby]) .hero.mini>.stack{width:100%;padding:16px}
+ #app:is([data-page=gather],[data-page=configure],[data-page=lobby]) .hero.mini .art{opacity:.42;mask-image:linear-gradient(90deg,transparent 0%,#000 100%)}
+ #app:is([data-page=gather],[data-page=configure],[data-page=lobby]) .hero.mini h2,.gc-top h2{font-size:clamp(1.13rem,5vw,1.35rem)}
+ .gc-game .gc-pick>.ico{display:none}
+ .gc-game-label small{flex-wrap:wrap;font-size:.75rem}
+ .gc-invite{padding-inline:10px}
+ .gc-players{grid-template-columns:1fr}
+ .gc-layout .ticket .invite-key .btn{max-width:100%;padding-inline:9px}
+}
+.gc-game .gc-vote{align-self:stretch}
+.gc-tv>.btn{width:100%;margin-block:-5px}
+.gc-tv>.btn:hover{background:var(--tint)}
+.gc-link .ticket{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px;padding-top:16px}
+.gc-link .ticket>.qr{grid-area:auto;max-width:180px}
+.gc-link .ticket>span{overflow-wrap:anywhere;user-select:text}
+.gc-link [role=status]:empty{display:none}
+@media(max-width:21rem){
+ #app[data-page=lobby] .gc-invite{width:44px;min-height:44px}
+ .gc-invite span{display:none}
+ #app[data-page=configure] .rule-settings select{font-size:.92rem}
+ #app[data-page=configure] .rule-settings>div{padding-inline:10px}
+}

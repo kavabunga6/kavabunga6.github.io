@@ -1,0 +1,54 @@
+body:has(#passport-dialog[open]){overflow:hidden}
+#passport-dialog{
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+ padding:0;width:min(34rem,calc(100% - 24px));max-width:100%;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 70px #08082240
+}
+#passport-dialog::backdrop{background:#08091d99}
+#passport-dialog .pp-content,.pp-list,.pp-feed{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#passport-dialog .pp-content{padding:clamp(14px,4vw,24px)}
+#passport-dialog header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+#passport-dialog h2{font-size:clamp(1.13rem,4vw,1.52rem);text-wrap:balance;overflow-wrap:normal}
+.pp-card{display:grid;gap:16px;border-radius:16px;padding:16px;background:linear-gradient(115deg,#3b288f,#6845cd);color:#fff}
+.pp-person,.pp-feed li{display:flex;align-items:center;gap:12px;min-width:0}
+.pp-person .pt-avatar{width:3.5rem;flex:none}
+.pp-person>div,.pp-feed li>div,.pp-empty{display:grid;gap:4px;min-width:0}
+.pp-person bdi,.pp-feed bdi{overflow-wrap:anywhere}
+.pp-person>div>bdi{font-size:1.16rem;font-weight:730}
+.pp-person small{font-size:.77rem;line-height:1.33;color:#ede9ff;user-select:all;-webkit-user-select:all;font-variant-numeric:tabular-nums}
+.pp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid #ffffff3d;padding-top:12px}
+.pp-stats div{display:grid;align-content:start;justify-items:center;gap:3px;line-height:1.2}
+.pp-stats strong{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.pp-stats span{font-size:.85rem;color:#ede9ff}
+.pp-switch,.pp-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.25rem),1fr));gap:10px;align-items:stretch}
+.pp-switch{background:var(--soft);border:1px solid var(--line);border-radius:15px;padding:5px;gap:5px}
+.pp-switch .btn,.pp-actions .btn{padding-inline:8px;line-height:1.25}
+.pp-switch .btn{color:var(--muted);background:transparent;border-color:transparent;border-radius:11px;font-size:.94rem}
+#passport-dialog .pp-switch .btn[aria-pressed=true]{color:var(--accent);background:var(--surface);box-shadow:var(--shadow)}
+.pp-empty{padding-block:12px;text-align:center;gap:6px}
+.pp-feed{list-style:none;padding:0;margin:0;gap:0}
+.pp-feed li{padding-block:12px}
+.pp-feed li:first-child{padding-top:0}
+.pp-feed li:last-child{padding-bottom:0}
+.pp-feed li+li{border-top:1px solid var(--line)}
+.pp-feed li>div>bdi{font-weight:680}
+.pp-medal{width:2.5rem;height:2.5rem;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--tint);color:var(--accent)}
+.pp-medal.pp-gold{background:#ffcf6d38;color:var(--gold)}
+.pp-status{font-size:.93rem;color:var(--danger)}
+.pp-status.pp-ok{color:var(--muted)}
+.pp-status:empty{display:none}
+#passport-dialog .pp-file{cursor:pointer;position:relative}
+#passport-dialog .pp-file input{cursor:pointer;position:absolute;inset:0;opacity:0;height:100%}
+#passport-dialog .pp-file:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+#passport-dialog input[type=password]{font-size:max(16px,1rem);background:var(--bg)}
+@media(max-width:30em){
+ .pp-switch .btn svg{display:none}
+ .pp-card{padding:14px}
+}
+@media(max-width:26em){
+ .pp-switch,.pp-actions{gap:6px}
+ .pp-person .pt-avatar{width:2.65rem}
+ .pp-card{padding:12px}
+ .pp-stats span{font-size:.79rem}
+}

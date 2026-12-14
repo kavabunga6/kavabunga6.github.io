@@ -1,0 +1,43 @@
+.pk-game .cl-seat{overflow-wrap:anywhere}
+.pk-empty{justify-content:center;color:#ffefcd;border:1.5px dashed #fff9;border-radius:10px;background:#10293b45;box-shadow:none}
+.pk-empty .ico{width:1.5em;height:1.5em}
+.pk-hand{
+  width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  justify-self:center;gap:clamp(7px,1.8cqw,14px);max-width:584px;padding:4px
+}
+.pk-game .pk-hand .cl-card{
+  width:100%;padding:clamp(3px,1cqw,8px);border-radius:clamp(6px,1.8cqw,11px);
+  font-size:clamp(12px,4cqw,23px);line-height:1;align-self:stretch
+}
+.pk-game .pk-hand .cl-card:disabled{opacity:.68}
+.pk-game .pk-hand .cl-card[aria-pressed=true]{
+  background:#ffdf91;outline:2px solid var(--gold);outline-offset:1px
+}
+.pk-game .pk-hand .ico{background:#40257d;border-radius:50%;color:#fff;padding:3px;width:1em;height:1em}
+.pk-results{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pk-results .cl-seat{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr auto;gap:4px}
+.pk-results .pk-hand{gap:6px;padding-block:6px;max-width:350px;container-type:inline-size}
+.pk-results .pk-hand .cl-card{font-size:clamp(12px,4.7cqw,16px);padding:4px}
+.pk-results .cl-card b{display:block;color:inherit}
+.pk-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pk-summary .pt-standing small{line-height:1.35;font-size:.88em}
+.pk-break{display:block;margin-top:3px;color:var(--ink);font-weight:550}
+.pk-decision{max-width:60ch;margin-inline:auto;text-align:center;line-height:1.45;text-wrap:pretty;font-weight:550}
+@media(max-height:620px){
+  .pt-finish:has(.pk-summary) .pt-final{padding-block:14px}
+  .pt-finish:has(.pk-summary) .pt-prize{height:60px;margin-bottom:0}
+  .pt-finish:has(.pk-summary) .pt-final-actions{gap:8px}
+  .pt-finish:has(.pk-summary) .pt-final-actions .btn{min-height:46px}
+  .pk-summary{gap:10px}
+}
+@media(max-width:540px){
+  .pk-summary .pt-standing{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 9px}
+  .pk-summary .pt-standing>div{display:contents}
+  .pk-summary .pt-standing .pt-avatar{grid-row:span 2}
+  .pk-summary .pt-standing b{grid-area:1/3}
+  .pk-summary .pt-standing small{grid-column:2/-1;margin:0}
+}
+@media (forced-colors:active){
+  .pk-game .cl-mat{background:Canvas;color:CanvasText}
+  .pk-game .pk-hand .cl-card[aria-pressed=true]{outline-color:Highlight}
+}
