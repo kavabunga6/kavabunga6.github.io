@@ -65,7 +65,7 @@ window.TableRoom=class TableRoom{
       const old=this.online.get(seat.id)
       if(old){this.seats.delete(old);this.send(old,{kind:'replaced'})}
       this.attach(id,seat)
-    }else if(this.protectedRoom&&role!=='player'&&this.returnViewers.get(packet.token)===role){
+    }else if(role!=='player'&&this.returnViewers.get(packet.token)===role){
       const old=[...this.audience].find(([,p])=>p.token===packet.token)
       if(old){this.audience.delete(old[0]);this.send(old[0],{kind:'replaced'})}
       if(this.audience.size>=16)return this.send(id,{kind:'reject'})
@@ -106,13 +106,13 @@ window.TableRoom=class TableRoom{
   }
   admitViewer(id,p){
     this.audience.set(id,p)
-    if(!this.protectedRoom)return
+    if(!this.onlineRoom&&!this.protectedRoom)return
     this.returnViewers.set(p.token,p.role)
     if(this.returnViewers.size>48){
       const live=new Set([...this.audience.values()].map(viewer=>viewer.token))
       const old=[...this.returnViewers.keys()].find(key=>!live.has(key))
       this.returnViewers.delete(old)
-      this.net.revoke?.(old)
+      if(this.protectedRoom)this.net.revoke?.(old)
     }
   }
   endView(id){

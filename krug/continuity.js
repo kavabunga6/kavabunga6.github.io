@@ -1,9 +1,12 @@
 'use strict'
 // A short-lived tab checkpoint. The server verifies ownership separately with
 // a rotating HttpOnly cookie. No password, relay authorization or invitation in this record.
-window.RoomContinuity=({t,icon,leave,wake,notify})=>{
+window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
  const storageKey='circle.meetingTab'
  let id='',guest=false,until=0,alerted=false,timer,dialog=null,deadline=0
+ // Guest admission outlives a relay connection. Only one retry may be queued
+ // or running, and the room deadline is never extended by failed attempts.
+ let admitted=false,seatKey='',attempt=0,retryTimer,expiryTimer,retryAt=0,limitedUntil=0
  function clear(){
    try{sessionStorage.removeItem(storageKey)}catch{}
  }
@@ -11,16 +14,53 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
    guest=false
    id=event.remembered===true?event.session:''
  }
- function attachGuest(event){
+ function attachGuest(event,key,known=false){
+   if(!guest||id!==event.session){
+     admitted=known
+     seatKey=key
+   }
    guest=true
    id=event.session
+   if(known)until=event.expires
+   return seatKey
  }
+ function admitGuest(){
+   if(!guest)return
+   admitted=true
+   if(attempt)finishPause()
+ }
+ function reconnect(){
+   if(!retryAt)return
+   if(Date.now()<limitedUntil){
+     clearTimeout(retryTimer)
+     retryTimer=setTimeout(reconnect,limitedUntil-Date.now())
+     return
+   }
+   clearTimeout(retryTimer)
+   retryAt=0
+   if(Date.now()>=until)return expire()
+   rejoin({session:id,key:seatKey})
+ }
+ function retryGuest(code){
+   if(!guest||!admitted||!['lost','failed','away','full','rate'].includes(code))return false
+   // First try soon, then spread requests from players who lost contact together.
+   const delay=1000*2**Math.min(attempt++,4)
+   if(code==='rate')limitedUntil=Date.now()+60000
+   retryAt=Math.max(limitedUntil,Date.now()+Math.min(14500,delay)+Math.floor(Math.random()*500))
+   clearTimeout(retryTimer)
+   retryTimer=setTimeout(reconnect,Math.max(0,retryAt-Date.now()))
+   waiting({type:code==='away'?'away':'interrupted',retrying:true},false)
+   return true
+ }
+ window.addEventListener('online',reconnect)
+ window.addEventListener('pageshow',reconnect)
+ window.document?.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnect()})
  function checkpoint(origin,state){
    try{sessionStorage.setItem(storageKey,JSON.stringify({session:id,time:Date.now(),origin,...state}))}catch{clear()}
  }
  function suspendGuest(origin){
    // The existing room list supplies the invitation and seat on rejoin.
-   if(guest&&id)checkpoint(origin,{guest:true})
+   if(guest&&admitted&&id)checkpoint(origin,{guest:true})
  }
  function suspend(room,origin=location.origin){
    if(!room||!id||guest)return
@@ -42,7 +82,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
      // Older checkpoints came from same-origin web hosts only.
      if(state.origin===undefined)state.origin=location.origin
      if(!origin||state.origin!==origin||typeof state.session!=='string'||!/^[a-f0-9]{32}$/.test(state.session)||
-        !Number.isFinite(state.time)||state.time<=Date.now()-600000||state.time>Date.now())return null
+        !Number.isFinite(state.time)||state.time<=Date.now()-(state.guest===true?12*3600000:600000)||state.time>Date.now())return null
      if(state.guest===true)return {guest:true,session:state.session,origin}
      if(!Array.isArray(state.members)||!state.attrs)return null
      return state
@@ -57,11 +97,13 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
    if(room.running&&!room.pausedAt)room.pausedAt=s.time
  }
  function finishPause(){
+   clearTimeout(retryTimer);clearTimeout(expiryTimer)
+   retryAt=limitedUntil=attempt=0
    clearInterval(timer)
    if(dialog){dialog.close();dialog.remove();dialog=null}
  }
  function end(){
-   finishPause();clear();id='';guest=false;until=0;alerted=false
+   finishPause();clear();id='';guest=false;until=0;alerted=false;seatKey='';admitted=false
  }
  function updateClock(){
    const label=document.querySelector('[data-room-ttl]')
@@ -80,6 +122,10 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
  function waiting(event,hosting){
    deadline=event.until||Date.now()+600000
    const away=event.type==='away'
+   if(guest&&admitted&&until){
+     clearTimeout(expiryTimer)
+     expiryTimer=setTimeout(expire,Math.max(0,until-Date.now()))
+   }
    if(!dialog){
      dialog=document.createElement('dialog')
      dialog.className='panel outage'
@@ -89,7 +135,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
        '<button type="button" class="btn">'+t('Выйти','Leave')+'</button></div></div>'
      dialog.addEventListener('cancel',e=>e.preventDefault())
      const buttons=dialog.querySelectorAll('button')
-     buttons[0].onclick=wake
+     buttons[0].onclick=()=>retryAt?reconnect():wake()
      buttons[1].onclick=()=>{finishPause();leave()}
      document.body.append(dialog)
      dialog.showModal()
@@ -97,8 +143,15 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
    dialog.querySelector('h2').textContent=away?t('Ждём хозяина','Waiting for host'):t('Восстанавливаем связь','Reconnecting')
    dialog.querySelector('p').textContent=away?t('Партия на паузе. Когда хозяин вернётся, игра продолжится автоматически.','The game is paused. It will resume when the host returns.'):
      hosting?t('Оставьте вкладку открытой. Подключение возобновится автоматически.','Keep this tab open. We will reconnect automatically.'):
+     admitted?t('Когда связь появится, вы автоматически вернётесь на своё место.','You’ll return to your seat automatically when the connection is back.'):
      t('Проверьте интернет. Если связь не вернётся, откройте приглашение снова.','Check your connection. If needed, reopen the invitation.')
    const tick=()=>{
+     if(guest&&admitted&&(event.retrying||!away)){
+       const seconds=Math.max(0,Math.ceil((retryAt-Date.now())/1000))
+       dialog.querySelector('strong').textContent=seconds?t('Повтор через '+seconds+' с','Retrying in '+seconds+' s'):t('Проверяем связь…','Checking connection…')
+       dialog.querySelector('button').disabled=limitedUntil>Date.now()
+       return
+     }
      const s=Math.max(0,Math.ceil((deadline-Date.now())/1000))
      dialog.querySelector('strong').textContent=(s?(away||hosting?t('До закрытия комнаты · ','Time to rejoin · '):t('До повторного входа · ','Connection window · '))+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):t('Проверяем доступность…','Checking availability…'))
    }
@@ -112,5 +165,5 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
  function badge(lock){
    return '<div class="room-meta"><span>'+icon(lock?'lock':'globe')+(lock?t('С паролем','Password protected'):t('Онлайн','Online'))+'</span><span data-room-ttl></span></div>'
  }
- return {field,badge,attach,attachGuest,suspend,suspendGuest,take,restore,end,waiting,finishPause,clock,updateClock,paused:()=>!!dialog}
+ return {field,badge,attach,attachGuest,admitGuest,retryGuest,suspend,suspendGuest,take,restore,end,waiting,finishPause,clock,updateClock,paused:()=>!!dialog}
 }

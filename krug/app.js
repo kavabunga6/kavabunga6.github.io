@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.7'
+const version='0.19.8'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -869,7 +869,7 @@ function rejoinRoom(id){
  role=item.role;guestName=item.nickname;autoRoom=item.room;roomInput=RoomCode.pretty(item.room)
  onlineOrigin=item.origin;host=false;mode='online';protectedRoom=!!item.locked;incorrectPassword=false
  snapshot=null;fromInvitation=false;joinOnline=true
- launch()
+ launch(undefined,item)
 }
 const preferredMode=()=>savedServer()||native?'online':'local'
 function transports(){
@@ -885,7 +885,10 @@ function serverField(){
  '<input type="url" name="relay" required inputmode="url" autocapitalize="off" placeholder="https://….onrender.com" value="'+esc(serverDraft)+'"></label>'+
  '<small>'+t('Один раз укажите адрес опубликованного сайта. Его получат приглашённые игроки.','Enter your published website once. Guests will use it to join.')+'</small>'
 }
-const continuity=RoomContinuity({t,icon,leave,wake:net.wake,notify:show})
+const continuity=RoomContinuity({t,icon,leave,wake:net.wake,notify:show,
+ rejoin:seat=>net.http(false,autoRoom,onlineOrigin,{returning:protectedRoom?seat:undefined,expected:seat.session}),
+ expire:()=>fail('gone')
+})
 let protectedRoom=false,incorrectPassword=false,recovering=false
 function authForm(){
  const title=host?t('Новый пароль комнаты','New room password'):t('Комната с паролем','Password protected')
@@ -1977,7 +1980,7 @@ function setupRoom(s=null,gather=false){
  const e=s?.evening
  if(members[0]&&!members[0].bot)members[0].profileId=passport.id()
  room=new TableRoom({game,pack,net,progress:progressFor,seatLimit,party:s,members,commit,gather,selected:gather?'':'current',choices:trial?[]:choices(),
-   local:mode==='local',running:false,eveningId:e?.id||gen(),group:e?.name||'',groupId:e?.groupId||'',
+   local:mode==='local',onlineRoom:mode==='online',running:false,eveningId:e?.id||gen(),group:e?.name||'',groupId:e?.groupId||'',
    change(){
     if(room.party&&room.running){
       snapshot=room.snapshot(who)
@@ -2026,7 +2029,7 @@ function restore(id){
  else if(mode==='online'&&s.protectedRoom){protectedRoom=true;incorrectPassword=false;go('roomAuth',false)}
  else launch()
 }
-function launch(password){
+function launch(password,previous){
  clearTimeout(retryTimer)
  myRooms.finish()
  ticket='';address='';devices=[];activeSlot=0;trouble='';waiting=false
@@ -2037,10 +2040,14 @@ function launch(password){
    if(host){protectedRoom=!!password;if(room)room.protectedRoom=protectedRoom}
    trouble=t('Подключаемся к серверу. Первый запуск после перерыва может занять около минуты.','Connecting. The first request after a break may take a minute.')
    // Only present an existing guest key to the same server and known invitation.
-   const known=!host&&!password&&myRooms.list().find(r=>r.locked&&r.role!=='host'&&r.origin===onlineOrigin&&r.room===autoRoom)
+   const known=previous||!host&&!password&&myRooms.list().find(r=>r.locked&&r.role!=='host'&&r.origin===onlineOrigin&&r.room===autoRoom)
    const seat=known&&personalKey(known.session,true)
-   const returning=seat?{session:known.session,key:seat}:undefined
-   go('waiting',false);net.http(host,autoRoom,onlineOrigin,{password,returning})
+   const returning=seat&&known.locked?{session:known.session,key:seat}:undefined
+   if(previous&&seat){
+     myRooms.start(previous.session,onlineOrigin)
+     continuity.attachGuest(previous,seat,true)
+   }
+   go('waiting',false);net.http(host,autoRoom,onlineOrigin,{password,returning,expected:previous?.session})
  }else if(mode==='bt'){
    method=host?'hostBT':'listBT'
    if(!native||native.isIOS)return fail('unavailable')
@@ -2070,6 +2077,11 @@ function leave(){
 }
 let retryTimer,retries=0
 function fail(code){
+ if(!host&&mode==='online'&&continuity.retryGuest(code)){
+   clearTimeout(waitID);waiting=false
+   net.stop()
+   return
+ }
  myRooms.finish(code==='ended'||code==='gone'||code==='expired')
  ProblemReport.connection(code)
  continuity.end();recovering=false
@@ -2085,7 +2097,7 @@ function fail(code){
  trouble=reasons[code]||(mode==='online'?t('Сервер или комната недоступны. Проверьте интернет и актуальность приглашения.','Server or room unavailable. Check your connection and invitation.'):t('Не удалось подключиться. Проверьте код комнаты и подключение к сети ведущего.','Could not connect. Check the room code and the host’s Wi-Fi network.'))
  waiting=false;clearTimeout(waitID);net.stop()
  go('error',false)
- if(!host&&['lan','online'].includes(mode)&&code==='lost'&&snapshot&&retries<3){
+ if(!host&&mode==='lan'&&code==='lost'&&snapshot&&retries<3){
    retryTimer=setTimeout(()=>{if(page==='error'&&!host)launch()},1500*(++retries))
  }
 }
@@ -2094,6 +2106,7 @@ net.listen(event=>{
  if(type==='interrupted'||type==='rotateFailed')ProblemReport.connection(type)
  if(['clock','resuming','interrupted','away','resync'].includes(type))return connectStatus(event)
  if(type==='error'&&event.code==='password'&&mode==='online'){
+   continuity.end()
    protectedRoom=true;incorrectPassword=!!event.triedPassword
    go('roomAuth',false);$('#roomAuth input')?.focus();return
  }
@@ -2122,7 +2135,16 @@ net.listen(event=>{
    stack=[];go('lobby',false);return
  }
  if(type==='devices'){devices=event.devices||[];paint();return}
- if(type==='open'&&!host){if(mode==='online'){myRooms.start(event.session,onlineOrigin);continuity.attachGuest(event);protectedRoom=!!event.protected}net.send('host',{kind:'join',name:guestName,token:personalKey(event.session),role,avatar:prefs.avatar,...(role==='player'?{profileId:passport.id()}:{}),...(info.guest&&mode==='lan'?{room:autoRoom}:{})});return}
+ if(type==='open'&&!host){
+   let token=personalKey(event.session)
+   if(mode==='online'){
+     myRooms.start(event.session,onlineOrigin)
+     token=continuity.attachGuest(event,token)
+     protectedRoom=!!event.protected
+   }
+   net.send('host',{kind:'join',name:guestName,token,role,avatar:prefs.avatar,...(role==='player'?{profileId:passport.id()}:{}),...(info.guest&&mode==='lan'?{room:autoRoom}:{})})
+   return
+ }
  if(type==='close'){
    if(host)room?.close(id)
    else if(page!=='home')fail('lost')
@@ -2142,7 +2164,12 @@ net.listen(event=>{
  }
  if(m.kind==='reject'&&m.closed)return fail('closed')
  if(['ended','reject','replaced'].includes(m.kind))return fail(m.kind)
- if(m.kind==='waiting'){trouble=m.restore?t('Хозяин восстанавливает партию. Дождитесь, пока он вернёт вам место за столом.','The host is restoring the game. Please wait for them to return your seat.'):m.full?t('Свободных мест нет. Хозяин может принять вас зрителем или освободить место.','No seats available. The host can admit you as a spectator or free up a seat.'):t('Ожидаем приглашения хозяина…','Waiting for host approval…');paint();return}
+ if(m.kind==='waiting'){
+   continuity.finishPause()
+   trouble=m.restore?t('Хозяин восстанавливает партию. Дождитесь, пока он вернёт вам место за столом.','The host is restoring the game. Please wait for them to return your seat.'):m.full?t('Свободных мест нет. Хозяин может принять вас зрителем или освободить место.','No seats available. The host can admit you as a spectator or free up a seat.'):t('Ожидаем приглашения хозяина…','Waiting for host approval…')
+   if(page==='waiting')paint();else go('waiting',false)
+   return
+ }
  if(m.kind==='ack'){
    if(m.seq===seq){waiting=false;clearTimeout(waitID);if(m.ok)clearSubmitted();else invalid()}
    return
@@ -2162,6 +2189,10 @@ net.listen(event=>{
      if(!snapshot?.v?.board?.image)return
      board.image=snapshot.v.board.image
    }else net.send('host',{kind:'routeReady',session:m.session})
+ }
+ if(mode==='online'){
+   role=m.role||'player'
+   continuity.admitGuest()
  }
  if(!host&&m.kind==='state'&&!m.role&&m.receipt)passport.receive(m.receipt)
  const start=m.kind==='state'&&(snapshot?.kind!=='state'||snapshot.session!==m.session||snapshot.role!==m.role||page==='waiting'||page==='lobby'||snapshot.done&&!m.done)
@@ -2706,7 +2737,7 @@ window.addEventListener('pagehide',e=>{
      continuity.suspend(room,onlineOrigin)
      net.stop(false)
    }else{
-     if(mode==='online'&&!host&&['lobby','state'].includes(snapshot?.kind))continuity.suspendGuest(onlineOrigin)
+     if(mode==='online'&&!host)continuity.suspendGuest(onlineOrigin)
      net.stop()
    }
  }

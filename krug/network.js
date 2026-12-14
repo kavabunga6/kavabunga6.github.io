@@ -182,7 +182,7 @@ window.Transport=(()=>{
     }finally{c.polling=false}
     if(c===active)c.task=setTimeout(()=>poll(c),c.fails?Math.min(5000,1000*c.fails):c.base?15:c.host?270:470)
   }
-  async function http(host,room,base='',{password,session,returning}={}){
+  async function http(host,room,base='',{password,session,returning,expected}={}){
     stop()
     const c=active={host,base,fails:0,lanes:new Map(),cancel:new AbortController(),resync:!!session}
     if(base)window.Native?.online?.(true)
@@ -194,6 +194,10 @@ window.Transport=(()=>{
       const result=await request(route,'POST','',JSON.stringify(payload),'',base,c.cancel.signal)
       if(c!==active){request('close','POST',result.id,undefined,'',base).catch(()=>{});return}
       if(base&&(!RoomCode.online(result.room)||!result.id||!result.session||session&&session!==result.session))throw Error()
+      if(expected&&expected!==result.session){
+        request('close','POST',result.id,undefined,'',base).catch(()=>{})
+        return reportLoss(c,'gone')
+      }
       c.id=result.id;c.deadline=Date.now()+(host?600000:90000)
       if(base&&Number.isFinite(result.ttlMs))fire({type:'clock',ttlMs:result.ttlMs})
       fire(host?{type:session?'resuming':'ready',room:result.room,session:result.session,remembered:result.remembered,protected:result.protected}:
@@ -284,8 +288,8 @@ window.Transport=(()=>{
       if(c!==active)return
       c.clips?.delete(id)
       if(c.base&&e.status!==404){
-        if(e.code==='away')interrupt(c,true)
-        else if(value.kind==='join')reportLoss(c,e.code==='rate'?'rate':'lost')
+        if(value.kind==='join')reportLoss(c,['rate','away','password'].includes(e.code)?e.code:'lost')
+        else if(e.code==='away')interrupt(c,true)
         else interrupt(c)
       }else fire({type:'close',id})
     }).finally(()=>{if(c.lanes.get(lane)===next)c.lanes.delete(lane)})
