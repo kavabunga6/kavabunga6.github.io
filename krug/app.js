@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.5'
+const version='0.19.6'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -110,12 +110,12 @@ window.addEventListener('resize',()=>{
  })
 })
 let studio=null,routeEditor=null,trialContext=null
-async function openRoute(index=null,demo=false,copy=null){
+async function openRoute(index=null,demo=false,copy=null,draft=null){
  if(!canEdit)return
  const origin=page
  if(!await window.prepareStudio())return show(t('Не удалось загрузить конструктор.','Could not load the builder.'))
  if(page!==origin)return
- routeEditor??=window.createRouteEditor({root,t,esc,icon,read,store,show,clone,go,back,
+ routeEditor??=window.createRouteEditor({root,t,esc,icon,read,store,show,clone,go,back,library:()=>packs,
   publish(p,i){
    if(i!==null&&packs[i]?.game!=='route')return false
    const issue=Games.route.problem(p,t)
@@ -123,10 +123,13 @@ async function openRoute(index=null,demo=false,copy=null){
    editing=i
    return saveAuthored(clone(p))
   },preview:previewGame})
+ if(draft){
+  studio??=initStudio()
+  if(routeEditor.resumeCheckpoint(draft)){stack=['home','studio'];return}
+  return openStudio()
+ }
  if(index==='draft')return routeEditor.restore()
- const p=copy?clone(copy):index!==null?clone(packs[index]):demo?routeExample(t):{
-  game:'route',version:1,title:t('Моя ходилка','My race game'),description:'',dice:6,count:1,
-  board:{image:'demo',w:1440,h:900,points:[]}}
+ const p=copy?clone(copy):index!==null?clone(packs[index]):demo?routeExample(t):routeEditor.blank()
  routeEditor.open(p,index)
 }
 async function openStudio(index=null,copy=null){
@@ -190,7 +193,7 @@ function back(){
  if($('#dk-gallery[open]'))return $('#dk-gallery').close()
  if($('#story-finale[open]'))return StoryFinale.close()
  if($('#rp-results[open]'))return $('#rp-results [data-rp-close]').click()
- if(page==='catalog'&&catalog.back())return
+ if(page==='catalog'&&catalog.back()){routeBack=true;try{writePath()}finally{routeBack=false};return}
  if(page==='configure'&&configureSource){
    game=configureSource.game;pack=configureSource.pack;defaultRules=configureSource.original;configureSource=null
  }
@@ -206,7 +209,7 @@ function back(){
  if(['lobby','waiting'].includes(page)){go('exit');return}
  if(page==='error'||page==='roomAuth'||page==='resumeSite'){leave();return}
  if(page==='menu'){go(blocked?'gate':'play',false);stack=[];return}
- go(stack.pop()||'home',false)
+ previousPage()
 }
 const cmd=(act,label,ico='',css='',attrs='')=>'<button type="button" class="btn '+css+'" data-go="'+esc(act)+'" '+attrs+'>'+(ico?icon(ico):'')+label+'</button>'
 const short=(act,label,i,css='')=>cmd(act,'',i,'round '+css,'aria-label="'+esc(label)+'" title="'+esc(label)+'"')
@@ -893,8 +896,14 @@ function authForm(){
    submit(host?t('Открыть комнату','Start room'):t('Запросить вход','Request entry'))+cmd('leave',t('Отмена','Cancel'),'','quiet')+'</form>'
 }
 function restoreTab(){
- const s=continuity.take()
- if(!s||embeddedTag||native||!installedServer||installedServer!==location.origin||location.hash.startsWith('#join='))return false
+ const s=continuity.take(savedServer())
+ if(!s||!webRoutes||location.hash.startsWith('#join=')||new URLSearchParams(location.search).has('join'))return false
+ if(s.guest){
+  const item=myRooms.find(s.session)
+  if(!item||item.role==='host'||item.origin!==s.origin)return false
+  rejoinRoom(s.session)
+  return true
+ }
  try{
    const playing=s.uid?saves.find(x=>!x.manual&&x.uid===s.uid):null
    if(!Games[s.game]||s.uid&&(!playing||playing.mode!=='online'||playing.game!==s.game))return false
@@ -907,7 +916,7 @@ function restoreTab(){
      }
    }
    game=s.game;mode='online';pack=party?.pack||s.pack||{};members=party?.players||s.members
-   host=true;seatLimit=s.attrs.seatLimit;onlineOrigin=installedServer;who='p0'
+   host=true;seatLimit=s.attrs.seatLimit;onlineOrigin=s.origin;who='p0'
    setupRoom(party,s.attrs.gather)
    continuity.restore(room,s);protectedRoom=!!room.protectedRoom;room.interrupted=true
    recovering=true;method='hostOnline'
@@ -1741,6 +1750,7 @@ function searchVote(text){
  if($('#gc-empty'))$('#gc-empty').hidden=!list.length||list.some(row=>!row.hidden)
 }
 function paint(){
+ if(root.dataset.page!==page||page==='home'||page==='config')writePath()
  if(page!=='rooms')myRooms.stop()
  if(page==='lobby'||page==='play')rememberRoom()
  const focus=document.activeElement, fkey=focus?.dataset?.draft, start=focus?.selectionStart,end=focus?.selectionEnd
@@ -1875,6 +1885,7 @@ let configId=''
 function pickGame(k,i=null,source=null,example=''){
  game=k;editing=i;sampleKey=example;pack=source?clone(source):i===null?{}:clone(packs[i])
  configId=localGames.gameId(k,pack)
+ gamePath=i!==null?'custom':example|| (source?'catalog/'+configId:k)
   defaultRules=clone(pack)
  const r=rulesFor(game,pack)
  autoSeat=canBot(game,pack);simPlayers=[];quantity=game==='route'?2:game==='flow'?Math.max(r.min,Math.min(r.max,pack.roles.reduce((a,r)=>a+r.count,0))):r.min;setupName=prefs.name||t('Игрок 1','Player 1')
@@ -2104,7 +2115,7 @@ net.listen(event=>{
    stack=[];go('lobby',false);return
  }
  if(type==='devices'){devices=event.devices||[];paint();return}
- if(type==='open'&&!host){if(mode==='online'){myRooms.start(event.session,onlineOrigin);protectedRoom=!!event.protected}net.send('host',{kind:'join',name:guestName,token:personalKey(event.session),role,avatar:prefs.avatar,...(role==='player'?{profileId:passport.id()}:{}),...(info.guest&&mode==='lan'?{room:autoRoom}:{})});return}
+ if(type==='open'&&!host){if(mode==='online'){myRooms.start(event.session,onlineOrigin);continuity.attachGuest(event);protectedRoom=!!event.protected}net.send('host',{kind:'join',name:guestName,token:personalKey(event.session),role,avatar:prefs.avatar,...(role==='player'?{profileId:passport.id()}:{}),...(info.guest&&mode==='lan'?{room:autoRoom}:{})});return}
  if(type==='close'){
    if(host)room?.close(id)
    else if(page!=='home')fail('lost')
@@ -2120,7 +2131,6 @@ net.listen(event=>{
  if(m.kind==='renew'&&mode==='online'&&RoomCode.online(m.room)){
    autoRoom=m.room;roomInput=RoomCode.pretty(m.room)
    rememberRoom()
-   if(location.hash.startsWith('#join='))history.replaceState(null,'',location.pathname+'#join='+autoRoom)
    return
  }
  if(m.kind==='reject'&&m.closed)return fail('closed')
@@ -2359,7 +2369,7 @@ function handle(cmdName){
 root.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b||b.disabled)return
- if(b.closest('[data-catalog]'))return catalog.click(b.closest('[data-catalog]'))
+ if(b.closest('[data-catalog]')){catalog.click(b.closest('[data-catalog]'));if(page==='catalog')writePath();return}
  if(b.closest('[data-evening]'))return evenings.click(b.closest('[data-evening]'))
  if(b.hasAttribute('data-ts-meld'))return $('#ts-meld').showModal()
  if(b.closest('#ts-meld')){
@@ -2472,20 +2482,243 @@ $('#import').addEventListener('change',async e=>{
  }catch{show(t('Проверьте JSON. Для ходилок и игр с фото карт доступно 2 МБ, для остальных игр 220 КБ.','Check JSON. Up to 2 MB for race games or games with card photos, 220 KB otherwise.'))}
 })
 window.addEventListener('keydown',e=>{if($('#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open],#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
+// Public fragments work under a static subdirectory, including GitHub Pages.
+// Only known screens and public game keys are navigable. A URL never runs an action.
+const webRoutes=!native&&!embeddedTag&&/^https?:$/.test(location.protocol)
+const sections=['settings','rooms','saves','help','about','evenings','catalog','join','gather','studio','editor']
+const atTable=['play','gate','menu','cast','tools','lobby','exit','park','configure','group','addPerson','seatPrompt']
+const tabKey='circle.currentScreen'
+let navigating=false,routeBack=false,gamePath='',lastPath=''
+function screenPath(){
+ if(page==='home')return category==='all'?'':'library/'+category
+ if(page==='catalog')return 'catalog'+(catalog.current()?'/'+catalog.current():'')
+ if(page==='config')return 'game/'+gamePath
+ if(page==='forge')return 'studio/graph'
+ if(page==='routeEdit')return 'studio/board'
+ if(page==='gate')return 'play'
+ return page
+}
+function writePath(replace=false){
+ if(!webRoutes||navigating)return
+ const path=screenPath()
+ // Keep an incoming invitation intact until the player is connected.
+ const incoming=location.hash.startsWith('#join=')||new URLSearchParams(location.search).has('join')
+ if(incoming&&['join','waiting','roomAuth','error'].includes(page))return
+ const url=new URL(location.href)
+ if(incoming||url.searchParams.has('studio')||url.searchParams.has('catalog')){
+  for(const key of ['join','catalog','studio'])url.searchParams.delete(key)
+  replace=true
+ }
+ url.hash=path?'#/'+path:''
+ const prev=history.state?.krug
+ if(url.href===location.href&&prev?.path===path){lastPath=path;return}
+ // Turning over cards or passing the device must not accumulate history.
+ const previous=lastPath.split('/')[0]
+ replace=replace||!prev||prev.path===path||['waiting','roomAuth','error','resumeSite'].includes(previous)||
+  ['waiting','roomAuth','error'].includes(page)||page==='home'&&category==='all'&&previous!=='library'||
+  (['play','lobby'].includes(page)&&atTable.includes(previous))
+ if(routeBack&&prev?.from===path&&history.length>1){
+  lastPath=path
+  history.back()
+  return
+ }
+ const from=replace?prev?.from:prev?.path
+ try{history[replace?'replaceState':'pushState']({krug:{path,from}},'',url)}catch{}
+ lastPath=path
+}
+function previousPage(){
+ routeBack=true
+ try{go(stack.pop()||'home',false)}finally{routeBack=false}
+}
+function saveScreen(){
+ if(!webRoutes)return
+ const path=screenPath(),state={path,time:Date.now()}
+ if(host&&room?.party&&!trial&&mode==='local'&&!unsaved)state.save=room.party.uid
+ if(!host&&mode==='lan'&&snapshot)state.lan=autoRoom
+ if(page==='config'){
+  const form=$('#setup')
+  state.mode=mode
+  state.fields=Object.fromEntries([...new FormData(form)].filter(([k])=>/^(host|qty|bots|limit|seat\d+)$/.test(k)))
+  state.rules=[...form.querySelectorAll('select[data-rule]')].map(e=>[e.dataset.rule,e.value])
+  state.expanded=!!form.querySelector('.rule-settings')?.open
+  if(gamePath==='custom')state.custom=configId
+ }
+ if(page==='gather'){
+  const form=$('#gather')
+  state.gather={mode:meeting.mode,group:form.elements.group.value,nickname:form.elements.host.value,
+    active:meeting.active,names:meeting.names,limit:form.elements.limit?.value}
+ }
+ if(host&&room?.gather&&mode==='local'&&!room.party){
+  state.lobby={members:room.members.map(({id,name,avatar,bot})=>({id,name,avatar,bot})),expected:room.expected,
+    group:room.group,groupId:room.groupId,eveningId:room.eveningId,game:room.game,pack:room.pack,selected:room.selected}
+ }
+ if(page==='settings')state.profile=profileDraft
+ if(page==='home')state.search=searchText
+ if(page==='forge'||page==='routeEdit')state.draft=(page==='forge'?studio:routeEditor).checkpoint()
+ if(page==='editor'&&editing!==null&&packs[editing])state.custom=localGames.gameId(packs[editing].game,packs[editing])
+ if(page==='renameSave'||page==='drop')state.slot=saveId
+ try{sessionStorage.setItem(tabKey,JSON.stringify(state))}catch{}
+}
+function takeScreen(){
+ try{
+  const value=JSON.parse(sessionStorage.getItem(tabKey))
+  sessionStorage.removeItem(tabKey)
+  if(value?.path===location.hash.slice(2)&&value.time>Date.now()-600000&&performance.getEntriesByType('navigation')[0]?.type==='reload')return value
+ }catch{}
+ return {}
+}
+function restoreFields(state){
+ if(!state.fields)return
+ const f=state.fields
+ if(transports().some(([id])=>id===state.mode))mode=state.mode
+ if(typeof f.host==='string')setupName=f.host.slice(0,24)
+ const {min,max}=rulesFor(game,pack)
+ if(+f.qty>=min&&+f.qty<=max)quantity=+f.qty
+ if(+f.limit>=min&&+f.limit<=max)seatLimit=+f.limit
+ if(mode==='local'&&canBot(game,pack))autoSeat=f.bots==='yes'
+ simPlayers=Array.from({length:quantity-1},(_,i)=>f['seat'+i]||'')
+ paint()
+ const form=$('#setup')
+ if(state.rules?.length){
+  form.querySelectorAll('select[data-rule]').forEach((el,i)=>{
+   const [key,value]=state.rules[i]||[]
+   if(el.dataset.rule===key&&[...el.options].some(o=>o.value===value))el.value=value
+  })
+  changeRules(form)
+ }
+ if(state.expanded&&$('.rule-settings'))$('.rule-settings').open=true
+}
+async function loadScreen(path,state={}){
+ const [section,id,extra]=path.split('/')
+ const localIndex=()=>packs.findIndex(p=>localGames.gameId(p.game,p)===state.custom)
+ stack=['home']
+ if(path===''||section==='library'){
+  category=id||'all';searchText=state.search||''
+  stack=[];go('home',false);return
+ }
+ if(section==='game'){
+  if(id==='custom'){
+   const i=localIndex()
+   if(i<0){go('home',false);show(t('Выберите свою игру в библиотеке.','Choose your game in the library.'));return}
+   pickGame(packs[i].game,i)
+  }else if(id==='catalog'){
+   const item=catalog.game(extra)
+   if(!item)return go('catalog',false)
+   pickGame(...item)
+  }
+  else if(Object.hasOwn(examples(),id))openExample(id)
+  else if(['town','story','rpg','match','cards','draughts'].includes(id))pickGame(id)
+  else return go('home',false)
+  restoreFields(state)
+  return
+ }
+ if(section==='catalog'){catalog.open(id||'');return go('catalog',false)}
+ if(section==='studio'){
+  if(!canEdit)return go('catalog',false)
+  if(id==='board'&&state.draft)return openRoute(null,false,null,state.draft)
+  await openStudio()
+  if(id==='graph'&&state.draft&&page==='studio')studio.resumeCheckpoint(state.draft)
+  return
+ }
+ if(path==='editor'&&canEdit){
+  const i=state.custom?localIndex():-1
+  return handle(i>=0?'editor:'+i:'editor')
+ }
+ if(path==='join')return handle('join')
+ if(path==='gather'){
+  newMeeting()
+  const m=state.gather
+  if(m&&meeting.tabs.some(([k])=>k===m.mode)){
+   Object.assign(meeting,{mode:m.mode,group:m.group,nickname:m.nickname,names:m.names,active:m.active})
+   if(+m.limit>=1&&+m.limit<=12)seatLimit=+m.limit
+   paint()
+  }
+  return
+ }
+ if(['renameSave','drop'].includes(path)&&state.slot&&saves.some(x=>x.uid===state.slot&&(x.manual||path==='drop'))){
+  saveId=state.slot;stack.push('saves');return go(path,false)
+ }
+ if(['drop','archive','renameSave'].includes(path))return go('saves',false)
+ if(sections.includes(path)&&path!=='editor'){
+  if(path==='about')stack.push('settings')
+  if(path==='settings')profileDraft=typeof state.profile==='string'?state.profile:null
+  return go(path,false)
+ }
+ if(atTable.includes(path)||['roomAuth','waiting','resumeSite','error'].includes(path))return go('rooms',false)
+ stack=[];go('home',false)
+}
+async function visitPath(initial=false,state={}){
+ const path=location.hash.slice(2)
+ if(!initial&&path===lastPath&&path===screenPath())return
+ if(!initial){
+  // Browser Back follows the same exit and privacy rules as the in-game arrow.
+  if(host||snapshot||trial||['waiting','roomAuth','error','resumeSite'].includes(page)){
+   writePath(true)
+   back()
+   return
+  }
+  if(page==='settings'&&profileChanged()){writePath(true);confirmProfileExit();return}
+  if(page==='routeEdit'&&routeEditor.cancel()){writePath(true);return}
+  if(page==='forge'&&studio.cancel()){writePath(true);return}
+ }
+ navigating=true
+ try{
+  if(state.lan&&(info.guest||info.relay)&&(/^\d{6}$/.test(state.lan)||RoomCode.online(state.lan)||RoomCode.decode(state.lan))){
+   fromInvitation=true;joinOnline=false;roomInput=state.lan;stack=['home']
+   return go('join',false)
+  }
+  const l=state.lobby
+  if(l&&Object.hasOwn(gameList(),l.game)&&Array.isArray(l.members)&&l.members.length&&l.members.length<=12&&
+    l.members.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&
+    (['town','story','rpg','match','cards','draughts'].includes(l.game)||Games[l.game].validate(l.pack))){
+   game=l.game;pack=l.pack;members=l.members;mode='local';host=true;seatLimit=12
+   setupRoom(null,true)
+   Object.assign(room,{group:l.group,groupId:l.groupId,eveningId:l.eveningId,expected:l.expected,selected:l.selected})
+   stack=[];go('lobby',false)
+   return
+  }
+  const saved=state.save&&saves.find(s=>!s.manual&&s.mode==='local'&&s.uid===state.save)
+  if(saved&&Table.usable(saved)){
+   restore(saved.uid)
+   if(['menu','tools','settings','help','rooms','about'].includes(path)&&!blocked){
+    go('menu')
+    if(path!=='menu')go(path)
+   }
+  }else await loadScreen(path,state)
+ }finally{
+  navigating=false
+  writePath(true)
+ }
+}
+
 window.addEventListener('pagehide',e=>{
  if(!e.persisted){
    if(host&&room?.party)persist()
+   try{saveScreen()}catch{}
    if(mode==='online'&&host&&room){
-     continuity.suspend(room)
+     continuity.suspend(room,onlineOrigin)
      net.stop(false)
-   }else net.stop()
+   }else{
+     if(mode==='online'&&!host&&['lobby','state'].includes(snapshot?.kind))continuity.suspendGuest(onlineOrigin)
+     net.stop()
+   }
  }
 })
 theme()
-if(restoreTab())return
-if(embedded)openEmbedded()
-else{
+if(webRoutes)window.addEventListener('popstate',()=>{
+ if(location.hash.startsWith('#join='))return
+ visitPath()
+})
+const reloadState=webRoutes?takeScreen():{}
+const reconnecting=restoreTab()
+const deepLink=webRoutes&&location.hash.startsWith('#/')
+if(!reconnecting&&webRoutes&&!deepLink&&!location.hash&&reloadState.search)searchText=reloadState.search
+if(!reconnecting&&embedded)openEmbedded()
+else if(!reconnecting&&!deepLink){
+ if(webRoutes)navigating=true
  paint()
+ navigating=false
+ if(webRoutes&&!location.search&&!location.hash)writePath(true)
  if(embeddedTag)show(t('Не удалось открыть встроенную игру. Проверьте файл.','Could not open the included game. Check the file.'))
 }
 function openOnlineInvite(){
@@ -2497,8 +2730,9 @@ function openOnlineInvite(){
  stack=['home'];go('join',false);return true
 }
 window.addEventListener('hashchange',openOnlineInvite)
-if(!embeddedTag)net.info().then(x=>{
+if(!embeddedTag&&!reconnecting)net.info().then(x=>{
  info=x
+ if(deepLink&&page==='home')return visitPath(true,reloadState)
  const params=new URLSearchParams(location.search),incoming=params.get('join')
  if(!incoming&&page==='home'){
    if(params.has('catalog')){

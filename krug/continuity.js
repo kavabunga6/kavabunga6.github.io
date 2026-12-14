@@ -3,30 +3,47 @@
 // a rotating HttpOnly cookie. No password, relay authorization or invitation in this record.
 window.RoomContinuity=({t,icon,leave,wake,notify})=>{
  const storageKey='circle.meetingTab'
- let id='',until=0,alerted=false,timer,dialog=null,deadline=0
+ let id='',guest=false,until=0,alerted=false,timer,dialog=null,deadline=0
  function clear(){
    try{sessionStorage.removeItem(storageKey)}catch{}
  }
  function attach(event){
-   id=event.remembered?event.session:''
+   guest=false
+   id=event.remembered===true?event.session:''
  }
- function suspend(room){
-   if(!room||!id)return
+ function attachGuest(event){
+   guest=true
+   id=event.session
+ }
+ function checkpoint(origin,state){
+   try{sessionStorage.setItem(storageKey,JSON.stringify({session:id,time:Date.now(),origin,...state}))}catch{clear()}
+ }
+ function suspendGuest(origin){
+   // The existing room list supplies the invitation and seat on rejoin.
+   if(guest&&id)checkpoint(origin,{guest:true})
+ }
+ function suspend(room,origin=location.origin){
+   if(!room||!id||guest)return
    const party=room.party
    const fields=['seatLimit','selected','gather','group','groupId','eveningId','protectedRoom','manualPause','pausedAt','running','expected','closed','version']
-   const state={session:id,time:Date.now(),game:room.game,pack:party?null:room.pack,uid:party?.uid,
+   const state={game:room.game,pack:party?null:room.pack,uid:party?.uid,
       members:room.users().map(({name,id,avatar,bot,token})=>({name,id,avatar,bot,token})),
       attrs:Object.fromEntries(fields.map(k=>[k,room[k]]))}
    for(const name of ['seats','audience','pending','acked','votes','ready'])state[name]=[...room[name]]
-   try{sessionStorage.setItem(storageKey,JSON.stringify(state))}catch{clear()}
+   checkpoint(origin,state)
  }
- function take(){
+ function take(origin=location.origin){
    try{
      const raw=sessionStorage.getItem(storageKey)
      clear()
      if(!raw||performance.getEntriesByType('navigation')[0]?.type!=='reload')return null
      const state=JSON.parse(raw)
-     if(!/^[a-f0-9]{32}$/.test(state.session)||!(state.time>Date.now()-600000)||!Array.isArray(state.members)||!state.attrs)return null
+     // Older checkpoints came from same-origin web hosts only.
+     if(state.origin===undefined)state.origin=location.origin
+     if(!origin||state.origin!==origin||typeof state.session!=='string'||!/^[a-f0-9]{32}$/.test(state.session)||
+        !Number.isFinite(state.time)||state.time<=Date.now()-600000||state.time>Date.now())return null
+     if(state.guest===true)return {guest:true,session:state.session,origin}
+     if(!Array.isArray(state.members)||!state.attrs)return null
      return state
    }catch{return null}
  }
@@ -42,7 +59,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
    if(dialog){dialog.close();dialog.remove();dialog=null}
  }
  function end(){
-   finishPause();clear();id='';until=0;alerted=false
+   finishPause();clear();id='';guest=false;until=0;alerted=false
  }
  function updateClock(){
    const label=document.querySelector('[data-room-ttl]')
@@ -93,5 +110,5 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
  function badge(lock){
    return '<div class="room-meta"><span>'+icon(lock?'lock':'globe')+(lock?t('С паролем','Password protected'):t('Онлайн','Online'))+'</span><span data-room-ttl></span></div>'
  }
- return {field,badge,attach,suspend,take,restore,end,waiting,finishPause,clock,updateClock,paused:()=>!!dialog}
+ return {field,badge,attach,attachGuest,suspend,suspendGuest,take,restore,end,waiting,finishPause,clock,updateClock,paused:()=>!!dialog}
 }

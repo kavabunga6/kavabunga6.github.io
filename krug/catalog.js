@@ -287,6 +287,12 @@
    }
   }
   return {render,click,input,back,art,toggleFavorite,
+   current:()=>current,
+   game(id){
+    load()
+    const item=items.find(v=>v.id===id)
+    return item?[item.p.game,null,copy(item.p)]:null
+   },
    isFavorite:id=>favorites.has(id),
    favoriteItems(){load();return items.filter(item=>favorites.has(item.id))},
    playFavorite(id){

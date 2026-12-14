@@ -2,6 +2,9 @@
 window.Transport=(()=>{
   let active=null,listener=()=>{}
   const fire=event=>listener(event)
+  // Only the published Pages client may opt in to a split-origin refresh
+  // cookie. User-configured third-party relays keep credential-free fetches.
+  const pagesRelay=base=>!window.Native&&location.origin==='https://kavabunga6.github.io'&&base==='https://krug-online.onrender.com'
   // Send large media from the seat-specific view in bounded ASCII chunks
   // before the ordinary snapshot. Older players ignore extra parts and still play.
   // Leave room for escaped quotes in an array of up to 144 photos.
@@ -95,9 +98,11 @@ window.Transport=(()=>{
     signal?.addEventListener('abort',abort,{once:true})
     const timeout=!base?9000:route==='poll'?32000:['open','host'].includes(route)?95000:15000
     const tm=setTimeout(abort,timeout)
+    const refresh=['host','resume','close'].includes(route)
+    const credentials=!refresh?'omit':base===location.origin?'same-origin':pagesRelay(base)?'include':'omit'
     try{
       const res=await fetch((base?base+'/api/online/':'/api/')+route,{method,headers,body,signal:controller.signal,cache:'no-store',
-        redirect:'error',credentials:base===location.origin&&['host','resume','close'].includes(route)?'same-origin':'omit',referrerPolicy:base===location.origin?'same-origin':'no-referrer'})
+        redirect:'error',credentials,referrerPolicy:base===location.origin?'same-origin':'no-referrer'})
       if(!res.ok){
         const err=await res.json().catch(()=>({}))
         throw Object.assign(Error(),{status:res.status,code:err?.code})
@@ -181,7 +186,7 @@ window.Transport=(()=>{
     stop()
     const c=active={host,base,fails:0,lanes:new Map(),cancel:new AbortController(),resync:!!session}
     if(base)window.Native?.online?.(true)
-    const rememberTab=host&&!!base&&!window.Native&&base===location.origin
+    const rememberTab=host&&!!base&&!window.Native&&(base===location.origin||pagesRelay(base))
     try{
       const route=session?'resume':host?'host':'open'
       const payload=session?{session}:{room:host?undefined:room,password:base?password||undefined:undefined,rememberTab:rememberTab||undefined}

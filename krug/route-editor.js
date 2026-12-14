@@ -1,10 +1,10 @@
 'use strict'
 // A board is stored in image-relative coordinates, independent of the current
 // zoom, screen orientation and device pixel ratio. Only the editor decodes scans.
-window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview}){
+window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,library=()=>read('packs',[])}){
  const $=q=>root.querySelector(q)
  let p,index,sel,tab,insert,zoom,drag,dirty,written,recovered,pending,batch
- let undo=[],redo=[],observer,fileToken=0,draftTimer,processing
+ let undo=[],redo=[],observer,fileToken=0,draftTimer,processing,sourceKey
  const pts=()=>p.board.points
  const limit=(v,min,max)=>Math.min(max,Math.max(min,v))
  const coord=x=>Math.round(limit(x,0,1)*100000)/100000
@@ -21,13 +21,37 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
  const small=x=>'<small>'+esc(x)+'</small>'
  const disabled=(key,value)=>{const el=$('[data-re="'+key+'"]');if(el)el.disabled=!!value}
 
- function open(pack,source){
+ const blank=()=>({game:'route',version:1,title:t('Моя ходилка','My race game'),description:'',dice:6,count:1,
+   board:{image:'demo',w:1440,h:900,points:[]}})
+ // A library index may move and there is only one route draft slot. Check
+ // the content before restoring either, without putting the scan in history.
+ function packKey(pack){
+   const data=JSON.stringify(pack)
+   let a=2166136261,b=5381
+   for(let i=0;i<data.length;i++){
+     a=Math.imul(a^data.charCodeAt(i),16777619)
+     b=Math.imul(b,33)^data.charCodeAt(i)
+   }
+   return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)
+ }
+ function open(pack,source=null,position=null){
    clearTimeout(draftTimer)
    processing?.abort();processing=null
    fileToken++;p=pack;index=source
+   sourceKey=index===null?null:packKey(pack)
    undo=[];redo=[];zoom=1;sel=pts().length?0:-1;tab=sel<0?'game':'cell'
    insert=dirty=written=recovered=pending=false;drag=null;batch=''
+   if(position){
+     sel=position.sel;tab=position.tab;zoom=position.zoom
+     recovered=position.kind==='draft'
+     if(recovered)sourceKey=index===null?null:position.source
+   }
    go('routeEdit')
+   if(position){
+     const view=$('#re-view'),[x,y,w,h]=position.view
+     if(view.clientWidth===w&&view.clientHeight===h)view.scrollTo(x,y)
+     $('#re-inspector').scrollTop=position.scroll
+   }
  }
  function snapshot(){
    // Avoid re-encoding a 200 kB string on every drag and keystroke.
@@ -500,18 +524,62 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
      observer?.disconnect();batch='';preview(ready,2,true)
    }else if(publish(ready,index)){
      observer?.disconnect()
-     if(written||recovered)store('routeDraft',null)
+     if((written||recovered)&&packKey(read('routeDraft'))===packKey(p))store('routeDraft',null)
      dirty=false
    }
  }
+ function validDraft(draft){
+   // Drafts can contain incomplete labels or values, but never arbitrary image sources.
+   return draft?.game==='route'&&typeof draft.title==='string'&&Array.isArray(draft.board?.points)&&draft.board.points.length<=200&&
+     draft.board.points.every(pt=>pt&&Array.isArray(pt.events)&&pt.events.length<=6&&pt.events.every(e=>typeof e?.text==='string'))&&
+     Games.route.validate({...draft,title:'draft',board:{...draft.board,points:Array.from({length:Math.max(2,draft.board.points.length)},(_,i)=>({x:0,y:0,...draft.board.points[i],events:[]}))}})
+ }
  function restore(){
    const draft=read('routeDraft')
-   // Drafts can contain incomplete labels or values, but never arbitrary image sources.
-   if(!draft||!Array.isArray(draft.board?.points)||draft.board.points.length>200||
-     !draft.board.points.every(pt=>pt&&Array.isArray(pt.events)&&pt.events.length<=6&&pt.events.every(e=>typeof e?.text==='string'))||
-     !Games.route.validate({...draft,title:'draft',board:{...draft.board,points:Array.from({length:Math.max(2,draft.board.points.length)},(_,i)=>({x:0,y:0,events:[],clip:draft.board.points[i]?.clip,playback:draft.board.points[i]?.playback}))}}))
-     return show(t('Черновик повреждён.','The draft is invalid.'))
+   if(!validDraft(draft))return show(t('Черновик повреждён.','The draft is invalid.'))
    open(draft,null);recovered=true;refresh()
+ }
+ function checkpoint(){
+   if(!active()||!p)return null
+   persist()
+   if(dirty&&!written)return null
+   const key=packKey(p)
+   let kind='draft'
+   if(!dirty&&!recovered){
+     if(index!==null)kind='library'
+     else if(key===packKey(blank()))kind='blank'
+     else if(key===packKey(window.routeExample(t)))kind='example'
+   }
+   if(kind==='draft'){
+     const saved=read('routeDraft')
+     if(saved!==null){
+       if(packKey(saved)!==key)return null
+     }else if(dirty||recovered||!store('routeDraft',p))return null
+   }
+   const view=$('#re-view')
+   return {kind,key,source:sourceKey,sel,tab,zoom,scroll:$('#re-inspector').scrollTop,
+    view:[view.scrollLeft,view.scrollTop,view.clientWidth,view.clientHeight]}
+ }
+ function resumeCheckpoint(pos){
+   if(!pos||!['game','cell'].includes(pos.tab)||!Number.isInteger(pos.sel)||
+     !Array.isArray(pos.view)||pos.view.length!==4||!pos.view.every(Number.isFinite)||
+     typeof pos.key!=='string'||(pos.source!==null&&typeof pos.source!=='string')||
+     (pos.kind==='blank'||pos.kind==='example')&&pos.source!==null||
+     !Number.isFinite(pos.zoom)||pos.zoom<1||pos.zoom>6||!Number.isFinite(pos.scroll)||pos.scroll<0)return false
+   const packs=library()
+   const i=pos.source?packs.findIndex(g=>g?.game==='route'&&packKey(g)===pos.source):-1
+   let pack
+   switch(pos.kind){
+     case 'blank':pack=blank();break
+     case 'example':pack=window.routeExample(t);break
+     case 'library':if(i<0)return false;pack=clone(packs[i]);break
+     case 'draft':pack=read('routeDraft');break
+     default:return false
+   }
+   if(!validDraft(pack)||packKey(pack)!==pos.key||pos.sel< -1||pos.sel>=pack.board.points.length)return false
+   // If the original was deleted or replaced, keep the draft as a new game.
+   open(pack,i<0?null:i,pos)
+   return true
  }
  function action(k){
    if(k==='abortMedia'&&processing){
@@ -639,9 +707,14 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    observer?.disconnect()
    // Anchor resize to the selected cell. The old viewport centre measured
    // after a rotation belongs to the new pane and otherwise drifts each time.
-   observer=new ResizeObserver(()=>{if(view.isConnected)layout(zoom,true)})
+   let width=view.clientWidth,height=view.clientHeight
+   observer=new ResizeObserver(()=>{
+     if(!view.isConnected||view.clientWidth===width&&view.clientHeight===height)return
+     width=view.clientWidth;height=view.clientHeight
+     layout(zoom,true)
+   })
    observer.observe(view);layout(zoom,true)
  }
  window.addEventListener('pagehide',persist)
- return {open,restore,header,body,mount,cancel,key}
+ return {blank,open,restore,checkpoint,resumeCheckpoint,header,body,mount,cancel,key}
 }

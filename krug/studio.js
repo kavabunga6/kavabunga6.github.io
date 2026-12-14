@@ -158,10 +158,70 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    ok=store('designs',entries)
    if(!ok)show(t('Черновик только в памяти. Освободите место.','Draft in memory only. Free up storage.'))
  }
- function open(pack,origin=null,id=gen()){
+ let preset=''
+ function open(pack,origin=null,id=gen(),template='',position=null){
   p=clone(pack);chooseDeck();p.abilities??=[];for(const node of p.nodes)if(node.type==='card')node.operation??='play';source=origin;uid=id;sel=p.start;tab='graph';link=null;insert=null;toolbox='';history=[];future=[];batch='';camera=null;list=false;ok=true
+  preset=template
+  if(position){
+   sel=p.nodes[position.node].id;tab=position.tab;list=position.list
+   chooseDeck(position.deck,position.card)
+   if(position.camera){
+    const [x,y,z,width,height]=position.camera
+    camera={x,y,z,width,height}
+   }
+  }
   testSeats=Math.max(1,Math.min(12,total()));testBots=p.bots!=='off'
   go('forge')
+  if(position){
+   const pane=$('.st-inspect'),rows=$('.st-list')
+   if(pane)pane.scrollTop=position.panel
+   if(rows)rows.scrollTop=position.rows
+   window.scrollTo(0,position.scroll)
+  }
+ }
+ function checkpoint(){
+  if(root.dataset.page!=='forge'||!p||!ok)return null
+  const saved=drafts.some(d=>d.uid===uid)
+  const libraryId=/^[a-f0-9]{32}$/.test(source?.meta?.id)?source.meta.id:null
+  const project=saved?uid:preset||(libraryId?'library:'+libraryId:uid)
+  // An untouched template is reproducible. Other unsaved imports need a
+  // draft of their own. Retain any projects added in another tab.
+  if(!saved&&project===uid){
+   const current=read('designs',[])
+   if(!Array.isArray(current)||current.some(d=>d.uid===uid))return null
+   const entries=[{uid,p:draftCopy(),source},...current]
+   if(!store('designs',entries))return null
+   drafts=entries
+  }
+  return {project,tab,node:p.nodes.indexOf(selected()),list,deck:deckIndex,card:spot,
+   camera:camera&&[camera.x,camera.y,camera.z,camera.width,camera.height],
+   scroll:window.scrollY,panel:$('.st-inspect')?.scrollTop||0,rows:$('.st-list')?.scrollTop||0}
+ }
+ function resumeCheckpoint(pos){
+  if(!pos||typeof pos.project!=='string'||typeof pos.tab!=='string'||!Object.hasOwn(sections(),pos.tab)||
+    typeof pos.list!=='boolean'||![pos.node,pos.deck,pos.card].every(i=>Number.isSafeInteger(i)&&i>=0)||
+    ![pos.scroll,pos.panel,pos.rows].every(n=>Number.isFinite(n)&&n>=0))return false
+  const c=pos.camera
+  if(c!==null&&(!Array.isArray(c)||c.length!==5||!c.every(Number.isFinite)||c[2]<.08||c[2]>1.7||c[3]<=0||c[4]<=0))return false
+  const template=/^(new|example):[a-z0-9_-]+$/i.test(pos.project)
+  let doc
+  if(template){
+   const [kind,key]=pos.project.split(':')
+   const packs=kind==='new'?flowPacks(t):window.gameExamples(t)
+   if(!Object.hasOwn(packs,key))return false
+   doc={p:packs[key]}
+  }else if(/^library:[a-f0-9]{32}$/.test(pos.project)){
+   const source=library().find(g=>g.meta?.id===pos.project.slice(8))
+   doc={p:source,source}
+  }else if(/^[a-f0-9]{32}$/.test(pos.project))doc=drafts.find(d=>d.uid===pos.project)
+  // An unfinished graph can have validation errors and still be editable.
+  const pack=doc?.p
+  const known=types()
+  if(pack?.game!=='flow'||!Array.isArray(pack.nodes)||!pack.nodes[pos.node]||
+    !pack.nodes.every(n=>n&&Object.hasOwn(known,n.type))||!pack.nodes.some(n=>n.id===pack.start)||
+    ![pack.roles,pack.cards,pack.stats,pack.items].every(Array.isArray))return false
+  open(pack,doc.source,doc.uid,template?pos.project:'',pos)
+  return true
  }
  function edit(i){
   const g=library()[i],d=drafts.find(v=>samePack(v.source,g))
@@ -1035,8 +1095,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     if(!find(id))return
     sel=id;toolbox='';link=null;tab='graph';redraw(false,true);focusNode()
    }})
-   if(k==='new')return open(flowPacks(t)[v])
-   if(k==='example')return open(window.gameExamples(t)[v])
+   if(k==='new')return open(flowPacks(t)[v],null,gen(),code)
+   if(k==='example')return open(window.gameExamples(t)[v],null,gen(),code)
    if(k==='edit')return edit(i)
    if(k==='resume'){
      const d=drafts.find(d=>d.uid===v)
@@ -1340,6 +1400,6 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    return false
  }
- return {gallery,resetGallery,edit,fromPack:pack=>open(pack),action,key,cancel,header,body,mount}
+ return {gallery,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,action,key,cancel,header,body,mount}
 }
 
