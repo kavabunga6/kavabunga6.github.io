@@ -7,12 +7,14 @@
   let en=false, doc=E.tea(), kind='resources', index=0, tab='fields', raw=null;
   let frame=0, brush=null, messageTimer, lintTimer, saved=true, issue=null, recentField=null;
   const past=[],future=[];
-  const t=(ru,eng)=>en?eng:ru;
-  const label=(obj)=>obj ? (en && obj.en || obj.name || obj.id || '…') : '…';
-  const title=()=>en && doc.nameEn || doc.name || doc.id || '…';
+  const t=(key,...values)=>HearthCopy.get(en,key,values);
+  let editTag='en';
+  const label=obj=>obj ? (localized(obj,'name','en') || obj.id || '…') : '…';
+  const title=()=>localized(doc,'name','nameEn') || doc.id || '…';
   const elements=()=>kind===ROOT?[doc]:(doc[kind]??[]);
   const current=()=>elements()[index]??doc;
   const glyphs={
+    translate:'M2 5h12M8 3v2M5 8c1 3 3 5 6 6M12 5c-1 5-4 9-9 12M12 21l5-12 5 12m-8-4h6',
     plus:'M12 5v14M5 12h14', open:'M3 19V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9H3z',
     download:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3h.01',
     project:'m3 7 9-5 9 5-9 5zM3 7v10l9 5 9-5V7M12 12v10M7.5 4.5l9 5v4',
@@ -46,30 +48,9 @@
     disk:'M4 3h13l4 4v14H3V3Zm3 0v7h9V3M8 21v-7h8v7',
     grid:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18m6-18v18'
   };
-  const names={
-    project:['Мод','Mod','Проект','Project'],resources:['Ресурс','Resource','Ресурсы','Resources'],
-    buildings:['Постройка','Building','Постройки','Buildings'],recipes:['Рецепт','Recipe','Рецепты','Recipes'],
-    research:['Исследование','Research','Исследования','Research'],sprites:['Рисунок','Sprite','Рисунки','Sprites'],
-    animals:['Животное','Animal','Животные','Animals'],plants:['Растение','Plant','Растения','Plants'],
-    biomes:['Биом','Biome','Биомы','Biomes'],traits:['Черта','Trait','Черты','Traits'],
-    professions:['Профессия','Profession','Профессии','Professions'],factions:['Фракция','Faction','Фракции','Factions'],
-    events:['Событие','Event','События','Events'],diseases:['Болезнь','Disease','Болезни','Diseases'],
-    scripts:['Правило','Script','Правила','Scripts'],scenarios:['Сценарий','Scenario','Сценарии','Scenarios'],
-    widgets:['Показатель','Indicator','Показатели','Indicators']
-  };
+  const names=HearthCopy.names;
   const name=(key,plural=false)=>names[key][(en?1:0)+(plural?2:0)];
-  const ru={
-    construction:'Стройматериалы',mining:'Добыча',crops:'Посевы',livestock:'Животноводство',kitchen:'Кухня',materials:'Материалы',equipment:'Снаряжение',science:'Наука',crafts:'Ремесло',
-    food:'Еда',home:'Дом',furniture:'Мебель',decor:'Декор',climate:'Климат',water:'Вода',storage:'Склады',farm:'Ферма',forest:'Лес',metal:'Металл',power:'Энергия',medicine:'Медицина',
-    security:'Защита',leisure:'Досуг',transport:'Транспорт',memorial:'Память',foundations:'Основы',city:'Город',mechanics:'Механика',farming:'Хозяйство',culture:'Культура',
-    relations:'Связи',health:'Здоровье',preserving:'Заготовки',technology:'Технологии',station:'Рабочее место',wall:'Стена',
-    spring:'Весна',summer:'Лето',autumn:'Осень',winter:'Зима',day:'День',warehouse:'Склад',people:'Люди',world:'Мир',low:'Меньше цели',high:'Выше цели',none:'Нет',any:'Любой',
-    valley:'Долина',highlands:'Нагорье',steppe:'Степь',berry:'Ягоды',mushroom:'Грибы',deer:'Олень',goat:'Коза',cow:'Корова',sheep:'Овца',chicken:'Курица',pig:'Свинья',boar:'Кабан',hare:'Заяц',
-    all:'Все работы',chop:'Рубка',forage:'Собирательство',mine:'Добыча',build:'Стройка',haul:'Переноска',harvest:'Сбор урожая',cook:'Готовка',research:'Наука',craft:'Ремесло',growth:'Рост растений',reach:'Достичь цели',deliver:'Доставить',
-    wood:'Древесина',stone:'Камень',meals:'Обеды',cloth:'Ткань',parts:'Детали',silver:'Серебро',herbs:'Травы',clothing:'Одежда',tools:'Инструменты',fuel:'Топливо',clay:'Глина',sand:'Песок',planks:'Доски',bricks:'Кирпич',glass:'Стекло',fish:'Рыба',salmon:'Лосось',birch:'Берёза',apples:'Яблоки',potatoes:'Картофель',wheat:'Пшеница',corn:'Кукуруза',rice:'Рис',vegetables:'Овощи',milk:'Молоко',eggs:'Яйца',wool:'Шерсть',carcasses:'Туши',meat:'Мясо',hides:'Шкуры',fur:'Мех',flour:'Мука',bread:'Хлеб',smoked:'Копчёности',cheese:'Сыр',preserves:'Консервы',paper:'Бумага',ink:'Чернила',books:'Книги',lenses:'Линзы',gears:'Шестерни',springs:'Пружины',clocks:'Часы',cement:'Цемент',tiles:'Плитка',soap:'Мыло',dye:'Краска',tapestries:'Гобелены',
-    bench:'Верстак',sawmill:'Лесопилка',kiln:'Обжиг',glassworks:'Стекольня',mixer:'Бетономешалка',stove:'Кухня',mill:'Мельница',bakery:'Пекарня',dairy:'Сыроварня',apiary:'Пасека',butcher:'Разделка',smoker:'Коптильня',cannery:'Консервный цех',cellar:'Погреб',forge:'Кузница',engineering:'Механический цех',refinery:'Перегонка',optician:'Оптический стол',clockshop:'Часовая мастерская',tailor:'Швейный стол',loom:'Ткацкий станок',dyehouse:'Красильня',papermill:'Бумажная мельница',printing:'Печатный станок',clinic:'Медпункт',herbalist:'Травная лавка',soapmaker:'Мыловарня',infirmary:'Санаторий',
-    insulation:'Утепление',agriculture:'Земледелие',defense:'Оборона',energy:'Энергия',industry:'Производство',radio:'Радиосвязь',masonry:'Каменная кладка',pollination:'Пчеловодство'
-  };
+  const ru=HearthCopy.terms;
   const human=k=>!en && H.has(ru,k)?ru[k]:(k[0]?.toUpperCase()??'')+k.slice(1).replaceAll('_',' ');
   function el(tag,cls,...children) {
     const n=document.createElement(tag);
@@ -99,14 +80,14 @@
   }
   function dialog(title,...children) {
     const h=el('h2','',title);h.id='modal-heading';
-    modal.replaceChildren(div('dialog-heading',h,square(t('Закрыть','Close'),'close',()=>modal.close())),
+    modal.replaceChildren(div('dialog-heading',h,square(t('CLOSE'),'close',()=>modal.close())),
       div('dialog-content',...children));
     if(!modal.open)modal.showModal();
     modal.scrollTop=0;
   }
   function confirmAction(title,msg,action,run,destructive=false) {
     dialog(title,el('p','',msg),div('actions',
-      button(t('Отмена','Cancel'),null,()=>modal.close(),'secondary'),
+      button(t('CANCEL'),null,()=>modal.close(),'secondary'),
       button(action,destructive?'trash':null,()=>{modal.close();run();},destructive?'danger secondary':'primary')));
   }
   modal.addEventListener('click',e=>{
@@ -120,7 +101,7 @@
   }
   function save() {
     try {
-      localStorage.setItem(CACHE,JSON.stringify({en,doc,kind,index,raw}));
+      localStorage.setItem(CACHE,JSON.stringify({en,doc,kind,index,raw,editTag}));
       saved=true;
     } catch { saved=false; }
   }
@@ -129,6 +110,7 @@
       const cached=JSON.parse(localStorage.getItem(CACHE));
       if(!cached)return;
       en=!!cached.en;
+      if(typeof cached.editTag==='string' && H.tagPattern.test(cached.editTag))editTag=cached.editTag;
       const data=cached.doc;
       if(typeof data==='string') H.verify(data);
       else if(data?.api!==2 || H.kinds.some(k=>k in data && !Array.isArray(data[k]))) return;
@@ -137,7 +119,7 @@
       if(typeof cached.raw==='string') {raw=cached.raw;tab='code';}
     } catch {saved=false;}
   }
-  function snapshot(){return JSON.stringify({doc,kind,index,frame,tab,raw});}
+  function snapshot(){return JSON.stringify({doc,kind,index,frame,tab,raw,editTag});}
   function remember(field=null) {
     if(field && field===recentField)return;
     recentField=field;
@@ -159,7 +141,7 @@
     if(!stack.length)return;
     (back?future:past).push(snapshot());
     const state=JSON.parse(stack.pop());
-    ({doc,kind,index,tab,frame,raw}=state);
+    ({doc,kind,index,tab,frame,raw,editTag}=state);
     recentField=brush=null;
     if(modal.open)modal.close();
     render();
@@ -167,9 +149,9 @@
   function changed(edit) {remember();edit();render();}
   function canLeave(fn) {
     if(raw===null || typeof doc==='string' && raw===doc) {fn();return;}
-    confirmAction(t('Есть правки в коде','Unapplied code'),
-      t('Примените код, чтобы сохранить правки. При переходе сейчас они будут отменены.','Apply the code to keep your changes. Leaving now will discard them.'),
-      t('Отбросить','Discard'),()=>{raw=null;fn();},true);
+    confirmAction(t('UNAPPLIED_CODE'),
+      t('APPLY_THE_CODE_TO_KEEP_YOUR'),
+      t('DISCARD'),()=>{raw=null;fn();},true);
   }
   function select(k,i=0,mode='fields') {
     canLeave(()=>{
@@ -194,7 +176,7 @@
   function refresh() {
     clearTimeout(lintTimer);
     const status=$('#bottom .flex>span');
-    if(status)status.textContent=t('Сохраняем…','Saving…');
+    if(status)status.textContent=t('SAVING');
     lintTimer=setTimeout(()=>{
       validate();
       renderInspector();renderBottom();
@@ -208,27 +190,27 @@
       modal.close();render();window.scrollTo(0,0);
       if(!sample) $('#editor input')?.focus();
     }
-    dialog(t('Новый мод','New mod'),note(t('Текущий черновик будет заменён. Скачайте его, если он ещё понадобится.','This replaces your draft. Download it first if you need a copy.')),
-      div('tile-grid',button(t('Пустой мод','Blank mod'),'plus',()=>use(false),'secondary'),
-        button(t('Пример с чайной','Tea house example'),'recipes',()=>use(true),'secondary')),
-      button(t('Открыть файл','Open a file'),'open',()=>$('#upload').click(),'action-link'));
+    dialog(t('NEW_MOD'),note(t('THIS_REPLACES_YOUR_DRAFT_DOWNLOAD_IT')),
+      div('tile-grid',button(t('BLANK_MOD'),'plus',()=>use(false),'secondary'),
+        button(t('TEA_HOUSE_EXAMPLE'),'recipes',()=>use(true),'secondary')),
+      button(t('OPEN_A_FILE'),'open',()=>$('#upload').click(),'action-link'));
   }
   async function importMod(file) {
     if(!file)return;
     try {
-      if(file.size>H.limit)throw Error(t('Файл превышает 512 КиБ.','File exceeds 512 KiB.'));
+      if(file.size>H.limit)throw Error(t('FILE_EXCEEDS_512_KIB'));
       const input=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
       const data=H.verify(input,en);
-      confirmAction(t('Открыть мод','Open mod'),t('«'+data.meta.name+'» заменит черновик в этом браузере.','“'+data.meta.name+'” will replace your local draft.'),
-        t('Открыть','Open'),()=>{
+      confirmAction(t('OPEN_MOD'),t('VALUE_0_WILL_REPLACE_YOUR_LOCAL_DRAFT',data.meta.name),
+        t('OPEN'),()=>{
           remember();choice(data.doc);render();
           window.scrollTo(0,0);
-          flash(t('Мод открыт','Mod opened'));
+          flash(t('MOD_OPENED'));
         });
-    } catch(e) {dialog(t('Файл не открыт','Could not open file'),problem(e),note(t('Ваш текущий мод не изменился.','Your current mod is unchanged.')));}
+    } catch(e) {dialog(t('COULD_NOT_OPEN_FILE'),problem(e),note(t('YOUR_CURRENT_MOD_IS_UNCHANGED')));}
   }
   function problem(e) {
-    return div('problem',el('strong','',e.path??t('Файл','File')),span('',e.message));
+    return div('problem',el('strong','',e.path??t('FILE')),span('',e.message));
   }
   function applyCode() {
     if(raw===null)return true;
@@ -246,8 +228,8 @@
     if(raw!==null && !applyCode())return;
     validate();renderInspector();
     if(issue) {
-      dialog(t('Исправьте мод перед скачиванием','Fix your mod before downloading'),problem(issue),
-        button(t('Перейти к ошибке','Go to problem'),'pencil',()=>{modal.close();jump();},'secondary'));
+      dialog(t('FIX_YOUR_MOD_BEFORE_DOWNLOADING'),problem(issue),
+        button(t('GO_TO_PROBLEM'),'pencil',()=>{modal.close();jump();},'secondary'));
       return;
     }
     const source=H.encode(doc),pack=H.verify(source,en);
@@ -255,22 +237,22 @@
     link.href=URL.createObjectURL(new Blob([source],{type:'application/octet-stream'}));
     link.download=pack.meta.id+'.lhmod';document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    flash(t('В игре откройте «Моды» → + и выберите '+link.download,'In the game, go to Mods → + and choose '+link.download));
+    flash(t('IN_THE_GAME_GO_TO_MODS',link.download));
   }
   function help(){
-    dialog(t('Как установить мод','Install your mod'),
+    dialog(t('INSTALL_YOUR_MOD'),
       el('ol','',...[
-        t('Измените пример или создайте пустой мод. Нажмите на название проекта, чтобы поменять автора, ID и версию.','Edit the example or start a blank mod. Select the project name to edit author, ID and version.'),
-        t('Добавьте объекты и рисунки. Вкладка «Код» открывает весь файл для сложных изменений.','Add items and sprites. The Code tab opens the entire file for advanced edits.'),
-        t('Скачайте .lhmod и перенесите его на телефон. В главном меню LastHearth откройте «Моды», нажмите + и выберите файл.','Download the .lhmod and move it to your phone. On the LastHearth title screen choose Mods, tap + and open your file.'),
-        t('Включите мод и начните новую колонию. В старых сохранениях останется прежний набор правил.','Enable it and start a new colony. Existing saves keep their original rules.')
+        t('EDIT_THE_EXAMPLE_OR_START_A'),
+        t('ADD_ITEMS_AND_SPRITES_THE_CODE'),
+        t('DOWNLOAD_THE_LHMOD_AND_MOVE_IT'),
+        t('ENABLE_IT_AND_START_A_NEW')
       ].map(v=>el('li','',v))),
-      note(t('Один черновик хранится в этом браузере. Редактор не отправляет файл на сервер. Проверка зависимостей между разными модами завершается в игре.','One draft is stored in this browser. The editor does not upload your files. The game checks dependencies between separate mods.')),
-      note(t('Файлы API 1 редактируются в коде. API 2 поддерживает визуальные формы и рисунки. Лимит файла 512 КиБ.','API 1 uses the code view. API 2 supports forms and sprites. Files can be up to 512 KiB.')),
-      div('actions',button(t('Сбросить черновик','Reset draft'),'trash',()=>confirmAction(t('Очистить черновик?','Reset draft?'),
-        t('Откроется исходный пример. Для сохранения своего мода сначала скачайте его.','This restores the example. Download your mod first if you want to keep it.'),
-        t('Сбросить','Reset'),()=>{choice(E.tea(),'resources');past.length=future.length=0;render();},true),'danger'),
-        button(t('Понятно','Got it'),null,()=>modal.close(),'primary')));
+      note(t('ONE_DRAFT_IS_STORED_IN_THIS')),
+      note(t('API_1_USES_THE_CODE_VIEW')),
+      div('actions',button(t('RESET_DRAFT'),'trash',()=>confirmAction(t('RESET_DRAFT_2'),
+        t('THIS_RESTORES_THE_EXAMPLE_DOWNLOAD_YOUR'),
+        t('RESET'),()=>{choice(E.tea(),'resources');past.length=future.length=0;render();},true),'danger'),
+        button(t('GOT_IT'),null,()=>modal.close(),'primary')));
   }
   $('#upload').addEventListener('change',e=>{importMod(e.target.files[0]);e.target.value='';});
   document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();});
@@ -308,13 +290,13 @@
     if(typeof doc==='string') {newProject();return;}
     const nodes=[];
     for(const [section,items] of [
-      [t('Создание','Production'),['resources','buildings','research','recipes','sprites']],
-      [t('Мир и люди','World and people'),['biomes','plants','animals','traits','professions','diseases']],
-      [t('Истории','Stories'),['events','scripts','factions','scenarios','widgets']]
+      [t('PRODUCTION'),['resources','buildings','research','recipes','sprites']],
+      [t('WORLD_AND_PEOPLE'),['biomes','plants','animals','traits','professions','diseases']],
+      [t('STORIES'),['events','scripts','factions','scenarios','widgets']]
     ]) {
       nodes.push(div('overline',section),div('tile-grid',...items.map(k=>button(name(k),k,()=>k==='sprites'?newSprite(false):add(k),'secondary'))));
     }
-    dialog(t('Добавить в мод','Add to mod'),...nodes);
+    dialog(t('ADD_TO_MOD'),...nodes);
   }
   function duplicate(){
     canLeave(()=>{
@@ -326,9 +308,9 @@
   }
   function remove() {
     const uses=links(kind,current().id);
-    confirmAction(t('Удалить объект?','Delete item?'),label(current())+' · '+(uses.length?
-      t('Связанных объектов — '+uses.length+'. Их нужно будет изменить перед скачиванием.','Linked items — '+uses.length+'. Update them before downloading.'):
-      t('Объект исчезнет из мода.','This item will be removed from your mod.')),t('Удалить','Delete'),()=>{
+    confirmAction(t('DELETE_ITEM'),label(current())+' · '+(uses.length?
+      t('LINKED_ITEMS_0_UPDATE_THEM_BEFORE',uses.length):
+      t('THIS_ITEM_WILL_BE_REMOVED_FROM')),t('DELETE'),()=>{
         remember();doc[kind].splice(index,1);
         if(!elements().length) {delete doc[kind];kind=ROOT;}
         raw=null;select(kind,Math.min(index,elements().length-1));
@@ -390,8 +372,8 @@
     const r=current(),old=r.id;
     if(v===old)return;
     if(!H.namePattern.test(v) || (kind===ROOT?['core','lasthearth.collection'].includes(v)||H.has(doc.requires??{},v):elements().some(o=>o.id===v))){
-      dialog(t('ID не изменён','ID unchanged'),
-        note(t('ID должен быть уникальным. Начните со строчной латинской буквы. Допустимы a–z, 0–9 и ._- до 48 знаков.','Choose a unique ID up to 48 characters. Begin with a lowercase letter. Use a–z, 0–9 and ._-')));
+      dialog(t('ID_UNCHANGED'),
+        note(t('CHOOSE_A_UNIQUE_ID_UP_TO')));
       return;
     }
     remember();
@@ -404,20 +386,20 @@
     if(!r.name || kind==='sprites')renderBar();
   }
   function renderTop() {
-    document.title='LastHearth · '+t('Редактор модов','Mod Editor');
+    document.title='LastHearth · '+t('MOD_EDITOR');
     document.documentElement.lang=en?'en':'ru';
     const logo=el('img');logo.src='hearth.svg';logo.alt='';
     const open=()=>$('#upload').click();
-    const file=t('Открыть','Open'),exp=t('Скачать .lhmod','Export .lhmod');
+    const file=t('OPEN'),exp=t('EXPORT_LHMOD');
     const lang=button(en?'RU':'EN',null,()=>{en=!en;render();},'lang');
-    lang.title=lang.ariaLabel=t('Switch to English','Переключить на русский');
-    $('#top').replaceChildren(div('navbar',div('brand',logo,'LastHearth'),div('navtitle',t('Редактор модов','Mod editor')),
+    lang.title=lang.ariaLabel=t('VALUE_');
+    $('#top').replaceChildren(div('navbar',div('brand',logo,'LastHearth'),div('navtitle',t('MOD_EDITOR_2')),
       div('spacer'),div('actions',
-        button(t('Новый','New'),'plus',newProject,'new-label'),
-        square(t('Новый мод','New mod'),'plus',newProject,'new-icon'),
+        button(t('NEW'),'plus',newProject,'new-label'),
+        square(t('NEW_MOD'),'plus',newProject,'new-icon'),
         button(file,'open',open,'import-label secondary'),square(file,'open',open,'import-icon secondary'),
         button(exp,'download',download,'primary export-label'),square(exp,'download',download,'export-icon primary')),
-      div('actions options',lang,square(t('Как установить мод','Install a mod'),'help',help))));
+      div('actions options',lang,square(t('INSTALL_A_MOD'),'help',help))));
   }
   function colour(s) {return s.length===9?'#'+s.slice(3)+s.slice(1,3):s;}
   function spriteFor(obj,k){
@@ -467,14 +449,14 @@
   });
   motion.addEventListener('change',()=>{renderBar();renderInspector();});
   function treeParts(){
-    if(typeof doc==='string')return [div('panel-pad stack',el('h2','',t('Старый формат','Legacy mod')),note(t('Редактируйте правила API 1 прямо в коде.','Edit API 1 rules directly in code.')),button(t('Новый мод','New mod'),'plus',newProject,'secondary'))];
+    if(typeof doc==='string')return [div('panel-pad stack',el('h2','',t('LEGACY_MOD')),note(t('EDIT_API_1_RULES_DIRECTLY_IN')),button(t('NEW_MOD'),'plus',newProject,'secondary'))];
     const project=button('',null,()=>select(ROOT),'project'+(kind===ROOT?' current':''));
-    project.append(span('project-icon',icon('project')),div('project-info',el('strong','cut',title()),el('small','cut',t('Мод','Mod')+' · v'+doc.version)),icon('pencil'));
-    project.title=t('Свойства мода','Mod properties');
+    project.append(span('project-icon',icon('project')),div('project-info',el('strong','cut',title()),el('small','cut',t('MOD')+' · v'+doc.version)),icon('pencil'));
+    project.title=t('MOD_PROPERTIES');
     const body=div('tree-body');
     for(const k of H.kinds) {
       if(k==='sprites' || !doc[k]?.length)continue;
-      const create=square(t('Добавить','Add')+' · '+name(k),'plus',()=>add(k));
+      const create=square(t('ADD')+' · '+name(k),'plus',()=>add(k));
       body.append(div('tree-heading',div('overline',name(k,true),span('count',String(doc[k].length))),create));
       for(const [i,row] of doc[k].entries()) {
         const selected=k===kind && index===i;
@@ -485,10 +467,10 @@
         body.append(b);
       }
     }
-    if(!body.children.length)body.append(div('panel-pad',note(t('Добавьте первый объект в свой мод.','Add the first item to your mod.'))));
+    if(!body.children.length)body.append(div('panel-pad',note(t('ADD_THE_FIRST_ITEM_TO_YOUR'))));
     const art=button('',null,artList,'tree-row'+(kind==='sprites'?' selected':''));
     art.append(span('thumb',icon('sprites')),span('cut',name('sprites',true)),span('count',String(doc.sprites?.length??0)));
-    const end=div('tree-end group',art,button(t('Добавить объект','Add item'),'plus',addMenu));
+    const end=div('tree-end group',art,button(t('ADD_ITEM'),'plus',addMenu));
     return [project,body,end];
   }
   function renderTree() {
@@ -496,9 +478,9 @@
     tree.replaceChildren(div('panel',...treeParts()));
     tree.scrollTop=scroll;
     $('.nav-mobile')?.remove();
-    const menu=button('',null,()=>dialog(t('Состав мода','Mod contents'),...treeParts(),button(t('Новый мод','New mod'),'plus',newProject,'secondary')),'open-tree');
+    const menu=button('',null,()=>dialog(t('MOD_CONTENTS'),...treeParts(),button(t('NEW_MOD'),'plus',newProject,'secondary')),'open-tree');
     menu.append(icon('list'),span('cut',typeof doc==='string'?'API 1':title()),icon('down'));
-    const mobile=div('nav-mobile',menu,square(t('Добавить объект','Add item'),'plus',addMenu,'secondary gold'));
+    const mobile=div('nav-mobile',menu,square(t('ADD_ITEM'),'plus',addMenu,'secondary gold'));
     $('main').prepend(mobile);
   }
   function artList(){
@@ -506,37 +488,37 @@
       const b=button('',null,()=>select('sprites',i,'art'),'secondary');
       b.append(thumbnail(s,'sprites',34),span('cut',s.id));return b;
     });
-    dialog(name('sprites',true),nodes.length?div('tile-grid',...nodes):note(t('В этом моде ещё нет рисунков.','This mod has no sprites yet.')),
-      button(t('Новый рисунок','New sprite'),'plus',()=>newSprite(false),'secondary'));
+    dialog(name('sprites',true),nodes.length?div('tile-grid',...nodes):note(t('THIS_MOD_HAS_NO_SPRITES_YET')),
+      button(t('NEW_SPRITE'),'plus',()=>newSprite(false),'secondary'));
   }
   function more() {
-    const b=[button(t('Отменить','Undo'),'undo',()=>undo(),'secondary undo'),button(t('Повторить','Redo'),'redo',()=>undo(false),'secondary redo')];
+    const b=[button(t('UNDO'),'undo',()=>undo(),'secondary undo'),button(t('REDO'),'redo',()=>undo(false),'secondary redo')];
     if(kind!==ROOT) {
-      b.push(button(t('Дублировать','Duplicate'),'copy',duplicate,'secondary'));
-      for(const [step,txt] of [[-1,t('Переместить выше','Move up')],[1,t('Переместить ниже','Move down')]]) {
+      b.push(button(t('DUPLICATE'),'copy',duplicate,'secondary'));
+      for(const [step,txt] of [[-1,t('MOVE_UP')],[1,t('MOVE_DOWN')]]) {
         const target=index+step;
         if(target>=0 && target<elements().length) b.push(button(txt,'list',()=>canLeave(()=>{
           modal.close();changed(()=>{const a=elements();a.splice(target,0,...a.splice(index,1));index=target;});
         }),'secondary'));
       }
-      b.push(button(t('Удалить','Delete'),'trash',()=>canLeave(remove),'secondary danger'));
+      b.push(button(t('DELETE'),'trash',()=>canLeave(remove),'secondary danger'));
     }
-    dialog(t('Действия','Actions'),...b);
+    dialog(t('ACTIONS'),...b);
     historyState();
   }
   function renderBar(){
     const legacy=typeof doc==='string';
-    const controls=div('actions',square(t('Отменить','Undo'),'undo',()=>undo(),'undo'),
-      square(t('Повторить','Redo'),'redo',()=>undo(false),'redo optional'),
-      square(t('Действия','Actions'),'more',more));
-    const titleText=legacy?'API 1':kind===ROOT?t('Свойства мода','Mod properties'):label(current());
-    const preview=button(t('Предпросмотр','Preview'),null,()=>dialog(t('Предпросмотр','Preview'),...inspectorParts()),'preview-chip',true);
+    const controls=div('actions',square(t('UNDO'),'undo',()=>undo(),'undo'),
+      square(t('REDO'),'redo',()=>undo(false),'redo optional'),
+      square(t('ACTIONS'),'more',more));
+    const titleText=legacy?'API 1':kind===ROOT?t('MOD_PROPERTIES'):label(current());
+    const preview=button(t('PREVIEW'),null,()=>dialog(t('PREVIEW'),...inspectorParts()),'preview-chip',true);
     preview.append(thumbnail(current(),kind,46,true),icon('eye'));
     const row=div('title-row',preview,
-      div('title-main',div('overline',icon(kind),legacy?t('Правила','Rules'):name(kind)),el('h1','',titleText)),controls);
+      div('title-main',div('overline',icon(kind),legacy?t('RULES'):name(kind)),el('h1','',titleText)),controls);
     const tabs=div('tabs');
-    for(const [mode,key,text] of [['fields','sliders',t('Свойства','Properties')],['art','draw',t('Рисунок','Sprite')],['code','code',t('Код','Code')]]) {
-      if(legacy && mode!=='code' || mode==='art' && kind===ROOT)continue;
+    for(const [mode,key,text] of [['fields','sliders',t('PROPERTIES')],['art','draw',t('SPRITE')],['languages','translate',t('LANGUAGES')],['code','code',t('CODE')]]) {
+      if(legacy && mode!=='code' || mode==='art' && kind===ROOT || mode==='languages' && kind==='sprites')continue;
       const b=button(text,key,()=>{if(mode!==tab)select(kind,index,mode);},'tab');
       b.setAttribute('aria-pressed',String(tab===mode));tabs.append(b);
     }
@@ -560,46 +542,47 @@
     const box=div('checks');
     if(issue) {
       const b=button('',null,jump,'problem');
-      b.append(div('flex',icon('alert'),issue.path??t('Ошибка','Error')),span('',issue.message));box.append(b);
-    } else box.append(div('flex good',icon('check'),el('strong','',t('Проверка пройдена','Validation passed'))));
-    box.append(el('small','',t('Файл','File')+' · '+compact.format(total/1024)+' / 512 '+t('КиБ','KiB')+' · API '+(typeof doc==='string'?1:2)));
-    if(doc.requires && Object.keys(doc.requires).length)box.append(note(t('Связи с другими модами проверит игра.','The game will verify external dependencies.')));
+      b.append(div('flex',icon('alert'),issue.path??t('ERROR')),span('',issue.message));box.append(b);
+    } else box.append(div('flex good',icon('check'),el('strong','',t('VALIDATION_PASSED'))));
+    box.append(el('small','',t('FILE')+' · '+compact.format(total/1024)+' / 512 '+t('KIB')+' · API '+(typeof doc==='string'?1:2)));
+    if(doc.requires && Object.keys(doc.requires).length)box.append(note(t('THE_GAME_WILL_VERIFY_EXTERNAL_DEPENDENCIES')));
     return box;
   }
   function inspectorParts(){
     const parts=[];
     if(typeof doc!=='string') {
       const row=current(),d=div('description');
-      const graphic=div('backdrop',div('overline',icon('eye'),t('В игре','In game')),thumbnail(row,kind,128,true));
-      const heading=el('h2','',kind===ROOT?title():label(row));
+      const graphic=div('backdrop',div('overline',icon('eye'),t('IN_GAME')),thumbnail(row,kind,128,true));
+      const locale=tab==='languages'?editTag:(en?'en':'ru');
+      const heading=el('h2','',localized(row,'name',kind===ROOT?'nameEn':'en',locale)||row.id);
       const category=row.category?human(row.category):name(kind);
       d.append(heading,span('badge',icon(kind),category));
-      const desc=en && row.descriptionEn || row.description || en && row.textEn || row.text;
+      const desc=localized(row,'description','descriptionEn',locale) || localized(row,'text','textEn',locale);
       if(desc)d.append(el('p','',desc));
       const stats=el('dl','stats');
       function stat(text,key,value) {
         stats.append(div('',el('dt','',text),el('dd','',icon(key),String(value))));
       }
       if(kind==='resources') {
-        stat(t('Цена','Price'),'coin',row.price??1);
-        stat(t('На старте','At start'),'project',row.start??0);
+        stat(t('PRICE'),'coin',row.price??1);
+        stat(t('AT_START'),'project',row.start??0);
       } else if (['research','buildings','recipes'].includes(kind)) {
-        stat(t('Работа','Work'),'clock',(row.seconds??(kind==='research'?60:15)) + t(' сек.',' s'));
-        if(kind==='buildings')stat(t('Тип','Type'),'buildings',human(row.type??'station'));
-        else if(kind==='recipes')stat(t('Выход','Yield'),'project',Object.values(row.output??{}).reduce((a,b)=>a+b,0));
-        else stat(t('Требований','Prerequisites'),'research',row.requires?.length??0);
+        stat(t('WORK'),'clock',(row.seconds??(kind==='research'?60:15)) + t('S'));
+        if(kind==='buildings')stat(t('TYPE'),'buildings',human(row.type??'station'));
+        else if(kind==='recipes')stat(t('YIELD'),'project',Object.values(row.output??{}).reduce((a,b)=>a+b,0));
+        else stat(t('PREREQUISITES'),'research',row.requires?.length??0);
       } else if(kind==='sprites') {
-        stat(t('Размер','Size'),'grid',row.frames[0][0].length+' × '+row.frames[0].length);
-        stat(t('Кадры','Frames'),'sprites',row.frames.length);
+        stat(t('SIZE'),'grid',row.frames[0][0].length+' × '+row.frames[0].length);
+        stat(t('FRAMES'),'sprites',row.frames.length);
       } else if(kind===ROOT) {
-        stat(t('Объекты','Items'),'project',H.kinds.reduce((s,k)=>s+(doc[k]?.length??0),0)-(doc.sprites?.length??0));
+        stat(t('ITEMS'),'project',H.kinds.reduce((s,k)=>s+(doc[k]?.length??0),0)-(doc.sprites?.length??0));
         stat(name('sprites',true),'sprites',doc.sprites?.length??0);
       }
       if(stats.children.length)d.append(stats);
       parts.push(div('panel preview',graphic,d));
       const linked=links(kind,row.id);
       if(linked.length) {
-        const panel=div('panel panel-pad group',div('subheading',icon('chain'),t('Где используется','Used by')));
+        const panel=div('panel panel-pad group',div('subheading',icon('chain'),t('USED_BY')));
         for(const [k,i] of linked) {
           const obj=doc[k][i], b=button('',null,()=>select(k,i),'link-row');
           b.append(thumbnail(obj,k,26),div('meta',el('small','cut',name(k)),el('strong','cut',label(obj))),icon('chevron'));
@@ -607,7 +590,7 @@
         }
         parts.push(panel);
       } else if(kind==='recipes' || kind==='buildings') {
-        const panel=div('panel panel-pad group',div('subheading',icon('chain'),t('Нужно для работы','Requirements')));
+        const panel=div('panel panel-pad group',div('subheading',icon('chain'),t('REQUIREMENTS')));
         for(const [g,id] of [['research',row.research],['buildings',row.station],...Object.keys(row.input??row.cost??{}).map(v=>['resources',v])]) {
           if(!id)continue;
           const i=doc[g]?.findIndex(x=>x.id===id || doc.id+':'+x.id===id)??-1;
@@ -628,9 +611,9 @@
   }
   function renderBottom(){
     $('#bottom').replaceChildren(div('flex',
-      span('flex '+(saved?'':'warn'),icon(saved?'disk':'alert'),saved?t('Черновик сохранён в браузере','Draft saved in this browser'):t('Скачайте файл, черновик не сохранён','Download your file. Draft not saved')),
-      span('footer-info',t('Для новых колоний LastHearth','For new LastHearth colonies')),
-      button(t('Как установить мод','How to install a mod'),'help',help)));
+      span('flex '+(saved?'':'warn'),icon(saved?'disk':'alert'),saved?t('DRAFT_SAVED_IN_THIS_BROWSER'):t('DOWNLOAD_YOUR_FILE_DRAFT_NOT_SAVED')),
+      span('footer-info',t('FOR_NEW_LASTHEARTH_COLONIES')),
+      button(t('HOW_TO_INSTALL_A_MOD'),'help',help)));
   }
   function field(title,node,hint=''){
     const caption=span('',title,hint?el('small','',hint):null);
@@ -717,7 +700,7 @@
   function details(text,...nodes) {
     return el('details','divided',el('summary','',text),div('subform',...nodes));
   }
-  const drop=(fn,txt=t('Убрать','Remove'))=>square(txt,'close',fn,'secondary');
+  const drop=(fn,txt=t('REMOVE'))=>square(txt,'close',fn,'secondary');
   function addLine(title,fn,disabled=false){
     const b=button(title,'plus',fn,'action-link');b.disabled=disabled;return b;
   }
@@ -732,32 +715,32 @@
       pick.dataset.key=key;
       const amt=textBox(v,(value,n)=>{
         remember(n);row[key][k]=value?Number(value):'';refresh();
-      },{min:1,max:small?100:999,aria:t('Количество','Amount')+' · '+k});
+      },{min:1,max:small?100:999,aria:t('AMOUNT')+' · '+k});
       box.append(div('mapping',pick,amt,drop(()=>changed(()=>{
         delete row[key][k];if(optional && !Object.keys(row[key]).length)delete row[key];
       }))));
     }
     const next=options.find(([id])=>!H.has(row[key]??{},id));
-    const b=addLine(t('Добавить ресурс','Add resource'),()=>changed(()=>{(row[key]??={})[next[0]]=1;}), !next || pairs.length>=(small?4:10));
+    const b=addLine(t('ADD_RESOURCE'),()=>changed(()=>{(row[key]??={})[next[0]]=1;}), !next || pairs.length>=(small?4:10));
     b.dataset.key=key;box.append(b);return box;
   }
   function requirements(row) {
-    const box=group(div('caption',t('Предыдущие исследования','Prerequisites')));
+    const box=group(div('caption',t('PREREQUISITES_2')));
     const all=refsFor('research'), values=row.requires??[];
     values.forEach((v,i)=>{
-      const b=selectBox(all.filter(([id])=>id===v || !values.includes(id)),v,next=>changed(()=>values[i]=next),t('Предшественник','Prerequisite')+' '+(i+1));
+      const b=selectBox(all.filter(([id])=>id===v || !values.includes(id)),v,next=>changed(()=>values[i]=next),t('PREREQUISITE')+' '+(i+1));
       b.dataset.key='requires';
       box.append(div('line-edit',b,drop(()=>changed(()=>{values.splice(i,1);if(!values.length)delete row.requires;}))));
     });
     const next=all.find(([id])=>!values.includes(id));
-    box.append(addLine(t('Добавить требование','Add prerequisite'),()=>changed(()=>{(row.requires??=[]).push(next[0]);}),!next || values.length>=16));
+    box.append(addLine(t('ADD_PREREQUISITE'),()=>changed(()=>{(row.requires??=[]).push(next[0]);}),!next || values.length>=16));
     return box;
   }
   function ruleEditor(){
-    const panel=group(section(t('Стартовые запасы и темп','Starting stock and pace'),'sliders'));
+    const panel=group(section(t('STARTING_STOCK_AND_PACE'),'sliders'));
     const options=[
-      ...H.basic.map(k=>['start.'+k,t('Запас','Stock')+' · '+human(k)]),
-      ...H.rates.map(k=>['rate.'+k,t('Темп','Pace')+' · '+human(k)+' %'])
+      ...H.basic.map(k=>['start.'+k,t('STOCK')+' · '+human(k)]),
+      ...H.rates.map(k=>['rate.'+k,t('PACE')+' · '+human(k)+' %'])
     ];
     for(const [key,value] of Object.entries(doc.rules??{})) {
       const rate=key.startsWith('rate.');
@@ -765,12 +748,12 @@
       const sel=selectBox(options.filter(([k])=>k===key || !H.has(doc.rules,k)),key,v=>changed(()=>{
         const amount=doc.rules[key];delete doc.rules[key];
         doc.rules[v]=v.startsWith('rate.')?100:Math.min(120,Number(amount)||0);
-      }),t('Правило','Rule'));
+      }),t('RULE'));
       const input=textBox(value,(v,n)=>{remember(n);doc.rules[key]=v?Number(v):'';refresh();},{min:rate?50:0,max,aria:key});
       panel.append(div('mapping',sel,input,drop(()=>changed(()=>{delete doc.rules[key];if(!Object.keys(doc.rules).length)delete doc.rules;}))));
     }
     const next=options.find(([id])=>!H.has(doc.rules??{},id));
-    panel.append(addLine(t('Добавить правило','Add rule'),()=>changed(()=>{(doc.rules??={})[next[0]]=next[0].startsWith('rate.')?100:35;}),!next));
+    panel.append(addLine(t('ADD_RULE'),()=>changed(()=>{(doc.rules??={})[next[0]]=next[0].startsWith('rate.')?100:35;}),!next));
     return panel;
   }
   function strings(r,key,title,example){
@@ -781,17 +764,17 @@
         r[key].splice(i,1);if(!r[key].length)delete r[key];
       }))));
     });
-    box.append(addLine(t('Добавить','Add')+' · '+example,()=>changed(()=>{(r[key]??=[]).push(example);}),r[key]?.length>=8));
+    box.append(addLine(t('ADD')+' · '+example,()=>changed(()=>{(r[key]??=[]).push(example);}),r[key]?.length>=8));
     return box;
   }
   function deal(r,optional){
     const part=group();
-    for(const [f,v,caption] of [['cost','amount',t('Отдать','Give')],['reward','count',t('Получить','Receive')]]) {
-      const obj=refsFor('resources',optional?t('Ничего','Nothing'):'');
+    for(const [f,v,caption] of [['cost','amount',t('GIVE')],['reward','count',t('RECEIVE')]]) {
+      const obj=refsFor('resources',optional?t('NOTHING'):'');
       const select=selectBox(obj,r[f],s=>changed(()=>{
         if(!s){delete r[f];delete r[v];}else{r[f]=s;r[v]??=1;}
       }));
-      const n=num(r,v,t('Количество','Quantity'),1,100,r[f]?1:'—',true);
+      const n=num(r,v,t('QUANTITY'),1,100,r[f]?1:'—',true);
       n.querySelector('input').disabled=!r[f];
       part.append(div('params',field(caption,select),n));
     }
@@ -800,111 +783,214 @@
   function specialFields(r) {
     const box=div('stack');
     const n=(k,title,a,b,base)=>num(r,k,title,a,b,base);
-    const interval=max=>n('interval',t('Интервал, дни','Interval, days'),1,max,1);
-    const measure=row=>twin(line(row,'measure',t('Показатель','Measure'),112),num(row,'target',t('Цель','Target'),1,1000000,1));
-    if(['events','scripts','widgets','diseases'].includes(kind)) box.append(strings(r,'when',t('Условия','Conditions'),'day >= 4'));
+    const interval=max=>n('interval',t('INTERVAL_DAYS'),1,max,1);
+    const measure=row=>twin(line(row,'measure',t('MEASURE'),112),num(row,'target',t('TARGET'),1,1000000,1));
+    if(['events','scripts','widgets','diseases'].includes(kind)) box.append(strings(r,'when',t('CONDITIONS'),'day >= 4'));
     switch(kind) {
       case 'biomes':
-        box.append(twin(pick(r,'base',t('Ландшафт','Terrain'),['any','valley','highlands','steppe'],'any'),n('temperature',t('Тепло, Δ°C','Heat, Δ°C'),-20,20,0)),
-          twin(n('fertility',t('Плодородие, %','Fertility, %'),40,180,100),n('soil',t('Почва','Soil'),-100,100,0)),
-          details(t('Температура по сезонам','Seasonal temperatures'),twin(...H.seasons.map(k=>n(k,human(k),-15,15,0)))));
+        box.append(twin(pick(r,'base',t('TERRAIN'),['any','valley','highlands','steppe'],'any'),n('temperature',t('HEAT_C'),-20,20,0)),
+          twin(n('fertility',t('FERTILITY'),40,180,100),n('soil',t('SOIL'),-100,100,0)),
+          details(t('SEASONAL_TEMPERATURES'),twin(...H.seasons.map(k=>n(k,human(k),-15,15,0)))));
         break;
       case 'animals':case 'plants':{
         const animal=kind==='animals';
         const bases=animal?'deer goat cow sheep chicken pig boar hare':'berry mushroom';
-        box.append(twin(pick(r,'base',t('Вид','Species'),bases.split(' '),animal?'deer':'berry'),
-          pick(r,'biome',t('Биом','Biome'),refsFor('biomes',t('Любой','Any')))),
-          twin(n('count',t('Количество','Count'),1,16,1),n('interval',t('Восстановление, дни','Respawn, days'),0,180,0)));
-        if(animal)box.append(twin(n('speed',t('Скорость, %','Speed, %'),50,175,100),n('size',t('Размер, %','Size, %'),65,125,100)));
-        const item=selectBox(refsFor('resources',animal?t('По умолчанию','Default'):''),r.reward,v=>changed(()=>{
+        box.append(twin(pick(r,'base',t('SPECIES'),bases.split(' '),animal?'deer':'berry'),
+          pick(r,'biome',t('BIOME'),refsFor('biomes',t('ANY')))),
+          twin(n('count',t('COUNT'),1,16,1),n('interval',t('RESPAWN_DAYS'),0,180,0)));
+        if(animal)box.append(twin(n('speed',t('SPEED'),50,175,100),n('size',t('SIZE_2'),65,125,100)));
+        const item=selectBox(refsFor('resources',animal?t('DEFAULT'):''),r.reward,v=>changed(()=>{
           if(!v){delete r.reward;delete r.amount;}else r.reward=v;
         }));
-        const amt=n('amount',t('Количество','Amount'),1,12,r.reward?1:'—');amt.querySelector('input').disabled=!r.reward;
-        box.append(twin(field(t('Добыча','Harvest'),item),amt));break;
+        const amt=n('amount',t('AMOUNT'),1,12,r.reward?1:'—');amt.querySelector('input').disabled=!r.reward;
+        box.append(twin(field(t('HARVEST'),item),amt));break;
       }
       case 'traits':case 'professions':
-        box.append(twin(n('settler',t('Номер жителя','Settler number'),1,128,1),pick(r,'job',t('Занятие','Activity'),H.jobs,'all')),
-          twin(n('rate',t('Темп, %','Pace, %'),50,200,100),n('warmth',t('Тепло','Warmth'),-10,15,0)));break;
+        box.append(twin(n('settler',t('SETTLER_NUMBER'),1,128,1),pick(r,'job',t('ACTIVITY'),H.jobs,'all')),
+          twin(n('rate',t('PACE_2'),50,200,100),n('warmth',t('WARMTH'),-10,15,0)));break;
       case 'diseases':case 'scripts':
-        box.append(twin(n('chance',t('Шанс, %','Chance, %'),1,100,100),interval(365)));
-        if(kind==='diseases')box.append(n('severity',t('Тяжесть','Severity'),1,75,25));
-        else box.append(n('limit',t('Предел срабатываний','Trigger limit'),1,3650,1),strings(r,'do',t('Эффекты','Effects'),'give core:wood 4'));
+        box.append(twin(n('chance',t('CHANCE'),1,100,100),interval(365)));
+        if(kind==='diseases')box.append(n('severity',t('SEVERITY'),1,75,25));
+        else box.append(n('limit',t('TRIGGER_LIMIT'),1,3650,1),strings(r,'do',t('EFFECTS'),'give core:wood 4'));
         break;
       case 'factions':
-        box.append(twin(n('goodwill',t('Отношение','Relations'),-100,100,0),n('minimum',t('Для торговли','Trade threshold'),-100,100,0)),
-          num(r,'interval',t('Интервал, дни','Interval, days'),1,90,3),deal(r,false));break;
+        box.append(twin(n('goodwill',t('RELATIONS'),-100,100,0),n('minimum',t('TRADE_THRESHOLD'),-100,100,0)),
+          num(r,'interval',t('INTERVAL_DAYS'),1,90,3),deal(r,false));break;
       case 'events':
-        box.append(line(r,'text',t('Текст события','Event text'),110,{long:true,counter:true}),
-          line(r,'textEn',t('Событие на английском','Event text in English'),110,{optional:true}));
-        for(const v of ['a','b'])box.append(div('subform',section(t('Вариант ','Option ')+v.toUpperCase(),'events'),
-          twin(line(r[v],'label',t('Ответ','Answer'),22),line(r[v],'en',t('По-английски','In English'),22,{optional:true})),
-          deal(r[v],true),strings(r[v],'do',t('Последствия','Consequences'),'mood 3')));
+        box.append(line(r,'text',t('EVENT_TEXT'),110,{long:true,counter:true}));
+        for(const v of ['a','b'])box.append(div('subform',section(t('OPTION')+v.toUpperCase(),'events'),
+          line(r[v],'label',t('ANSWER'),22),
+          deal(r[v],true),strings(r[v],'do',t('CONSEQUENCES'),'mood 3')));
         break;
       case 'scenarios':
-        box.append(amountEditor(r,'supplies',t('Стартовый груз','Starting supplies'),true,true));
+        box.append(amountEditor(r,'supplies',t('STARTING_SUPPLIES'),true,true));
         r.steps.forEach((s,i)=>{
           const cut=drop(()=>changed(()=>r.steps.splice(i,1)));cut.disabled=r.steps.length===1;
-          box.append(div('subform',div('flex between',section(t('Шаг ','Step ')+(i+1),'scenarios'),cut),
-            line(s,'name',t('Цель','Goal'),56),line(s,'description',t('Задание','Task'),240,{long:true}),
-            measure(s),pick(s,'action',t('Действие','Action'),['reach','deliver'],'reach'),
-            amountEditor(s,'reward',t('Награда','Reward'),true,true),
-            details(t('Перевод','Translation'),line(s,'en','Name',56,{optional:true}),line(s,'descriptionEn','Description',240,{optional:true,long:true}))));
+          box.append(div('subform',div('flex between',section(t('STEP')+(i+1),'scenarios'),cut),
+            line(s,'name',t('GOAL'),56),line(s,'description',t('TASK'),240,{long:true}),
+            measure(s),pick(s,'action',t('ACTION'),['reach','deliver'],'reach'),
+            amountEditor(s,'reward',t('REWARD'),true,true)));
         });
-        box.append(addLine(t('Добавить шаг','Add step'),()=>changed(()=>r.steps.push(E.step(en))),r.steps.length>=12));break;
+        box.append(addLine(t('ADD_STEP'),()=>changed(()=>r.steps.push(E.step(en))),r.steps.length>=12));break;
       case 'widgets':
-        box.append(twin(pick(r,'slot',t('Экран','Screen'),['world','warehouse','people']),
-          pick(r,'warn',t('Предупреждать','Alert'),['none','low','high'],'none')),measure(r));break;
+        box.append(twin(pick(r,'slot',t('SCREEN'),['world','warehouse','people']),
+          pick(r,'warn',t('ALERT'),['none','low','high'],'none')),measure(r));break;
+    }
+    return box;
+  }
+  function translatedFields(r) {
+    const rows=[];
+    function entry(node,key,caption,max,previous,long=false) {
+      rows.push({node,key,caption,max,previous,long});
+    }
+    const root=kind===ROOT;
+    entry(r,'name',t('NAME'),root?36:H.categories[kind]?56:48,root?'nameEn':'en');
+    entry(r,'description',t('DESCRIPTION'),root?140:240,'descriptionEn',true);
+    if(kind==='events'){
+      entry(r,'text',t('EVENT_TEXT'),110,'textEn',true);
+      for(const k of ['a','b'])entry(r[k],'label',t('ANSWER_2')+k.toUpperCase(),22,'en');
+    }
+    if(kind==='scenarios')r.steps.forEach((s,i)=>{
+      const prefix=t('STEP')+(i+1)+' · ';
+      entry(s,'name',prefix+t('GOAL'),56,'en');
+      entry(s,'description',prefix+t('TASK'),240,'descriptionEn',true);
+    });
+    return rows;
+  }
+  function tagNames(row){
+    return Object.keys(row?.translations??{});
+  }
+  function findCode(row,tag){
+    return tagNames(row).find(code=>code.toLowerCase()===tag.toLowerCase());
+  }
+  function localized(row,key,previous,locale=en?'en':'ru'){
+    for(let code=locale;code;code=code.includes('-')?code.slice(0,code.lastIndexOf('-')):''){
+      const id=findCode(row,code);
+      if(id && row.translations[id][key])return row.translations[id][key];
+    }
+    return /^en(?:-|$)/i.test(locale) && row[previous] || row[key];
+  }
+  function translationsView(){
+    const items=translatedFields(current()),box=div('stack translations');
+    const codes=new Map([['en','en'],['ru','ru']]);
+    // Reuse languages from the entire pack when translating the next resource.
+    for(const node of [doc,...H.kinds.flatMap(k=>doc[k]??[])]){
+      for(const part of [node,node.a,node.b,...(node.steps??[])]){
+        for(const tag of tagNames(part))codes.set(tag.toLowerCase(),tag);
+      }
+    }
+    if(!codes.has(editTag.toLowerCase()))codes.set(editTag.toLowerCase(),editTag);
+    const select=el('select'),newLang=t('ADD_LANGUAGE');
+    select.setAttribute('aria-label',t('TRANSLATION_LANGUAGE'));
+    for(const [code,id] of codes){
+      let display;
+      try{display=new Intl.DisplayNames([en?'en':'ru'],{type:'language'}).of(id);}catch{}
+      const o=el('option','',display && display!==id?id+'  ·  '+display:id);
+      o.value=id;o.selected=code===editTag.toLowerCase();select.append(o);
+    }
+    function choose(tag){
+      editTag=tag;
+      render();
+    }
+    select.addEventListener('change',()=>choose(select.value));
+    const add=button(newLang,'plus',()=>{
+      const error=note('');
+      const input=textBox('',()=>{error.textContent='';},{max:12,placeholder:'pt-BR'});
+      input.autocapitalize='none';input.spellcheck=false;
+      const submit=()=>{
+        const val=input.value.trim();
+        if(!H.tagPattern.test(val)){
+          error.textContent=t('ENTER_A_LANGUAGE_CODE_SUCH_AS');
+          input.focus();return;
+        }
+        const canonical=val.split('-').map((p,i)=>!i?p.toLowerCase():p.length===4?p[0].toUpperCase()+p.slice(1).toLowerCase():p.toUpperCase()).join('-');
+        modal.close();choose(codes.get(val.toLowerCase())??canonical);
+      };
+      input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
+      dialog(newLang,field(t('LANGUAGE_CODE'),input),error,button(t('OPEN'),'check',submit,'primary'));
+      input.focus();
+    },'secondary');
+    add.setAttribute('aria-label',newLang);add.title=newLang;
+    add.replaceChildren(icon('plus'),span('',newLang));
+    const status=span('translation-count');
+    const isLegacy=(e)=>editTag.toLowerCase()==='en' && H.has(e.node,e.previous);
+    const own=e=>e.node.translations?.[findCode(e.node,editTag)]?.[e.key]??(isLegacy(e)?e.node[e.previous]:'');
+    const count=()=>{status.textContent=items.filter(e=>!!own(e)).length+' / '+items.length;};
+    count();
+    box.append(div('translation-toolbar',select,add),
+      div('flex between',section(t('TRANSLATION'),'translate'),status),
+      note(t('THE_ORIGINAL_STAYS_IN_PROPERTIES_AN')));
+    for(const e of items){
+      const {node,key,caption,max,long}=e;
+      const counter=span('translation-count');
+      const edit=textBox(own(e),(v,n)=>{
+        remember(n);
+        const id=findCode(node,editTag)??editTag;
+        if(isLegacy(e) && !node.translations?.[id]?.[key] && v)node[e.previous]=v;
+        else if(v){
+          const bucket=node.translations??={};
+          (bucket[id]??={})[key]=v;
+        }else{
+          if(isLegacy(e))delete node[e.previous];
+          if(node.translations?.[id]){
+            delete node.translations[id][key];
+            if(!Object.keys(node.translations[id]).length)delete node.translations[id];
+            if(!tagNames(node).length)delete node.translations;
+          }
+        }
+        counter.textContent=v.length+' / '+max;count();renderTree();refresh();
+      },{max,long,rows:3,placeholder:t('USE_ORIGINAL'),aria:caption+' · '+editTag});
+      edit.setAttribute('lang',editTag);edit.dir='auto';
+      edit.dataset.translation=key;
+      counter.textContent=edit.value.length+' / '+max;
+      const original=el('p','translation-original',node[key]??'—');
+      original.dir='auto';
+      box.append(el('label','translation-line',div('flex between',span('caption',caption),counter),original,edit));
     }
     return box;
   }
   function fields(){
     const r=current(),project=kind===ROOT;
     const box=div('stack');
-    const id=line(r,'id',t('Идентификатор','Identifier'),48);
+    const id=line(r,'id',t('IDENTIFIER'),48);
     if(kind==='sprites') {
-      box.append(twin(id,num(r,'fps',t('Кадры в секунду','Frames per second'),1,12,4)),
-        note(t('Размер и число кадров указаны в предпросмотре. Откройте «Рисунок», чтобы изменить пиксели.','See dimensions and frames in Preview. Open Sprite to paint.')),
-        button(t('Изменить рисунок','Edit sprite'),'draw',()=>select(kind,index,'art'),'secondary'));
+      box.append(twin(id,num(r,'fps',t('FRAMES_PER_SECOND'),1,12,4)),
+        note(t('SEE_DIMENSIONS_AND_FRAMES_IN_PREVIEW')),
+        button(t('EDIT_SPRITE'),'draw',()=>select(kind,index,'art'),'secondary'));
       return box;
     }
     const max=project?36:H.categories[kind]||kind==='scripts'?56:48;
-    const nameKey=project?'nameEn':'en';
-    const altName=!!(en && r[nameKey]);
-    const altDesc=!!(en && r.descriptionEn);
-    const mainName=line(r,altName?nameKey:'name',t('Название',altName?'Name in English':'Name'),max,{optional:kind==='scripts'||altName});
+    const mainName=line(r,'name',t('NAME'),max,{optional:kind==='scripts'});
     box.append(twin(mainName,id));
-    if(project)box.append(twin(line(r,'author',t('Автор','Author'),32),line(r,'version',t('Версия','Version'),24)));
-    if(project || kind!=='scripts')box.append(line(r,altDesc?'descriptionEn':'description',t('Описание',altDesc?'Description in English':'Description'),project?140:240,
-      {long:true,optional:!project||altDesc,counter:true,placeholder:t('Как этот объект работает в игре','How this works in the game')}));
+    if(project)box.append(twin(line(r,'author',t('AUTHOR'),32),line(r,'version',t('VERSION'),24)));
+    if(project || kind!=='scripts')box.append(line(r,'description',t('DESCRIPTION'),project?140:240,
+      {long:true,optional:!project,counter:true,placeholder:t('HOW_THIS_WORKS_IN_THE_GAME')}));
     if(project) {
-      box.append(button(t('Добавить объект','Add item'),'plus',addMenu,'secondary'),ruleEditor(),
-        details(t('Совместимость и зависимости','Compatibility and dependencies'),line(r,'compatibleSince',t('Совместим с версии','Compatible since'),24,{optional:true}),
-          note(t('Для зависимостей используйте поле requires во вкладке «Код».','Use requires in the Code tab to add dependencies.'))));
+      box.append(button(t('ADD_ITEM'),'plus',addMenu,'secondary'),ruleEditor(),
+        details(t('COMPATIBILITY_AND_DEPENDENCIES'),line(r,'compatibleSince',t('COMPATIBLE_SINCE'),24,{optional:true}),
+          note(t('USE_REQUIRES_IN_THE_CODE_TAB'))));
     } else {
       if(H.categories[kind]) {
         const defaultCategory={resources:'materials',buildings:r.type==='wall'?'home':r.type==='decor'?'decor':'crafts',recipes:'crafts',research:'foundations'}[kind];
-        const category=pick(r,'category',t('Категория','Category'),[['',t('Авто','Auto')+' · '+human(defaultCategory)],...H.categories[kind]]);
-        const duration=num(r,'seconds',t('Время работы, сек.','Work time, s'),1,3600,kind==='research'?60:15);
-        const study=pick(r,'research',t('Исследование','Research'),refsFor('research',t('Не требуется','Not required')));
-        const g=div('stack divided',section(t('В игре','Gameplay'),'sliders'));
+        const category=pick(r,'category',t('CATEGORY'),[['',t('AUTO')+' · '+human(defaultCategory)],...H.categories[kind]]);
+        const duration=num(r,'seconds',t('WORK_TIME_S'),1,3600,kind==='research'?60:15);
+        const study=pick(r,'research',t('RESEARCH'),refsFor('research',t('NOT_REQUIRED')));
+        const g=div('stack divided',section(t('GAMEPLAY'),'sliders'));
         if(kind==='resources')g.append(category,
-          twin(num(r,'price',t('Цена в серебре','Price in silver'),1,999,1),num(r,'start',t('На старте, шт.','Starting amount'),0,999,0)));
-        if(kind==='buildings')g.append(twin(category,pick(r,'type',t('Тип','Type'),['station','wall','decor'],'station',true)),
-          twin(duration,num(r,'strength',t('Прочность','Strength'),1,999,60)),study,amountEditor(r,'cost',t('Стоимость постройки','Construction cost')));
-        if(kind==='recipes')g.append(twin(category,pick(r,'station',t('Место работы','Station'),refsFor('buildings'),'core:bench')),
-          twin(duration,pick(r,'season',t('Сезон','Season'),[['',t('Круглый год','All year')],...H.seasons])),study,
-          amountEditor(r,'input',t('Ингредиенты','Ingredients'),false,true),amountEditor(r,'output',t('Результат','Output')));
-        if(kind==='research')g.append(twin(category,duration),requirements(r),amountEditor(r,'cost',t('Цена исследования','Research cost'),false,true));
+          twin(num(r,'price',t('PRICE_IN_SILVER'),1,999,1),num(r,'start',t('STARTING_AMOUNT'),0,999,0)));
+        if(kind==='buildings')g.append(twin(category,pick(r,'type',t('TYPE'),['station','wall','decor'],'station',true)),
+          twin(duration,num(r,'strength',t('STRENGTH'),1,999,60)),study,amountEditor(r,'cost',t('CONSTRUCTION_COST')));
+        if(kind==='recipes')g.append(twin(category,pick(r,'station',t('STATION'),refsFor('buildings'),'core:bench')),
+          twin(duration,pick(r,'season',t('SEASON'),[['',t('ALL_YEAR')],...H.seasons])),study,
+          amountEditor(r,'input',t('INGREDIENTS'),false,true),amountEditor(r,'output',t('OUTPUT')));
+        if(kind==='research')g.append(twin(category,duration),requirements(r),amountEditor(r,'cost',t('RESEARCH_COST'),false,true));
         box.append(g);
       } else box.append(specialFields(r));
-      const art=pick(r,'sprite',t('Рисунок','Sprite'),refsFor('sprites',t('Авто','Auto')+(doc.sprites?.some(s=>s.id===r.id)?' · '+r.id:'')));
-      const row=div('input-pair',art.lastChild,square(t('Редактировать рисунок','Edit sprite'),'draw',()=>select(kind,index,'art'),'secondary'));
+      const art=pick(r,'sprite',t('SPRITE'),refsFor('sprites',t('AUTO')+(doc.sprites?.some(s=>s.id===r.id)?' · '+r.id:'')));
+      const row=div('input-pair',art.lastChild,square(t('EDIT_SPRITE_2'),'draw',()=>select(kind,index,'art'),'secondary'));
       const artTitle=art.firstChild;artTitle.className='caption';row.firstChild.ariaLabel=artTitle.textContent;
       box.append(div('field',artTitle,row));
     }
-    box.append(details(en && (altName||altDesc)?'Default text':t('Английский перевод','English translation'),
-      line(r,altName?'name':nameKey,altName?'Default name':'Name',max,{optional:!altName || kind==='scripts'}),
-      line(r,altDesc?'description':'descriptionEn',altDesc?'Default description':'Description',project?140:240,{long:true,optional:!project||!altDesc})));
     return box;
   }
   function newSprite(bind=true){
@@ -918,19 +1004,19 @@
         r.sprite=id;select(kind,index,'art');
       });
     },'secondary'));
-    dialog(t('Размер рисунка','Sprite size'),note(t('Начните с 16 × 16 или 32 × 32 пикселей.','Start with 16 × 16 or 32 × 32 pixels.')),div('tile-grid',...choices));
+    dialog(t('SPRITE_SIZE'),note(t('START_WITH_16_16_OR_32')),div('tile-grid',...choices));
   }
   function studio(){
     const row=current(),s=spriteFor(row,kind),box=div('stack');
     if(!s){
-      box.append(note(t('У объекта пока нет своего рисунка. Создайте новый или выберите готовый в свойствах.','Create a new sprite or select an existing one in Properties.')),
-        button(t('Новый рисунок','New sprite'),'plus',()=>newSprite(true),'secondary'));
+      box.append(note(t('CREATE_A_NEW_SPRITE_OR_SELECT')),
+        button(t('NEW_SPRITE'),'plus',()=>newSprite(true),'secondary'));
       return box;
     }
     const used=links('sprites',s.id);
     if(used.length>1){
-      const warning=div('toolbar',note(t('Общий рисунок · объектов '+used.length,'Shared sprite · '+used.length+' items')));
-      if(kind!=='sprites')warning.append(button(t('Сделать копию','Make private copy'),'copy',()=>changed(()=>{
+      const warning=div('toolbar',note(t('SHARED_SPRITE_0_ITEMS',used.length)));
+      if(kind!=='sprites')warning.append(button(t('MAKE_PRIVATE_COPY'),'copy',()=>changed(()=>{
         const copy=structuredClone(s);
         copy.id=fresh('sprites',s.id);row.sprite=copy.id;doc.sprites.push(copy);
       }),'action-link'));
@@ -941,11 +1027,11 @@
     if(brush!=='.' && !H.has(s.palette,brush))brush=Object.keys(s.palette)[0];
     const canvas=el('canvas');
     canvas.width=w;canvas.height=h;
-    canvas.setAttribute('aria-label',t('Поле для рисования. Доступно также редактирование в коде.','Drawing canvas. You can also edit pixels in Code.'));
+    canvas.setAttribute('aria-label',t('DRAWING_CANVAS_YOU_CAN_ALSO_EDIT'));
     const grid=div('grid-canvas'+(w<=48?' lined':''),canvas);
     grid.style.width=Math.floor(350*Math.min(1,w/h))+'px';
     grid.style.setProperty('--px',100/w+'%');grid.style.setProperty('--py',100/h+'%');
-    const erase=square(t('Ластик','Eraser'),'eraser',()=>{brush='.';palette();},'colour');
+    const erase=square(t('ERASER'),'eraser',()=>{brush='.';palette();},'colour');
     const colours=div('swatches'),colourRow=div('toolbar');
     const repaint=()=>draw(canvas,s,frame);
     function palette() {
@@ -956,7 +1042,7 @@
         b.setAttribute('aria-pressed',String(brush===key));
         const swatch=el('i');swatch.style.backgroundColor=colour(val);b.append(swatch);colours.append(b);
       }
-      const add=square(t('Добавить цвет','Add colour'),'plus',()=>changed(()=>{
+      const add=square(t('ADD_COLOUR'),'plus',()=>changed(()=>{
         const id=Array.from({length:94},(_,i)=>String.fromCharCode(i+33)).find(x=>x!=='.' && !H.has(s.palette,x));
         if(id){s.palette[id]='#f9c568';brush=id;}
       }),'secondary colour');
@@ -964,18 +1050,18 @@
       colourRow.replaceChildren();
       if(brush!=='.'){
         const colourInput=el('input');colourInput.type='color';colourInput.value='#'+s.palette[brush].slice(-6);
-        colourInput.ariaLabel=t('Выбранный цвет','Current colour');
+        colourInput.ariaLabel=t('CURRENT_COLOUR');
         colourInput.style.width='64px';
         const hex=textBox(s.palette[brush],(val,n)=>{
           if(!/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(val)){
-            n.value=s.palette[brush];flash(t('Формат #RRGGBB или #AARRGGBB','Use #RRGGBB or #AARRGGBB'));return;
+            n.value=s.palette[brush];flash(t('USE_RRGGBB_OR_AARRGGBB'));return;
           }
           changed(()=>{s.palette[brush]=val;});
-        },{commit:true,max:9,aria:t('Код цвета','Colour code')});
+        },{commit:true,max:9,aria:t('COLOUR_CODE')});
         hex.style.width='127px';
         colourInput.addEventListener('change',()=>changed(()=>{s.palette[brush]=colourInput.value;}));
         colourRow.append(div('flex',colourInput,hex),span('inline-note',w+' × '+h+' px'));
-      } else colourRow.append(note(t('Ластик · прозрачный пиксель','Eraser · transparent pixel')));
+      } else colourRow.append(note(t('ERASER_TRANSPARENT_PIXEL')));
     }
     palette();repaint();
     let pointer=null,prev=null,dirty=false;
@@ -1010,41 +1096,41 @@
     function renderFrames() {
       frames.replaceChildren();
       s.frames.forEach((v,i)=>{
-        const b=button(t('Кадр ','Frame ')+(i+1),null,()=>{frame=i;repaint();renderFrames();},'frame',true);
+        const b=button(t('FRAME')+(i+1),null,()=>{frame=i;repaint();renderFrames();},'frame',true);
         b.append(thumbnail(s,'sprites',36,false,i));b.setAttribute('aria-pressed',String(frame===i));frames.append(b);
       });
-      const more=square(t('Дублировать кадр','Duplicate frame'),'copy',()=>changed(()=>{
+      const more=square(t('DUPLICATE_FRAME'),'copy',()=>changed(()=>{
         s.frames.splice(frame+1,0,[...s.frames[frame]]);frame++;
       }),'secondary');
       more.disabled=s.frames.length>=8;
-      const less=square(t('Удалить кадр','Delete frame'),'trash',()=>changed(()=>s.frames.splice(frame,1)),'secondary danger');
+      const less=square(t('DELETE_FRAME'),'trash',()=>changed(()=>s.frames.splice(frame,1)),'secondary danger');
       less.disabled=s.frames.length===1;
       frames.append(more,less);
     }
     renderFrames();
-    box.append(colours,colourRow,grid,group(div('caption',t('Кадры анимации','Animation frames')),frames),
-      num(s,'fps',t('Кадров в секунду','Frames per second'),1,12,4));
+    box.append(colours,colourRow,grid,group(div('caption',t('ANIMATION_FRAMES')),frames),
+      num(s,'fps',t('FRAMES_PER_SECOND_2'),1,12,4));
     return box;
   }
   function sourceEditor(){
     const txt=typeof doc==='string'?doc:JSON.stringify(doc,null,2);
     const editor=textBox(raw??txt,(v,n)=>{
       remember(n);raw=v===txt?null:v;refresh();buttons();
-    },{long:true,rows:18,aria:t('Код мода','Mod code')});
+    },{long:true,rows:18,aria:t('MOD_CODE')});
     editor.className='code';editor.spellcheck=false;editor.autocapitalize='off';editor.wrap='off';
-    const apply=button(t('Применить','Apply'),'check',applyCode,'primary');
-    const revert=button(t('Отменить правки','Discard changes'),'undo',()=>canLeave(render),'secondary');
+    const apply=button(t('APPLY'),'check',applyCode,'primary');
+    const revert=button(t('DISCARD_CHANGES'),'undo',()=>canLeave(render),'secondary');
     const buttons=()=>{apply.disabled=revert.disabled=raw===null;};
     buttons();
     const status=div('',checks());status.id='code-status';
-    return div('stack',note(t('Здесь открыт весь мод. Примените изменения перед переходом к свойствам.','This is the entire mod. Apply changes before switching to Properties.')),
+    return div('stack',note(t('THIS_IS_THE_ENTIRE_MOD_APPLY')),
       editor,status,div('toolbar',revert,apply));
   }
   function render() {
     $('#notice').replaceChildren();
     validate();
     renderTop();renderTree();renderBar();
-    $('#editor').replaceChildren(tab==='code'?sourceEditor():tab==='art'?studio():fields());
+    $('#editor').replaceChildren(tab==='code'?sourceEditor():tab==='art'?studio():tab==='languages'?translationsView():fields());
     renderInspector();renderBottom();
   }
   restore();render();
