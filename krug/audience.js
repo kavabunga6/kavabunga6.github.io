@@ -70,7 +70,7 @@
     text:text(node.text),stats:pack.stats.map(x=>text(x.name)),values:players.map(p=>s.seats[p.id].stats.map(number))}
   if(node.type==='scene'){
    v.options=node.options.map(o=>text(o.label));if(node.mode==='vote')v.total=Object.keys(s.votes).length
-   if(node.mode==='host')v.turn='p0'
+   if(node.mode==='host')v.turn=s.hostId??'p0'
   }
   if(node.type==='roll')v.expr=text(node.expr)
   if(pack.board.kind!=='none'){

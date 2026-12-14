@@ -98,7 +98,7 @@ window.Transport=(()=>{
     signal?.addEventListener('abort',abort,{once:true})
     const timeout=!base?9000:route==='poll'?32000:['open','host'].includes(route)?95000:15000
     const tm=setTimeout(abort,timeout)
-    const refresh=['host','resume','close'].includes(route)
+    const refresh=['host','resume','close','claim'].includes(route)
     const credentials=!refresh?'omit':base===location.origin?'same-origin':pagesRelay(base)?'include':'omit'
     try{
       const res=await fetch((base?base+'/api/online/':'/api/')+route,{method,headers,body,signal:controller.signal,cache:'no-store',
@@ -144,8 +144,9 @@ window.Transport=(()=>{
       c.fails=0
       if(c.base){
         const {resync,room,peers,ttlMs,hostAway,remainingMs}=data
-        c.deadline=Date.now()+Math.min(c.host?600000:90000,ttlMs??Infinity)
+        c.deadline=Date.now()+Math.min(c.host?(remainingMs??1800000):90000,ttlMs??Infinity)
         if(Number.isFinite(ttlMs))fire({type:'clock',ttlMs})
+        if(c.host&&Array.isArray(data.reconnecting))fire({type:'presence',peers:data.reconnecting})
         if(!c.host&&hostAway)interrupt(c,true,remainingMs)
         else if(c.host&&c.resync&&!sync&&!resync){
           // A send failed while the previous poll was in flight. Synchronize before continuing.
@@ -156,8 +157,11 @@ window.Transport=(()=>{
         }else if(c.outage||resync||sync){
           c.outage='';c.resync=false
           fire({type:'resync',room,peers})
-          if(!c.host)send('host',{kind:'sync'})
+          if(c.deferred){fire(c.deferred);c.deferred=null}
+          else if(!c.host)send('host',{kind:'sync'})
         }
+        if(c.host&&'delegate' in data)fire({type:'delegation',value:data.delegate})
+        if(!c.host&&'offer' in data)fire({type:'offer',value:data.offer})
       }
       for(const m of data.messages){
         if(c!==active)return
@@ -177,6 +181,8 @@ window.Transport=(()=>{
     }catch(e){
       if(c!==active)return
       if(c.closing)return
+      if(e.code==='demoted'&&c.host)return demote(c)
+      if(e.code==='promoting'&&c.claimRef&&!c.claiming)claim(c.claimRef)
       if(e.status===404||++c.fails>=4&&(!c.base||Date.now()>=c.deadline))return reportLoss(c)
       if(c.base)interrupt(c)
     }finally{c.polling=false}
@@ -198,14 +204,52 @@ window.Transport=(()=>{
         request('close','POST',result.id,undefined,'',base).catch(()=>{})
         return reportLoss(c,'gone')
       }
-      c.id=result.id;c.deadline=Date.now()+(host?600000:90000)
+      c.id=result.id;c.session=result.session;c.deadline=Date.now()+(host?(result.remainingMs??1800000):90000)
       if(base&&Number.isFinite(result.ttlMs))fire({type:'clock',ttlMs:result.ttlMs})
-      fire(host?{type:session?'resuming':'ready',room:result.room,session:result.session,remembered:result.remembered,protected:result.protected}:
-           {type:'open',id:'host',session:result.session,protected:result.protected})
+      const opened=host?{type:session?'resuming':'ready',room:result.room,session:result.session,remembered:result.remembered,protected:result.protected}:
+           {type:'open',id:'host',session:result.session,protected:result.protected}
+      if(!host&&result.hostAway){c.deferred=opened;interrupt(c,true,result.remainingMs)}
+      else fire(opened)
       poll(c)
     }catch(e){
+      if(c===active&&session&&e.code==='demoted'){c.session=session;return demote(c)}
       if(c===active)reportLoss(c,session?'expired':base&&!host&&e.status===404?'gone':['rate','full','password','away'].includes(e.code)?e.code:'failed',!!password)
     }
+  }
+  function demote(c){
+    if(c!==active)return
+    stop(false)
+    fire({type:'demoted',session:c.session})
+  }
+  async function nominate(data){
+    const c=active
+    if(!c?.base||!c.host||!c.id||c.outage||c.closing)throw Error('offline')
+    const result=await request('nominate','POST',c.id,JSON.stringify(data),'',c.base,c.cancel.signal)
+    if(c!==active)throw Error('changed')
+    return result
+  }
+  async function claim(ref,decline=false){
+    const c=active
+    if(!c?.base||c.host||!c.id||c.claiming)return false
+    const base=c.base,rememberTab=!window.Native&&(base===location.origin||pagesRelay(base))
+    c.claiming=true
+    c.claimRef=ref
+    try{
+      const data=await request('claim','POST',c.id,JSON.stringify({ref,decline,rememberTab}),'',base,c.cancel.signal)
+      if(c!==active)return false
+      if(decline)return true
+      if(!data.promotion||data.session!==c.session||data.id!==c.id)throw Error()
+      // Cancel only the previous receive loop, retaining the promoted connection.
+      stop(false)
+      const next=active={id:data.id,session:data.session,host:true,base,resync:true,fails:0,
+        deadline:Date.now()+data.remainingMs,lanes:new Map(),cancel:new AbortController()}
+      window.Native?.online?.(true)
+      fire({type:'promoted',data})
+      poll(next)
+      return true
+    }catch{
+      return false
+    }finally{c.claiming=false}
   }
   // A host who deliberately ends a room must get an acknowledgement.
   // Leave the transport usable if the server could not be reached.
@@ -288,6 +332,7 @@ window.Transport=(()=>{
       if(c!==active)return
       c.clips?.delete(id)
       if(c.base&&e.status!==404){
+        if(e.code==='demoted'&&c.host)return demote(c)
         if(value.kind==='join')reportLoss(c,['rate','away','password'].includes(e.code)?e.code:'lost')
         else if(e.code==='away')interrupt(c,true)
         else interrupt(c)
@@ -299,7 +344,7 @@ window.Transport=(()=>{
     if(active?.native)receive(active,event)
     else if(event.type==='back'||active?.base&&event.type==='suspend')fire(event)
   }
-  return {listen(fn){listener=fn},http,send,native,stop,rotate,revoke,wake,closeRoom,
+  return {listen(fn){listener=fn},session:()=>active?.session,http,send,native,stop,rotate,revoke,wake,closeRoom,nominate,claim,
    rooms:(base,rooms,signal)=>request('rooms','POST','',JSON.stringify({rooms}),'',base,signal),
    stats:(base,signal)=>request('stats','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
 })()

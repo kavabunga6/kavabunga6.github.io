@@ -9,14 +9,18 @@ window.rollDice=function rollDice(expr){
   return {dice,sides,mod,total:dice.reduce((a,b)=>a+b,mod)}
 }
 window.Table={
-  create(game,players,pack={}){
+  create(game,players,pack={},hostId='p0'){
     const rules=Games[game]
     if(!rules||players.length<rules.min||players.length>rules.max||players.some((p,i)=>p.id!=='p'+i||!p.name||p.bot&&!rules.bots))throw Error('players')
-    return {version:1,game,players,pack,state:rules.init(players,pack),rev:0,log:[],rolls:{}}
+    if(!players.some(p=>p.id===hostId))throw Error('host')
+    // A flow may run host-only effects before its first interactive node.
+    const state=rules.init(players,pack,hostId)
+    state.hostId=hostId
+    return {version:1,game,players,pack,hostId,state,rev:0,log:[],rolls:{}}
   },
   snapshot(s,id,onSharedDevice=false){
     if(!s.players.some(p=>p.id===id))throw Error('player')
-    return {game:s.game,players:s.players.map(({id,name,bot,avatar})=>({id,name,bot,...(avatar===undefined?{}:{avatar})})),id,rev:s.rev,
+    return {game:s.game,hostId:s.state.hostId??'p0',players:s.players.map(({id,name,bot,avatar})=>({id,name,bot,...(avatar===undefined?{}:{avatar})})),id,rev:s.rev,
       v:Games[s.game].view(s.state,id,s.players,s.pack,onSharedDevice),done:!!s.state.done,
       ...(window.TableActivity?{activity:TableActivity.view(s)}:{}),
       log:s.log.filter(e=>!e.only||e.only===id).slice(-12),
@@ -50,6 +54,8 @@ window.Table={
   usable(s){
     try{
       if(!(s&&s.version===1&&Games[s.game]&&s.players.length>=Games[s.game].min&&s.players.length<=Games[s.game].max&&s.players.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&Number.isSafeInteger(s.rev)))return false
+      const owner=s.state.hostId??'p0'
+      if(s.hostId!==undefined&&s.hostId!==owner||!s.players.some(p=>p.id===owner))return false
       return s.players.every(p=>!!this.snapshot(s,p.id).v)
     }catch{return false}
   }

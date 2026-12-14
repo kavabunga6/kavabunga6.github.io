@@ -232,8 +232,8 @@
     const {turn,step,phase,last,done}=s
     // Reveal just the rolled space, including direct finishes. A movement
     // effect never reveals the destination's clip or causes a second cue.
-    // p0 hosts the game. A TV connected as an audience member is a guest.
-    const allowed=pt=>pt.clip&&(pt.playback!=='host'||id==='p0'||onSharedDevice===true&&id!==null)
+    // A TV connected as an audience member is a guest.
+    const allowed=pt=>pt.clip&&(pt.playback!=='host'||id===(s.hostId??'p0')||onSharedDevice===true&&id!==null)
     const key=(phase==='landed'||phase==='done')&&int(last?.landed,1,points.length-1)&&allowed(points[last.landed])&&points[last.landed].clip
     const visible=values=>map(players,key=>values[key])
     return {turn,step,phase,done,positions:visible(s.positions),scores:visible(s.scores),skips:visible(s.skips),

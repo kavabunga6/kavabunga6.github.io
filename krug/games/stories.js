@@ -210,7 +210,7 @@
       if(!item||!available(s,item))return false
       let next
       if(s.tie.length) {
-        if(a.type!=='decide'||id!=='p0'||!s.tie.includes(a.index)) return false
+        if(a.type!=='decide'||id!==(s.hostId??'p0')||!s.tie.includes(a.index)) return false
         next=a.index
       } else {
         if(a.type!=='vote')return false
@@ -280,7 +280,7 @@
             solo?t('Что будете делать?','What will you do?'):t('Проголосовали','Votes in')+' · '+v.votes+' / '+players.length
           const prompt=v.tie?(host?t('Вы ведущий. Выберите один из вариантов','You’re the host. Break the tie'):t('Последнее слово за ведущим','The host breaks the tie')):
             solo?status:Number.isInteger(v.chosen)?t('Ваш голос учтён','Your vote is in'):t('За какой вариант голосуете?','Which option gets your vote?')
-          const table=!solo&&ui.table?.({compact:true,turn:v.tie?'p0':null,seats:players.map(({id})=>({id,detail:''})),
+          const table=!solo&&ui.table?.({compact:true,turn:v.tie?(ui.hostId??'p0'):null,seats:players.map(({id})=>({id,detail:''})),
             center:'<div class="st-focus">'+icon(v.tie?'clock':'users')+'<b>'+t('Тайное голосование','Secret ballot')+'</b><h2>'+status+'</h2></div>'})
           body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo?proofs:'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+cap(prompt)+(!table&&!solo?note(status):'')+
             (table?'<small class="st-vote-count">'+status+'</small>':'')+
@@ -316,10 +316,9 @@
     const same=s.feed.filter(e=>!!e.to===!!event.to)
     while(same.length>100||wireBytes(same)>46000) s.feed.splice(s.feed.indexOf(same.shift()),1)
   }
-  const gameMaster=id=>id==='p0'
   function actRpg(s,id,a,players) {
     if(!a||s.done||!seat(players,id))return false
-    const gm=gameMaster(id), hero=s.party[id]
+    const gm=id===(s.hostId??'p0'), hero=s.party[id]
     switch(a.type){
       case 'sheet': {
         const level=asNum(a.level,1,99), max=asNum(a.max,1,9999)
@@ -385,7 +384,7 @@
       }
       case 'start': {
         if(!gm||s.order.length)return false
-        const roster=players.filter(p=>players.length===1||!gameMaster(p.id)||a.include==='yes').map(p=>({id:p.id,dex:s.party[p.id].dex}))
+        const roster=players.filter(p=>players.length===1||p.id!==id||a.include==='yes').map(p=>({id:p.id,dex:s.party[p.id].dex}))
         s.order=[...roster,...s.extras].map(p=>{
           const roll=window.rollDice('d20'+signed(modifier(p.dex)))
           return {id:p.id,roll,dex:p.dex}
@@ -436,7 +435,7 @@
     if(!now)return null
     const hero=v.roster.find(p=>p.id===now.id)
     const npc=!ui.players.some(p=>p.id===now.id)
-    const player=npc?'p0':now.id
+    const player=npc?(ui.hostId??'p0'):now.id
     const who=npc?ui.t('Ход ведущего · ','GM’s turn · '):player===ui.id?ui.t('Ваш ход · ','Your turn · '):ui.t('Ходит ','Playing · ')
     return {player,npc,caption:who+ui.esc(hero.name),hp:ui.t('ОЗ ','HP ')+hero.hp+'/'+hero.max}
   }

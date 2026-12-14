@@ -192,7 +192,7 @@
   }
   function cardAction(s,id,a,players) {
     if(s.done||!a||typeof a.type!=='string') return false;
-    if(!s.match && a.type==='finish' && players[0].id===id) {s.done=true;return true;}
+    if(!s.match && a.type==='finish' && (s.hostId??'p0')===id) {s.done=true;return true;}
     if(!isTurn(s,id,players)) return false;
     const hand=s.piles[s.turn], idx=hand.indexOf(a.card);
     if(s.match) {

@@ -328,7 +328,7 @@
       return
     }
     const ids=Object.keys(s.seats).filter(id=>n.audience==='all'||
-        (n.audience==='team'&&sameTeam(s,p,id,s.turn))||id===(n.audience==='host'?'p0':s.turn))
+        (n.audience==='team'&&sameTeam(s,p,id,s.turn))||id===(n.audience==='host'?(s.hostId??'p0'):s.turn))
     if(n.action==='note'){
       log(s,{type:'note',id:'',text:n.key},n.audience==='all'?null:ids)
       return
@@ -421,7 +421,7 @@
     }
     throw Error('automatic loop')
   }
-  function init(players,p){
+  function init(players,p,hostId='p0'){
     if(!validate(p)||(p.bots==='off'&&players.some(x=>x.bot)))throw Error('flow')
     if(p.nodes.some(n=>n.type==='table')||p.minPlayers!==undefined){
       const {min,max}=TableNode.limits(p)
@@ -430,7 +430,7 @@
     const roles=p.roles.flatMap((r,i)=>Array(r.count).fill(i)).slice(0,players.length)
     while(roles.length<players.length)roles.push(p.roles.length-1)
     shuffle(roles)
-    const s={node:p.start,turn:'p0',round:1,step:0,last:0,botSteps:0,paused:false,votes:{},
+    const s={node:p.start,turn:'p0',hostId,round:1,step:0,last:0,botSteps:0,paused:false,votes:{},
       seats:{},seq:0,events:[],notes:[],done:false,earnedNodes:[]}
     if(p.variables?.length)s.variables=p.variables.map(x=>x.value)
     if(p.achievements?.some(a=>a.trigger==='all'))s.visited={}
@@ -468,15 +468,15 @@
   }
   function can(s,id,n){
     if(s.done||s.paused||!Object.hasOwn(s.seats,id))return false
-    if(n.type==='table')return TableNode.can(s.table,id,n)
+    if(n.type==='table')return TableNode.can(s.table,id,n,s.hostId)
     if(n.type==='scene'){
       if(n.mode==='vote')return !Object.hasOwn(s.votes,id)
-      if(n.mode==='host')return id==='p0'
+      if(n.mode==='host')return id===(s.hostId??'p0')
     }
     return s.turn===id
   }
   function nextSeat(s,players,p){
-    if(s.paused)return 'p0'
+    if(s.paused)return s.hostId??'p0'
     const n=node(s,p)
     return players.find(x=>!x.bot&&can(s,x.id,n))?.id||null
   }
@@ -493,7 +493,8 @@
       if(cast.length<players.length)return true
       const counts=n.options.map((_,i)=>cast.filter(x=>x===i).length)
       const tied=counts.map((_,i)=>i).filter(i=>counts[i]===Math.max(...counts))
-      index=p.tieBreak==='host'&&tied.includes(s.votes.p0)?s.votes.p0:pick(tied)
+      const hostVote=s.votes[s.hostId??'p0']
+      index=p.tieBreak==='host'&&tied.includes(hostVote)?hostVote:pick(tied)
       s.votes={}
     }
     const option=n.options[index]
@@ -550,7 +551,7 @@
       return true
     }
     if(s.paused){
-      if(a.type!=='resume'||id!=='p0')return false
+      if(a.type!=='resume'||id!==(s.hostId??'p0'))return false
       s.botSteps=0
       s.paused=false
       return true
@@ -572,14 +573,17 @@
     let next=n.next
     if(n.type==='table'){
       if(s.table.done){
-        if(id!=='p0'||a.move?.finish!==true)return false
+        if(a.move?.finish!==true)return false
+        // The standard series checks whether the host won and grants their
+        // souvenir. Custom graphs retain the turn from before the subgame.
+        if(window.standardMatch?.(p))s.turn=id
         s.lastWinners=s.table.winners.slice()
         s.lastVictors=tableVictors(s.table,n.rules)
         for(const who of s.lastWinners)s.seats[who].stats[n.stat]+=n.amount
         delete s.table
       }else{
         const phase=s.table.phase,runoff=!!s.table.runoff?.length
-        if(!TableNode.act(s.table,id,a.move,players,n))return false
+        if(!TableNode.act(s.table,id,a.move,players,n,s.hostId))return false
         const partial=n.rules==='mafia'&&phase===s.table.phase&&runoff===!!s.table.runoff.length&&!s.table.done
         if(!partial)s.step++
         next=true
@@ -662,7 +666,7 @@
     const seats=players.map(pl=>{
       const seat=s.seats[pl.id],r=role(s,p,pl.id)
       const out={id:pl.id,stats:seat.stats.slice(),cell:seat.cell,hand:seat.hand.length}
-      if(r&&(pl.id===id||r.visibility==='all'||(r.visibility==='host'&&id==='p0')||
+      if(r&&(pl.id===id||r.visibility==='all'||(r.visibility==='host'&&id===(s.hostId??'p0'))||
          (r.visibility==='team'&&sameTeam(s,p,id,pl.id)))){
         out.role={name:r.name,team:r.team,secret:r.secret,visibility:r.visibility}
       }

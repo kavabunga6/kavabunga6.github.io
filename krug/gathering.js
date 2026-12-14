@@ -3,16 +3,26 @@
 window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel})=>{
  const admission=room=>!room||room.local?'':cmd('admission',room.closed?t('Открыть вход','Open entry'):t('Закрыть вход','Close entry'),room.closed?'enter':'lock')
  const accessNote=room=>room?.closed&&!room.local?'<small>'+t('Вход закрыт. Игроки могут вернуться со своего устройства.','Entry closed. Players can rejoin on their original device.')+'</small>':''
+ const connection=(s,id)=>s.offline.includes(id)?'offline':s.reconnecting?.includes(id)?'reconnecting':'online'
+ function presence(status,extra=''){
+  const state=status==='offline'||status==='reconnecting'?status:'online'
+  const text=state==='offline'?t('Нет связи','Offline'):state==='reconnecting'?t('Переподключение','Reconnecting'):t('В сети','Online')
+  return '<span class="gc-presence'+(state==='offline'?' away':'')+extra+'" data-connection="'+state+'">'+text+'</span>'
+ }
+ function identity(p,me,detail,state){
+  return '<div class="gc-identity"><b><span>'+esc(p.name)+'</span>'+(me?t(' · вы',' · you'):'')+'</b>'+
+   '<small class="gc-meta">'+(state?presence(state):'')+(detail?'<span>'+detail+'</span>':'')+'</small></div>'
+ }
  const people=(s,room,local)=>{
-  const players=s.players.map((p,i)=>{
-   const missing=s.offline.includes(p.id),me=s.id===p.id
-   const status=i===0?t('Хозяин','Host'):p.bot?t('Бот','Bot'):missing?t('Нет связи','Offline'):local?'':s.ready.includes(p.id)?t('Готов','Ready'):t('В сети','Online')
+  const players=s.players.map(p=>{
+   const owner=p.id===(s.hostId||'p0'),state=local||p.bot?'':connection(s,p.id)
+   const detail=owner?t('Хозяин','Host'):p.bot?t('Бот','Bot'):state==='online'&&s.ready.includes(p.id)?t('Готов','Ready'):''
    let control=''
-   if(i&&room&&!room.party){
-    if(!p.bot&&!local&&!missing)control=room.audience.size<16?short('bench:'+p.id,t('Перевести в зрители','Move to spectators')+' · '+p.name,'device'):''
+   if(!owner&&room&&!room.party){
+    if(!p.bot&&!local&&state!=='offline')control=room.audience.size<16?short('bench:'+p.id,t('Перевести в зрители','Move to spectators')+' · '+p.name,'device'):''
     else control=short('dropSeat:'+p.id,t('Убрать','Remove')+' · '+p.name,'close')
    }
-   return '<div class="gc-player person">'+PlaySurface.avatar(p)+'<div><b><span>'+esc(p.name)+'</span>'+(me?t(' · вы',' · you'):'')+'</b><small class="'+(missing?'gc-away':'')+'">'+status+'</small></div>'+control+'</div>'
+   return '<div class="gc-player person">'+PlaySurface.avatar(p)+identity(p,s.id===p.id,detail,state)+control+'</div>'
   }).join('')
   const expected=room?.expected.filter(n=>!s.players.some(p=>p.name===n))||[]
   return '<section class="panel stack"><div class="split gc-occupancy"><h3>'+t('За столом','At the table')+' · <span>'+s.players.length+' / '+s.limits.max+'</span></h3>'+admission(room)+(!room&&!s.role&&s.selected&&s.gather&&!s.restore?cmd('ready',s.ready.includes(s.id)?t('Готов','Ready'):t('Я готов','Ready up'),'check','', 'aria-pressed="'+s.ready.includes(s.id)+'"'):'')+'</div>'+accessNote(room)+'<div class="gc-players">'+players+'</div>'+
@@ -40,10 +50,18 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
  }
  function audience(s,room){
    if(!s.watching)return ''
-   return '<section class="panel stack"><h3>'+t('Зрители и экраны','Spectators and screens')+' · '+s.watching+'</h3>'+
-    (room?[...room.audience].map(([id,p])=>'<div class="gc-player">'+icon('device')+'<b>'+esc(p.name)+'</b>'+
-     (p.role!=='tv'&&!room.full()&&!room.members.some(m=>m.name===p.name)?cmd('promote:'+id,t('За стол','Seat'),'plus'):'')+
-     short('endView:'+id,t('Отключить','Disconnect')+' · '+p.name,'close')+'</div>').join(''):'')+'</section>'
+   const viewers=Array.isArray(s.viewers)?s.viewers:[]
+   // Connection IDs stay on the host. The public list follows the same order.
+   const rows=room?[...room.audience]:viewers.map(p=>[null,p])
+   return '<section class="panel stack gc-audience"><h3>'+t('Зрители и экраны','Spectators and screens')+' · '+s.watching+'</h3>'+
+    rows.map(([id,p],i)=>{
+     const state=viewers[i]?.status||'online'
+     const role=p.role==='tv'?t('Общий экран','Shared screen'):t('Зритель','Spectator')
+     const promote=room&&state==='online'&&p.role!=='tv'&&!room.full()&&!room.members.some(m=>m.name===p.name)
+     const controls=room?'<span class="gc-viewer-actions">'+(promote?cmd('promote:'+id,t('За стол','Seat'),'plus'):'')+
+      short('endView:'+id,t('Отключить','Disconnect')+' · '+p.name,'close')+'</span>':''
+     return '<div class="gc-player gc-viewer">'+icon('device')+identity(p,viewers[i]?.self,role,state)+controls+'</div>'
+    }).join('')+'</section>'
  }
  function ballot(s,room,local){
   if(s.restore||s.selected)return ''
@@ -62,7 +80,7 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
  }
  function lobby(s,room,local,selectedTitle){
    const selected=!!s.selected||s.restore,n=s.players.length,missing=s.offline.length
-   const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!=='p0'&&!s.ready.includes(p.id)).length:0
+   const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!==(s.hostId||'p0')&&!s.ready.includes(p.id)).length:0
    const r=s.limits,enough=n>=r.min&&n<=r.max
    const cover=selected?'<div class="hero mini"><div class="stack"><div class="hero-count">'+icon('users')+(r.min===r.max?r.min:r.min+'–'+r.max)+'</div><h2>'+selectedTitle+'</h2></div>'+gameArt(s.game,s)+'</div>':''
    const group=s.group?'<h2>'+esc(s.group)+'</h2>':''
@@ -89,8 +107,9 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
     (names.length?'<small>'+t('Участники · ','Players · ')+names.map(esc).join(', ')+'</small>':'')+
     avatar+submit(t('Создать комнату','Create room'))+'</form>'
  }
- function manage(room,s,bot){
-   return requests(room)+(room&&!room.local?'<div class="stack compact">'+admission(room)+accessNote(room)+'</div>':'')+audience(s,room)+(room&&bot?s.offline.map(id=>cmd('replaceBot:'+id,t('Заменить ботом · ','Replace with bot · ')+esc(s.players.find(p=>p.id===id).name),'bot')).join(''):'')
+ function manage(room,s,bot,handover){
+   const controls=room&&!room.local?'<div class="stack compact gc-manage"><div>'+admission(room)+(handover?cmd('handover',t('Передать ведение','Transfer hosting'),'crown'):'')+'</div>'+accessNote(room)+'</div>':''
+   return requests(room)+controls+(room&&bot?s.offline.map(id=>cmd('replaceBot:'+id,t('Заменить ботом · ','Replace with bot · ')+esc(s.players.find(p=>p.id===id).name),'bot')).join(''):'')
  }
- return {lobby,setup,manage}
+ return {lobby,setup,manage,audience,connection,presence}
 }

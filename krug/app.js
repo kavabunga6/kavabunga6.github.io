@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.8'
+const version='0.20.0'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -180,6 +180,8 @@ function go(next,remember=true){
 }
 function back(){
  if(closing)return
+ const hostDialog=$('#host-switch[open],#host-offer[open]')
+ if(hostDialog){hostDialog.requestClose?.();return}
  if(page==='home'&&closeLibraryMenu())return
  if($('#ts-meld[open]'))return $('#ts-meld').close()
  const editorModal=$('#card-looks[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
@@ -847,7 +849,7 @@ function rememberRoom(){
  const s=host?room:snapshot
  if(!s)return
  const p=host?room.users():s.players
- const first=p?.find(x=>x.id==='p0')
+ const first=p?.find(x=>x.id===(s.hostId||'p0'))
  const playing=host?room.running:s.kind==='state'
  const selected=playing||s.selected||s.restore||s.party
  const source=host?room.pack:s
@@ -886,9 +888,71 @@ function serverField(){
  '<small>'+t('Один раз укажите адрес опубликованного сайта. Его получат приглашённые игроки.','Enter your published website once. Guests will use it to join.')+'</small>'
 }
 const continuity=RoomContinuity({t,icon,leave,wake:net.wake,notify:show,
- rejoin:seat=>net.http(false,autoRoom,onlineOrigin,{returning:protectedRoom?seat:undefined,expected:seat.session}),
+ rejoin:seat=>net.http(false,autoRoom,onlineOrigin,{returning:seat,expected:seat.session}),
  expire:()=>fail('gone')
 })
+const handover=createHostHandover({t,esc,icon,net,continuity,ownerKey:()=>personalKey(net.session()),notify:show,
+ table:()=>host&&mode==='online'?room:null})
+function hostButton(){
+ if(!host||mode!=='online'||!room||!crypto.subtle||!room.users().some(p=>!p.bot&&p.id!==room.hostId))return ''
+ return cmd('handover',t('Передать ведение','Transfer hosting'),'crown')
+}
+function assumeHosting(data){
+ const s=data.promotion
+ try{
+   if(!s?.attrs||!Games[s.game]||!Array.isArray(s.members)||s.members.length>12||
+     !s.members.every((p,i)=>p.id==='p'+i&&typeof p.name==='string'&&p.name.length<=96)||
+     !s.members.some(p=>p.id===s.attrs.hostId&&!p.bot))throw Error()
+   const party=s.party?{...s.party,players:s.members,pack:s.pack,hostId:s.attrs.hostId}:null
+   if(party){
+     party.state.hostId=s.attrs.hostId
+     if(!Table.usable(party))throw Error()
+   }
+   handover.reset();continuity.end()
+   clearTimeout(waitID);clearTimeout(btime);waiting=false
+   host=true;role='player';who=s.attrs.hostId;game=s.game;members=s.members
+   pack=s.pack;defaultRules=clone(pack);seatLimit=s.attrs.seatLimit
+   setupName=members.find(p=>p.id===who).name
+   ticket=data.room;protectedRoom=!!data.protected
+   snapshot=null;blocked=false;configureSource=null;stack=[];clearPrivate()
+   setupRoom(party,s.attrs.gather,who)
+   continuity.restore(room,s)
+   // The new host has their own library. The current pack travels with the
+   // room, but library indexes cannot be reused on another device.
+   for(const [id,vote] of room.votes){
+     const choice=s.ballot?.find(c=>c.id===vote)
+     const match=choice&&room.choices.find(c=>c.title===choice.title&&c.min===choice.min&&c.max===choice.max)
+     if(match)room.votes.set(id,match.id)
+     else room.votes.delete(id)
+   }
+   if(room.selected)room.selected='current'
+   room.interrupted=true;room.protectedRoom=protectedRoom
+   continuity.attach(data);myRooms.finish();myRooms.clock(data.ttlMs);myRooms.start(data.session,onlineOrigin)
+   continuity.clock(data.ttlMs)
+   method='hostOnline';recovering=true
+   trouble=t('Принимаем комнату…','Taking over the room…')
+   go('waiting',false)
+   show(t('Теперь вы ведущий.','You are now the host.'))
+ }catch{
+   fail('failed')
+ }
+}
+function returnAsPlayer(session){
+ if(!host||!room||mode!=='online')return
+ const player=room.users().find(p=>p.id===room.hostId)
+ const item=myRooms.find(session)
+ clearTimeout(btime);clearTimeout(waitID)
+ handover.reset();continuity.end()
+ myRooms.finish()
+ ticket=ticket||item?.room
+ const previous={session,room:ticket,origin:onlineOrigin,locked:protectedRoom,role:'player',
+    nickname:player.name,expires:item?.expires||Date.now()+12*3600000}
+ host=false;role='player';room=null;members=[];snapshot=null;pack={}
+ guestName=player.name;who=player.id;autoRoom=ticket;roomInput=RoomCode.pretty(ticket)
+ blocked=waiting=closing=recovering=false;configureSource=null;stack=[];clearPrivate()
+ launch(undefined,previous)
+ show(t('Ведение передано. Вы остались игроком.','You’re now a player at the same table.'))
+}
 let protectedRoom=false,incorrectPassword=false,recovering=false
 function authForm(){
  const title=host?t('Новый пароль комнаты','New room password'):t('Комната с паролем','Password protected')
@@ -919,8 +983,8 @@ function restoreTab(){
      }
    }
    game=s.game;mode='online';pack=party?.pack||s.pack||{};members=party?.players||s.members
-   host=true;seatLimit=s.attrs.seatLimit;onlineOrigin=s.origin;who='p0'
-   setupRoom(party,s.attrs.gather)
+   host=true;seatLimit=s.attrs.seatLimit;onlineOrigin=s.origin;who=s.attrs.hostId||'p0'
+   setupRoom(party,s.attrs.gather,who)
    continuity.restore(room,s);protectedRoom=!!room.protectedRoom;room.interrupted=true
    recovering=true;method='hostOnline'
    trouble=t('Возвращаемся в комнату…','Restoring the room…')
@@ -952,7 +1016,7 @@ function connectStatus(event){
      recovering=false
      if(restoring){
        stack=[];page=room.running&&room.party?'play':'lobby'
-       if(page==='play')snapshot=room.snapshot('p0')
+       if(page==='play')snapshot=room.snapshot(room.hostId)
      }
      if(Array.isArray(event.peers))room.synchronize(event.peers)
      else{room.interrupted=false;room.changed()}
@@ -1311,6 +1375,7 @@ function invitation(){
    '<div class="invite-actions"><button type="button" class="btn" data-copy-room="link">'+icon('link')+t('Скопировать ссылку','Copy link')+'</button>'+
    (online?cmd('rotate',t('Сменить код','Change code'),'link','',rotating?'disabled':''):links.length>1?cmd('nextIP',t('Сменить сеть','Change network'),'wifi'):'')+'</div>'+
    '<small class="invite-note"><span>'+help+'</span><span role="status"></span></small>'+
+   (page==='lobby'?hostButton():'')+
    '<div class="gc-tv">'+cmd('tvInfo',t('Подключить телевизор','Connect a TV'),'device','quiet','aria-expanded="false"')+'<div hidden><p>'+t('Откройте в браузере телевизора','In the TV browser open')+'</p><bdi>'+esc(invite)+'</bdi><p>'+t('Выберите «Общий экран · ТВ» и подтвердите вход на устройстве хозяина.','Choose Shared screen · TV and approve on the host device.')+'</p></div></div></div>'
 }
 root.addEventListener('click',async e=>{
@@ -1337,20 +1402,19 @@ root.addEventListener('click',async e=>{
  clearTimeout(status.restore)
  status.restore=setTimeout(()=>{status.textContent=''},2600)
 })
-function people(){
- const list=host?room.users():snapshot.players
- const offline=host?(mode==='local'?[]:list.filter(p=>p.id!=='p0'&&!p.bot&&!room.online.has(p.id)).map(p=>p.id)):snapshot.offline
+function people(s){
+ const list=s.players
  const humans=list.filter(p=>!p.bot).length
  const modeName=mode==='online'?t('Онлайн','Online'):mode==='bt'?'Bluetooth':mode==='local'?t('Один экран','One device'):'Wi-Fi'
  const items=list.map((p,i)=>{
-   const me=p.id===who,owner=p.id==='p0',missing=offline.includes(p.id)
+   const me=p.id===who,owner=p.id===(s.hostId||'p0'),connected=!p.bot&&mode!=='local'
    const handoff=mode==='local'&&humans>1&&!p.bot&&!me&&page==='cast'
    const role=owner?t('Хозяин стола','Host'):p.bot?t('Автоход','Autoplay'):t('Участник','Player')
    const badge=p.bot?icon('bot'):esc(Array.from(p.name.trim())[0]?.toLocaleUpperCase())
    const avatar='<span class="seat-avatar seat-'+(i%6)+'" aria-hidden="true">'+badge+(owner?'<span>'+icon('crown')+'</span>':'')+'</span>'
-   const state=missing?t('Нет связи','Offline'):me?t('Вы','You'):p.bot||mode==='local'?'':t('В сети','Online')
-   const status=state?'<span class="seat-status '+(missing?'away':me?'self':'')+'">'+state+'</span>':''
-   return '<li class="person">'+avatar+'<div class="seat-label"><b>'+esc(p.name)+'</b><small>'+role+'</small></div>'+status+
+   const status=connected?gathering.presence(gathering.connection(s,p.id),' seat-status'+(me?' self':'')):''
+   return '<li class="person">'+avatar+'<div class="seat-label"><b>'+esc(p.name)+(connected&&me?t(' · вы',' · you'):'')+'</b><small>'+role+'</small>'+status+'</div>'+
+    (!connected&&me?'<span class="seat-status self">'+t('Вы','You')+'</span>':'')+
     (handoff?cmd('pass:'+p.id,t('Передать','Pass'),'arrow','seat-pass','aria-label="'+esc(t('Передать устройство · ','Pass device to ')+p.name)+'"'):'')+'</li>'
  }).join('')
  return '<section class="roster"><div class="roster-head"><h3>'+t('За столом','At the table')+'<span>'+list.length+'</span></h3><span class="table-mode">'+icon(mode==='online'?'globe':mode==='bt'?'bluetooth':mode==='local'?'device':'wifi')+modeName+'</span></div><ul class="people">'+items+'</ul></section>'
@@ -1358,14 +1422,16 @@ function people(){
 function castDialog(){
  const existing=$('#seats'),opened=existing?.querySelector('details')?.open
  const dialog=existing||document.createElement('dialog')
- const signature=JSON.stringify([snapshot.players,snapshot.id,snapshot.offline,activeSlot,mode,ticket,room?.closed,room&&[...room.pending.keys()],room&&[...room.audience.keys()]])
+ const seats=host?room.snapshot(who):snapshot
+ const signature=JSON.stringify([seats.players,seats.id,seats.hostId,seats.offline,seats.reconnecting,seats.viewers,seats.watching,activeSlot,mode,ticket,room?.closed,room&&[...room.pending.keys()],room&&[...room.audience.keys()]])
  if(existing&&dialog.seatKey===signature)return
  dialog.seatKey=signature
  const reconnect=invitation()
  const booking=reconnect?'<details class="seat-invite" '+(opened?'open':'')+'><summary>'+icon(mode==='bt'?'bluetooth':'wifi')+t('Повторное подключение','Reconnect to the table')+'</summary>'+reconnect+'</details>':''
- const alternative=host&&mode!=='local'&&snapshot.offline?.length?cmd('offline',t('Перейти на один экран','Switch to one device')):''
+ const alternative=host&&mode!=='local'&&seats.offline?.length?cmd('offline',t('Перейти на один экран','Switch to one device')):''
+ const handover=host&&mode==='online'&&seats.players.some(p=>!p.bot&&p.id!==(seats.hostId||'p0')&&gathering.connection(seats,p.id)==='online')
  const panel='<header class="roster-cover">'+gameArt(snapshot.game,snapshot)+'<div><span>'+tableTitle()+'</span><h2 id="seats-title">'+titles().cast+'</h2></div>'+short('back',t('Закрыть','Close'),'close')+'</header>'+
-  '<div class="roster-body">'+gathering.manage(host?room:null,snapshot,host&&canBot(game,pack))+people()+booking+alternative+'</div><footer>'+cmd('returnToPlay',t('Вернуться к игре','Back to game'),'play','primary')+'</footer>'
+  '<div class="roster-body">'+gathering.manage(host?room:null,seats,host&&canBot(game,pack),handover)+people(seats)+gathering.audience(seats,host?room:null)+booking+alternative+'</div><footer>'+cmd('returnToPlay',t('Вернуться к игре','Back to game'),'play','primary')+'</footer>'
  const previous=document.activeElement?.dataset.go,scroll=existing?.querySelector('.roster-body').scrollTop||0
  dialog.innerHTML=panel
  const reconnectPanel=dialog.querySelector('.seat-invite')
@@ -1474,7 +1540,7 @@ function choices(){
  return res
 }
 function lobby(){
- const s=host?room.snapshot('p0'):snapshot
+ const s=host?room.snapshot(room.hostId):snapshot
  if(host)room.botOK=canBot(game,pack)
  return gathering.lobby(s,host?room:null,mode==='local',s.selected||s.restore?name(game,host?pack:s):'')
 }
@@ -1509,7 +1575,7 @@ function roomAgain(){
    clearTimeout(btime);clearTimeout(waitID)
    room.members=members=was.players.map(p=>({...p}))
    room.party=null;room.running=false;room.manualPause=false;room.pausedAt=0
-   snapshot=null;waiting=false;blocked=false;who='p0';clearPrivate()
+   snapshot=null;waiting=false;blocked=false;who=room.hostId;clearPrivate()
  }
  room.gather=true;room.selected='';room.resetBallot()
  game=room.game='town';pack=room.pack={};defaultRules={}
@@ -1525,6 +1591,7 @@ function seatPrompt(){
 }
 function pausePanel(){
  const names=snapshot.players.filter(p=>snapshot.offline.includes(p.id)).map(p=>esc(p.name))
+ if(snapshot.handingOver)return '<div class="panel stack gc-pause">'+subhead('crown',t('Передача ведения','Transferring hosting'))+'<p>'+t('Ждём подтверждения нового ведущего.','Waiting for the new host to accept.')+'</p></div>'
  return '<div class="panel stack gc-pause">'+subhead('clock',t('Партия на паузе','Game paused'))+'<p>'+
  (names.length?t('Ждём подключения · ','Waiting for ')+names.join(', '):t('Перерыв. Хозяин продолжит игру.','Taking a break. The host can resume play.'))+'</p>'+
  (host?(names.length?cmd('cast',t('Управлять местами','Manage seats'),'users','primary'):cmd('pause',t('Продолжить игру','Resume game'),'play','primary')):'')+'</div>'
@@ -1568,7 +1635,7 @@ function meetingAction(k,v,w){
  }
  case 'vote':case 'ready':{
    const msg={kind:k,choice:v,version:host?room.version:snapshot.version,ready:!snapshot?.ready?.includes(who)}
-   return host?room.ballot('p0',msg):net.send('host',msg)
+   return host?room.ballot(room.hostId,msg):net.send('host',msg)
  }
  case 'pick':return configureRoom(v)
  case 'configure':return configureRoom()
@@ -1609,7 +1676,7 @@ const sharedScreen=v=>mode==='local'&&v.players.filter(p=>!p.bot).length>1
 const finishMove=step=>({type:'table',step,move:{finish:true}})
 function againRound(){
  const s=room?.party
- if(!host||who!=='p0'||!s?.state?.table?.done||!standardMatch(s.pack)||snapshot.v.step!==s.state.step)return invalid()
+ if(!host||who!==room?.hostId||!s?.state?.table?.done||!standardMatch(s.pack)||snapshot.v.step!==s.state.step)return invalid()
  // Run the two normal graph transitions, including awards, before broadcasting.
  const next=clone(s)
  if(!Table.apply(next,who,finishMove(s.state.step))||
@@ -1623,7 +1690,7 @@ function play(){
  if(snapshot.paused)return pending+pausePanel()
  if(snapshot.role)return Audience.render(snapshot,{t,esc,icon})
  const v=snapshot
- const ui={...baseUI(),pack:{},id:v.id,shared:sharedScreen(v),host:v.id==='p0',players:v.players,cover:v.cover||v.game,hints:guideOn(),avatar:PlaySurface.avatar,
+ const ui={...baseUI(),pack:{},id:v.id,shared:sharedScreen(v),host:v.id===(v.hostId||'p0'),hostId:v.hostId||'p0',players:v.players,cover:v.cover||v.game,hints:guideOn(),avatar:PlaySurface.avatar,
    reject:reason=>'data-reject="'+esc(reason)+'"'}
  ui.table=opts=>PlaySurface.table(ui,opts)
  const tableDone=v.v.table?.done
@@ -1686,7 +1753,7 @@ function pageBody(){
      const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+t('Передайте устройство игроку','Pass the device to')+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+'</div>'
      return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
    }
-   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger')+'</div>'
+   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+hostButton()+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger')+'</div>'
    case 'exit':return exitPanel()
    case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
    case 'drop':{
@@ -1914,14 +1981,14 @@ function nextSeat(s){
  const x=s.state
  if(s.game==='flow')return Games.flow.nextSeat(x,s.players,s.pack)||who
  if(s.game==='town'){
-   next=x.phase==='talk'?'p0':x.live.find(id=>!(id in x.choices)&&humans.some(p=>p.id===id))||who
- }else if(s.game==='story')next=x.tie.length?'p0':humans.find(p=>!(p.id in x.votes))?.id||'p0'
+   next=x.phase==='talk'?room.hostId:x.live.find(id=>!(id in x.choices)&&humans.some(p=>p.id===id))||who
+ }else if(s.game==='story')next=x.tie.length?room.hostId:humans.find(p=>!(p.id in x.votes))?.id||room.hostId
  return next
 }
 function commit(protectSeat=false){
  const s=room.party
  room.tick();logResult(s)
- const receipt=progressFor(s,'p0').receipt
+ const receipt=progressFor(s,room.hostId).receipt
  if(receipt)passport.receive(receipt)
  persist();room.broadcast()
  const next=nextSeat(s)
@@ -1976,10 +2043,13 @@ function sendAct(a,form){
  }
 }
 function invalid(){show(t('Действие недоступно. Проверьте ввод или дождитесь своего хода.','Action unavailable. Check your input or wait for your turn.'))}
-function setupRoom(s=null,gather=false){
+function setupRoom(s=null,gather=false,hostId=s?.hostId||s?.state?.hostId||'p0'){
  const e=s?.evening
- if(members[0]&&!members[0].bot)members[0].profileId=passport.id()
- room=new TableRoom({game,pack,net,progress:progressFor,seatLimit,party:s,members,commit,gather,selected:gather?'':'current',choices:trial?[]:choices(),
+ const owner=members.find(p=>p.id===hostId&&!p.bot)
+ if(owner)owner.profileId=passport.id()
+ else hostId='p0'
+ who=hostId
+ room=new TableRoom({hostId,game,pack,net,checkpoint:handover.changed,progress:progressFor,seatLimit,party:s,members,commit,gather,selected:gather?'':'current',choices:trial?[]:choices(),
    local:mode==='local',onlineRoom:mode==='online',running:false,eveningId:e?.id||gen(),group:e?.name||'',groupId:e?.groupId||'',
    change(){
     if(room.party&&room.running){
@@ -1991,7 +2061,7 @@ function setupRoom(s=null,gather=false){
 }
 function startGame(again=false){
  if(!again&&!room.party&&room.gather){
-   if(!room.selected||room.missing().length||!room.local&&room.members.some(p=>!p.bot&&p.id!=='p0'&&!room.ready.has(p.id)))return invalid()
+   if(!room.selected||room.missing().length||!room.local&&room.members.some(p=>!p.bot&&p.id!==room.hostId&&!room.ready.has(p.id)))return invalid()
  }
  let s=room.party
  const sharedRestore=!!s&&!again&&mode==='local'&&s.players.filter(p=>!p.bot).length>1
@@ -1999,14 +2069,14 @@ function startGame(again=false){
    try{
      const players=(s?.players||room.members).map(p=>({...p}))
      if(players.length<rulesFor(game,pack).min||players.length>room.limits().max||new Set(players.map(x=>x.name)).size!==players.length)return invalid()
-     s={...Table.create(game,players,pack),mode,uid:gen(),evening:{id:room.eveningId,groupId:room.groupId,name:room.group,startedAt:Date.now(),pausedMs:0}}
+     s={...Table.create(game,players,pack,room.hostId),mode,uid:gen(),evening:{id:room.eveningId,groupId:room.groupId,name:room.group,startedAt:Date.now(),pausedMs:0}}
    }catch{return invalid()}
  }
  s.resultId??=s.uid
  s.gameId??=localGames.gameId(s.game,defaultRules&&game===s.game?defaultRules:s.pack)
  if(s.evening?.suspended){s.evening.pausedMs+=Math.max(0,Date.now()-s.evening.suspended);delete s.evening.suspended}
  room.running=true;room.local=mode==='local';room.manualPause=false;room.pausedAt=0;room.boardPeers.clear()
- s.mode=mode;s.seatLimit=room.seatLimit;if(mode==='online')s.protectedRoom=protectedRoom;room.party=s;who='p0';blocked=false;waiting=false
+ s.mode=mode;s.seatLimit=room.seatLimit;if(mode==='online')s.protectedRoom=protectedRoom;room.party=s;who=room.hostId;blocked=false;waiting=false
  clearPrivate();snapshot=room.snapshot(who);stack=[];page='play'
  commit(sharedRestore);window.scrollTo(0,0)
 }
@@ -2042,7 +2112,7 @@ function launch(password,previous){
    // Only present an existing guest key to the same server and known invitation.
    const known=previous||!host&&!password&&myRooms.list().find(r=>r.locked&&r.role!=='host'&&r.origin===onlineOrigin&&r.room===autoRoom)
    const seat=known&&personalKey(known.session,true)
-   const returning=seat&&known.locked?{session:known.session,key:seat}:undefined
+   const returning=seat?{session:known.session,key:seat}:undefined
    if(previous&&seat){
      myRooms.start(previous.session,onlineOrigin)
      continuity.attachGuest(previous,seat,true)
@@ -2060,6 +2130,7 @@ function launch(password,previous){
  }
 }
 function exitHost(){
+ handover.reset()
  myRooms.finish(host)
  continuity.end();recovering=false;incorrectPassword=false;protectedRoom=false
  if(room&&host)for(const peer of [...room.seats.keys(),...room.audience.keys(),...room.pending.keys()])net.send(peer,{kind:'ended'})
@@ -2082,6 +2153,7 @@ function fail(code){
    net.stop()
    return
  }
+ handover.reset()
  myRooms.finish(code==='ended'||code==='gone'||code==='expired')
  ProblemReport.connection(code)
  continuity.end();recovering=false
@@ -2103,6 +2175,11 @@ function fail(code){
 }
 net.listen(event=>{
  const {type,id,text}=event
+ if(type==='delegation'){if(host)handover.status(event.value);return}
+ if(type==='offer'){if(!host)handover.receive(event.value);return}
+ if(type==='promoted')return assumeHosting(event.data)
+ if(type==='demoted')return returnAsPlayer(event.session)
+ if(type==='presence'){if(host&&room)room.presence(event.peers);return}
  if(type==='interrupted'||type==='rotateFailed')ProblemReport.connection(type)
  if(['clock','resuming','interrupted','away','resync'].includes(type))return connectStatus(event)
  if(type==='error'&&event.code==='password'&&mode==='online'){
@@ -2258,6 +2335,7 @@ function downloadJSON(file,payload){
 function handle(cmdName){
  const [k,v,w]=cmdName.split(':')
  switch(k){
+ case 'handover':return handover.open()
  case 'returnToPlay':case 'back':return back()
  case 'home':return leave()
  case 'leave':return confirmExit()
@@ -2519,7 +2597,7 @@ $('#import').addEventListener('change',async e=>{
    await installPack(obj)
  }catch{show(t('Проверьте JSON. Для ходилок и игр с фото карт доступно 2 МБ, для остальных игр 220 КБ.','Check JSON. Up to 2 MB for race games or games with card photos, 220 KB otherwise.'))}
 })
-window.addEventListener('keydown',e=>{if($('#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open],#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
+window.addEventListener('keydown',e=>{if($('#host-switch[open],#host-offer[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open],#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
 // Public fragments work under a static subdirectory, including GitHub Pages.
 // Only known screens and public game keys are navigable. A URL never runs an action.
 const webRoutes=!native&&!embeddedTag&&/^https?:$/.test(location.protocol)

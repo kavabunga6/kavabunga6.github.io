@@ -64,9 +64,9 @@
  const mafiaConfig=n=>({tie:n.tie??'again',reveal:n.reveal??'yes',shadows:String(n.mafiaCount??1),intro:n.text})
  const mafia={
    init(players,n){return Games.town.init(players,mafiaConfig(n))},
-   can(s,id){return !s.done&&(s.phase==='talk'?id==='p0':s.live.includes(id)&&!Object.hasOwn(s.choices,id))},
-   act(s,id,a,players,n){
-     if(!Games.town.act(s,id,a,players,mafiaConfig(n)))return false
+   can(s,id,hostId){return !s.done&&(s.phase==='talk'?id===hostId:s.live.includes(id)&&!Object.hasOwn(s.choices,id))},
+   act(s,id,a,players,n,hostId){
+     if(!Games.town.act(s,id,a,players,mafiaConfig(n),hostId))return false
      if(s.done)s.winners=players.filter(p=>(s.roles[p.id]==='shadow')===(s.winner==='shadow')).map(p=>p.id)
      return true
    },
@@ -91,10 +91,10 @@
  window.TableNode={
   valid,limits,optionKeys,publicRules,
   init(n,players){return engine(n.rules).init(players,n)},
-  can(s,id,n){return s.done?id==='p0':engine(n.rules).can(s,id)},
-  act(s,id,a,players,n){
+  can(s,id,n,hostId='p0'){return s.done?id===hostId:engine(n.rules).can(s,id,hostId)},
+  act(s,id,a,players,n,hostId='p0'){
    if(!a||typeof a!=='object'||Array.isArray(a)||s.done)return false
-   return engine(n.rules).act(s,id,a,players,n)===true
+   return engine(n.rules).act(s,id,a,players,n,hostId)===true
   },
   bot(s,id,players,n){return engine(n.rules).bot(s,id,players,n)},
   view(s,id,players,n){return {done:!!s.done,...(s.done?{winners:s.winners.slice()}:{}),value:engine(n.rules).view(s,id,players,n)}}

@@ -7,6 +7,16 @@ dialog.outage::backdrop{background:#0b0b1bcc}
 dialog.outage strong{color:var(--accent);font-variant-numeric:tabular-nums}
 .outage-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:stretch;gap:10px}
 .outage-actions .btn{min-height:48px}
+dialog.host-dialog{max-height:calc(100dvh - 2rem);width:min(30rem,calc(100% - 28px));margin:auto;color:var(--ink);box-shadow:0 12px 48px #10101e45}
+dialog.host-dialog::backdrop{background:#0b0b1bcc}
+.host-dialog h2{display:flex;align-items:center;gap:10px;font-size:1.35rem}
+.host-dialog h2 .ico{flex:none;color:var(--accent);width:1.35em;height:1.35em}
+.host-dialog .host-notice{border-radius:14px;background:var(--soft);padding:12px 14px;font-size:.94rem}
+.host-dialog .btn,.host-dialog select{width:100%;min-width:0;min-height:48px}
+.host-dialog select{padding-inline-end:44px;text-overflow:ellipsis}
+.host-dialog .host-error:empty{display:none}
+.host-dialog .host-error{color:var(--danger)}
+.host-dialog small{line-height:1.4;color:var(--muted)}
 @media(min-width:31.01rem) and (max-width:979px){.gc-layout .ticket .room-meta{justify-content:start}}
 /* One real field keeps the code pasteable and keyboard-accessible. */
 #joining{container-type:inline-size}

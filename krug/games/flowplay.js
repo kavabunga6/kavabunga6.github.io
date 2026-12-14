@@ -90,7 +90,7 @@
     const label={scene:t('Сцена','Scene'),vote:t('Голосование','Vote'),roll:t('Проверка','Check'),move:t('Перемещение','Movement'),card:cardLabel[operation],end:t('Финал','Finale')}
     const stats=s=>'<div class="fp-stats">'+v.stats.map((label,i)=>'<div><span>'+e(label)+'</span><b>'+e(s.stats[i])+'</b></div>').join('')+'</div>'
     const stat=i=>e(v.stats[i])
-    const active=n.mode==='host'?'p0':v.turn
+    const active=n.mode==='host'?(u.hostId??'p0'):v.turn
     const actionLabel={
       scene:t('Выбирает','Choosing'),move:t('Ходит','Moving'),roll:t('Бросает кубик','Rolling'),
       card:({play:t('Играет карту','Playing a card'),discard:t('Сбрасывает','Discarding'),
@@ -266,7 +266,7 @@
     const round=t('Раунд ','Round ')+e(v.round)+' · '+label[kind]
     const illustration=u.cover&&u.cover!=='flow'&&window.art?.(u.cover)
     const table=!v.done&&!v.paused&&players.length>1&&(kind==='vote'||kind==='scene'||kind==='card')&&u.table?.({
-      compact:true,turn:vote?null:n.mode==='host'?'p0':v.turn,
+      compact:true,turn:vote?null:active,
       backPhoto:decks?.length&&decks.every(d=>d.backPhoto===decks[0].backPhoto)?decks[0].backPhoto:null,
       seats:v.seats.map(s=>({id:s.id,count:v.deck?s.hand:null,badge:!vote&&s.id===active,detail:!vote&&s.id===active?actionLabel:''})),
       center:'<div class="fp-focus">'+(illustration?'<div class="tc-emblem">'+illustration+'</div>':picture(kind))+

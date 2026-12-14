@@ -61,9 +61,9 @@
     if(night)s.phase='talk'
     else {s.phase='night';s.turn++}
   }
-  function act(s,id,a,players,p){
+  function act(s,id,a,players,p,hostId=s.hostId??'p0'){
     if(s.done)return false
-    if(a.type==='discuss'&&id==='p0'&&s.phase==='talk'){
+    if(a.type==='discuss'&&id===hostId&&s.phase==='talk'){
       s.phase='vote';return true
     }
     if(a.type!=='choose'||!targets(s,id).includes(a.target))return false

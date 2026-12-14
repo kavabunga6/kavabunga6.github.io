@@ -62,16 +62,18 @@ window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
    // The existing room list supplies the invitation and seat on rejoin.
    if(guest&&admitted&&id)checkpoint(origin,{guest:true})
  }
- function suspend(room,origin=location.origin){
-   if(!room||!id||guest)return
+ const fields=['hostId','seatLimit','selected','gather','group','groupId','eveningId','protectedRoom','manualPause','pausedAt','running','expected','closed','version']
+ function roomState(room){
    const party=room.party
-   const fields=['seatLimit','selected','gather','group','groupId','eveningId','protectedRoom','manualPause','pausedAt','running','expected','closed','version']
    const state={game:room.game,pack:party?null:room.pack,uid:party?.uid,
       members:room.users().map(({name,id,avatar,bot,token})=>({name,id,avatar,bot,token})),
       attrs:Object.fromEntries(fields.map(k=>[k,room[k]]))}
    for(const name of ['seats','audience','pending','acked','votes','ready'])state[name]=[...room[name]]
    if(room.returnViewers?.size)state.returnViewers=[...room.returnViewers]
-   checkpoint(origin,state)
+   return state
+ }
+ function suspend(room,origin=location.origin){
+   if(room&&id&&!guest)checkpoint(origin,roomState(room))
  }
  function take(origin=location.origin){
    try{
@@ -82,14 +84,14 @@ window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
      // Older checkpoints came from same-origin web hosts only.
      if(state.origin===undefined)state.origin=location.origin
      if(!origin||state.origin!==origin||typeof state.session!=='string'||!/^[a-f0-9]{32}$/.test(state.session)||
-        !Number.isFinite(state.time)||state.time<=Date.now()-(state.guest===true?12*3600000:600000)||state.time>Date.now())return null
+        !Number.isFinite(state.time)||state.time<=Date.now()-(state.guest===true?12*3600000:1800000)||state.time>Date.now())return null
      if(state.guest===true)return {guest:true,session:state.session,origin}
      if(!Array.isArray(state.members)||!state.attrs)return null
      return state
    }catch{return null}
  }
  function restore(room,s){
-   Object.assign(room,s.attrs)
+   for(const field of fields)if(Object.hasOwn(s.attrs,field))room[field]=s.attrs[field]
    for(const name of ['seats','audience','pending','acked','votes'])room[name]=new Map(s[name])
    room.returnViewers=new Map(s.returnViewers||[])
    room.ready=new Set(s.ready)
@@ -120,7 +122,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
    }
  }
  function waiting(event,hosting){
-   deadline=event.until||Date.now()+600000
+   deadline=event.until||Date.now()+1800000
    const away=event.type==='away'
    if(guest&&admitted&&until){
      clearTimeout(expiryTimer)
@@ -165,5 +167,5 @@ window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
  function badge(lock){
    return '<div class="room-meta"><span>'+icon(lock?'lock':'globe')+(lock?t('С паролем','Password protected'):t('Онлайн','Online'))+'</span><span data-room-ttl></span></div>'
  }
- return {field,badge,attach,attachGuest,admitGuest,retryGuest,suspend,suspendGuest,take,restore,end,waiting,finishPause,clock,updateClock,paused:()=>!!dialog}
+ return {field,badge,roomState,attach,attachGuest,admitGuest,retryGuest,suspend,suspendGuest,take,restore,end,waiting,finishPause,clock,updateClock,paused:()=>!!dialog}
 }
