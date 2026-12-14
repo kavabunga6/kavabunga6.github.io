@@ -21,7 +21,7 @@ window.saveInfo=(save,t)=>{
    break
   case 'thousand':
    parts.push(target(v.target),deal(v.number),({
-    bid:t('Торги','Bidding'),pickup:t('Прикуп','Talon'),pass:t('Передача карт','Passing cards'),contract:t('Заказ','Contract'),
+    ready:t('До торгов','Before bidding'),bid:t('Торги','Bidding'),pickup:t('Прикуп','Talon'),pass:t('Передача карт','Passing cards'),contract:t('Заказ','Contract'),
     play:t('Розыгрыш','Trick play'),result:t('Итоги раздачи','Deal result')
    })[v.phase])
    scores=v.total

@@ -3,6 +3,10 @@
 .ts-actions,.ts-bonuses{display:grid;align-items:stretch;gap:8px;grid-auto-rows:1fr}
 .ts-actions{position:relative;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:100%}
 .ts-actions .btn{min-height:44px;height:100%;padding:7px 12px;line-height:1.15;justify-content:center;gap:6px;margin:0}
+.ts-game .btn.ts-key{background:#ffda8b;color:#271a3c;border-color:transparent;font-weight:750}
+.ts-game .btn.ts-key:hover{background:#ffe5a9}
+.ts-game .btn.ts-key:active{background:#ffca64}
+.ts-game .btn.ts-key:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .ts-actions:has(.ts-amount){display:flex;gap:8px;align-items:stretch}
 .ts-actions:has(.ts-amount) .btn{height:auto;min-width:44px;white-space:nowrap}
 .ts-amount{
@@ -48,10 +52,6 @@
 .ts-tablecards .cl-back:last-child{transform:rotate(9deg) translateY(3%)}
 .ts-tablecards:has(.cl-back){gap:0;padding-bottom:8px}
 .ts-tablecards .cl-back+.cl-back{margin-inline-start:calc(var(--ts-w) * -.23)}
-.ts-center .pt-score{max-width:630px;justify-self:center}
-.ts-center .pt-score tbody tr{border-color:#ffffff30}
-.ts-center .pt-score small{color:#d8f6e8}
-.ts-center .pt-self,.ts-center .pt-score td:last-child{color:#ffdc89}
 .ts-help h4{margin:14px 0 4px}
 .ts-bonuses{margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .ts-bonuses>span{padding:7px 4px;background:var(--soft);border-radius:12px;font-weight:650}
@@ -64,9 +64,6 @@
  .ts-actions:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
 }
 @container(max-width:26rem){
- .ts-center .pt-score{font-size:clamp(12px,3.8cqw,15px)}
- .ts-center .pt-score :is(th,td){padding:6px 3px}
- .ts-center .pt-score thead th:first-child{font-size:0}
  .ts-game .cl-head strong{text-align:center}
 }
 @media(max-height:630px){
@@ -119,41 +116,124 @@
 .ts-actions .ts-declare{white-space:nowrap;overflow-wrap:normal}
 .ts-declare .ico:last-child{width:1em;height:1em}
 .ts-bonuses>.ts-aces{grid-column:1/-1}
-body:has(#ts-meld[open]){overflow:hidden}
-#ts-meld{
+body:has(#ts-write-dialog[open]){overflow:hidden}
+#ts-write-dialog{
  color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
  padding:clamp(14px,3vw,24px);width:min(30rem,calc(100% - 24px));margin:auto;
  max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
  overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 70px #08082240;container-type:inline-size
 }
-#ts-meld::backdrop{background:#08091da8}
-#ts-meld[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-#ts-meld h2{font-size:1.28rem}
-#ts-meld p{font-size:.94rem;line-height:1.4;color:var(--muted)}
-#ts-meld .ts-why{padding:.75em 1em;color:var(--ink);border-radius:12px;background:var(--soft)}
-#ts-meld .ts-suits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
-#ts-meld .btn{min-height:46px;gap:7px;padding:8px 12px}
-#ts-meld .ts-suits .btn{justify-content:flex-start;text-transform:capitalize}
-#ts-meld .ts-suits b{margin-inline-start:auto}
-#ts-meld .btn[data-act]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
-#ts-meld:has([data-reject]) .btn[data-act]{background:var(--surface);border-color:var(--line);color:var(--ink)}
-#ts-meld .btn:disabled{opacity:.64}
-#ts-meld [role=status]{color:var(--danger)}
-#ts-meld [role=status]:empty{display:none}
-@media(min-width:520px) and (max-height:460px){
- #ts-meld[open]{width:min(48rem,calc(100% - 24px));padding:12px 16px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
- #ts-meld>*{grid-column:1/-1}
- #ts-meld p{font-size:.875rem;line-height:1.28}
- #ts-meld h2{font-size:1.1rem}
- #ts-meld .ts-suits{grid-template-columns:repeat(4,minmax(0,1fr))}
- #ts-meld .ts-suits .btn{display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 6px;padding:5px}
- #ts-meld .ts-suits .btn>span:nth-child(2){grid-row:2;grid-column:1/-1}
- #ts-meld .ts-aces{grid-column:1}
- #ts-meld .ts-aces~.quiet{grid-column:2}
- #ts-meld [role=status]{order:1}
+#ts-write-dialog::backdrop{background:#08091da8}
+#ts-write-dialog[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#ts-write-dialog h2{font-size:1.28rem}
+#ts-write-dialog p{font-size:.94rem;line-height:1.4;color:var(--muted)}
+.ts-auto{min-height:44px;text-align:start}
+.ts-game .ts-start{display:grid;align-content:center;justify-self:center;gap:6px;max-width:100%;margin-inline:auto}
+.ts-game .ts-start .btn{min-height:44px;background:#ffda8b;color:#271a3c;border-color:transparent;padding:8px 18px;font-size:1rem}
+.ts-game .ts-start .ts-auto{font-size:min(.94rem,16px);color:white;gap:12px;padding-inline:12px;border-radius:14px;background:#08292c66}
+.ts-game .ts-start .ts-auto input{box-shadow:0 0 0 1px #ffffff90}
+.ts-game .ts-write{justify-self:center;width:fit-content;margin-inline:auto;min-height:44px;color:white;background:#093939aa;border-color:#ffffff77}
+.ts-game .ts-write:hover{background:#093939}
+#ts-write-dialog .ts-preview{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:12px;background:var(--soft);border-radius:12px;overflow-wrap:anywhere}
+#ts-write-dialog .ts-preview b{text-align:end;font-variant-numeric:tabular-nums}
+#ts-write-dialog .ts-confirm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ts-write-dialog .ts-confirm button{min-height:46px;padding-inline:6px}
+@container(max-width:17rem){
+ #ts-write-dialog .ts-confirm{grid-template-columns:1fr}
 }
-@container(max-width:21rem){
- #ts-meld .ts-suits .btn{display:grid;grid-template-columns:auto auto;justify-content:center;padding-inline:5px}
- #ts-meld .ts-suits .btn>span:nth-child(2){grid-row:2;grid-column:1/-1}
-}
+.ts-actions .ts-auto{gap:9px;padding:4px 10px;background:var(--tint);border-radius:12px;color:var(--accent);font-size:min(.94rem,4.7cqw)}
+.ts-declare[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint)}
 
+/* A fixed action row next to the hand, whether waiting, bidding or leading.
+   Keep the hand caption and the footprint of a ten-card fan across turns. */
+@media(max-width:839px),(max-height:520px){
+ #app .shell.play .ts-game:has([data-fan])>.pt-wrap{order:-1}
+ #app .shell.play .ts-game:has([data-fan])>.cl-head{
+   display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+   height:max(44px,2.4rem);padding:0
+ }
+ #app .shell.play .ts-game:has([data-fan])>.cl-head strong{text-align:center;line-height:1.2;font-size:min(1rem,4.55cqw)}
+ #app .shell.play .ts-game:has([data-fan])>.cl-head:has(.ts-declare,.ts-auto){grid-template-columns:minmax(0,1fr) auto}
+ #app .ts-game .cl-head:has(.ts-amount) strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #app .ts-game .ts-amount{width:auto}
+ #app .ts-game.cl-game .cl-pocket>h3{display:flex;min-height:1.2em;font-size:min(.9rem,4.6cqw)}
+ #app .ts-game .cl-pocket [data-fan]{--fan-base:max(52px,min(22vw,11svh,160px))}
+}
+@media(max-width:839px) and (min-height:521px){
+ #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger) .pt{
+  --pt-h:clamp(236px,calc(57svh - 145px),400px);--pt-gutter:5px;
+  grid-template-rows:minmax(max-content,1fr) auto minmax(max-content,1fr);
+  --ts-w:clamp(40px,calc(12svh - 38px),72px)
+ }
+ #app .ts-game .pt-top{align-self:start}
+ #app .ts-game .pt-bottom{align-self:end}
+ /* Reserve room under the trick for names and a note or the 44px pickup button. */
+ #app .shell.play .ts-game:has([data-fan]) .ts-tablecards{--ts-w:inherit}
+ #app .ts-game .ts-center:has(>.ts-tablecards){min-height:calc(var(--ts-w) * 1.4 + 50px);align-content:start}
+ #app .ts-game .pt-meta,#app .ts-game .cl-note{font-size:min(.88rem,14px);line-height:1.2}
+ #app .ts-game .ts-played{font-size:min(.81rem,14px);gap:3px}
+ #app .ts-game .pt-meta{gap:4px 8px;flex-wrap:nowrap;min-height:1.45em}
+ #app .ts-game .ts-call{min-width:0}
+ #app .ts-game .pt-meta>:not(.ts-call),#app .ts-game .ts-call b{flex:none;white-space:nowrap}
+}
+@media(max-height:520px) and (min-width:560px){
+ /* New scoring notes grow downwards instead of resizing the hand track. */
+ #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger){grid-template-rows:max-content max-content 1fr}
+}
+/* Deal recap */
+.ts-recap .ts-center{display:grid;place-items:center}
+.ts-recap .ts-call{color:#ffdc89}
+.ts-recap .pt-person .pt-detail{display:block;max-width:100%;font-size:clamp(.85rem,1.22cqw,1.12rem)}
+.ts-recap .pt-person .pt-label{display:grid;gap:3px}
+.ts-recap .pt-person .pt-avatar{flex:none}
+.ts-recap .ts-change{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.ts-recap .ts-change .ico{width:1em;height:1em;opacity:.65}
+.ts-recap .ts-change strong{color:#fff;font-weight:720}
+.ts-recap .ts-gain b{color:#89efd0}
+.ts-recap .ts-loss b{color:#ffabb5}
+.ts-outcome{
+ --mark:#98f7d8;position:relative;width:min(100%,clamp(200px,36svh,430px));aspect-ratio:220/140;
+ color:var(--mark);container-type:inline-size;margin-inline:auto;filter:drop-shadow(0 6px 10px #02172326)
+}
+.ts-outcome.ts-missed{--mark:#ff9a9f}
+.ts-outcome.ts-written{--mark:#ffda8b}
+.ts-outcome.ts-written b{font-size:calc(54cqw / var(--digits))}
+.ts-outcome svg{display:block;width:100%;height:100%}
+.ts-outcome div{position:absolute;inset:10% 27% 21%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1cqw;font-variant-numeric:tabular-nums}
+.ts-outcome b{color:white;font-size:calc(51cqw / var(--digits));line-height:1;letter-spacing:-.04em}
+.ts-outcome span{color:#fff5d5;font-weight:620;font-size:max(12px,calc(46cqw / var(--length)));line-height:1.2}
+.ts-outcome i{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:grid;place-items:center;width:18%;aspect-ratio:1;border:3px solid #11504c;border-radius:50%;background:var(--mark);color:#082c31}
+.ts-outcome .ico{width:67%;height:67%;stroke-width:2.6}
+.ts-next{display:flex;justify-content:center}
+.ts-next .btn{width:min(100%,28rem);min-height:50px;justify-content:center;gap:12px}
+.ts-breakdown>div{overflow:auto;margin-block-start:12px}
+.ts-breakdown .pt-score{zoom:var(--scoreScale,1)}
+.ts-breakdown .pt-self{color:var(--accent)}
+@container(max-width:34rem){
+ .ts-breakdown .pt-score{font-size:clamp(12px,3.8cqw,15px)}
+ .ts-breakdown .pt-score :is(th,td){padding:6px 3px}
+ .ts-breakdown .pt-score thead th:first-child{font-size:0}
+ .ts-recap .pt-top .pt-person{padding:5px 8px;gap:6px;border-radius:18px}
+ .ts-recap .pt-top .pt-person .pt-detail{font-size:clamp(12px,3.7cqw,15px)}
+ .ts-recap .pt-top .pt-person .pt-avatar{width:clamp(25px,9cqw,36px)}
+ .ts-recap .ts-change{gap:2px}
+ .ts-recap .pt-top .pt-person .pt-name{font-size:clamp(13px,3.9cqw,16px)}
+}
+@media(min-height:521px){
+ #app .shell.play .ts-recap .pt{--pt-h:clamp(282px,51svh,680px)}
+}
+@media(max-height:520px){
+ #app .shell.play .ts-recap .pt{--pt-h:clamp(154px,calc(100svh - 148px),300px);--pt-gutter:2px;padding-block:0}
+ #app .ts-recap .pt-person{padding:3px 9px 3px 5px}
+ #app .ts-recap .pt-person .pt-avatar{width:29px}
+ #app .ts-recap .pt-person .pt-label{display:flex;gap:8px;align-items:center}
+ #app .ts-recap .pt-person .pt-detail{font-size:13px;flex-shrink:0}
+ #app .ts-recap .pt-center{padding:0;gap:0}
+ #app .ts-recap .pt-meta{font-size:13px}
+ #app .ts-recap .ts-outcome{width:clamp(124px,calc(78svh - 124px),215px)}
+ #app .ts-recap .ts-next .btn{min-height:44px;padding-block:6px}
+}
+@media(max-width:570px){
+ .with-moves:has(.ts-recap) aside .moves summary .moves-latest{display:none}
+ .with-moves:has(.ts-recap) aside .moves summary b{display:block}
+}

@@ -2,7 +2,7 @@
 // Three-seat Thousand. Only the host sees the undealt talon and all three hands.
 ;(()=>{
  const ids=['p0','p1','p2'],suits=[0,1,2,3],prices={0:60,1:80,2:40,3:100,aces:200}
- const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[0,3],mustBeat:[0,1],firstMeld:[0,1],aceMeld:[1,0]}
+ const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[3,0],writeOff:[1,0],reset555:[1,0],mustBeat:[0,1],firstMeld:[0,1],aceMeld:[1,0]}
  const valid=n=>Object.entries(options).every(([key,values])=>n[key]===undefined||values.includes(n[key]))
  const next=id=>ids[(ids.indexOf(id)+1)%3]
  const map=fn=>Object.fromEntries(ids.map(id=>[id,fn(id)]))
@@ -37,7 +37,14 @@
   deal(s,'p0')
   return s
  }
- const can=(s,id)=>!s.done&&id===s.turn
+ // The interactive table pauses after dealing. A new host can start after a handover.
+ function prepare(s,hostId){
+  if(s.phase==='bid'&&s.number===1&&!s.passed.length&&s.bid===100){
+   s.phase='ready'
+   s.turn=hostId
+  }
+ }
+ const can=(s,id,hostId=s.turn)=>!s.done&&id===(s.phase==='ready'||s.phase==='result'?hostId:s.turn)
  function available(s,id){
   if(!can(s,id)||s.phase!=='play'||s.trick.length||s.pending!==null)return []
   return s.tricks[id]||s.rules.firstMeld?pairs(s.hands[id],s.rules):[]
@@ -59,16 +66,25 @@
   return forced
  }
 
- function settle(s){
-  const made=s.score[s.declarer]>=s.contract,old={...s.total}
+ function settle(s,writeOff=false){
+  const made=!writeOff&&s.score[s.declarer]>=s.contract,old={...s.total}
   const goal=s.target-1,ledge=goal-120
+  // Saved games without the two new switches keep defender-only bolts and shared barrels.
+  const legacy=s.rules.writeOff===undefined&&s.rules.reset555===undefined
+  const result={made}
+  if(writeOff)result.writeOff=true
+  let entrant=null
   // In a tie the declarer has priority, then the seats in play order.
   for(const id of [s.declarer,next(s.declarer),next(next(s.declarer))]){
    const own=id===s.declarer
-   let delta=own?(made?s.contract:-s.contract):5*Math.round(s.score[id]/5)
-   if(!own&&s.rules.bolts&&!s.tricks[id]&&++s.bolts[id]===s.rules.bolts){
-    s.bolts[id]=0
-    delta=-120
+   let delta=own?(made?s.contract:-s.contract):writeOff?s.contract/2:5*Math.round(s.score[id]/5)
+   if(!writeOff&&s.rules.bolts&&!s.tricks[id]&&(!legacy||!own)){
+    ;(result.bolt??=[]).push(id)
+    if(++s.bolts[id]===s.rules.bolts){
+     s.bolts[id]=0
+     delta-=120
+     ;(result.penalty??=[]).push(id)
+    }
    }
    if(s.barrel[id]){
     if(delta<0)s.barrel[id]=0
@@ -77,6 +93,10 @@
    }
    // Keep saved scores numeric even after repeated extreme losses.
    s.total[id]=Math.max(Number.MIN_SAFE_INTEGER,s.total[id]+delta)
+   if(s.rules.reset555&&Math.abs(s.total[id])===555){
+    s.total[id]=0
+    ;(result.reset555??=[]).push(id)
+   }
    if(s.total[id]>=goal){
     if(!s.winners.length){
      s.winners.push(id)
@@ -85,9 +105,17 @@
    }else if(s.rules.barrelDeals&&s.total[id]>=ledge&&!s.barrel[id]){
     s.total[id]=ledge
     s.barrel[id]=s.rules.barrelDeals
+    entrant??=id
    }
   }
-  s.result={made,delta:map(id=>s.total[id]-old[id])}
+  // Resolve after all seats so that eviction never depends on which seat was processed first.
+  if(!legacy&&entrant)for(const id of ids){
+   if(id!==entrant&&s.barrel[id]){
+    s.barrel[id]=0
+    s.total[id]-=120
+   }
+  }
+  s.result={...result,delta:map(id=>s.total[id]-old[id])}
   s.done=!!s.winners.length
   s.phase='result'
   s.turn='p0'
@@ -111,10 +139,25 @@
   s.turn=winner
   if(!s.hands[winner].length)settle(s)
  }
- function act(s,id,a){
-  if(!can(s,id)||!a||typeof a!=='object'||Array.isArray(a))return false
+ function act(s,id,a,players,node,hostId){
+  if(!can(s,id,hostId)||!a||typeof a!=='object'||Array.isArray(a))return false
   const bidOK=()=>Number.isSafeInteger(a.value)&&a.value%s.rules.bidStep===0
+  if(a.kind==='writeOff'){
+   if(!s.rules.writeOff||id!==s.declarer)return false
+   if(s.phase==='contract'){
+    if(a.value!==undefined&&(!bidOK()||a.value<s.bid))return false
+    s.contract=a.value??s.bid
+   }else if(s.phase!=='play'||s.trick.length||s.last||s.pending!==null||
+            (a.value!==undefined&&a.value!==s.contract))return false
+   settle(s,true)
+   return true
+  }
   switch(s.phase){
+   case 'ready':
+    if(a.kind!=='start')return false
+    s.turn=next(s.first)
+    s.phase='bid'
+    return true
    case 'bid':
     if(a.kind==='pass')s.passed.push(id)
     else if(a.kind==='bid'&&bidOK()&&a.value>s.bid){
@@ -157,7 +200,15 @@
     return true
    case 'play':
     if(a.kind==='meld'&&available(s,id).includes(a.suit))s.pending=a.suit
-    else if(a.kind==='play'&&legal(s,id).includes(a.card))play(s,id,a.card)
+    else if(a.kind==='play'&&legal(s,id).includes(a.card)){
+     // The player still chooses the card. Only the matching legal declaration is implicit.
+     if(s.pending===null&&(a.declare===true||a.autoMeld===true)){
+      const meld=available(s,id).find(k=>inPair(a.card,k))
+      if(a.declare===true&&meld===undefined)return false
+      s.pending=meld??null
+     }
+     play(s,id,a.card)
+    }
     else return false
     return true
    case 'result':
@@ -172,7 +223,7 @@
    trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result}=s
   return {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
    trick,last,score,tricks,melds,total,barrel,bolts,rules:{aceMeld:1,...rules},target,done,winners,result,
-   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
+   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:bid===100&&id!==declarer?[]:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
    legal:legal(s,id),pairs:available(s,id)}
  }
 
@@ -187,7 +238,7 @@
   return aces*21+tens+Math.min(15,aces*6+5)+(aces||v.rules.firstMeld?bonus:bonus*0.55)
  }
  function bot(s,id,players){
-  if(!can(s,id))return null
+  if(s.phase==='ready'||!can(s,id))return null
   const v=view(s,id),step=v.rules.bidStep
   const {botLevel:level,botStyle:style}=players?.find(p=>p.id===id)||{}
   const risk=style==='careful'?-1:style==='bold'?1:0
@@ -276,5 +327,5 @@
   }
   return null
  }
- window.Thousand={init,valid,options,act,view,bot,can}
+ window.Thousand={init,prepare,inPair,valid,options,act,view,bot,can}
 })()

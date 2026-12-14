@@ -77,3 +77,26 @@ body:has(#profile-dialog[open]){overflow:hidden}
  .theme-sample{width:68px;height:44px;padding:4px}
  .theme-card .theme-mark{position:static;margin-left:auto}
 }
+
+/* The MCP endpoint, terminal command and example can all be copied independently. */
+#app:is([data-page=mcp],[data-page=mcpGame]):has(>.shell.thin)>.bar{max-width:49rem}
+.mcp-panel p{line-height:1.55;color:var(--muted)}
+.mcp-field{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.mcp-field h3{font-size:1rem}
+.mcp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.mcp-row code{font:500 .9rem/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;direction:ltr}
+.mcp-row #mcp-prompt{font:inherit;line-height:1.45}
+.mcp-row .round{flex:none;color:var(--accent)}
+.mcp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.mcp-actions .btn{min-height:48px;line-height:1.25}
+.mcp-actions>:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:38rem){
+ .mcp-actions{grid-template-columns:minmax(0,1fr)}
+ .mcp-row{gap:7px;padding-inline-start:10px}
+ .mcp-row code{font-size:.84rem}
+}
+@media(max-width:48rem){
+ #app[data-page=studio] .st-import{width:46px;min-width:46px;padding:0}
+ #app[data-page=studio] .st-import span{display:none}
+}
+

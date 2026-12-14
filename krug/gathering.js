@@ -1,6 +1,6 @@
 'use strict'
 // Only lobby metadata goes into these views. The host keeps all game packs.
-window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel,when})=>{
+window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel,when,botPaceField})=>{
  const admission=room=>!room||room.local?'':cmd('admission',room.closed?t('Открыть вход','Open entry'):t('Закрыть вход','Close entry'),room.closed?'enter':'lock')
  const accessNote=room=>room?.closed&&!room.local?'<small>'+t('Вход закрыт. Игроки могут вернуться со своего устройства.','Entry closed. Players can rejoin on their original device.')+'</small>':''
  const connection=(s,id)=>s.offline.includes(id)?'offline':s.reconnecting?.includes(id)?'reconnecting':'online'
@@ -82,6 +82,7 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
   }).join('')
   const expected=room?.expected.filter(n=>!s.players.some(p=>p.name===n))||[]
   return '<section class="panel stack"><div class="split gc-occupancy"><h3>'+t('За столом','At the table')+' · <span>'+s.players.length+' / '+s.limits.max+'</span></h3>'+admission(room)+(!room&&!s.role&&s.selected&&s.gather&&!s.restore?cmd('ready',s.ready.includes(s.id)?t('Готов','Ready'):t('Я готов','Ready up'),'check','', 'aria-pressed="'+s.ready.includes(s.id)+'"'):'')+'</div>'+accessNote(room)+'<ul class="gc-players" aria-label="'+t('Игроки за столом','Seated players')+'">'+players+'</ul>'+
+    (room&&s.players.some(p=>p.bot)?botPaceField():'')+
     (room&&s.restore&&!local&&room.botOK?standInField(s.standInDelay,true,TableRoom.hasStrategy(room.game,room.pack)?room.standInBot||{}:null):s.standInDelay?'<small class="gc-cover-note">'+icon('bot')+t('Временный бот через ','Temporary bot after ')+seconds(s.standInDelay)+description(s.standInBot)+'</small>':'')+
     (expected.length?'<small>'+t('Ещё ждём · ','Still expected · ')+expected.map(esc).join(', ')+'</small>':'')+
     (room&&!s.restore?'<div class="gc-line">'+(s.selected&&s.players.length<s.limits.max&&room.botOK?cmd('addbot',t('Добавить бота','Add bot'),'bot'):'')+(local&&s.players.length<s.limits.max?cmd('addPerson',t('Добавить игрока','Add player'),'person'):'')+cmd('group',t('Сохранить компанию','Save group'),'save')+'</div>':'')+

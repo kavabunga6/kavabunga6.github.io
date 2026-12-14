@@ -654,7 +654,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
  const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
  const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча · 1001','Thousand · 1001'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
- const numericSelects=new Set(['stat','variable','amount','value','deckSize','target','bidStep','barrelDeals','bolts','mustBeat','firstMeld','aceMeld','difficulty'])
+ const numericSelects=new Set(['stat','variable','amount','value','deckSize','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
    return ruleControls('',p,scenarioKeys,{
@@ -686,8 +686,12 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
       t('Для победы нужно набрать '+(target-1)+' очков. Победителю записывают '+target+'.','Reach '+(target-1)+' points to win. The winner scores '+target+'.')],
     bidStep:[t('Шаг торгов','Bid increment'),{5:t('5 очков','5 points'),10:t('10 очков','10 points')},5],
     barrelDeals:[t('Раздач на бочке','Deals on the barrel'),{0:t('Без бочки','No barrel'),3:t('3 раздачи','3 deals'),5:t('5 раздач','5 deals')},3],
-    bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')},0,
-      t('Соперник заказчика получает болт, если за раздачу не взял ни одной взятки.','A defender earns a bolt for taking no tricks in a deal.')],
+    bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')},3,
+      t('Каждый игрок без взяток получает болт, в том числе заказчик.','Anyone taking no tricks earns a bolt, including the declarer.')],
+    writeOff:[t('Роспись','Write-off'),{0:t('Запрещена','Off'),1:t('Разрешена','On')},1,
+      t('До первого хода заказчик может списать заказ. Соперники получают по половине.','Before the first lead the declarer can forfeit the contract. Each opponent receives half.')],
+    reset555:[t('Самосвал · ±555','Reset at ±555'),{0:t('Выключен','Off'),1:t('Включён','On')},1,
+      t('При точном попадании на 555 или −555 счёт обнуляется.','An exact total of 555 or −555 resets the score to zero.')],
     mustBeat:[t('Перебивать старшей картой','Play a higher card when possible'),{0:t('По желанию','Optional'),1:t('Обязательно','Required')},0],
     firstMeld:[t('Марьяж первым ходом','Marriage on the first lead'),{0:t('Запрещён','Not allowed'),1:t('Разрешён','Allowed')},0],
     aceMeld:[t('Четыре туза · +200','Four aces · +200'),{0:t('Выключено','Off'),1:t('Включено','On')},1,

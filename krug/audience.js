@@ -37,7 +37,7 @@
       target:s.target,prior:s.lead===null&&!!s.last,faces:s.lead!==null?[s.lead]:(s.last?.cards||[]).map(number)})
     break
    case 'thousand':
-    Object.assign(v,{deal:s.number,phase:s.phase,trump:s.trump,bid:s.bid,contract:s.contract,bidder:s.bidder,
+    Object.assign(v,{deal:s.number,phase:s.phase,trump:s.trump,bid:s.phase==='ready'?null:s.bid,contract:s.contract,bidder:s.phase==='ready'?null:s.bidder,
      points:values(s.total),score:values(s.score),target:s.target,prior:!s.trick.length&&!!s.last,
      faces:(s.trick.length?s.trick:s.last?.cards||[]).map(x=>number(x.card))})
     break
@@ -146,7 +146,7 @@
   let empty=t('Ждём первую карту','Waiting for the first card')
   if(v.kind==='poker')empty=t('Обмен карт','Card exchange')
   if(v.kind==='ochko')empty=t('Карты закрыты','Cards are face down')
-  if(v.kind==='thousand')empty=({bid:t('Торги','Bidding'),pass:t('Снос карт','Passing cards'),contract:t('Объявление заказа','Setting the contract')})[v.phase]||empty
+  if(v.kind==='thousand')empty=({ready:t('Ждём начала торгов','Waiting to start'),bid:t('Торги','Bidding'),pass:t('Снос карт','Passing cards'),contract:t('Объявление заказа','Setting the contract')})[v.phase]||empty
   const content=pile?'<div class="au-cards'+(v.pairs?' au-pairs':'')+(count>10?' au-many':'')+'" style="--n:'+count+'">'+pile+'</div>':
    '<div class="au-deck">'+(icon('cards'))+'<strong>'+(v.done?t('Партия завершена','Game over'):empty)+'</strong></div>'
   return '<div class="au-felt"><div class="au-meta">'+meta.map(span).join('')+'</div>'+content+

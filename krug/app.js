@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.25.0'
+const version='0.26.0'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -198,7 +198,7 @@ function finishTrial(){
  ;({stack,game,pack,mode,members,editing,who}=ctx)
  go(ctx.page,false)
 }
-const titles=()=>({features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Мастерская','Workshop'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счёт','Dice and scores'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Как играть','How to play')})
+const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Мастерская','Workshop'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счёт','Dice and scores'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Как играть','How to play')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
  if(page==='exit'&&next!=='exit')switchTo=''
@@ -219,7 +219,7 @@ function back(){
  const hostDialog=$('#host-switch[open],#host-offer[open]')
  if(hostDialog){hostDialog.requestClose?.();return}
  if(page==='home'&&closeLibraryMenu())return
- if($('#ts-meld[open]'))return $('#ts-meld').close()
+ if($('#ts-write-dialog[open]'))return $('#ts-write-dialog').close()
  const editorModal=$('#card-looks[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
  if(editorModal){
    if(editorModal.requestClose)editorModal.requestClose()
@@ -268,6 +268,12 @@ const guideField=()=>'<label class="pt-pref"><span><strong>'+guideLabel()+'</str
   t('Подсвечивать доступные ходы и блокировать неподходящие карты. Ошибка не тратит ход.','Highlight legal moves and disable unplayable cards. Invalid moves cost no turn.'))+
  t(' Действует во всех играх на этом устройстве.',' Applies to all games on this device.')+
  '</small></span><input type="checkbox" role="switch" aria-label="'+guideLabel()+'" data-hints '+(guideOn()?'checked':'')+'></label>'
+function autoMeldField(compact=false){
+ const label=t('Автомарьяж','Auto-declare')
+ const help=t('При заходе с короля или дамы из пары объявлять марьяж. С четырьмя тузами — при заходе с туза. Только на этом устройстве.','Declare when leading a king or queen from a pair, or an ace with four aces. Only on this device.')
+ return '<label class="pt-pref ts-auto"><span><strong>'+label+'</strong>'+(compact?'':'<small>'+help+'</small>')+
+   '</span><input type="checkbox" role="switch" aria-label="'+label+'" data-ts-auto '+(prefs.autoMeld===true?'checked':'')+'></label>'
+}
 function guideButton(){
  const g=snapshot.game==='flow'?snapshot.v.node?.rules:snapshot.game
  if(!guidedGame(g)||snapshot.done||snapshot.v.table?.done)return ''
@@ -447,6 +453,7 @@ const top=()=>{
  if(page==='studio'){
    const label=t('Импорт игры','Import game')
    return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+title.studio+'</strong>'+
+     cmd('mcp','<span>'+title.mcp+'</span>','spark','st-import','aria-label="'+title.mcp+'" title="'+title.mcp+'"')+
      cmd('import','<span>'+label+'</span>','upload','st-import','aria-label="'+label+'" title="'+label+'"')+'</header>'
  }
  if(page==='home')return '<header class="bar club-bar"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span class="'+(lang()==='en'?'full':'')+'">'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div><div class="gc-nav">'+cmd('features','<span>'+t('Возможности','Features')+'</span><span>'+t('Обзор','Explore')+'</span>','spark','features-link','title="'+title.features+'"')+cmd('catalog',t('Каталог','Catalog'),'globe')+cmd('evenings',t('Встречи','History'),'clock')+'</div><div class="inline">'+
@@ -790,7 +797,7 @@ function settings(){
    '<small id="interface-size"></small></div>'+
   '<div class="pref-language">'+subhead('globe',t('Язык','Language'))+seg('lang',[['ru','Русский'],['en','English']],lang())+'</div>'+
   '<div class="pref-play">'+subhead('cards',t('За столом','At the table'))+guideField()+outfitButton()+cmd('effects',experience.soundIcon()+experience.fxLabel(),'','ex-shortcut','aria-haspopup="dialog"')+'</div></section>'+
-  '<section class="panel pref-links">'+link('passport',t('Мой профиль','My profile'),'crown')+link('help',titles().help,'book')+link('report',problemLabel(),'flag')+link('about',titles().about,'info','v'+version)+
+  '<section class="panel pref-links">'+link('passport',t('Мой профиль','My profile'),'crown')+(webRoutes?link('mcp',titles().mcp,'spark','MCP'):'')+link('help',titles().help,'book')+link('report',problemLabel(),'flag')+link('about',titles().about,'info','v'+version)+
   (webRoutes?'<div class="pref-update"><small id="app-update-note" role="status"></small><button type="button" class="btn" aria-describedby="app-update-note" id="app-update"></button></div>':'')+'</section></div>'
 }
 
@@ -818,6 +825,8 @@ function ruleFields(group){
   bidStep:[t('Шаг торгов','Bid increment'),{5:t('5 очков','5 points'),10:t('10 очков','10 points')}],
   barrelDeals:[t('Бочка','Barrel'),{0:t('Без бочки','No barrel'),3:t('3 раздачи','3 deals'),5:t('5 раздач','5 deals')}],
   bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')}],
+  writeOff:[t('Роспись','Write-off'),{0:t('Запрещена','Off'),1:t('Разрешена','On')}],
+  reset555:[t('Самосвал · ±555','Reset at ±555'),{0:t('Выключен','Off'),1:t('Включён','On')}],
   mustBeat:[t('Перебивать старшей','Play a higher card'),{0:t('По желанию','Optional'),1:t('Обязательно','Required')}],
   firstMeld:[t('Марьяж первым ходом','Marriage on first lead'),{0:t('Запрещён','Not allowed'),1:t('Разрешён','Allowed')}],
   aceMeld:[t('Четыре туза · +200','Four aces · +200'),{0:t('Выключено','Off'),1:t('Включено','On')}],
@@ -857,6 +866,7 @@ function ruleSummary(fields){
  if(info.length){
   for(const f of fields)if(f.value){
    if(f.key==='bolts')info.push(t('Штраф за болты','Bolt penalty'))
+   if(f.key==='writeOff'||f.key==='reset555')info.push(f.label)
    if(f.key==='mustBeat')info.push(t('Перебивать обязательно','Must beat'))
    if(f.key==='firstMeld')info.push(t('Марьяж с первого хода','First-lead marriage'))
    if(f.key==='aceMeld')info.push(t('Четыре туза +200','Four aces +200'))
@@ -946,6 +956,116 @@ function relayOrigin(value){
  return ''
 }
 const installedServer=relayOrigin(window.KrugServer)
+// A remote game is only a preview. The opaque link stays in the current
+// fragment for reloads and is never part of a navigation or save record.
+const mcpOrigin=installedServer||'https://krug-online.onrender.com'
+const mcpUrl=mcpOrigin+'/mcp'
+const mcpValues=()=>({url:mcpUrl,command:'codex mcp add tablecircle-web --url '+mcpUrl,
+ prompt:t('Создай через tablecircle-web игру «Маяк» для четверых на 24 клетки с тремя случайными событиями. Проверь игру, проведи пробную партию и дай ссылку на неё.',
+ 'Use tablecircle-web to create a four-player race called Lighthouse with 24 spaces and three random events. Validate and playtest the game, then give me the link.')})
+let mcpPreview=null
+function mcpGuide(){
+ const field=(key,label,copy)=>'<div class="mcp-field"><h3>'+label+'</h3><div class="mcp-row"><code id="mcp-'+key+'">'+esc(mcpValues()[key])+'</code>'+
+    short('mcpCopy:'+key,copy,'duplicate')+'</div></div>'
+ return '<section class="panel stack mcp-panel">'+subhead('spark',t('Создавайте игры вместе с ИИ','Create games with AI'))+
+   '<p>'+t('В настройках ИИ добавьте удалённый сервер MCP. Выберите Streamable HTTP и вставьте адрес. Если используете Codex, выполните команду в терминале.',
+    'In your AI client, add a remote MCP server. Choose Streamable HTTP and paste the address. For Codex, run the command in your terminal.')+'</p>'+
+   field('url',t('Адрес сервера MCP','MCP server address'),t('Скопировать адрес','Copy address'))+
+   field('command',t('Команда для Codex','Codex command'),t('Скопировать команду','Copy command'))+'</section>'+
+   '<section class="panel stack mcp-panel">'+field('prompt',t('Пример запроса','Example prompt'),t('Скопировать запрос','Copy prompt'))+
+   '<p>'+t('Откройте ссылку из ответа ИИ и сохраните игру в библиотеку. Ссылка действует до часа или до перезапуска сервера. По ней видны все детали игры, включая скрытые роли.',
+   'Open the link from the AI and save the game to your library. The link lasts up to an hour or until the server restarts. Anyone with the link can see the whole game, including hidden roles.')+'</p></section>'
+}
+async function copyMcp(key){
+ if(page!=='mcp'||!Object.hasOwn(mcpValues(),key))return
+ const el=$('#mcp-'+key)
+ try{await navigator.clipboard.writeText(el.textContent)}
+ catch{
+   if(!el.isConnected)return
+   const selection=window.getSelection()
+   selection?.selectAllChildren(el)
+   try{if(!document.execCommand('copy'))throw Error();selection?.removeAllRanges()}
+   catch{return show(t('Скопируйте выделенный текст вручную.','Copy the selected text manually.'))}
+ }
+ if(el.isConnected)show(t('Скопировано','Copied'))
+}
+function mcpGame(){
+ const p=mcpPreview?.pack
+ if(!p){
+   const issue=mcpPreview?.issue
+   return '<section class="panel stack mcp-panel">'+subhead(issue?'info':'clock',issue?t('Игра недоступна','Game unavailable'):t('Загружаем игру…','Loading game…'))+
+    (issue?'<p role="alert">'+issue+'</p>'+(mcpPreview.retry&&location.hash.startsWith('#/mcp/')?cmd('mcpRetry',t('Попробовать ещё раз','Try again'),'link','primary'):'')+cmd('mcp',titles().mcp,'spark'):
+     '<p role="status">'+t('Первый запрос после перерыва может занять минуту.','The first request after a break may take a minute.')+'</p>')+'</section>'
+ }
+ const r=rulesFor(p.game,p),count=r.min===r.max?r.min:r.min+'–'+r.max
+ const edit=canEdit&&['flow','route','town'].includes(p.game)
+ const saved=savedIndex(p)>=0
+ return '<div class="hero"><div class="stack"><div class="hero-count">'+icon('users')+count+'</div><h2>'+name(p.game,p)+'</h2><p>'+esc(tr(p.description)||gameList()[p.game][1])+'</p></div>'+gameArt(p.game,p)+'</div>'+
+  '<section class="panel stack mcp-panel">'+subhead(saved?'check':'clock',saved?t('Игра в библиотеке','Game saved'):t('Временная ссылка','Temporary link'))+
+  '<p>'+ (saved?t('Копия сохранена на этом устройстве.','A copy is saved on this device.'):
+    t('Ссылка действует до часа или до перезапуска сервера. Сохраните игру, чтобы вернуться к ней позже.','This link lasts up to an hour or until the server restarts. Save the game to keep playing later.'))+'</p>'+
+  '<div class="mcp-actions">'+(saved?'':cmd('mcpSave',t('В библиотеку','Add to library'),'save','primary'))+
+  cmd('mcpPlay',t('Играть','Play'),'play',saved?'primary':'')+
+  (edit?cmd('mcpEdit',t('Открыть в конструкторе','Open in builder'),'nodes'):'')+
+  cmd('mcpDownload',t('Скачать JSON','Download JSON'),'down')+'</div></section>'
+}
+async function loadMcpGame(id){
+ mcpPreview?.controller?.abort()
+ const state=mcpPreview={controller:new AbortController()}
+ const valid=/^[a-f0-9]{32}$/.test(id)
+ if(!valid)state.issue=t('Проверьте ссылку из ответа ИИ.','Check the game link from the AI.')
+ go('mcpGame',false)
+ if(!valid)return
+ const timer=setTimeout(()=>state.controller.abort(),90000)
+ try{
+   const response=await fetch(mcpOrigin+'/api/mcp/games/'+id,{signal:state.controller.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'})
+   if(response.status===410||response.status===404){
+     state.issue=t('Срок ссылки истёк или игра не найдена. Попросите ИИ создать новую ссылку.','The link has expired or the game could not be found. Ask the AI for a new link.')
+   }else if(!response.ok)throw Error()
+   else{
+     state.issue=t('Игра не прошла проверку. Попросите ИИ исправить её.','The game did not pass validation. Ask the AI to fix it.')
+     if(Number(response.headers.get('Content-Length'))>2097152)throw Error()
+     const file=await response.blob()
+     if(file.size>2097152)throw Error()
+     const p=JSON.parse(await file.text())
+     if(!localGames.validPack(p))throw Error()
+     state.pack=p
+     delete state.issue
+   }
+ }catch{
+   if(!state.issue){
+    state.issue=t('Не удалось связаться с сервером игр. Проверьте подключение и повторите попытку.','Could not reach the game server. Check your connection and try again.')
+    state.retry=true
+   }
+ }finally{
+   clearTimeout(timer)
+   delete state.controller
+   if(mcpPreview===state&&page==='mcpGame')paint()
+ }
+}
+async function useMcpGame(action){
+ const p=mcpPreview?.pack
+ if(page!=='mcpGame'||!p)return
+ const i=savedIndex(p)
+ if(action==='mcpSave'){
+   if(i>=0)return
+   try{
+    if(await installPack(clone(p),{stay:true})&&page==='mcpGame'){paint();show(t('Игра сохранена','Game saved'))}
+   }catch{show(t('Не удалось сохранить игру.','Could not save this game.'))}
+ }else if(action==='mcpDownload')exportPack(p,p.game)
+ else if(action==='mcpPlay'){
+   pickGame(p.game,i<0?null:i,p,i<0?'@mcp':'')
+   stack.push('mcpGame')
+ }else if(action==='mcpEdit'&&canEdit){
+   if(p.game==='flow')return openStudio(null,clone(p))
+   if(p.game==='route'){
+     if(read('routeDraft'))return show(t('Сначала сохраните черновик поля в конструкторе.','Save your existing board draft in the builder first.'))
+     return openRoute(null,false,p)
+   }
+   if(p.game==='town'){pack=clone(p);game='town';sampleKey='@mcp';editing=null;go('editor')}
+ }
+}
+
 // Native apps offer a default in the form. A custom installation can still
 // choose another relay, and the home page contacts none before the first use.
 const nativeRelay=native?'https://krug-online.onrender.com':''
@@ -1185,6 +1305,15 @@ function onlineSetup(form){
  return true
 }
 let standInDraft=0,botDraft={}
+// This preference belongs to the host device, not to the exported game or its rules.
+const botPauses=[0,250,500,1000,1500,2000,3000,4000,5000]
+const botPace=()=>botPauses.includes(prefs.botPace)?prefs.botPace:0
+function botPaceField(){
+ const selected=botPace()
+ const label=ms=>ms?(ms/1000).toLocaleString(lang())+t(' с',' s'):t('Авто','Auto')
+ return '<label class="ex-bot-pace"><span>'+icon('bot')+t('Время на ход бота','Bot thinking time')+'</span>'+
+  '<select data-bot-pace>'+botPauses.map(ms=>'<option value="'+ms+'"'+(ms===selected?' selected':'')+'>'+label(ms)+'</option>').join('')+'</select></label>'
+}
 function standInValue(values){
  const seconds=Number(values.standInDelay)
  return values.standIn==='yes'&&[10,30,60,120].includes(seconds)?seconds:0
@@ -1235,14 +1364,16 @@ function config(){
  (multi&&canBot(game,pack)?gathering.standInField(standInDraft,false,TableRoom.hasStrategy(game,pack)?botDraft.standin||{}:null):'')+
  (!multi&&canBot(game,pack)?'<label class="row"><input type="checkbox" name="bots" value="yes" '+(autoSeat?'checked':'')+'>'+t('Заполнить остальные места ботами','Fill other seats with bots')+'</label>':'')+
  (!multi&&autoSeat&&TableRoom.hasStrategy(game,pack)?gathering.botFields(Array.from({length:quantity-1},(_,i)=>({...botDraft['p'+(i+1)],id:'p'+(i+1),name:playerName(i+1)}))):'')+
+ (!multi&&autoSeat&&quantity>1&&canBot(game,pack)?botPaceField():'')+
  (!multi&&!autoSeat&&quantity>1?'<div class="fields">'+Array.from({length:quantity-1},(_,i)=>textField(t('Игрок ','Player ')+(i+2),'seat'+i,simPlayers[i]||t('Игрок ','Player ')+(i+2))).join('')+'</div>':'')+
  (r.setup?r.setup(baseUI()):'')+
  rulesPanel(TableNode.publicRules(pack,game),true)+
+ (pack.nodes?.some(n=>n.type==='table'&&n.rules==='thousand')?autoMeldField():'')+
  (guidedGame(game)||pack.nodes?.some(n=>n.type==='table'&&guidedGame(n.rules))?guideField():'')+
  submit(onlineTrial?t('Создать тестовую комнату','Create test room'):multi?t('Создать комнату','Create room'):t('Начать игру','New game'))+
  (game==='town'?'<small>'+t('Город побеждает, когда вычислит всех Теней. Тени выигрывают при равенстве сил. При разных ночных целях выбор решает жребий.','The town wins by finding all shadows. Shadows win at parity. A split night decision is settled at random.')+'</small>':'')+'</form>'+
  (onlineTrial?'':localGames.rating(configId,pack))+
- (sampleKey==='@file'?embeddedControls():sampleKey&&canEdit?'<div class="sample-controls">'+cmd('remix',t('Открыть схему','Open graph'),'nodes')+cmd('source',t('Скачать JSON','Download JSON'),'down')+'</div>':'')+
+ (sampleKey==='@file'?embeddedControls():sampleKey&&sampleKey!=='@mcp'&&canEdit?'<div class="sample-controls">'+cmd('remix',t('Открыть схему','Open graph'),'nodes')+cmd('source',t('Скачать JSON','Download JSON'),'down')+'</div>':'')+
  (custom?'<div class="actions">'+(canEdit?cmd('export',t('Экспорт','Export'),'save')+(['town','flow','route'].includes(game)?cmd('customize',t('Изменить','Edit'),'edit'):''):'')+cmd('forget',canEdit?t('Убрать','Remove'):t('Убрать из библиотеки','Remove from library'),'trash','danger')+'</div>':'')
 }
 function when(ts,exact=false){return new Date(ts).toLocaleString(lang()==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',...(exact?{year:'numeric',second:'2-digit'}:{})})}
@@ -1370,7 +1501,7 @@ function saved(){
   short('drop:'+s.uid,t('Удалить','Delete')+' · '+saveNumber(s),'trash','danger')+'</div></article>').join('')
 }
 function editor(){
- const p=editing===null?(sampleKey==='@file'&&game==='town'?pack:{}):packs[editing]||{}
+ const p=editing===null?(['@file','@mcp'].includes(sampleKey)&&game==='town'?pack:{}):packs[editing]||{}
  return '<form class="panel stack" id="editor"><h2>'+t('Свои тайные роли','Custom hidden roles')+'</h2><p>'+t('Задайте мир и названия ролей. Способности каждой роли сохраняются.','Give the setting and roles your own names. Each role keeps its ability.')+'</p>'+
  textField(t('Название игры','Game title'),'title',p.title||'',58)+
  '<label class="field">'+t('Завязка первой ночи','First night introduction')+'<textarea name="intro" maxlength="300">'+esc(p.intro)+'</textarea></label><div class="fields">'+
@@ -1621,7 +1752,7 @@ const localGames=window.createLocalGames({t,esc,icon,read,store,show,gen,passpor
 const sources=window.createSources({t,esc,icon,read,store,show,packs:()=>packs,
  install:p=>installPack(p,{confirmed:true}),validate:localGames.validPack})
 const features=createFeatures({t,icon,cmd,canEdit})
-const gathering=createGathering({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel,when})
+const gathering=createGathering({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel,when,botPaceField})
 const evenings=createEvenings({root,t,esc,icon,read,store,show,again:g=>newMeeting(g),title:(g,p)=>tr(p?.title)||gameList()[g]?.[0]||g})
 const savedIndex=p=>packs.findIndex(q=>packKey(p)===packKey(q))
 function catalogLink(id){
@@ -1871,7 +2002,7 @@ function play(){
  if(snapshot.paused)return pending+pausePanel()
  if(snapshot.role)return Audience.render(snapshot,{t,esc,icon})
  const v=snapshot
- const ui={...baseUI(),pack:{},id:v.id,shared:sharedScreen(v),host:v.id===(v.hostId||'p0'),hostId:v.hostId||'p0',players:v.players,standIns:v.standIns,cover:v.cover||v.game,hints:guideOn(),avatar:PlaySurface.avatar,
+ const ui={...baseUI(),pack:{},id:v.id,shared:sharedScreen(v),host:v.id===(v.hostId||'p0'),hostId:v.hostId||'p0',players:v.players,standIns:v.standIns,cover:v.cover||v.game,hints:guideOn(),rev:v.rev,autoMeld:prefs.autoMeld===true,autoMeldField,avatar:PlaySurface.avatar,
    reject:reason=>'data-reject="'+esc(reason)+'"'}
  ui.table=opts=>PlaySurface.table(ui,opts)
  const tableDone=v.v.table?.done
@@ -1921,6 +2052,8 @@ function pageBody(){
    case 'join':return join()
    case 'lobby':return lobby()
    case 'settings':return settings()
+   case 'mcp':return mcpGuide()
+   case 'mcpGame':return mcpGame()
    case 'archive':return backupForm()
    case 'saves':return saved()
    case 'renameSave':return editCopy()
@@ -1935,7 +2068,7 @@ function pageBody(){
      const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+t('Передайте устройство игроку','Pass the device to')+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+'</div>'
      return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
    }
-   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(chatPlayer()?cmd('tools',titles().tools,'dice'):'')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+hostButton()+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+experience.screenButton()+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+(onlineTrial?cmd('exit',t('В редактор','Back to editor'),'nodes'):cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger'))+'</div>'
+   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(snapshot.v.node?.rules==='thousand'?autoMeldField():'')+(host&&!room.party.state.done&&room.party.players.some(p=>p.bot)?botPaceField():'')+(chatPlayer()?cmd('tools',titles().tools,'dice'):'')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+hostButton()+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+experience.screenButton()+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+(onlineTrial?cmd('exit',t('В редактор','Back to editor'),'nodes'):cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger'))+'</div>'
    case 'exit':return exitPanel()
    case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
    case 'drop':{
@@ -2135,12 +2268,12 @@ function saveAuthored(p){
  if(fork)editing=null
  return savePack(p)
 }
-async function installPack(p,{confirmed=false}={}){
+async function installPack(p,{confirmed=false,stay=false}={}){
  if(!localGames.validPack(p))throw Error('invalid game')
  const i=p.meta?packs.findIndex(q=>q.meta?.id===p.meta.id):savedIndex(p)
  const old=packs[i]
  if(old){
-   if(packKey(old)===packKey(p)){if(!confirmed)pickGame(old.game,i);return true}
+   if(packKey(old)===packKey(p)){if(!confirmed&&!stay)pickGame(old.game,i);return true}
    if(!p.meta||old.meta.authorId!==p.meta.authorId||p.meta.revision<=old.meta.revision){
      show(t('Игра уже установлена. Проверьте автора и номер версии.','Already installed. Check the author and version.'));return false
    }
@@ -2152,7 +2285,7 @@ async function installPack(p,{confirmed=false}={}){
  else next.unshift(p)
  if(next.length>50||!store('packs',next)){show(t('Библиотека заполнена','Library is full'));return false}
  packs=next
- if(!confirmed)pickGame(p.game,old?i:0)
+ if(!confirmed&&!stay)pickGame(p.game,old?i:0)
  return true
 }
 function savePack(p,keepSetup=false){
@@ -2177,8 +2310,8 @@ function pickGame(k,i=null,source=null,example='',playtest=null){
  onlineTrial=playtest
  game=k;editing=i;sampleKey=example;pack=source?clone(source):i===null?{}:clone(packs[i])
  configId=localGames.gameId(k,pack)
- gamePath=i!==null?'custom':example|| (source?'catalog/'+configId:k)
-  defaultRules=clone(pack)
+ gamePath=i!==null?'custom':example==='@mcp'?'mcp':example|| (source?'catalog/'+configId:k)
+ defaultRules=clone(pack)
  const r=rulesFor(game,pack)
  standInDraft=0;botDraft={}
  autoSeat=canBot(game,pack);simPlayers=[];quantity=game==='route'?2:game==='flow'?Math.max(r.min,Math.min(r.max,pack.roles.reduce((a,r)=>a+r.count,0))):r.min;setupName=prefs.name||t('Игрок 1','Player 1')
@@ -2224,6 +2357,16 @@ function commit(protectSeat=false){
  clearTimeout(btime)
  scheduleBots(s)
 }
+function botThinkTime(s){
+ const table=s.state.table
+ const turn=table?.turn??s.state.turn
+ const defaultDelay=game==='route'?window.routeBotDelay(s):game==='town'?250:
+   table?.phase==='pickup'?2300:table?.phase==='bid'&&table?.talon?1100:480
+ const custom=botPace()
+ // Never rush a token animation or clip, and leave temporary substitutions alone.
+ if(!custom||!s.players.some(p=>p.bot)||room.controlled(Number.isInteger(turn)?s.players[turn]?.id:turn))return defaultDelay
+ return game==='route'&&s.state.phase==='landed'?Math.max(defaultDelay,custom):custom
+}
 function scheduleBots(s){
  clearTimeout(btime)
  if(!s||!room.running||room.paused()||s.state.done||!s.players.some(p=>p.bot||room.controlled(p.id)))return
@@ -2234,8 +2377,7 @@ function scheduleBots(s){
      const a=Games[game].bot(s.state,p.id,actors,s.pack)
      if(a&&room.botMove(p.id,a,actors))break
    }
- },game==='route'?window.routeBotDelay(s):game==='town'?250:
-   s.state.table?.phase==='pickup'?2300:s.state.table?.phase==='bid'&&s.state.table?.talon?1100:480)
+ },botThinkTime(s))
 }
 function clearSubmitted(){
  for(const k of pendingFields){
@@ -2251,6 +2393,7 @@ function markBusy(){
 }
 function sendAct(a,form){
  if(continuity.paused()||waiting||snapshot?.role||snapshot?.paused||botInControl(snapshot))return
+ if(prefs.autoMeld===true&&snapshot?.v.node?.rules==='thousand'&&a.move?.kind==='play')a.move.autoMeld=true
  pendingFields=form?Array.from(form.querySelectorAll('[data-draft]'),el=>el.dataset.draft):[]
  if(host){
    try{
@@ -2295,6 +2438,9 @@ function startGame(again=false){
      const players=(s?.players||room.members).map(p=>({...p}))
      if(players.length<rulesFor(game,pack).min||players.length>room.limits().max||new Set(players.map(x=>x.name)).size!==players.length)return invalid()
      s={...Table.create(game,players,pack,room.hostId),mode,uid:gen(),evening:{id:room.eveningId,groupId:room.groupId,name:room.group,startedAt:Date.now(),pausedMs:0}}
+     if(s.game==='flow'&&s.state.table&&s.pack.nodes.find(n=>n.id===s.state.node)?.rules==='thousand'&&players.some(p=>p.bot)){
+       Thousand.prepare(s.state.table,room.hostId)
+     }
    }catch{return invalid()}
  }
  s.resultId??=s.uid
@@ -2594,6 +2740,10 @@ function downloadJSON(file,payload){
 function handle(cmdName){
  const [k,v,w]=cmdName.split(':')
  switch(k){
+ case 'mcp':return go('mcp')
+ case 'mcpRetry':if(page==='mcpGame')return loadMcpGame(location.hash.slice(6));return
+ case 'mcpCopy':return copyMcp(v)
+ case 'mcpPlay':case 'mcpSave':case 'mcpEdit':case 'mcpDownload':return useMcpGame(k)
  case 'chat':return chat.open()
  case 'handover':return handover.open()
  case 'returnToPlay':case 'back':return back()
@@ -2751,10 +2901,20 @@ root.addEventListener('click',e=>{
  if(!b||b.disabled)return
  if(b.closest('[data-catalog]')){catalog.click(b.closest('[data-catalog]'));if(page==='catalog')writePath();return}
  if(b.closest('[data-evening]'))return evenings.click(b.closest('[data-evening]'))
- if(b.hasAttribute('data-ts-meld'))return $('#ts-meld').showModal()
- if(b.closest('#ts-meld')){
-   if(b.dataset.reject){$('#ts-meld [role=status]').textContent=b.dataset.reject;return}
-   $('#ts-meld').close()
+ if(b.hasAttribute('data-ts-write')){
+   const amount=$('.ts-amount input[name=value]')
+   if(amount&&!amount.reportValidity())return
+   const value=amount?amount.valueAsNumber:Number(b.dataset.tsWrite)
+   const dialog=$('#ts-write-dialog'),confirm=dialog.querySelector('[data-act]')
+   const action=JSON.parse(confirm.dataset.act)
+   action.move.value=value
+   confirm.dataset.act=JSON.stringify(action)
+   dialog.querySelector('[data-loss]').textContent='−'+value
+   dialog.querySelector('[data-share]').textContent='+'+String(value/2).replace('.',t(',','.'))
+   return dialog.showModal()
+ }
+ if(b.closest('#ts-write-dialog')){
+   $('#ts-write-dialog').close()
    if(!b.dataset.act)return
  }
  if(b.dataset.tsStep){
@@ -2778,6 +2938,14 @@ root.addEventListener('click',e=>{
 })
 root.addEventListener('input',e=>{if(page==='catalog'&&e.target.closest('[data-catalog]'))return catalog.input(e.target);if(e.target.id==='gc-filter')return searchVote(e.target.value);if(e.target.id==='game-search'){searchText=e.target.value;searchGames();return}if(e.target.dataset.draft)e.target.dataset.dirty='1'})
 root.addEventListener('change',e=>{
+ if(e.target.hasAttribute('data-bot-pace')){
+   const ms=Number(e.target.value)
+   if(!botPauses.includes(ms)||page!=='config'&&!host)return
+   prefs.botPace=ms
+   if(!store('prefs',prefs))show(t('Настройка действует до перезагрузки.','Setting applies until reload.'))
+   if(host&&room?.running)scheduleBots(room.party)
+   return
+ }
  const {bot,seat}=e.target.dataset
  if(['botLevel','botStyle'].includes(bot)&&/^(standin|p\d+)$/.test(seat)){
    const updated=previous=>TableRoom.botOptions({...previous,[bot]:e.target.value})
@@ -2812,6 +2980,12 @@ root.addEventListener('change',e=>{
    keepFields(Object.fromEntries(new FormData(e.target.form)))
    const g=evenings.groups()[e.target.value]
    meeting.active=g?.id;meeting.names=g?.names||[];meeting.nickname=g?.names[0]||prefs.name||t('Игрок 1','Player 1');meeting.group=g?.name||'';paint();return
+ }
+ if(e.target.hasAttribute('data-ts-auto')){
+   prefs.autoMeld=e.target.checked
+   if(page==='play')paint()
+   if(!store('prefs',prefs))show(t('Настройка действует до перезагрузки.','Setting applies until reload.'))
+   return
  }
  if(e.target.hasAttribute('data-hints'))return setHints(e.target.checked)
  if(e.target.form?.id==='setup'&&e.target.hasAttribute('data-rule'))return changeRules(e.target.form)
@@ -2912,6 +3086,10 @@ function screenPath(){
 function writePath(replace=false){
  if(!webRoutes||navigating)return
  const path=screenPath()
+ if(location.hash.startsWith('#/mcp/')){
+   if(page==='mcpGame'){lastPath=path;return}
+   replace=true
+ }
  // Keep an incoming invitation intact until the player is connected.
  const incoming=location.hash.startsWith('#join=')||new URLSearchParams(location.search).has('join')
  if(incoming&&['join','waiting','roomAuth','error'].includes(page))return
@@ -3007,6 +3185,12 @@ async function loadScreen(path,state={}){
  const [section,id,extra]=path.split('/')
  const localIndex=()=>packs.findIndex(p=>localGames.gameId(p.game,p)===state.custom)
  stack=['home']
+ if(path==='mcp')return go('mcp',false)
+ if(section==='mcp')return loadMcpGame(path.slice(4))
+ if(path==='mcpGame'||path==='game/mcp'){
+   if(!mcpPreview)mcpPreview={issue:t('Откройте исходную ссылку от ИИ.','Open the original game link from the AI.')}
+   return go('mcpGame',false)
+ }
  if(path===''||section==='library'){
   category=id||'all';searchText=state.search||''
   stack=[];go('home',false);return

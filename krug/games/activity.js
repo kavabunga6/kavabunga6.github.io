@@ -6,7 +6,9 @@
  const ruleOf=(game,pack,s)=>game==='flow'&&s.table?pack.nodes.find(n=>n.id===s.node)?.rules:game
  const active=(game,state)=>game==='flow'?state.table:state
  function opening(s){
-  return [{id:'',kind:'deal',n:s.number},{id:s.first,kind:'auto'}]
+  const events=[{id:'',kind:'deal',n:s.number}]
+  if(s.phase!=='ready')events.push({id:s.first,kind:'auto'})
+  return events
  }
  function history(rule,s){
   if(Array.isArray(s.activity))return s.activity.slice(-limit)
@@ -14,7 +16,7 @@
   // Old saves have no action log. Only reconstruct facts still known to every seat.
   const list=opening(s)
   if(s.phase==='bid'&&s.bid===100)for(const id of s.passed)list.push({id,kind:'pass'})
-  else if(s.phase!=='bid'){
+  else if(s.phase!=='bid'&&s.phase!=='ready'){
    list.push({id:s.declarer,kind:'won',n:s.bid})
    if(s.phase!=='pickup')list.push({id:s.declarer,kind:'pickup'})
    if(s.contract)list.push({id:s.declarer,kind:'contract',n:s.contract})
@@ -22,7 +24,9 @@
   return list
  }
  function thousand(before,after,id,move,push){
-  switch(before.phase){
+  if(move.kind==='writeOff')push({id,kind:'writeOff',n:after.contract})
+  else switch(before.phase){
+   case 'ready':push({id:after.first,kind:'auto'});break
    case 'bid':
     push(move.kind==='pass'?{id,kind:'pass'}:{id,kind:'bid',n:after.bid})
     if(after.phase==='pickup')push({id:after.declarer,kind:'won',n:after.bid})
@@ -33,6 +37,7 @@
    case 'play':
     if(move.kind==='meld')push({id,kind:'meld',n:after.pending})
     else{
+     if(!before.trick.length&&before.pending==null&&after.trick[0]?.meld!=null)push({id,kind:'meld',n:after.trick[0].meld})
      push({id,kind:'play',n:move.card})
      if(!after.trick.length)push({id:after.last.winner,kind:'trick',n:after.last.points})
      if(after.result)push({id:after.declarer,kind:after.result.made?'made':'missed',n:after.contract})
@@ -40,6 +45,8 @@
     break
    case 'result':opening(after).forEach(push);break
   }
+  for(const seat of after.result?.bolt||[])push({id:seat,kind:after.result.penalty?.includes(seat)?'penalty':'bolt'})
+  for(const seat of after.result?.reset555||[])push({id:seat,kind:'reset555'})
  }
  function record(party,next,id,action,standIn=false){
   const {game,state,pack}=party,rule=ruleOf(game,pack,state)
@@ -73,6 +80,10 @@
    case 'play':return t('Играет ','Plays ')+ranks[e.n%6]+suits[Math.floor(e.n/6)]
    case 'trick':return t('Берёт взятку · +','Takes the trick · +')+e.n
    case 'made':return t('Выполняет заказ · ','Makes the contract · ')+e.n
+   case 'writeOff':return t('Роспись · −','Write-off · −')+e.n
+   case 'bolt':return t('Без взяток · болт','No tricks · bolt')
+   case 'penalty':return t('Третий болт · −120','Third bolt · −120')
+   case 'reset555':return t('Самосвал · счёт обнулён','±555 · score reset')
    case 'missed':return t('Не выполняет заказ · ','Misses the contract · ')+e.n
    default:return CardActivity.text(e,t,name)
   }
