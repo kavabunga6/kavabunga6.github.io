@@ -3,7 +3,7 @@
 window.TableRoom=class TableRoom{
   constructor(options){
     Object.assign(this,{seats:new Map(),pending:new Map(),online:new Map(),acked:new Map(),boardPeers:new Set(),
-      audience:new Map(),votes:new Map(),ready:new Set(),choices:[],selected:'',gather:false,local:!options.party?.mode,
+      audience:new Map(),returnViewers:new Map(),votes:new Map(),ready:new Set(),choices:[],selected:'',gather:false,local:!options.party?.mode,
       manualPause:false,pausedAt:0,version:0,running:!!options.party,group:'',expected:[],party:null,closed:false},options)
     const limit=this.party?.seatLimit??this.seatLimit
     // A resumed table always retains its occupied seats, including bots.
@@ -12,7 +12,7 @@ window.TableRoom=class TableRoom{
   resetTransport(){
     if(this.party?.evening)this.party.evening.suspended=this.pausedAt||Date.now()
     this.running=false;this.pausedAt=0;this.manualPause=false
-    for(const map of [this.seats,this.pending,this.online,this.acked,this.boardPeers,this.audience])map.clear()
+    for(const map of [this.seats,this.pending,this.online,this.acked,this.boardPeers,this.audience,this.returnViewers])map.clear()
     this.resetBallot()
   }
   send(id,m){this.net.send(id,m)}
@@ -65,6 +65,12 @@ window.TableRoom=class TableRoom{
       const old=this.online.get(seat.id)
       if(old){this.seats.delete(old);this.send(old,{kind:'replaced'})}
       this.attach(id,seat)
+    }else if(this.protectedRoom&&role!=='player'&&this.returnViewers.get(packet.token)===role){
+      const old=[...this.audience].find(([,p])=>p.token===packet.token)
+      if(old){this.audience.delete(old[0]);this.send(old[0],{kind:'replaced'})}
+      if(this.audience.size>=16)return this.send(id,{kind:'reject'})
+      this.audience.set(id,{name,token:packet.token,role})
+      this.changed()
     }else if(this.closed)this.send(id,{kind:'reject',closed:true})
     else if(this.pending.size<24){
       const request={name,token:packet.token,role,avatar:Number.isInteger(packet.avatar)&&packet.avatar>=0&&packet.avatar<6?packet.avatar:undefined}
@@ -87,6 +93,7 @@ window.TableRoom=class TableRoom{
     this.setProfile(seat,p)
     this.members.push(seat)
     this.audience.delete(id)
+    this.returnViewers.delete(p.token)
     this.resetBallot()
     this.attach(id,seat);return true
   }
@@ -94,8 +101,29 @@ window.TableRoom=class TableRoom{
     const p=this.pending.get(id)
     if(!p||this.audience.size>=16)return false
     this.pending.delete(id)
-    this.audience.set(id,{...p,role:p.role==='tv'?'tv':'watch'})
+    this.admitViewer(id,{...p,role:p.role==='tv'?'tv':'watch'})
     this.changed();return true
+  }
+  admitViewer(id,p){
+    this.audience.set(id,p)
+    if(!this.protectedRoom)return
+    this.returnViewers.set(p.token,p.role)
+    if(this.returnViewers.size>48){
+      const live=new Set([...this.audience.values()].map(viewer=>viewer.token))
+      const old=[...this.returnViewers.keys()].find(key=>!live.has(key))
+      this.returnViewers.delete(old)
+      this.net.revoke?.(old)
+    }
+  }
+  endView(id){
+    const viewer=this.audience.get(id)
+    if(!viewer)return
+    this.returnViewers.delete(viewer.token)
+    this.send(id,{kind:'ended'})
+    this.close(id)
+  }
+  revokeSeat(player){
+    if(this.protectedRoom&&player.token)this.net.revoke?.(player.token)
   }
   promote(id){
     const p=this.audience.get(id)
@@ -112,12 +140,14 @@ window.TableRoom=class TableRoom{
     const p=this.pending.get(id)
     const seat=this.missing().find(x=>x.id===player)
     if(!seat||p?.role!=='player'||this.users().some(m=>m.token===p.token))return false
+    this.revokeSeat(seat)
     seat.token=p.token;this.setProfile(seat,p)
     this.attach(id,seat);return true
   }
   replaceBot(player){
     if(!this.party||!this.missing().some(x=>x.id===player)||!Games[this.game].bots||this.pack.bots==='off')return false
     const p=this.users().find(x=>x.id===player)
+    this.revokeSeat(p)
     p.bot=true;delete p.token;delete p.profileId
     this.commit();return true
   }
@@ -126,9 +156,10 @@ window.TableRoom=class TableRoom{
     const index=this.members.findIndex(p=>p.id===player)
     if(index<0)return
     const [p]=this.members.splice(index,1),peer=this.online.get(player)
+    if(!watch)this.revokeSeat(p)
     if(peer){
       this.online.delete(player);this.seats.delete(peer)
-      if(watch)this.audience.set(peer,{name:p.name,avatar:p.avatar,token:p.token,role:'watch'})
+      if(watch)this.admitViewer(peer,{name:p.name,avatar:p.avatar,token:p.token,role:'watch'})
       else this.send(peer,{kind:'ended'})
     }
     const before=new Map(this.online)

@@ -30,6 +30,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
       members:room.users().map(({name,id,avatar,bot,token})=>({name,id,avatar,bot,token})),
       attrs:Object.fromEntries(fields.map(k=>[k,room[k]]))}
    for(const name of ['seats','audience','pending','acked','votes','ready'])state[name]=[...room[name]]
+   if(room.returnViewers?.size)state.returnViewers=[...room.returnViewers]
    checkpoint(origin,state)
  }
  function take(origin=location.origin){
@@ -50,6 +51,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify})=>{
  function restore(room,s){
    Object.assign(room,s.attrs)
    for(const name of ['seats','audience','pending','acked','votes'])room[name]=new Map(s[name])
+   room.returnViewers=new Map(s.returnViewers||[])
    room.ready=new Set(s.ready)
    room.online=new Map([...room.seats].map(([peer,player])=>[player,peer]))
    if(room.running&&!room.pausedAt)room.pausedAt=s.time

@@ -182,7 +182,7 @@ window.Transport=(()=>{
     }finally{c.polling=false}
     if(c===active)c.task=setTimeout(()=>poll(c),c.fails?Math.min(5000,1000*c.fails):c.base?15:c.host?270:470)
   }
-  async function http(host,room,base='',{password,session}={}){
+  async function http(host,room,base='',{password,session,returning}={}){
     stop()
     const c=active={host,base,fails:0,lanes:new Map(),cancel:new AbortController(),resync:!!session}
     if(base)window.Native?.online?.(true)
@@ -190,6 +190,7 @@ window.Transport=(()=>{
     try{
       const route=session?'resume':host?'host':'open'
       const payload=session?{session}:{room:host?undefined:room,password:base?password||undefined:undefined,rememberTab:rememberTab||undefined}
+      if(route==='open'&&base&&returning&&!password)payload.returning=returning
       const result=await request(route,'POST','',JSON.stringify(payload),'',base,c.cancel.signal)
       if(c!==active){request('close','POST',result.id,undefined,'',base).catch(()=>{});return}
       if(base&&(!RoomCode.online(result.room)||!result.id||!result.session||session&&session!==result.session))throw Error()
@@ -230,6 +231,13 @@ window.Transport=(()=>{
     if(c.base)window.Native?.online?.(false)
     if(c.native)window.Native.stop()
     else if(close&&c.id)request('close','POST',c.id,undefined,'',c.base).catch(()=>{})
+  }
+  function revoke(key){
+    const c=active
+    if(!c?.base||!c.host||!c.id||!key)return
+    request('revoke','POST',c.id,JSON.stringify({key}),'',c.base,c.cancel.signal).catch(()=>{
+      if(c===active)fire({type:'revokeFailed'})
+    })
   }
   async function rotate(keep){
     const c=active
@@ -287,7 +295,7 @@ window.Transport=(()=>{
     if(active?.native)receive(active,event)
     else if(event.type==='back'||active?.base&&event.type==='suspend')fire(event)
   }
-  return {listen(fn){listener=fn},http,send,native,stop,rotate,wake,closeRoom,
+  return {listen(fn){listener=fn},http,send,native,stop,rotate,revoke,wake,closeRoom,
    rooms:(base,rooms,signal)=>request('rooms','POST','',JSON.stringify({rooms}),'',base,signal),
    stats:(base,signal)=>request('stats','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
 })()

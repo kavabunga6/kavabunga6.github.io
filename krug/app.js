@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.6'
+const version='0.19.7'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -990,12 +990,14 @@ function keepFields(values){
  if(values.limit)seatLimit=Number(values.limit)
  if(values.relay!==undefined)serverDraft=values.relay.trim()
 }
-function personalKey(session){
+function personalKey(session,existingOnly=false){
  if(mode!=='online')return key
  // Scope reconnection credentials to this server and room, even after a code rotation.
  const saved=read('seatKeys',[]),id=onlineOrigin+'/'+session
  const entries=Array.isArray(saved)?saved.filter(e=>e&&typeof e.id==='string'&&e.expires>Date.now()):[]
- const previous=entries.find(e=>e.id===id),token=previous?.token||gen()
+ const previous=entries.find(e=>e.id===id)
+ if(existingOnly)return previous?.token
+ const token=previous?.token||gen()
  store('seatKeys',[{id,token,expires:previous?.expires||Date.now()+43200000},...entries.filter(e=>e.id!==id)].slice(0,64))
  return token
 }
@@ -1574,7 +1576,7 @@ function meetingAction(k,v,w){
  case 'bench':case 'dropSeat':return room.drop(v,k==='bench')
  case 'watch':if(!room.watch(v))invalid();return
  case 'promote':if(!room.promote(v))invalid();return
- case 'endView':room.send(v,{kind:'ended'});return room.close(v)
+ case 'endView':return room.endView(v)
  case 'replaceBot':if(!room.replaceBot(v))invalid();return
  case 'transfer':confirmSeat={peer:v,id:w};return go('seatPrompt')
  case 'transferOK':{
@@ -2034,7 +2036,11 @@ function launch(password){
    if(!onlineOrigin)return fail('unavailable')
    if(host){protectedRoom=!!password;if(room)room.protectedRoom=protectedRoom}
    trouble=t('Подключаемся к серверу. Первый запуск после перерыва может занять около минуты.','Connecting. The first request after a break may take a minute.')
-   go('waiting',false);net.http(host,autoRoom,onlineOrigin,{password})
+   // Only present an existing guest key to the same server and known invitation.
+   const known=!host&&!password&&myRooms.list().find(r=>r.locked&&r.role!=='host'&&r.origin===onlineOrigin&&r.room===autoRoom)
+   const seat=known&&personalKey(known.session,true)
+   const returning=seat?{session:known.session,key:seat}:undefined
+   go('waiting',false);net.http(host,autoRoom,onlineOrigin,{password,returning})
  }else if(mode==='bt'){
    method=host?'hostBT':'listBT'
    if(!native||native.isIOS)return fail('unavailable')
@@ -2096,6 +2102,7 @@ net.listen(event=>{
  if(type==='back')return back()
  if(type==='error'&&event.code==='failed'&&!host&&method==='joinLAN'&&page==='waiting')return joinFailed()
  if(type==='error')return fail(event.code)
+ if(type==='revokeFailed')return show(t('Сервер не подтвердил отзыв доступа. Обновите код комнаты.','Access revocation was not confirmed. Rotate the room code.'))
  if(type==='rotateFailed'||type==='rotated'){
    rotating=false
    if(type==='rotateFailed')return show(t('Смена кода не подтверждена. Проверьте сеть и повторите.','Code change unconfirmed. Check your connection and retry.'))
@@ -2333,7 +2340,7 @@ function handle(cmdName){
    }
    return
  case 'nextIP':activeSlot=(activeSlot+1)%info.urls.length;paint();return show(t('Код обновлён. Покажите его игрокам.','The code has changed. Share the new one.'))
- case 'retry':if(mode==='online'&&protectedRoom){incorrectPassword=false;return go('roomAuth',false)}return launch()
+ case 'retry':if(host&&mode==='online'&&protectedRoom){incorrectPassword=false;return go('roomAuth',false)}return launch()
  case 'admission':if(host&&room)room.toggleAdmission();return
  case 'accept':if(!room.accept(v))show(t('Проверьте свободные места и совпадение имён.','Check capacity and duplicate names.'));return
  case 'reject':return room.reject(v)
