@@ -9,6 +9,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   roll:[t('Бросок','Roll'),'dice',t('Кубики и проверка порога','Roll against a target')],
   check:[t('Условие','Condition'),'nodes',t('Два пути по результату проверки','Branch based on game state')],
   effect:[t('Эффект','Effect'),'settings',t('Очки, предметы, карты и записи','Scores, items, cards and notes')],
+  purchase:[t('Покупка','Purchase'),'down',t('Оплата и выдача предмета','Pay for an item or service')],
   table:[t('Настольная игра','Table game'),'cards',t('Партия по встроенным правилам','Play a built-in game')],
   card:[t('Розыгрыш карты','Play a card'),'cards',t('Из руки на общий стол','From a hand to the table')],
   move:[t('Перемещение','Move'),'grid',t('Ход фишкой на поле','Move a pawn on the board')],
@@ -19,15 +20,16 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   graph:[t('Схема','Graph'),'nodes'],game:[t('Игра','Game'),'settings'],
   roles:[t('Роли','Roles'),'lock'],heroes:[t('Герои','Heroes'),'users'],
   cards:[t('Карты','Cards'),'cards'],board:[t('Поле','Board'),'grid'],bots:[t('Боты','Bots'),'bot'],
-  achievements:[t('Достижения','Achievements'),'crown']
+  variables:[t('Переменные','Variables'),'globe'],achievements:[t('Достижения','Achievements'),'crown']
  })
  let drafts=read('designs',[]),p,uid,source,sel,tab,toolbox,link,insert,removing,history=[],future=[],batch='',drag,camera,list=false,ok=true
  let testSeats=1,testBots=true,inspectTimer
  const selected=()=>p.nodes.find(n=>n.id===sel)
+ const workshop=window.createWorkshop?.({t,esc,icon,show,create:pack=>{resetGallery();open(pack);write();check()},
+   apply:(deck,index,card)=>{before();materialize();p.decks[index]=deck;chooseDeck(index,card);changed()}})
  const total=()=>p.roles.reduce((a,r)=>a+Number(r.count),0)
  const samePack=(x,y)=>JSON.stringify(x)===JSON.stringify(y)
- // In the gallery the hero is a miniature diagram. The same artwork can be
- // reused in the game settings preview, so each instance gets fresh paint IDs.
+ // The diagram belongs to the game settings preview. Use fresh paint IDs.
  let sceneNumber=0
  function studioArt(){
   const id='st-ink-'+(++sceneNumber)
@@ -55,37 +57,98 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     '<rect x="-48" y="-36" width="96" height="72" rx="20" fill="#ff99a6" stroke="#ffcad8" stroke-width="2"/>'+
     '<path d="M0-15C-10-29-35-16-16 5L0 21 16 5C35-16 10-29 0-15" fill="#932c59"/></g></g></svg>'
  }
- const gallery=()=>{
-  const packs=flowPacks(t),arts={quest:'rpg',cards:'match',race:'draughts',council:'town'}
-  const templates=Object.entries(arts).map(([k,a])=>{
-    const game=packs[k]
-    return '<button class="st-sample" data-studio="new:'+k+'">'+art(a)+
-      '<span class="st-sample-text"><b>'+esc(game.title)+'</b>'+hint(game.description)+'</span>'+
-      '<span class="st-sample-foot">'+icon('nodes')+t('Узлы','Nodes')+' · '+game.nodes.length+icon('arrow')+'</span></button>'
-  }).join('')
-  const examples=Object.entries(window.gameExamples?.(t)||{}).map(([k,game])=>
-    '<button class="st-sample" data-studio="example:'+esc(k)+'">'+art(k)+
-    '<span class="st-sample-text"><b>'+esc(game.title)+'</b>'+hint(game.description)+'</span>'+
-    '<span class="st-sample-foot">'+icon('edit')+t('Открыть в редакторе','Open in editor')+icon('arrow')+'</span></button>').join('')
-  const saved=library().map((g,i)=>g.game==='flow'?button('edit:'+i,g.title,'edit'):g.game==='route'?'<button class="btn" data-go="routeEdit:'+i+'">'+icon('edit')+esc(g.title)+'</button>':'').join('')
-  const start='<section class="st-start"><div class="stack"><h1>'+t('Создайте свою игру','Build your game')+'</h1><p>'+
-    t('Свяжите сцены, броски и решения игроков на одной схеме.','Connect scenes, dice rolls and player choices on a single graph.')+'</p>'+
-    '<div class="st-call">'+button('new:blank',t('С чистого листа','Start from scratch'),'plus')+
-    '<button class="btn" data-go="import">'+icon('upload')+t('Импорт игры','Import game')+'</button></div></div>'+studioArt()+'</section>'
-  const draftsSection=drafts.length?'<section class="stack"><h2>'+t('Черновики','Drafts')+'</h2>'+drafts.map(d=>'<div class="st-draft">'+button('resume:'+d.uid,d.p.title||t('Без названия','Untitled'),'edit')+(removing===d.uid?button('discard:'+d.uid,t('Удалить','Delete'),'','danger')+tool('keep',t('Отмена','Cancel'),'close'):tool('remove:'+d.uid,t('Удалить черновик','Delete draft'),'trash'))+'</div>').join('')+'</section>':''
-  const mafia='<button class="st-mafia" data-go="editor"><span>'+icon('moon')+'</span><span><b>'+t('Своя Мафия','Custom Mafia')+'</b>'+
-     hint(t('Настройте роли и правила голосования без схемы.','Customize roles and voting rules without a graph.'))+'</span>'+icon('arrow')+'</button>'
-  const route='<section class="path-launch"><div class="path-sample"><img alt="" src="'+routeImage()+'">'+
-   '<svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M37 114Q94 137 144 81T260 33" stroke="#483177" fill="none" stroke-width="8"/><path d="M37 114Q94 137 144 81T260 33" stroke="#fff" fill="none" stroke-width="4" stroke-dasharray="6 4"/>'+
-   '<g stroke="#40295e" stroke-width="3" fill="#fff5da"><circle cx="37" cy="114" r="13" fill="#ffb63e"/><circle cx="92" cy="116" r="9"/><circle cx="144" cy="81" r="9"/><circle cx="193" cy="42" r="9"/><circle cx="260" cy="33" r="14" fill="#ee536d"/></g></svg></div>'+
-   '<div><h2>'+t('Поле по фото','Board from a photo')+'</h2><p>'+t('Загрузите скан, расставьте клетки и задайте события. Фишки пойдут по маршруту после броска кубика.','Upload a scan, trace a path and set landing events. Tokens follow the path when you roll.')+'</p></div>'+
-   '<div class="path-launch-actions"><button class="btn primary" data-go="routeNew">'+icon('plus')+t('Создать поле','Create board')+'</button>'+
-   '<button class="btn" data-go="routeDemo">'+icon('grid')+t('Открыть пример','Open example')+'</button></div></section>'
-  return '<div class="st-gallery stack">'+start+route+draftsSection+
-    '<section class="stack"><h2>'+t('Шаблоны','Templates')+'</h2><div class="st-samples">'+templates+'</div>'+mafia+'</section>'+
-    (examples?'<section class="stack"><h2>'+t('Разбор игр','Game examples')+'</h2><p class="st-caption">'+t('Откройте копию и изучите схему. Правила встроенных игр выполняются автоматически. Чтобы изменить правила партии, выберите на схеме узел «Настольная игра».','Open a copy to explore its graph. Built-in games run automatically. Select a table node on the graph to change its rules.')+'</p><div class="st-samples">'+examples+'</div></section>':'')+
-    (saved?'<section class="stack"><h2>'+t('Мои игры','My games')+'</h2><div class="st-saved">'+saved+'</div></section>':'')+'</div>'
+ // Opening the builder starts on the user's own work when there is any.
+ // Back from an editor keeps the selected shelf and its search.
+ let shelf='',findText=''
+ function resetGallery(){shelf='';findText='';removing=null}
+ const normalize=s=>s.trim().toLowerCase().replaceAll('ё','е')
+ const found=label=>!findText||normalize(findText).split(/\s+/).every(word=>normalize(label).includes(word))
+ const plural=new Intl.PluralRules('ru')
+ const nodeCount=n=>n+t({one:' узел',few:' узла',many:' узлов'}[plural.select(n)],n===1?' node':' nodes')
+ function entry(attr,mark,title,description,meta='',controls=''){
+   const label=[title,description,meta].join(' ')
+   return '<div class="st-entry" data-find="'+esc(label)+'"'+(found(label)?'':' hidden')+'>'+
+    '<button type="button" class="st-open" '+attr+'><span class="st-mark">'+icon(mark)+'</span>'+
+    '<span class="st-copy"><b>'+esc(title)+'</b>'+hint(description)+'</span>'+
+    (meta?'<span class="st-meta">'+esc(meta)+'</span>':'')+icon('arrow')+'</button>'+controls+'</div>'
  }
+ const stKey=key=>'data-studio="'+esc(key)+'"'
+ function projectRows(saved,boardDraft){
+   const work=drafts.map(d=>{
+    const title=d.p.title||t('Без названия','Untitled')
+    const controls=removing===d.uid?
+     button('discard:'+d.uid,t('Удалить','Delete'),'','danger')+tool('keep',t('Отмена','Cancel'),'close'):
+     tool('remove:'+d.uid,t('Удалить черновик','Delete draft')+' · '+title,'trash')
+    return entry(stKey('resume:'+d.uid),'edit',title,t('Черновик','Draft'),nodeCount(d.p.nodes.length),'<div class="st-draft">'+controls+'</div>')
+   })
+   if(boardDraft)work.push(entry('data-go="routeDraft"','grid',boardDraft.title||t('Без названия','Untitled'),t('Черновик поля','Board draft')))
+   for(const {g,i} of saved){
+    if(g.game==='route')work.push(entry('data-go="routeEdit:'+i+'"','grid',g.title,t('Поле с маршрутом','Board with a route')))
+    if(g.game==='town')work.push(entry('data-go="editor:'+i+'"','moon',g.title,t('Своя Мафия','Custom Mafia')))
+    if(g.game==='flow')work.push(entry(stKey('edit:'+i),'nodes',g.title,t('Игра из библиотеки','Library game'),nodeCount(g.nodes.length)))
+   }
+   return work.join('')
+ }
+ function templateRows(){
+   const packs=flowPacks(t)
+   return [
+    ['quest','book',t('Сюжет с развилками','Branching story'),t('Выбор пути и броски кубика','Choices and dice rolls')],
+    ['cards','cards',t('Карточная игра','Card game'),t('Розыгрыш карт и подсчёт очков','Play cards and score points')],
+    ['race','dice',t('Гонка на поле','Board race'),t('Броски кубика и движение фишек','Roll dice and move pieces')],
+    ['council','users',t('Игра со скрытыми ролями','Hidden roles'),t('Обсуждение и голосование','Discussion and voting')]
+   ].map(([key,mark,kind,info])=>entry(stKey('new:'+key),mark,kind,packs[key].title+' · '+info,nodeCount(packs[key].nodes.length))).join('')
+ }
+ function exampleRows(){
+   const example=entry('data-go="routeDemo"','grid',t('Острова маяков','Lighthouse Islands'),
+     t('Поле по фото с маршрутом и событиями на клетках.','A board made from a photo with a route and landing events.'))
+   return example+Object.entries(window.gameExamples?.(t)||{}).map(([key,game])=>{
+    const mark=key==='mafia'?'moon':key==='backgammon'?'grid':game.decks?.length||game.nodes.some(n=>n.type==='table'||n.type==='card')?'cards':'book'
+    return entry(stKey('example:'+key),mark,game.title,game.description,nodeCount(game.nodes.length))
+   }).join('')
+ }
+ const gallery=()=>{
+  const saved=library().map((g,i)=>({g,i})).filter(({g})=>['flow','route','town'].includes(g.game))
+  const board=read('routeDraft'),boardDraft=board?.game==='route'&&Array.isArray(board.board?.points)?board:null
+  const count=saved.length+drafts.length+(boardDraft?1:0)
+  if(!shelf)shelf=count?'mine':'templates'
+  const shelves={mine:t('Мои игры','My games'),templates:t('Шаблоны','Templates'),examples:t('Примеры','Examples')}
+  const tabs=Object.entries(shelves).map(([key,label])=>button('shelf:'+key,label,'','quiet st-switch',
+   'aria-pressed="'+(shelf===key)+'" aria-controls="st-entries"')).join('')
+  const prompt=t('Поиск по названию','Search by title')
+  const search=shelf==='examples'||shelf==='mine'&&count>5?
+   '<label class="st-find">'+icon('search')+'<input id="st-find" type="search" autocomplete="off" maxlength="80" aria-label="'+prompt+'" placeholder="'+prompt+'" value="'+esc(findText)+'"></label>':''
+  if(!search)findText=''
+  const entries=shelf==='mine'?projectRows(saved,boardDraft):shelf==='templates'?templateRows():exampleRows()
+  const step=(attr,i,title,text)=>'<button type="button" class="st-path" '+attr+'>'+icon(i)+'<span class="st-copy"><b>'+title+'</b>'+hint(text)+'</span>'+icon('arrow')+'</button>'
+  const build=t('Создать игру','Create game')
+  return '<div class="st-gallery">'+
+   '<section class="st-start"><div class="st-guide"><h1>'+t('Пошаговый мастер','Guided setup')+'</h1>'+
+    '<p>'+t('Выберите формат и задайте правила. Мастер соберёт схему для пробной партии.','Choose a format and set the rules. The wizard builds a game you can edit and playtest right away.')+'</p>'+
+    '<div class="st-call">'+button(workshop?'wizard':'new:blank',build,'plus','primary',workshop?'aria-haspopup="dialog"':'')+'</div></div>'+
+   '<div class="st-paths">'+
+    step(stKey('new:blank'),'nodes',t('С чистого листа','Start from scratch'),t('Соберите схему из узлов вручную','Connect the nodes yourself'))+
+    step('data-go="routeNew"','grid',t('Поле по фото','Board from a photo'),t('Загрузите поле и отметьте маршрут','Upload a board and trace the route'))+
+    step('data-go="editor"','moon',t('Своя Мафия','Custom Mafia'),t('Настройте роли и голосование','Set up roles and voting'))+
+   '</div></section>'+
+   '<section class="st-browser"><div class="st-shelf-bar"><nav aria-label="'+t('Разделы конструктора','Builder sections')+'">'+tabs+'</nav>'+search+'</div>'+
+    (shelf==='examples'?'<p class="st-caption">'+t('Откройте копию игры и изучите её схему. Правила можно менять в узле «Настольная игра».','Open a copy to explore the graph. Use the Table game node to change the rules.')+'</p>':'')+
+    '<div id="st-entries" role="group" aria-label="'+shelves[shelf]+'">'+entries+'</div>'+
+    '<p class="st-nothing" role="status">'+
+    (entries?t('Ничего не найдено. Измените запрос.','No matches. Try a different search.'):t('Здесь появятся ваши черновики и игры из библиотеки, которые можно редактировать.','Your drafts and editable games from the library will appear here.'))+
+    '</p></section></div>'
+ }
+ root.addEventListener('keydown',e=>{
+   if(e.target.id==='st-find'&&e.key==='Escape'&&findText){
+    e.stopPropagation();e.preventDefault()
+    e.target.value=''
+    e.target.dispatchEvent(new Event('input',{bubbles:true}))
+   }
+ })
+ root.addEventListener('input',e=>{
+   if(e.target.id!=='st-find')return
+   findText=e.target.value
+   for(const row of root.querySelectorAll('.st-entry'))row.hidden=!found(row.dataset.find)
+ })
  // Strings are immutable. Share the photo data between undo steps instead of
  // re-encoding the entire photo collection on every edit.
  const draftCopy=()=>p.decks?{...clone({...p,decks:undefined}),decks:p.decks.map(d=>({...d,cards:d.cards.map(c=>({...c}))}))}:clone(p)
@@ -130,7 +193,9 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    '<button class="btn st-state" data-studio="issues"></button></nav>'
  }
  function body(){
-  return nav()+'<div id="st-errors" role="status" hidden></div>'+(tab==='graph'?graph():resources())
+  const items=new Set([...p.items,...p.nodes.filter(n=>n.type==='purchase'||n.type==='effect'&&n.action==='give').map(n=>n.key)])
+  return nav()+'<div id="st-errors" role="status" hidden></div>'+(tab==='graph'?graph():resources())+
+    '<datalist id="st-items">'+[...items].filter(Boolean).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist>'
  }
  const pathOf=(path,obj=p)=>path.split('.').reduce((value,k)=>value[k],obj)
  const nodePath=()=> 'nodes.'+p.nodes.indexOf(selected())+'.'
@@ -283,7 +348,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     '<div class="field dk-single"><span>'+t('Фото','Photo')+'</span>'+photoControl(i,name,d.cards[i].photo)+'</div>'+
     tool('dkDrop:'+i,t('Удалить карту ','Remove card ')+(i+1),'trash',d.cards.length===1)+photoStatus()+'</div>'
   }).join('')
-  return top+'<section class="stack panel dk-settings">'+head+removal+settings+photoSettings(d)+'</section>'+
+  return top+'<section class="stack panel dk-settings">'+head+
+   (workshop?button('visual',t('Визуальный редактор','Visual editor'),'cards','primary'):'')+removal+settings+photoSettings(d)+'</section>'+
    '<section class="stack panel dk-contents"><div class="split"><h3>'+t('Состав','Cards')+'</h3>'+page+'</div>'+
     '<div class="dk-batch">'+photoControl('batch',t('Загрузить несколько фото','Upload multiple card photos'))+
      hint(t('Фото распределятся с первой карты по именам файлов и заменят прежние снимки. Например, 1.jpg, 2.jpg, 10.jpg.',
@@ -352,7 +418,59 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  const awards=()=>p.achievements||[]
  const awardLimit=32
+ const itemField=(path,label)=>field(path,label).replace('<input ','<input list="st-items" ')
+ const variables=()=>p.variables||[]
+ const conditions=()=>awards().flatMap(a=>a.trigger==='all'?a.conditions:[])
+ const references=()=>[...p.nodes,...conditions()]
+ const needsNumber=x=>x.type==='purchase'||x.action==='variableAdd'
+ const usesVariable=x=>x.source==='variable'||x.trigger==='variable'||['variableSet','variableAdd'].includes(x.action)
+ function selectVariable(x){
+   if(!usesVariable(x)){delete x.variable;return}
+   if(!variableRef(x)||needsNumber(x)&&variableRef(x).kind!=='number')x.variable=needsNumber(x)?numbered():0
+   if(variableRef(x)?.kind==='flag'){
+    x.amount=x.amount===0?0:1
+    if(x.type!=='effect')x.op='eq'
+   }
+ }
+ const flags=()=>({0:t('Выключен','Off'),1:t('Включён','On')})
+ const variableRef=x=>variables()[x.variable]
+ const numbered=()=>variables().findIndex(x=>x.kind==='number')
+ const statField=(k,label=t('Характеристика','Stat'))=>field(k+'stat',label,Object.fromEntries(p.stats.map((s,i)=>[i,s.name])))
+ const variableField=(k,cash=false)=>{
+   const opts=Object.fromEntries(variables().flatMap((v,i)=>!cash||v.kind==='number'?[[i,v.name]]:[]))
+   if(!Object.keys(opts).length)return button('tab:variables',t('Создать переменную','Set up variables'),'globe')
+   return field(k+'variable',t('Общая переменная','Shared variable'),opts)
+ }
+ function compareFields(k,x){
+   if(x.source==='variable'||x.trigger==='variable'){
+     if(!variableRef(x))return ''
+     if(variableRef(x).kind==='flag')return field(k+'amount',t('Состояние флага','Flag state'),flags())
+   }
+   return pair(field(k+'op',t('Сравнение','Compare'),{ge:'≥',eq:'=',lt:'<'})+field(k+'amount',t('Значение','Value'),[-999,999]))
+ }
  const awardTriggers=()=>({node:t('Вход в узел','Reach a node'),win:t('Победа','Win')})
+ const conditionTriggers=()=>({...awardTriggers(),stat:t('Характеристика','Stat'),item:t('Есть предмет','Has item'),variable:t('Общая переменная','Shared variable')})
+ function conditionFields(a,i){
+   return hint(t('Все условия должны выполниться у одного игрока. Посещения запоминаются, предметы и значения проверяются в момент получения.','All conditions must hold for one player. Node visits persist. Items and values are checked at the moment of unlocking.'))+
+   a.conditions.map((c,j)=>{
+     const k='achievements.'+i+'.conditions.'+j+'.'
+     const trigger=field(k+'trigger',t('Что проверить','Check'),conditionTriggers())
+     const target=c.trigger==='node'?field(k+'node',t('Узел','Node'),destinations()):c.trigger==='item'?itemField(k+'key',t('Предмет','Item')):
+       c.trigger==='stat'?statField(k):c.trigger==='variable'?variableField(k):''
+     const fields=c.trigger==='win'||c.trigger==='variable'&&!variables().length?trigger+target:pair(trigger+target)
+     return '<section class="stack st-condition"><div class="split"><b>'+t('Условие ','Condition ')+(j+1)+'</b>'+
+      (a.conditions.length>2?tool('removeCondition:'+i+':'+j,t('Убрать условие','Remove condition'),'trash'):'')+'</div>'+
+      fields+(['stat','variable'].includes(c.trigger)?compareFields(k,c):'')+'</section>'
+   }).join('')+(a.conditions.length<8?button('condition:'+i,t('Добавить условие','Add condition'),'plus'):'')
+ }
+ function describeCondition(c){
+   if(c.trigger==='node')return t('Дойти до узла ','Reach node ')+destinations()[c.node]
+   if(c.trigger==='win')return t('Выиграть партию','Win the game')
+   if(c.trigger==='item')return t('Иметь предмет · ','Have item · ')+c.key
+   const x=c.trigger==='stat'?p.stats[c.stat]:variableRef(c)
+   if(!x)return t('Выберите переменную','Select a variable')
+   return x.name+' '+({ge:'≥',eq:'=',lt:'<'})[c.op]+' '+(x.kind==='flag'?flags()[c.amount]:c.amount)
+ }
  function winnersField(n,label){
    const modes={none:t('Без победителя','No winner'),all:t('Все игроки','All players'),turn:t('Активный игрок','Active player')}
    if(p.nodes.some(x=>x.type==='table'))modes.table=t('Победители последнего стола','Last table winners')
@@ -365,8 +483,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     awards().map((a,i)=>{
       const k='achievements.'+i+'.'
       return line('<b>'+t('Достижение ','Achievement ')+(i+1)+'</b>'+trash('achievements',i),
-       pair(field(k+'title',t('Название','Name'),64)+field(k+'trigger',t('Условие','Trigger'),awardTriggers()))+
-       (a.trigger==='node'?field(k+'node',t('Узел на схеме','Graph node'),destinations()):''))
+       pair(field(k+'title',t('Название','Name'),64)+field(k+'trigger',t('Условие','Trigger'),{...awardTriggers(),all:t('Все условия','All conditions')}))+
+       (a.trigger==='node'?field(k+'node',t('Узел на схеме','Graph node'),destinations()):a.trigger==='all'?conditionFields(a,i):''))
     }).join('')+button('award',t('Добавить достижение','Add achievement'),'plus','',awards().length>=awardLimit?'disabled':''))
    return conditions+group(t('Кто побеждает','Who wins'),
     builtIn?t('Победителей определяют правила стола. При ничьей достижение за победу не выдаётся.','Table rules determine the winners. A tie does not earn a win achievement.'):
@@ -391,7 +509,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
        pair(field(k+'name',name)+field(k+'count',countLabel(),[1,12]))+pair(field(k+'team',t('Команда','Team'))+field(k+'visibility',t('Кто видит роль','Role visibility'),{owner:t('Владелец','Owner'),team:t('Команда','Team'),host:t('И ведущий','Also host'),all:t('Все','Everyone')}))+
        field(k+'secret',t('Тайная цель или подсказка','Secret goal or clue'),400))
     }).join('')+add('roles',t('Добавить роль','Add role')))
-  if(heroes)form=group(t('Лист героя','Character sheet'),t('Первая шкала ведёт счёт. Остальные можно прибавлять к броскам и менять эффектами.','The first stat tracks score. Add stats to rolls or modify them with effects.'),
+  if(heroes)form=group(t('Лист героя','Character sheet'),t('Первая шкала ведёт счёт. Для личного кошелька добавьте шкалу «Монеты» и выберите её в узле «Покупка».','The first stat tracks score. For a personal wallet, add a Coins stat and select it in a Purchase node.'),
    p.stats.map((s,i)=>line('<b>'+ (i===0?t('Счёт','Score'):t('Характеристика ','Stat ')+(i+1))+'</b>'+(i?trash('stats',i):''),pair(field('stats.'+i+'.name',name)+field('stats.'+i+'.value',t('Начальное значение','Initial value'),[-999,999])))).join('')+add('stats',t('Добавить шкалу','Add stat')))+
    group(t('Инвентарь','Inventory'),t('Стартовые предметы каждого героя. Эффект может выдать или забрать предмет по его названию.','Each hero starts with these items. Give or take items by name.'),
     p.items.map((s,i)=>line('<b>'+t('Предмет ','Item ')+(i+1)+'</b>'+trash('items',i),field('items.'+i,name))).join('')+add('items',t('Добавить предмет','Add item')))
@@ -404,6 +522,15 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     }).join('')+add('abilities',t('Добавить способность','Add ability')))
   if(cards)form=deckPanel()
   if(tab==='achievements')form=achievementsPanel()
+  if(tab==='variables')form=group(t('Общие переменные','Shared variables'),
+    t('Число хранит общую кассу или счётчик. Флаг запоминает событие, например открытие ворот. Изменяйте их через «Эффект», проверяйте через «Условие».','Use a number for pooled funds or a counter. A flag can remember whether a gate was opened. Update either with Effect and check with Condition.'),
+    variables().map((x,i)=>{
+     const k='variables.'+i+'.'
+     return line('<b>'+t('Переменная ','Variable ')+(i+1)+'</b>'+trash('variables',i),
+       pair(field(k+'name',name)+field(k+'kind',t('Тип','Type'),{number:t('Число','Number'),flag:t('Флаг','Flag')}))+
+       pair(field(k+'value',t('Начальное значение','Initial value'),x.kind==='flag'?flags():[-999,999])+
+        field(k+'visible',t('Видимость в игре','In-game visibility'),{true:t('Видна всем','Public'),false:t('Скрыта','Hidden')})))
+    }).join('')+button('variable',t('Добавить переменную','Add variable'),'plus','',variables().length>=16?'disabled':''))
   if(board)form=group(t('Игровое поле','Game board'),t('Добавьте «Перемещение» на схему. Условие «Номер клетки» позволяет запускать события по позиции фишки.','Add Move to the graph. Use a Cell condition to trigger events at a position.'),
    field('board.kind',t('Сетка','Grid'),{none:t('Без поля','No board'),square:t('Квадраты','Squares'),hex:t('Шестиугольники','Hexagons')})+
    (p.board.kind==='none'?'':pair(field('board.w',t('Столбцы','Columns'),[2,10])+field('board.h',t('Строки','Rows'),[2,10]))))
@@ -416,10 +543,15 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   if(tab==='board'&&p.board.kind!=='none'){
    const w=Math.min(10,Math.max(2,p.board.w)),h=Math.min(10,Math.max(2,p.board.h)),hex=p.board.kind==='hex'
    s='<div class="st-preview-grid '+(hex?'hex':'')+'" style="--w:'+w+'">'+Array.from({length:w*h},(_,i)=>'<b '+(hex&&Math.floor(i/w)%2?'class="shift"':'')+'>'+(i+1)+'</b>').join('')+'</div>'
+  }else if(tab==='variables'){
+   s='<h3>'+t('Ресурсы стола','Shared resources')+'</h3>'+variables().map(v=>'<div class="output"><b>'+esc(v.name)+' · '+esc(v.kind==='flag'?flags()[v.value]:v.value)+'</b>'+
+    hint(v.visible?t('Видна всем','Public'):t('Скрыта от игроков','Hidden from players'))+'</div>').join('')+
+    hint(t('Для покупки за общие деньги добавьте узел «Покупка» и выберите «Общая касса». Личные деньги и стартовые предметы настраиваются в «Героях».','Choose Shared funds in a Purchase node to spend pooled money. Set up personal balances and starting items under Heroes.'))+
+    button('tab:heroes',t('Перейти к героям','Go to heroes'),'users')
   }else if(tab==='achievements'){
    s='<h3>'+t('Как получить','How to earn')+'</h3>'+
     (awards().length?awards().map(a=>'<div class="output st-award">'+icon('crown')+'<div><b>'+esc(a.title||t('Без названия','Untitled'))+'</b>'+
-      hint(a.trigger==='win'?t('Выиграть партию','Win the game'):t('Дойти до узла ','Reach node ')+destinations()[a.node])+'</div></div>').join(''):
+      (a.trigger==='all'?a.conditions.map(c=>hint(describeCondition(c))).join(''):hint(describeCondition(a)))+'</div></div>').join(''):
       hint(t('Например, добавьте «Тайный ход» за вход в скрытую ветку или «Спасатели» за общую победу.','Try “Secret passage” for finding a hidden branch or “Rescuers” for a shared victory.')))
   }else if(tab==='cards'){
    s=deckPreview()
@@ -435,6 +567,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  function outputs(n){
    if(n.type==='end')return []
    if(n.type==='scene')return n.options.map((o,i)=>({ref:o,key:'next',path:'options.'+i+'.next',label:o.label}))
+   if(n.type==='purchase')return [{ref:n,key:'next',path:'next',label:t('Оплачено','Paid')},{ref:n,key:'otherwise',path:'otherwise',label:t('Отказ','Declined')}]
    const two=['roll','check'].includes(n.type)
    const arr=[{ref:n,key:'next',path:'next',label:two?t('Да','Yes'):t('Далее','Next')}]
    if(two)arr.push({ref:n,key:'otherwise',path:'otherwise',label:t('Нет','No')})
@@ -455,10 +588,10 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     '<div id="st-canvas"><div id="st-world"><svg id="st-wires" aria-hidden="true"></svg>'+p.nodes.map(nodeCard).join('')+'</div></div>')+
    '<div class="st-foot"><span>'+icon('nodes')+t('Узлы','Nodes')+' · '+p.nodes.length+'</span><span class="st-pan">'+t('Тяните фон, чтобы перемещаться','Drag the background to pan')+'</span><span id="st-percent"></span></div></div><aside class="stack st-inspect">'+inspector()+'</aside></section>'
  }
- const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
- const sources=()=>({stat:t('Характеристика','Stat'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
+ const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
+ const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
  const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча · 1001','Thousand · 1001'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
- const numericSelects=new Set(['stat','deckSize','target','bidStep','barrelDeals','bolts','mustBeat','firstMeld','difficulty'])
+ const numericSelects=new Set(['stat','variable','amount','value','deckSize','target','bidStep','barrelDeals','bolts','mustBeat','firstMeld','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
    return ruleControls('',p,scenarioKeys,{
@@ -556,6 +689,13 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    if(n.type==='scene')return (n.mode==='vote'?t('Голосование','Vote'):n.mode==='host'?t('Ведущий','Host'):t('Выбор','Choice'))+' · '+n.options.length
    if(n.type==='roll')return n.expr+' ≥ '+(n.amount==null?'…':n.amount+(p.difficulty??0))
+   if(n.type==='purchase')return (n.key||t('Оплата','Payment'))+' · '+n.amount
+   if(n.type==='check'&&n.source==='variable')return describeCondition({...n,trigger:'variable'})
+   if(n.type==='effect'&&['variableAdd','variableSet'].includes(n.action)){
+    const ref=variableRef(n)
+    if(ref?.kind==='flag')return ref.name+' · '+flags()[n.amount]
+    return (ref?.name||'…')+(n.action==='variableSet'?' = ':n.amount<0?' − ':' + ')+(n.action==='variableAdd'?Math.abs(n.amount):n.amount)
+   }
    if(n.deck&&p.decks?.some(d=>d.id===n.deck))return (n.type==='card'?t('Карта','Card'):n.type==='effect'?t('Добор','Draw'):t('В руке','Hand'))+' · '+p.decks.find(d=>d.id===n.deck).name
    if(n.type==='check'&&n.source==='won')return sources().won
    if(n.type==='check')return sources()[n.source]+(['item','role'].includes(n.source)?' · '+n.key:' '+({eq:'=',ge:'≥',lt:'<'})[n.op]+' '+n.amount)
@@ -587,7 +727,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   if(toolbox==='ports')return heading(t('Какой переход?','Which link?'),close)+outputs(n).map((o,i)=>button('wire:'+i,o.label,'link')).join('')
   if(toolbox==='test')return heading(t('Пробная партия','Playtest'),close)+hint(t('Сыграйте на одном устройстве. Результат пробы не сохраняется.','Try your game on one device. The result is not saved.'))+
    '<label class="field">'+t('Число игроков','Players')+'<select id="st-seats">'+seatOptions()+'</select></label>'+
-   (p.bots!=='off'?'<label class="row"><input type="checkbox" id="st-bots" '+(testBots?'checked':'')+'>'+t('Остальные места займут боты','Fill seats with bots')+'</label>':'')+button('run',t('Начать пробу','Start playtest'),'play','primary')
+   (p.bots!=='off'?'<label class="row"><input type="checkbox" id="st-bots" '+(testBots?'checked':'')+'>'+t('Остальные места займут боты','Fill seats with bots')+'</label>':'')+button('run',t('Начать пробу','Start playtest'),'play','primary')+
+   (window.GameSimulator?button('simulate',t('Прогон ботами','Bot test'),'bot'):'')
   const statOptions=Object.fromEntries(p.stats.map((s,i)=>[i,s.name]))
   const stat=()=>field(k+'stat',t('Характеристика','Stat'),statOptions)
   const amount=()=>field(k+'amount',t('Значение','Value'),[-999,999])
@@ -599,12 +740,23 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   if(n.type==='roll'&&p.difficulty)props+=hint(p.difficulty<0?
     t('При выбранной сложности порог в игре на 2 ниже.','The selected difficulty lowers the in-game target by 2.'):
     t('При выбранной сложности порог в игре на 2 выше.','The selected difficulty raises the in-game target by 2.'))
-  if(n.type==='effect')props=field(k+'action',t('Действие','Action'),actions())+field(k+'audience',t('Для кого','Apply to'),{turn:t('Активный игрок','Active player'),team:t('Его команда','Their team'),host:t('Ведущий','Host'),all:t('Все игроки','Everyone')})+
-    (n.action==='draw'?deckField(k,n)+field(k+'amount',t('Число карт','Cards'),[1,10]):n.action==='note'?field(k+'key',t('Текст записи','Entry'),400):['give','take'].includes(n.action)?field(k+'key',t('Предмет','Item')):stat()+amount())
+  if(n.type==='purchase')props=field(k+'source',t('Откуда списать','Pay from'),{stat:t('Личный кошелёк','Personal wallet'),variable:t('Общая касса','Shared funds')})+
+    (n.source==='stat'?statField(k,t('Шкала игрока','Player balance')):variableField(k,true))+
+    field(k+'amount',t('Цена','Price'),[1,999])+itemField(k+'key',t('Предмет (необязательно)','Item (optional)'))+
+    hint(t('Если денег мало или предмет уже есть у активного игрока, сработает «Отказ» без списания. Для оплаты услуги оставьте предмет пустым.','Insufficient funds or an item already owned by the active player follow Declined without a charge. Leave the item blank for a service.'))
+  if(n.type==='effect'){
+   props=field(k+'action',t('Действие','Action'),actions())
+   if(['variableAdd','variableSet'].includes(n.action))props+=variableField(k,n.action==='variableAdd')+
+    (variableRef(n)?.kind==='flag'?field(k+'amount',t('Состояние флага','Flag state'),flags()):amount())
+   else props+=field(k+'audience',t('Для кого','Apply to'),{turn:t('Активный игрок','Active player'),team:t('Его команда','Their team'),host:t('Ведущий','Host'),all:t('Все игроки','Everyone')})+
+    (n.action==='draw'?deckField(k,n)+field(k+'amount',t('Число карт','Cards'),[1,10]):n.action==='note'?field(k+'key',t('Текст записи','Entry'),400):['give','take'].includes(n.action)?itemField(k+'key',t('Предмет','Item')):stat()+amount())
+  }
   if(n.type==='check'){
    props=field(k+'source',t('Что проверить','Check'),sources())+(n.source==='stat'?stat():'')
    if(n.source==='hand')props+=deckField(k,n)
-   if(n.source==='item'||n.source==='role')props+=field(k+'key',n.source==='item'?t('Название предмета','Item name'):t('Название роли','Role name'))
+   if(n.source==='variable')props+=variableField(k)+compareFields(k,n)
+   else if(n.source==='item')props+=itemField(k+'key',t('Название предмета','Item name'))
+   else if(n.source==='role')props+=field(k+'key',t('Название роли','Role name'))
    else if(n.source==='won')props+=hint(t('Выберите, куда перейти, если активный игрок выиграл в последней настольной игре.','Choose the next step if the active player won the last table game.'))
    else props+=pair(field(k+'op',t('Сравнение','Compare'),{ge:'≥',eq:'=',lt:'<'})+amount())
   }
@@ -618,7 +770,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   if(n.type==='card')props=field(k+'operation',t('Действие с картой','Card action'),{play:t('Разыграть','Play'),discard:t('Сбросить','Discard'),pass:t('Передать соседу','Pass to next'),swap:t('Обменяться вслепую','Blind exchange')})+deckField(k,n)+(n.operation==='play'?stat():'')+button('tab:cards',t('Настроить колоды','Edit decks'),'cards')
   const scene=n.type==='scene'
   return heading(pos(n)+' · '+label,row(tool('duplicate',t('Дублировать','Duplicate'),'duplicate')+tool('delete',t('Удалить узел','Delete node'),'trash',p.nodes.length===1)))+
-   hint(help)+field(k+'title',t('Название','Title'),64)+(['turn','check','effect'].includes(n.type)?'':field(k+'text',t('Текст для игроков','Text for players'),2000))+props+
+   hint(help)+field(k+'title',t('Название','Title'),64)+(['turn','check','effect','purchase'].includes(n.type)?'':field(k+'text',t('Текст для игроков','Text for players'),2000))+props+
    outputs(n).map((o,j)=>'<div class="stack st-line">'+(scene?'<div class="split"><b>'+t('Вариант ','Option ')+(j+1)+'</b>'+(n.options.length>1?tool('removeOption:'+j,t('Убрать вариант','Remove option'),'trash'):'')+'</div>'+field(k+'options.'+j+'.label',t('Текст кнопки','Button label'),64):'')+destinationsUI(n,o,j)+'</div>').join('')+
    (scene&&n.options.length<6?button('option',t('Добавить вариант','Add choice'),'plus'):'')+
    button('award:node',t('Достижение за этот шаг','Achievement for this step'),'crown','',awards().length>=awardLimit?'disabled':'')+
@@ -849,6 +1001,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    roll:{expr:'1d6',amount:4,stat:-1,next,otherwise:next},
    check:{source:'stat',stat:0,op:'ge',key:'',amount:1,next,otherwise:next},
    effect:{action:'add',audience:'turn',stat:0,amount:1,key:'',next},
+   purchase:{source:'stat',stat:0,key:'',amount:1,next,otherwise:next},
    turn:{next},table:{rules:'durak',stat:0,amount:1,next},card:{operation:'play',stat:0,next},move:{steps:1,next},end:{}
   }
   if(type==='move'&&p.board.kind==='none')p.board.kind='square'
@@ -867,6 +1020,19 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  function action(code){
    const [k,v,j]=code.split(':'),i=Number(v)
+   if(k==='shelf'){
+     if(v===shelf)return
+     resetGallery();shelf=v
+     $('main').innerHTML=gallery()
+     $('[data-studio="shelf:'+v+'"]').focus({preventScroll:true})
+     return
+   }
+   if(k==='wizard')return workshop.wizard()
+   if(k==='visual')return workshop.visual(decks(),deckIndex,spot,Math.max(total(),p.minPlayers||1))
+   if(k==='simulate')return window.GameSimulator.open(clone(p),{t,esc,icon,onNode(id){
+    if(!find(id))return
+    sel=id;toolbox='';link=null;tab='graph';redraw(false,true);focusNode()
+   }})
    if(k==='new')return open(flowPacks(t)[v])
    if(k==='example')return open(window.gameExamples(t)[v])
    if(k==='edit')return edit(i)
@@ -875,9 +1041,16 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
      return open(d.p,d.source,d.uid)
    }
    if(['discard','keep','remove'].includes(k)){
+    const target=v||removing
     removing=k==='remove'?v:null
-    if(k==='discard'){drafts=drafts.filter(d=>d.uid!==v);store('designs',drafts)}
+    if(k==='discard'){
+     const next=drafts.filter(d=>d.uid!==v)
+     if(!store('designs',next)){removing=v;return show(t('Не удалось удалить черновик.','Could not delete the draft.'))}
+     drafts=next
+    }
     $('main').innerHTML=gallery()
+    const focus=k==='discard'?'shelf:mine':k==='remove'?'keep':'remove:'+target
+    Array.from(root.querySelectorAll('[data-studio]')).find(el=>el.dataset.studio===focus)?.focus({preventScroll:true})
     return
    }
    const n=selected()
@@ -945,6 +1118,28 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(k==='node')return createNode(v)
    if(k==='duplicate')return createNode(n.type,true)
    if(k==='layout'){before();layout();changed(true);return center(true)}
+   if(k==='variable'&&variables().length<16){
+     before()
+     p.variables??=[]
+     const base=t('Общая касса','Shared funds')
+     let name=base,no=2
+     while(variables().some(x=>x.name===name))name=base+' '+no++
+     p.variables.push({name,kind:'number',value:0,visible:true})
+     for(const x of references())if(usesVariable(x)&&!variableRef(x))selectVariable(x)
+     changed()
+     const input=$('[data-bind="variables.'+(variables().length-1)+'.name"]')
+     input.focus();input.select()
+     return
+   }
+   if(k==='condition'||k==='removeCondition'){
+     const set=p.achievements[i].conditions
+     before()
+     if(k==='condition'&&set.length<8)set.push({trigger:'node',node:sel})
+     if(k==='removeCondition'&&set.length>2)set.splice(Number(j),1)
+     changed()
+     if(k==='condition')$('[data-bind="achievements.'+i+'.conditions.'+(set.length-1)+'.trigger"]')?.focus()
+     return
+   }
    if(k==='award'&&awards().length<awardLimit){
      before()
      const title=t('Достижение ','Achievement ')+(awards().length+1)
@@ -967,14 +1162,19 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
      return
    }
    if(k==='drop'){
+     if(v==='variables'&&references().some(x=>usesVariable(x)&&x.variable===Number(j)))
+       return show(t('Сначала замените переменную в узлах или достижениях.','Change the variable in nodes or achievements first.'))
+     if(v==='stats'&&conditions().some(c=>c.stat===Number(j)))return show(t('Сначала замените шкалу в достижениях.','Change the stat in achievements first.'))
      before()
+     if(v==='variables')for(const x of references())if(x.variable>Number(j))x.variable--
      if(v==='stats'){
       if(p.abilities.some(a=>a.stat===Number(j)))return show(t('Сначала замените шкалу в способностях','Update the ability stat first'))
       const used=p.nodes.filter(n=>n.stat===Number(j))
       if(used.length)return show(t('Сначала замените шкалу в узлах ','Change this stat first in nodes ')+used.map(pos).join(', '))
-      for(const node of [...p.nodes,...p.abilities])if(node.stat>Number(j))node.stat--
+      for(const node of [...references(),...p.abilities])if(node.stat>Number(j))node.stat--
      }
      p[v].splice(Number(j),1)
+     if(v==='variables'&&!p.variables.length)delete p.variables
      if(v==='roles')testSeats=Math.max(1,Math.min(12,total()))
      return changed()
    }
@@ -985,8 +1185,9 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(k==='delete'&&p.nodes.length>1){
     const target=outputs(n).map(dest).find(x=>x&&x!==n)
     p.nodes.splice(p.nodes.indexOf(n),1)
-    if(awards().some(a=>a.node===sel)){
-      p.achievements=p.achievements.filter(a=>a.node!==sel)
+    const linked=a=>a.node===sel||a.trigger==='all'&&a.conditions.some(c=>c.node===sel)
+    if(awards().some(linked)){
+      p.achievements=p.achievements.filter(a=>!linked(a))
       show(t('Узел и его достижения удалены. Можно отменить действие.','Node and linked achievements removed. You can undo this action.'))
     }
     if(n.type==='table'&&!p.nodes.some(x=>x.type==='table'))
@@ -1018,19 +1219,45 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(path.startsWith('roles.'))testSeats=Math.max(1,Math.min(12,total()))
    if(path==='bots')testBots=p.bots!=='off'
    if(el.tagName==='SELECT'){
+     if(key==='visible')obj.visible=el.value==='true'
+     if(key==='kind'&&path.startsWith('variables.')){
+       const refs=references().filter(x=>usesVariable(x)&&variableRef(x)===obj)
+       if(obj.kind==='flag'&&refs.some(needsNumber)){
+         obj.kind='number';el.value='number'
+         return show(t('Покупке и прибавлению нужно число. Сначала замените переменную в узлах.','Payments and additions require a number. Change the variable on those nodes first.'))
+       }
+       if(obj.kind==='flag')obj.value=0
+       for(const x of references())if(usesVariable(x)&&(!variableRef(x)||variableRef(x)===obj))selectVariable(x)
+     }
      if(key==='trigger'){
+       const nested=path.includes('.conditions.'),oldNode=obj.node
+       for(const prop of ['conditions','stat','amount','op','key','node','variable'])delete obj[prop]
        if(obj.trigger==='node')obj.node=sel
-       else delete obj.node
+       if(obj.trigger==='all')obj.conditions=[{trigger:'node',node:oldNode||sel},oldNode?{trigger:'stat',stat:0,amount:1,op:'ge'}:{trigger:'win'}]
+       if(nested){
+        if(obj.trigger==='stat'||obj.trigger==='variable')Object.assign(obj,{op:'ge',amount:1})
+        if(obj.trigger==='stat')obj.stat=0
+        if(obj.trigger==='variable')selectVariable(obj)
+        if(obj.trigger==='item')obj.key=p.items[0]||''
+       }
      }
      if((key==='deck'||key==='symbol')&&el.value==='')delete obj[key]
      if(key==='symbol'){write();check();refreshDeck();return}
      if(key==='rules'&&obj.type==='table')delete obj.configurable
-     if(key==='action'||key==='source')delete obj.deck
+     if(key==='action'||key==='source'){
+       delete obj.deck
+       obj.stat??=0
+       obj.amount??=1
+       if(obj.type==='check')obj.op??='ge'
+       if(obj.type==='effect')obj.audience??='turn'
+       selectVariable(obj)
+     }
+     if(key==='variable')selectVariable(obj)
      if(key==='action'){
       obj.key=''
       if(obj.action==='draw')obj.amount=1
      }
-     if(key==='source')obj.key=''
+     if(key==='source'&&obj.type!=='purchase')obj.key=''
      changed();return
    }
    write();check()
@@ -1111,6 +1338,6 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    return false
  }
- return {gallery,edit,fromPack:pack=>open(pack),action,key,cancel,header,body,mount}
+ return {gallery,resetGallery,edit,fromPack:pack=>open(pack),action,key,cancel,header,body,mount}
 }
 

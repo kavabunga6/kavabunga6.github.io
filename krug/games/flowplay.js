@@ -288,7 +288,9 @@
       (v.top?'<span>'+e(v.top.name)+' · '+e(signed(v.top.value))+'</span>':'')
     const deck=v.deck?'<section class="panel stack">'+piles+
       (can&&kind==='card'&&!noPartner&&!n.blocked&&!targetDeck?'':'<details data-draft="fp-hand"><summary>'+icon('lock')+t('Мои карты · ','My hand · ')+v.hand.length+'</summary>'+zoom(false)+cards(false)+'</details>')+'</section>':''
-    const sheet=(me.role?role(me.role):'')+'<section class="panel stack"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'+deck+
+    const resources=v.variables?.length?'<section class="panel stack fp-resources"><h3 class="inline">'+icon('users')+t('Общие ресурсы','Shared resources')+'</h3>'+
+      v.variables.map(x=>'<div class="fp-score"><span>'+e(x.name)+'</span><b>'+e(x.kind==='flag'?(x.value?t('Да','Yes'):t('Нет','No')):x.value)+'</b></div>').join('')+'</section>':''
+    const sheet=resources+(me.role?role(me.role):'')+'<section class="panel stack"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'+deck+
       (hasBoard&&(kind!=='move'||v.paused)?'<details class="panel" data-draft="fp-board"><summary>'+icon('grid')+t('Игровое поле','Board')+'</summary><div class="stack">'+drawBoard(false)+'</div></details>':'')+
       (v.done&&players.length===1?'':'<details class="panel" data-draft="fp-party"><summary>'+icon('users')+t('Участники · ','Players · ')+players.length+'</summary>'+party()+'</details>')
     if(v.series&&u.shared)return '<div class="fp-play fp-shared">'+scene+'</div>'

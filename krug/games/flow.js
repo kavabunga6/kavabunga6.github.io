@@ -16,7 +16,18 @@
   const list=(a,max,test)=>Array.isArray(a)&&a.length<=max&&a.every(x=>test(x))
 
   const str=(s,max)=>typeof s==='string'&&s.length<=max
-  const autoTypes=['turn','check','effect']
+  const autoTypes=['turn','check','effect','purchase']
+  const comparable=x=>['ge','eq','lt'].includes(x.op)&&int(x.amount,-999,999)
+  const compare=(value,x)=>x.op==='ge'?value>=x.amount:x.op==='lt'?value<x.amount:value===x.amount
+  const flagValue=x=>x===1||x===0
+  const globalEffect=n=>n.action==='variableAdd'||n.action==='variableSet'
+  let onVisit
+  // Synchronous, scoped coverage for the authoring simulator only.
+  function observe(listener,run){
+    const previous=onVisit
+    onVisit=listener
+    try{return run()}finally{onVisit=previous}
+  }
   const ru=s=>s
   const maxHand=120
   const photoPrefix='data:image/jpeg;base64,'
@@ -87,6 +98,10 @@
       return t('Проверьте роли, их названия, тираж и видимость.','Check roles, names, copies and visibility.')
     if(!list(p.stats,8,x=>record(x)&&label(x.name,40)&&int(x.value,-999,999))||!p.stats.length)
       return t('Добавьте от 1 до 8 характеристик со значениями от −999 до 999.','Add 1–8 stats with values from −999 to 999.')
+    if(p.variables!==undefined&&(!list(p.variables,16,x=>record(x)&&label(x.name,40)&&
+      typeof x.visible==='boolean'&&(x.kind==='number'?int(x.value,-999,999):x.kind==='flag'&&flagValue(x.value)))||
+      new Set(p.variables.map(x=>x.name.trim().toLowerCase())).size!==p.variables.length))
+      return t('Проверьте общие переменные. До 16 разных названий, начальное значение от −999 до 999, для флага 0 или 1.','Check shared variables. Use up to 16 unique names, initial values from −999 to 999 or 0/1 for flags.')
     if(!list(p.items,20,x=>label(x,40)))return t('Проверьте названия предметов. До 20 предметов по 40 знаков.','Check item names. Use up to 20 items of 40 characters each.')
     if(!list(p.cards,60,validCard)||!int(p.deal,0,10))
       return t('Проверьте колоду. У каждой карты должно быть имя, значение от −99 до 99 и от 1 до 40 копий.','Check the deck. Each card needs a name, value from −99 to 99 and 1–40 copies.')
@@ -112,6 +127,14 @@
     const nodes=new Map(p.nodes.map(n=>[n.id,n]))
     if(nodes.size!==p.nodes.length)return t('Идентификаторы узлов повторяются.','Duplicate node IDs.')
     if(!nodes.has(p.start))return t('Выберите начальный узел.','Choose the starting node.')
+    const stat=i=>int(i,0,p.stats.length-1)
+    const variable=i=>int(i,0,(p.variables?.length||0)-1)
+    const variableTest=x=>variable(x.variable)&&comparable(x)&&
+      (p.variables[x.variable].kind==='number'||x.op==='eq'&&flagValue(x.amount))
+    const condition=x=>record(x)&&(
+      x.trigger==='node'&&nodes.has(x.node)||x.trigger==='win'||
+      x.trigger==='stat'&&stat(x.stat)&&comparable(x)||x.trigger==='variable'&&variableTest(x)||
+      x.trigger==='item'&&label(x.key,40))
     if(p.achievements!==undefined){
       const ids=new Set()
       if(!list(p.achievements,32,a=>{
@@ -119,11 +142,11 @@
            Object.hasOwn(Object.prototype,a.id)||['prototype','toJSON'].includes(a.id)||ids.has(a.id))return false
         ids.add(a.id)
         if(!label(a.title,64)||/[<>\u0000-\u001f\u007f]/.test(a.title))return false
+        if(a.trigger==='all')return list(a.conditions,8,condition)&&a.conditions.length>=2
         return a.trigger==='win'?a.node===undefined:a.trigger==='node'&&nodes.has(a.node)
       }))
-        return t('Проверьте достижения. Нужны уникальный ID, название до 64 знаков и условие получения. Максимум 32 достижения.','Check achievements. Use a unique ID, a name of up to 64 characters and a valid trigger. Limit 32.')
+        return t('Проверьте достижения. Нужны уникальный ID, название до 64 знаков и условие получения. Для набора укажите 2–8 условий. Максимум 32 достижения.','Check achievements. Use a unique ID, a name of up to 64 characters and a valid trigger. A set needs 2–8 conditions. Limit 32.')
     }
-    const stat=i=>int(i,0,p.stats.length-1)
     if(p.abilities!==undefined&&!list(p.abilities,10,a=>record(a)&&label(a.name,40)&&stat(a.stat)&&int(a.amount,-99,99)&&int(a.uses,1,9)))
       return t('Проверьте способности. Укажите название, характеристику, изменение от −99 до 99 и от 1 до 9 применений.','Check abilities. Enter a name, stat, change from −99 to 99 and 1–9 uses.')
     const at=(n,ru,en)=>t('Узел ','Node ')+(p.nodes.indexOf(n)+1)+' · '+t(ru,en)
@@ -136,7 +159,7 @@
          !p.decks?.some(d=>d.id===n.deck))
         return at(n,'Выберите существующую колоду.','Choose an existing deck.')
       if(!['scene','end'].includes(n.type)&&!nodes.has(n.next))return missing()
-      if(['roll','check'].includes(n.type)&&!nodes.has(n.otherwise))return missing()
+      if(['roll','check','purchase'].includes(n.type)&&!nodes.has(n.otherwise))return missing()
       switch(n.type){
         case 'scene':
           if(!['turn','host','vote'].includes(n.mode)||!list(n.options,6,o=>record(o)&&label(o.label,64))||!n.options.length)
@@ -148,6 +171,10 @@
             return at(n,'Проверьте бросок, характеристику и порог. Пример броска — 2d6+3.','Check the dice, stat and threshold. Example roll — 2d6+3.')
           break
         case 'check':
+          if(n.source==='variable'){
+            if(!variableTest(n))return at(n,'Выберите общую переменную и условие.','Choose a shared variable and condition.')
+            break
+          }
           if(!['stat','roll','hand','item','cell','role','round','won'].includes(n.source)||!['ge','eq','lt'].includes(n.op)||
              !amount||!stat(n.stat)||!str(n.key,40))
             return at(n,'Проверьте условие, характеристику и значение.','Check the condition, stat and value.')
@@ -155,12 +182,22 @@
             return at(n,'Введите название предмета или роли.','Enter an item or role name.')
           break
         case 'effect':
+          if(globalEffect(n)){
+            if(!variable(n.variable)||!amount||p.variables[n.variable].kind==='flag'&&(n.action!=='variableSet'||!flagValue(n.amount)))
+              return at(n,'Выберите общую переменную. Флаг можно только включить или выключить.','Choose a shared variable. Flags can only be turned on or off.')
+            break
+          }
           if(!['add','set','give','take','draw','note'].includes(n.action)||!['turn','all','team','host'].includes(n.audience)||
              !stat(n.stat)||!amount||!str(n.key,400))
             return at(n,'Проверьте действие, получателей и значение.','Check the effect, recipients and value.')
           if(n.action==='draw'&&!int(n.amount,1,10))return at(n,'За раз можно взять от 1 до 10 карт.','Draw 1–10 cards at a time.')
           if(['give','take'].includes(n.action)&&!label(n.key,40))return at(n,'Введите название предмета до 40 знаков.','Enter an item name of up to 40 characters.')
           if(n.action==='note'&&!label(n.key,400))return at(n,'Заполните текст записи в журнале.','Write the journal entry.')
+          break
+        case 'purchase':
+          if(!(n.source==='stat'?stat(n.stat):n.source==='variable'&&variable(n.variable)&&p.variables[n.variable].kind==='number')||
+             !int(n.amount,1,999)||!(n.key===''||label(n.key,40)))
+            return at(n,'Выберите счёт, цену 1–999 и предмет до 40 знаков. Для простой оплаты оставьте предмет пустым.','Choose a balance, a price of 1–999 and an item up to 40 characters. Leave the item blank for a payment.')
           break
         case 'move':
           if(p.board.kind==='none')return at(n,'Включите поле для перемещения.','Enable a board for movement.')
@@ -182,7 +219,7 @@
         default:return at(n,'Неизвестный тип узла.','Unknown node type.')
       }
     }
-    if(p.achievements?.some(a=>a.trigger==='win')&&!p.nodes.some(n=>n.type==='end'&&victoryMode(p,n)!=='none'))
+    if(p.achievements?.some(a=>a.trigger==='win'||a.trigger==='all'&&a.conditions.some(c=>c.trigger==='win'))&&!p.nodes.some(n=>n.type==='end'&&victoryMode(p,n)!=='none'))
       return t('В разделе «Достижения» выберите победителей хотя бы для одного финала.','In Achievements, choose winners for at least one ending.')
     if(p.nodes.some(n=>n.type==='table')||p.minPlayers!==undefined){
       const {min,max}=TableNode.limits(p)
@@ -195,7 +232,7 @@
       if(checked.has(n)||!autoTypes.includes(n.type))return false
       if(path.has(n))return true
       path.add(n)
-      if(cyclic(nodes.get(n.next))||(n.type==='check'&&cyclic(nodes.get(n.otherwise))))return true
+      if(cyclic(nodes.get(n.next))||(['check','purchase'].includes(n.type)&&cyclic(nodes.get(n.otherwise))))return true
       path.delete(n)
       checked.add(n)
       return false
@@ -286,6 +323,10 @@
     }
   }
   function effect(s,n,p){
+    if(globalEffect(n)){
+      s.variables[n.variable]=n.action==='variableSet'?n.amount:s.variables[n.variable]+n.amount
+      return
+    }
     const ids=Object.keys(s.seats).filter(id=>n.audience==='all'||
         (n.audience==='team'&&sameTeam(s,p,id,s.turn))||id===(n.audience==='host'?'p0':s.turn))
     if(n.action==='note'){
@@ -303,35 +344,80 @@
   }
   function test(s,n,p){
     const me=s.seats[s.turn]
+    if(n.source==='variable')return compare(s.variables[n.variable],n)
     if(n.source==='won')return s.lastWinners?.includes(s.turn)===true
     if(n.source==='item')return me.items.includes(n.key)
     if(n.source==='role')return role(s,p,s.turn)?.name===n.key
     const count=n.source==='hand'&&n.deck!==undefined?choices(p,n,me.hand).length:
       {roll:s.last,stat:me.stats[n.stat],hand:me.hand.length,cell:me.cell,round:s.round}[n.source]
-    return n.op==='ge'?count>=n.amount:n.op==='lt'?count<n.amount:count===n.amount
+    return compare(count,n)
+  }
+  function purchase(s,n){
+    const me=s.seats[s.turn],shared=n.source==='variable'
+    const account=shared?s.variables:me.stats,index=shared?n.variable:n.stat
+    if(account[index]<n.amount||n.key&&me.items.includes(n.key))return false
+    account[index]-=n.amount
+    if(n.key)me.items.push(n.key)
+    return true
+  }
+  function qualifies(s,seat,a,won){
+    return a.conditions.every(c=>{
+      switch(c.trigger){
+        case 'win':return won
+        case 'node':return s.visited?.[c.node]===true
+        case 'item':return seat.items.includes(c.key)
+        case 'stat':return compare(seat.stats[c.stat],c)
+        case 'variable':return compare(s.variables[c.variable],c)
+        default:return false
+      }
+    })
+  }
+  function earned(s,p,id,a,won){
+    const seat=s.seats?.[id]
+    if(a.trigger==='win')return !!won
+    if(a.trigger==='node')return s.earnedNodes?.includes(a.id)===true
+    return a.trigger==='all'&&!!seat&&(seat.earned?.includes(a.id)||qualifies(s,seat,a,won))
+  }
+  // Capture short-lived matches between automatic effects, including an item
+  // that gets consumed before the next scene. Wins use the actual table outcome.
+  function capture(s,p){
+    if(!s.visited)return
+    for(const a of p.achievements){
+      if(a.trigger!=='all'||a.conditions.some(c=>c.trigger==='win'))continue
+      for(const seat of Object.values(s.seats)){
+        if(!seat.earned?.includes(a.id)&&qualifies(s,seat,a,false)){
+          seat.earned??=[]
+          seat.earned.push(a.id)
+        }
+      }
+    }
   }
   function enter(s,p,players,next){
     // Every chain is bounded by the validated acyclic automatic subgraph.
     // The guard also protects against a corrupted local save after a reload.
     for(let i=0;i<p.nodes.length;i++){
       s.node=next
+      if(s.visited)s.visited[next]=true
       for(const award of p.achievements||[]){
         if(award.trigger!=='node'||award.node!==next)continue
         s.earnedNodes??=[]
         if(!s.earnedNodes.includes(award.id))s.earnedNodes.push(award.id)
       }
       const n=node(s,p)
+      onVisit?.(n)
+      capture(s,p)
       if(n.type==='table'){s.table=TableNode.init(n,players);return}
       if(n.type==='turn'){
         const idx=(players.findIndex(x=>x.id===s.turn)+1)%players.length
         s.turn=players[idx].id
         if(!idx)s.round++
       }else if(n.type==='effect')effect(s,n,p)
-      else if(n.type!=='check'){
+      else if(!autoTypes.includes(n.type)){
         s.done=n.type==='end'
         return
       }
-      next=n.type==='check'&&!test(s,n,p)?n.otherwise:n.next
+      const passed=n.type==='check'?test(s,n,p):n.type==='purchase'?purchase(s,n):true
+      next=passed?n.next:n.otherwise
     }
     throw Error('automatic loop')
   }
@@ -346,6 +432,8 @@
     shuffle(roles)
     const s={node:p.start,turn:'p0',round:1,step:0,last:0,botSteps:0,paused:false,votes:{},
       seats:{},seq:0,events:[],notes:[],done:false,earnedNodes:[]}
+    if(p.variables?.length)s.variables=p.variables.map(x=>x.value)
+    if(p.achievements?.some(a=>a.trigger==='all'))s.visited={}
     players.forEach(({id},i)=>{
       s.seats[id]={role:roles[i],stats:p.stats.map(x=>x.value),items:p.items.slice(),cell:1,hand:[],notes:[]}
     })
@@ -476,6 +564,7 @@
       me.abilities??=[]
       me.abilities[a.index]={count:spec.uses-option.remaining+1,step:s.step}
       me.stats[spec.stat]+=spec.amount
+      capture(s,p)
       log(s,{type:'ability',id,text:spec.name,stat:spec.stat,value:spec.amount})
       return true
     }
@@ -583,6 +672,7 @@
     const photos=new Map(),decks=deckView(s,p,photos)
     const hand=me.hand.map((ref,i)=>card(p,ref,i,photos))
     return {step:s.step,turn:s.turn,round:s.round,done:s.done,...series,paused:s.paused,node:shown,
+      ...(p.variables?.length?{variables:p.variables.flatMap(({name,kind,visible},i)=>visible?[{name,kind,value:s.variables[i]}]:[])}:{}),
       ...(s.done&&!series.series?{winners:victors(s,players,p)}:{}),
       abilities:(p.abilities||[]).map((a,i)=>ability(s,id,n,players,a,i)),
       stats:p.stats.map(x=>x.name),seats,items:me.items.slice(),hand,
@@ -591,5 +681,5 @@
       logs:[...s.events,...s.notes,...me.notes].sort((a,b)=>a.seq-b.seq).map(({seq,...entry})=>entry),
       votes:Object.keys(s.votes).length,voted:Object.hasOwn(s.votes,id),can:active}
   }
-  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,victoryMode,tableVictors,victors}
+  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,victoryMode,tableVictors,victors,earned,observe}
 })()

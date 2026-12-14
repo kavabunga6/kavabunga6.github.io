@@ -141,7 +141,7 @@
    const c=key&&s.pack.clips?.[key]
    return c?Math.max(2400,travel(last).delay+1000*RouteClips.duration(c)+250):2400
  }
- const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+ const reduce=()=>document.documentElement.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches
  let lastView=null,observer
  window.mountRoute=(v,session,t)=>{
   const game=document.querySelector('.rp-game')

@@ -1,0 +1,291 @@
+'use strict'
+// Presentation follows the seat's rendered state. It never advances the game
+// or reads a full deck, another hand, an invitation or a private roll.
+window.createExperience=function({t,esc,icon,read,store,show,root,handle,tabletopArt}){
+ const options=read('experience',{})
+ const prefs={volume:Number.isInteger(options.volume)?Math.max(0,Math.min(100,options.volume)):32,
+   audio:options.audio===true,motion:options.motion!==false,taught:options.taught===true}
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const motion=()=>prefs.motion&&!reduced.matches
+ const setMotion=()=>{document.documentElement.classList.toggle('still',!motion())}
+ setMotion()
+ reduced.addEventListener?.('change',setMotion)
+ const save=()=>{if(!store('experience',prefs))show(t('Настройка действует до перезагрузки.','This setting lasts until you reload.'))}
+ let ctx,output,noise
+ const available=window.AudioContext||window.webkitAudioContext
+ function unlock(){
+   if(!prefs.audio||!prefs.volume||!available)return
+   try{
+     if(!ctx){
+       ctx=new available()
+       output=ctx.createGain()
+       output.connect(ctx.destination)
+       noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.25),ctx.sampleRate)
+       const samples=noise.getChannelData(0)
+       let seed=4271
+       for(let i=0;i<samples.length;i++){
+         seed=(seed*16807)%2147483647
+         samples[i]=seed/1073741824-1
+       }
+     }
+     if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+   }catch{}
+ }
+ for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,unlock,{capture:true,passive:true})
+ function tone(start,freq,length,gain,kind='sine',end=freq){
+   const env=ctx.createGain(),source=kind==='noise'?ctx.createBufferSource():ctx.createOscillator()
+   if(kind==='noise'){
+     source.buffer=noise
+     const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=.85
+     source.connect(filter);filter.connect(env)
+   }else{
+     source.type=kind
+     source.frequency.setValueAtTime(freq,start)
+     source.frequency.exponentialRampToValueAtTime(end,start+length)
+     source.connect(env)
+   }
+   env.connect(output)
+   env.gain.setValueAtTime(.0001,start)
+   env.gain.exponentialRampToValueAtTime(gain,start+.005)
+   env.gain.exponentialRampToValueAtTime(.0001,start+length)
+   source.onended=()=>{source.disconnect();env.disconnect()}
+   source.start(start);source.stop(start+length+.01)
+ }
+ function sound(which){
+   if(!prefs.audio||!prefs.volume||!ctx||!output||document.hidden||ctx.state==='closed')return
+   try{
+     const now=ctx.currentTime+.012
+     output.gain.setTargetAtTime(prefs.volume/100,ctx.currentTime,.008)
+     if(which==='deal'||which==='card'){
+       for(let i=0;i<(which==='deal'?4:1);i++){
+         tone(now+i*.068,2600+i*210,.115,.25,'noise')
+         tone(now+i*.068+.02,570,.055,.09,'triangle',180)
+       }
+     }else if(which==='dice'){
+       for(const [i,d] of [0,.056,.132,.227,.365].entries()){
+         tone(now+d,930+i*50,.07,.17-i*.02,'triangle',240)
+         tone(now+d,3200,.048,.22-i*.02,'noise')
+       }
+     }else if(which==='move'){
+       tone(now,540,.12,.19,'triangle',190);tone(now+.015,1570,.06,.12,'noise')
+     }else{
+       const notes=which==='win'?[523,659,784,1047]:which==='award'?[784,1047,1319]:which==='turn'?[659,880]:[440,330]
+       notes.forEach((f,i)=>tone(now+i*.096,f,i===notes.length-1?.46:.24,.125))
+     }
+   }catch{}
+ }
+ const fxLabel=()=>t('Звук и анимация','Sound and motion')
+ function dialog(id,title){
+   if(document.getElementById(id))return
+   const d=document.createElement('dialog')
+   d.id=id;d.className='ex-dialog'
+   d.setAttribute('aria-labelledby',id+'-heading')
+   d.innerHTML='<header><h2 id="'+id+'-heading">'+title+'</h2><button class="btn round" type="button" aria-label="'+t('Закрыть','Close')+'" data-ex="close">'+icon('close')+'</button></header><div class="ex-content"></div>'
+   d.addEventListener('click',event=>{if(event.target.closest('[data-ex=close]'))d.close()})
+   d.addEventListener('close',()=>d.remove(),{once:true})
+   document.body.appendChild(d)
+   return d
+ }
+ const button=(key,title,pic,style='')=>'<button type="button" class="btn '+style+'" data-ex="'+key+'">'+(pic?icon(pic):'')+'<span>'+title+'</span></button>'
+ const soundIcon=()=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>'
+ function settings(){
+   const d=dialog('fx-dialog',fxLabel())
+   if(!d)return
+   const toggle=(key,title,note,checked)=>'<label class="pt-pref"><span><strong>'+title+'</strong><small>'+note+'</small></span><input type="checkbox" role="switch" name="'+key+'" '+(checked?'checked':'')+'></label>'
+   d.querySelector('.ex-content').innerHTML=toggle('audio',t('Игровые звуки','Game sounds'),available?
+     t('Раздача, броски, ходы и награды.','Cards, dice, turns and awards.'):t('На этом устройстве звук недоступен.','Audio is unavailable on this device.'),prefs.audio)+
+    '<div class="ex-volume"><label for="ex-volume">'+t('Громкость','Volume')+'</label><output for="ex-volume">'+prefs.volume+'%</output>'+
+    '<input id="ex-volume" type="range" min="0" max="100" step="1" value="'+prefs.volume+'"></div>'+
+    '<div class="ex-samples">'+button('deal',t('Карты','Cards'),'cards')+button('dice',t('Кубик','Dice'),'dice')+button('award',t('Награда','Award'),'crown')+'</div>'+
+    toggle('motion',t('Анимации','Animations'),reduced.matches?t('Отключены в настройках устройства.','Reduced motion is on for this device.'):
+      t('Раздача карт, броски и движение фишек.','Dealing cards, rolling dice and moving pieces.'),motion())+
+    '<small>'+t('Звуки игры не меняют громкость роликов и записей автора.','Game effects do not change playback of the author’s clips.')+'</small>'
+   const audio=d.querySelector('[name=audio]'),animate=d.querySelector('[name=motion]'),range=d.querySelector('input[type=range]')
+   const update=()=>{
+     range.disabled=!available||!prefs.audio
+     for(const b of d.querySelectorAll('.ex-samples button'))b.disabled=range.disabled||!prefs.volume
+     if(output)output.gain.setTargetAtTime(prefs.audio?prefs.volume/100:0,ctx.currentTime,.008)
+     d.querySelector('output').textContent=prefs.volume+'%'
+     setMotion()
+   }
+   audio.disabled=!available
+   animate.disabled=reduced.matches
+   update()
+   d.addEventListener('input',e=>{
+     if(e.target===range)prefs.volume=Number(range.value)
+     else if(e.target===animate)prefs.motion=animate.checked
+     else if(e.target===audio)prefs.audio=audio.checked
+     update();save()
+   })
+   d.addEventListener('change',e=>{if(e.target!==animate){unlock();sound('move')}})
+   d.querySelector('.ex-samples').addEventListener('click',e=>{
+     const b=e.target.closest('button')
+     if(!b)return
+     sound(b.dataset.ex)
+     if(motion())b.querySelector('svg')?.animate([{rotate:'0deg'},{rotate:'-19deg',scale:'1.2'},{rotate:'0deg'}],{duration:280})
+   })
+   d.showModal()
+ }
+ const intro=()=>prefs.taught?'':'<button type="button" class="ex-start club-last" data-go="tour" aria-haspopup="dialog">'+icon('book')+t('Как начать','Quick start')+icon('arrow')+'</button>'
+ function tour(){
+   const d=dialog('tour-dialog',t('Как начать','Quick start'))
+   if(!d)return
+   const body=d.querySelector('.ex-content')
+   const paths=[
+    ['dice',t('Сыграть сейчас','Play now'),t('На одном экране или с ботами','Share a screen or play bots'),
+     t('Выберите игру в библиотеке. Для первой партии в «Дурака» оставьте два места и включите ботов. Карты для хода будут подсвечены.','Choose a game in the library. For a first game of Durak, keep two seats and turn bots on. Playable cards will be highlighted.'),
+     t('Открыть «Дурака»','Open Durak'),'example:durak'],
+    ['users',t('Собрать друзей','Invite friends'),t('Создать комнату и выбрать игру','Create a room and pick a game'),
+     t('Выберите способ подключения, введите имя и создайте комнату. Отправьте друзьям приглашение, подтвердите их заявки и выберите игру. Для онлайна нужен адрес игрового сервера.','Choose a connection, enter your name and create a room. Send an invite, approve requests and pick a game. Online play requires a server address.'),
+     t('Создать комнату','Create room'),'gather'],
+    ['link',t('Присоединиться','Join friends'),t('По ссылке или коду ведущего','Use the host’s link or code'),
+     t('Откройте ссылку ведущего или введите код комнаты. Выберите роль, укажите имя и дождитесь подтверждения. Для общего экрана выберите режим ТВ.','Open the host’s link or enter the room code. Select a role, enter your name and wait for approval. Choose TV for a shared display.'),
+     t('Войти по коду','Join by code'),'join']
+   ]
+   if(window.canEditGames)paths.push(['nodes',t('Создать игру','Create a game'),t('Пошаговый мастер или своя схема','Guided setup or an original graph'),
+    t('Откройте мастер, выберите тип игры и заполните шаги. В конструкторе можно проверить ветки, запустить пробную партию и сохранить результат в библиотеку.','Open the wizard, choose a game type and follow the steps. In the builder you can test branches, play a trial and save your game to the library.'),
+    t('Открыть конструктор','Open builder'),'studio'])
+   function list(){
+     body.innerHTML='<div class="ex-choices">'+paths.map(([pic,title,desc],i)=>'<button type="button" class="ex-choice" data-path="'+i+'">'+icon(pic)+'<span><b>'+title+'</b><small>'+desc+'</small></span>'+icon('arrow')+'</button>').join('')+'</div>'+
+       button('dismiss',t('Больше не показывать','Don’t show again'),'','quiet')
+   }
+   let selected=0
+   function step(){
+     const [pic,title,,desc,label]=paths[selected]
+     body.innerHTML='<div class="ex-art">'+tabletopArt()+'</div><h3 tabindex="-1">'+title+'</h3><p>'+desc+'</p><div class="ex-next">'+
+      button('back',t('Назад','Back'),'back')+button('start',label,pic,'primary')+'</div>'
+     body.querySelector('h3').focus()
+   }
+   d.addEventListener('click',e=>{
+     const b=e.target.closest('button')
+     if(!b)return
+     if(b.dataset.path!==undefined){selected=Number(b.dataset.path);step();return}
+     if(b.dataset.ex==='back'){list();body.querySelectorAll('[data-path]')[selected].focus();return}
+     if(!['dismiss','start'].includes(b.dataset.ex))return
+     prefs.taught=true;save();root.querySelector('.ex-start')?.remove()
+     d.close()
+     if(b.dataset.ex==='start')handle(paths[selected][5])
+   })
+   list();d.showModal()
+ }
+ let toastTimer
+ function announce(awards){
+   if(!awards.length)return
+   setTimeout(()=>{
+     if(document.querySelector('#story-finale[open]'))return
+     const toast=document.getElementById('earned-toast')
+     if(!toast)return
+     clearTimeout(toastTimer)
+     const first=awards[0],more=awards.length-1
+     toast.innerHTML=icon('crown')+'<div><small>'+t('Достижение получено','Achievement unlocked')+'</small><b>'+esc(first.title)+(more?' +'+more:'')+'</b></div>'
+     toast.hidden=false
+     if(motion())toast.animate([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:230,easing:'ease-out'})
+     sound('award')
+     toastTimer=setTimeout(()=>{toast.hidden=true;toast.replaceChildren()},3600)
+   },0)
+ }
+
+ let previous
+ function animate(el,frames,duration=320,delay=0){
+   if(!el?.animate||!motion()||document.hidden)return
+   el.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.22,.74,.27,1)'})
+ }
+ function jump(from,to,piece){
+   if(!motion()||!from||!to||!piece)return
+   const a=from.getBoundingClientRect(),b=to.getBoundingClientRect()
+   const x=a.left-b.left+(a.width-b.width)/2,y=a.top-b.top+(a.height-b.height)/2
+   if(!Number.isFinite(x+y))return
+   animate(piece,[{translate:x+'px '+y+'px',scale:'1'},
+     {translate:x*.45+'px '+(y*.45-14)+'px',scale:'1.09',offset:.43},
+     {translate:'0px 0px',scale:'1'}],250)
+ }
+ function rollArt(dice){
+   if(!Array.isArray(dice))return ''
+   return '<div class="ex-roll" aria-hidden="true">'+dice.slice(0,8).map(n=>'<b>'+esc(n)+'</b>').join('')+'</div>'
+ }
+ function after(page,s){
+   if(!s?.v||s.paused||s.role||!['play','tools'].includes(page)){
+     if(['home','lobby','exit','gate'].includes(page))previous=null
+     return
+   }
+   const v=s.v,table=v.table?.value||v,kind=v.node?.rules||s.game
+   const key=[s.session,s.id,s.game,kind].join('/')
+   const prior=previous?.key===key?previous:null
+   const dice=table.kind==='backgammon'?table.rolled?.length:v.phase
+   const record=s.log?.at(-1)
+   const result=record?.result?JSON.stringify(record):''
+   const hand=root.querySelector('[data-fan]')
+   const handKeys=hand?[...hand.children].map(c=>c.getAttribute('aria-label')||c.getAttribute('title')||c.textContent.slice(0,80)):[]
+   const lastRoll=v.logs?.findLast?.(x=>x.type==='roll')
+   const roll=lastRoll?JSON.stringify([lastRoll.round,lastRoll.id,lastRoll.value,lastRoll.dice]):''
+   const finish=!!(s.done||v.table?.done)
+   previous={key,rev:s.rev,dice,result,handKeys,roll,finish,turn:table.turn,step:v.step,move:table.rev}
+   if(page==='tools'){
+     if(prior&&result&&s.rev!==prior.rev){
+       root.querySelectorAll('.ex-roll b').forEach((el,i)=>spin(el,i))
+       sound('dice')
+     }
+     if(prior)previous.handKeys=prior.handKeys
+     return
+   }
+   if(prior&&s.rev===prior.rev&&finish===prior.finish)return
+   if(finish){
+     if(prior&&!prior.finish)sound(root.querySelector('[data-outcome="win"]')?'win':'end')
+     return
+   }
+   let effect=''
+   if(handKeys.length){
+     const newCards=[]
+     const rest=prior?.handKeys.slice()||[]
+     handKeys.forEach((card,i)=>{
+       const pos=rest.indexOf(card)
+       if(pos>=0)rest.splice(pos,1)
+       else newCards.push(i)
+     })
+     if(newCards.length){
+       const step=Math.min(48,310/newCards.length)
+       newCards.forEach((i,j)=>{
+         const el=hand.children[i]
+         // Keep the fan's transform and pointer hit boxes intact.
+         const face=el.querySelector('.pt-face,.dk-face,img,svg')||el
+         animate(face,[{opacity:.12,translate:'-14px -26px',rotate:'-11deg'},
+          {opacity:1,translate:'0 0',rotate:'0deg'}],260,step*j)
+       })
+       effect=newCards.length>1?'deal':'card'
+     }else if(rest.length)effect='card'
+   }
+   if(prior&&kind==='draughts'&&table.last?.length>=2){
+     const [a,b]=table.last.slice(-2)
+     const from=root.querySelector('.kd-square[data-square="'+a+'"]')
+     const to=root.querySelector('.kd-square[data-square="'+b+'"]')
+     jump(from,to,to?.querySelector('.kd-piece'));effect='move'
+   }
+   if(table.kind==='backgammon'){
+     if(dice&&!prior?.dice){
+       root.querySelectorAll('.bg-dice .bg-die').forEach(spin)
+       effect='dice'
+     }else if(prior&&table.rev!==prior.move&&table.last?.from!==undefined){
+       const from=root.querySelector('.bg-point[data-point="'+table.last.from+'"] .bg-pile')
+       const to=root.querySelector('.bg-point[data-point="'+table.last.to+'"] .bg-disc:last-child')
+       jump(from,to,to);effect='move'
+     }
+   }
+   if(prior&&s.game==='route'&&v.last&&v.phase!=='roll'&&v.step!==prior.step){
+     root.querySelectorAll('.rp-dice .rp-die').forEach(spin)
+     effect='dice'
+   }
+   if(prior&&roll&&roll!==prior.roll){
+     animate(root.querySelector('.fp-recent,.fp-entry'),[{translate:'0 -6px',opacity:.25},{translate:'0 0',opacity:1}])
+     effect='dice'
+   }
+   if(!effect&&prior&&prior.turn!==table.turn&&table.turn===s.id)effect='turn'
+   if(effect)sound(effect)
+ }
+ function spin(el,i){
+   animate(el,[{rotate:'-170deg',translate:'0 -9px',scale:'.84'},
+    {rotate:'12deg',translate:'0 1px',scale:'1.08',offset:.58},
+    {rotate:'-6deg',translate:'0 -5px',scale:'1',offset:.78},
+    {rotate:'0deg',translate:'0 0',scale:'1'}],450,i*38)
+ }
+ return {settings,fxLabel,soundIcon,intro,tour,announce,after,rollArt}
+}

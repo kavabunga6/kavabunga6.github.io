@@ -263,10 +263,18 @@
         body=v.history.map((item,i)=>'<details class="panel st-entry" data-draft="story-log-'+i+'"><summary>'+tag(i)+' · '+tr(ui,item.title)+'</summary>'+
           '<div class="st-prose">'+tr(ui,item.text)+'</div>'+(item.decision?cap(icon('check')+tr(ui,item.decision)):'')+'</details>').reverse().join('')
       } else {
+        const notes=v.notes.filter(x=>x.id===n.id)
         const evidence=(n.clue?'<aside class="st-evidence">'+cap(t('Общая улика','Shared clue'))+tr(ui,n.clue)+'</aside>':'')+
-          v.notes.filter(x=>x.id===n.id).map(clue).join('')
+          notes.map(clue).join('')
+        // Keep private clues local to this reader. A new chapter starts closed
+        // on small screens even if the previous chapter was expanded.
+        const expanded=local.caseProof===String(v.history.length)
+        const proofs=evidence&&!v.done?'<div class="st-layout-grid st-case-proof'+(solo?' panel st-proof':'')+'">'+
+          '<button type="button" class="btn st-proof-toggle" data-local="caseProof" data-value="'+(expanded?'':v.history.length)+'" aria-expanded="'+expanded+'">'+
+          icon(notes.some(x=>!x.shared)?'lock':'book')+(expanded?t('Скрыть улики','Hide clues'):t('Улики главы','Chapter clues'))+' · '+
+          (Number(!!n.clue)+notes.length)+icon('arrow')+'</button>'+evidence+'</div>':evidence
         body='<article class="panel st-layout-grid st-chapter">'+cover+'<div class="st-prose st-story">'+tr(ui,n.text)+'</div>'+
-          (!solo||v.done?evidence:'')+'</article>'
+          (!solo||v.done?proofs:'')+'</article>'
         if(!v.done) {
           const status=v.tie?t('Голоса разделились поровну','The vote is tied'):
             solo?t('Что будете делать?','What will you do?'):t('Проголосовали','Votes in')+' · '+v.votes+' / '+players.length
@@ -274,7 +282,8 @@
             solo?status:Number.isInteger(v.chosen)?t('Ваш голос учтён','Your vote is in'):t('За какой вариант голосуете?','Which option gets your vote?')
           const table=!solo&&ui.table?.({compact:true,turn:v.tie?'p0':null,seats:players.map(({id})=>({id,detail:''})),
             center:'<div class="st-focus">'+icon(v.tie?'clock':'users')+'<b>'+t('Тайное голосование','Secret ballot')+'</b><h2>'+status+'</h2></div>'})
-          body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo&&evidence?'<div class="panel st-layout-grid st-proof">'+evidence+'</div>':'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+cap(prompt)+(!table&&!solo?note(status):'')+
+          body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo?proofs:'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+cap(prompt)+(!table&&!solo?note(status):'')+
+            (table?'<small class="st-vote-count">'+status+'</small>':'')+
             (v.tie&&!host?'':v.choices.map(c=>{
               const picked=!v.tie&&v.chosen===c.index
               return choiceButton(ui,{type:v.tie?'decide':'vote',scene:n.id,index:c.index},'<span>'+tr(ui,c.title)+'</span>'+icon(picked?'check':'arrow'),picked||solo&&v.choices.length===1?'primary':'')

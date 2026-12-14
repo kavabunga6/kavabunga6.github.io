@@ -356,7 +356,7 @@
       const edgeX=n>=56?'<span class="kd-file">'+coord(i)[0]+'</span>':'';
       const edgeY=n%8===0?'<span class="kd-rank">'+coord(i)[1]+'</span>':'';
       const content=edgeX+edgeY+(val?pieceHTML(val,v.taken.includes(i)):'');
-      cells.push('<button type="button" class="'+classes+'" aria-label="'+label+'" '+attrs+'>'+content+'</button>');
+      cells.push('<button type="button" data-square="'+i+'" class="'+classes+'" aria-label="'+label+'" '+attrs+'>'+content+'</button>');
     }
     const side=v.turn===0?t('белыми','White'):t('чёрными','Black');
     const info=v.done?resultText(v,ui):moving?t('Вы ходите ','Your move as ')+side:

@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.17.1'
+const version='0.19.1'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -123,6 +123,7 @@ async function openRoute(index=null,demo=false,copy=null){
    editing=i
    return saveAuthored(clone(p))
   },preview:previewGame})
+ if(index==='draft')return routeEditor.restore()
  const p=copy?clone(copy):index!==null?clone(packs[index]):demo?routeExample(t):{
   game:'route',version:1,title:t('Моя ходилка','My race game'),description:'',dice:6,count:1,
   board:{image:'demo',w:1440,h:900,points:[]}}
@@ -138,7 +139,7 @@ async function openStudio(index=null,copy=null){
    if(!studio)studio=initStudio()
  }
  if(copy)return studio.fromPack(copy)
- if(index===null)go('studio')
+ if(index===null){studio.resetGallery();go('studio')}
  else studio.edit(index)
 }
 const initStudio=()=>window.createStudio({t,esc,icon,read,store,gen,show,clone,go,back,root,library:()=>packs,
@@ -174,6 +175,12 @@ function go(next,remember=true){
  if(returning)root.querySelector('[data-go="cast"].round')?.focus({preventScroll:true})
 }
 function back(){
+ const editorModal=$('#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
+ if(editorModal){
+   if(editorModal.requestClose)editorModal.requestClose()
+   else if(editorModal.dispatchEvent(new Event('cancel',{cancelable:true})))editorModal.close()
+   return
+ }
  const report=$('#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]')
  if(report)return report.close()
  if($('#dk-gallery[open]'))return $('#dk-gallery').close()
@@ -203,6 +210,7 @@ const textField=(label,k,value='',limit=24,req=true,placeholder='')=>'<label cla
 const seg=(tag,entries,val)=>'<div class="segment switcher '+tag+'">'+entries.map(([key,label])=>cmd(tag+':'+key,label,({system:'device',light:'sun',dark:'moon',local:'device',online:'globe',lan:'wifi',bt:'bluetooth'})[key],'','aria-pressed="'+(val===key)+'"')).join('')+'</div>'
 const data=obj=>'data-act="'+esc(JSON.stringify(obj))+'"'
 const baseUI=()=>({t,esc,data,icon,local,pack})
+const experience=createExperience({t,esc,icon,read,store,show,root,handle,tabletopArt})
 const guideOn=()=>prefs.hints!==false
 const guidedGame=k=>['backgammon','durak','match','marriage','thousand','eights','poker','draughts','ochko'].includes(k)
 const guideLabel=()=>t('Подсказки ходов','Move hints')
@@ -344,6 +352,11 @@ window.addEventListener('pagehide',()=>{
 })
 const top=()=>{
  const title=titles(),h=short('heart',t('Поддержать разработчика','Support the developer'),'coffee','heart')
+ if(page==='studio'){
+   const label=t('Импорт игры','Import game')
+   return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+title.studio+'</strong>'+
+     cmd('import','<span>'+label+'</span>','upload','st-import','aria-label="'+label+'" title="'+label+'"')+'</header>'
+ }
  if(page==='home')return '<header class="bar club-bar"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span class="'+(lang()==='en'?'full':'')+'">'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div><div class="gc-nav">'+cmd('catalog',t('Каталог','Catalog'),'globe')+cmd('evenings',t('Встречи','History'),'clock')+'</div><div class="inline">'+
   (canEdit?cmd('studio','<span>'+title.studio+'</span>','nodes','build-link','aria-label="'+title.studio+'" title="'+title.studio+'"'):'')+
   short('help',title.help,'help','help-link')+h+short('settings',title.settings,'settings')+'</div></header>'
@@ -485,7 +498,7 @@ function home(){
  const tabs=Object.entries(categories).map(([id,label])=>cmd('filter:'+id,label,id==='open'?'nodes':id==='favorites'?'heart':'','tab','aria-pressed="'+(category===id)+'"')).join('')
  const nameOfRecent=recent?name(recent.game,recent.pack):''
  return '<section class="heading club">'+tabletopArt()+'<div class="club-content">'+
-  (recent?'<div class="club-last">'+icon('clock')+t('Последняя партия','Latest game')+'<span>· '+when(recent.time)+'</span></div>':'')+
+  (recent?'<div class="club-last">'+icon('clock')+t('Последняя партия','Latest game')+'<span>· '+when(recent.time)+'</span></div>':experience.intro())+
   '<h1>'+ (recent?nameOfRecent:t('Во что сыграем?','What shall we play?'))+'</h1><div class="row">'+
   (recent?cmd('resume:'+recent.uid,t('Продолжить','Continue'),'play','primary'):'')+
   cmd('gather',t('Создать комнату','Create room'),'plus',recent?'':'primary')+
@@ -574,7 +587,7 @@ function settings(){
    seg('uiScale',interfaceScales.map(k=>[k,k==='auto'?t('Авто','Auto'):k+'%']),selectedScale())+
    '<small id="interface-size"></small></div>'+
   '<div class="pref-language">'+subhead('globe',t('Язык','Language'))+seg('lang',[['ru','Русский'],['en','English']],lang())+'</div>'+
-  '<div class="pref-play">'+subhead('cards',t('За столом','At the table'))+guideField()+'</div></section>'+
+  '<div class="pref-play">'+subhead('cards',t('За столом','At the table'))+guideField()+cmd('effects',experience.soundIcon()+experience.fxLabel(),'','ex-shortcut','aria-haspopup="dialog"')+'</div></section>'+
   '<section class="panel pref-links">'+link('passport',t('Мой профиль','My profile'),'crown')+link('help',titles().help,'book')+link('report',problemLabel(),'flag')+link('about',titles().about,'info','v'+version)+'</section></div>'
 }
 
@@ -1236,7 +1249,7 @@ function castDialog(){
    if(focused)focused.focus({preventScroll:true})
  }
 }
-const passport=window.createPassport({t,esc,icon,read,store,prefs,show,downloadJSON,
+const passport=window.createPassport({t,esc,icon,read,store,prefs,show,downloadJSON,announce:experience.announce,
  refresh(){profileDraft=null;guestName=prefs.name||'';catalog.reloadFavorites();theme();paint()},
  canImport:()=>!room&&!snapshot&&!host})
 passport.id()
@@ -1445,7 +1458,7 @@ function tools(){
  return '<form class="stack panel" id="roll">'+subhead('dice',t('Бросок','Roll dice'))+'<div class="row dice-types">'+[4,6,8,10,12,20,100].map(n=>cmd('die:'+n,'D'+n)).join('')+'</div>'+
  '<label class="field">'+t('Кубики и модификатор','Dice and modifier')+'<input name="expr" data-draft="dice" value="'+esc(local.expr||'2d6+1')+'" required maxlength="20"></label><label class="row"><input type="checkbox" name="private" value="yes" data-draft="private" '+(local.hidden?'checked':'')+'>'+t('Только мне','Private roll')+'</label>'+submit(t('Бросить','Roll'))+'</form>'+
  '<form class="stack panel" id="score"><div class="split">'+subhead('crown',t('Мои очки','My score'))+'<b>'+v.score+'</b></div><div class="actions"><input data-draft="amount" type="number" step="1" autocomplete="off" name="amount" value="1" aria-label="'+t('Изменение счёта','Score change')+'" min="-9999" max="9999" required>'+submit(t('Прибавить','Add'))+'</div><small>'+t('Для вычитания введите отрицательное число.','Enter a negative number to subtract.')+'</small></form>'+
- '<div class="stack compact" aria-live="polite">'+[...v.log].reverse().map(x=>'<div class="output"><b>'+esc(v.players.find(p=>p.id===x.id).name)+(x.only?' · '+t('Лично','Private'):'')+'</b><span>'+(x.result?'D'+x.result.sides+' · '+x.result.dice.join(' + ')+(x.result.mod?' '+signed(x.result.mod):'')+' = '+x.result.total:t('Очки ','Score ')+signed(x.delta)+' → '+x.score)+'</span></div>').join('')+'</div>'
+ '<div class="stack compact" aria-live="polite">'+[...v.log].reverse().map((x,i)=>'<div class="output"><b>'+esc(v.players.find(p=>p.id===x.id).name)+(x.only?' · '+t('Лично','Private'):'')+'</b><span>'+(x.result?'D'+x.result.sides+' · '+x.result.dice.join(' + ')+(x.result.mod?' '+signed(x.result.mod):'')+' = '+x.result.total:t('Очки ','Score ')+signed(x.delta)+' → '+x.score)+'</span>'+(!i&&x.result?experience.rollArt(x.result.dice):'')+'</div>').join('')+'</div>'
 }
 const signed=n=>n>0?'+'+n:String(n)
 const sharedScreen=v=>mode==='local'&&v.players.filter(p=>!p.bot).length>1
@@ -1523,7 +1536,7 @@ function pageBody(){
    case 'waiting':return waitPage()
    case 'tools':return tools()
    case 'play':return play()
-   case 'help':return help()
+   case 'help':return (!room&&!snapshot&&!host?cmd('tour',t('Как начать','Quick start'),'book','primary','aria-haspopup="dialog"'):'')+help()
    case 'gate':{
      const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+t('Передайте устройство игроку','Pass the device to')+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+'</div>'
      return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
@@ -1626,6 +1639,7 @@ function paint(){
    }
  }
  if(page==='play'){TableActivity.restore(movesState);PlaySurface.layoutHands(root,scrolls);sizeControl()}
+ experience.after(page,snapshot)
 }
 
 let unsaved=false,pendingFields=[],joinTarget=''
@@ -2022,6 +2036,8 @@ function handle(cmdName){
  case 'returnToPlay':case 'back':return back()
  case 'home':case 'leave':return leave()
  case 'heart':case 'github':case 'mail':return external(k)
+ case 'tour':if(!room&&!host&&!snapshot)return experience.tour();return
+ case 'effects':return experience.settings()
  case 'summary':return StoryFinale.open()
  case 'closeSummary':return StoryFinale.close()
  case 'passport':return passport.open()
@@ -2075,10 +2091,13 @@ function handle(cmdName){
  case 'mode':readSetup($('#setup'));mode=v;paint();return
  case 'routeNew':return openRoute()
  case 'routeDemo':return openRoute(null,true)
+ case 'routeDraft':return openRoute('draft')
  case 'routeEdit':return openRoute(Number(v))
  case 'studio':return openStudio()
  case 'finishTrial':if(trial)finishTrial();return
- case 'editor':if(!canEdit)return;editing=null;sampleKey='';return go('editor')
+ case 'editor':
+   if(!canEdit||v&&packs[Number(v)]?.game!=='town')return
+   editing=v?Number(v):null;sampleKey='';return go('editor')
  case 'customize':if(!canEdit)return;return game==='route'?openRoute(editing):game==='flow'?openStudio(editing):go('editor')
  case 'import':$('#import').click();return
  case 'export':if(canEdit)exportPack();return
@@ -2231,7 +2250,7 @@ $('#import').addEventListener('change',async e=>{
    await installPack(obj)
  }catch{show(t('Проверьте JSON. Для ходилок и игр с фото карт доступно 2 МБ, для остальных игр 220 КБ.','Check JSON. Up to 2 MB for race games or games with card photos, 220 KB otherwise.'))}
 })
-window.addEventListener('keydown',e=>{if($('#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
+window.addEventListener('keydown',e=>{if($('#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open],#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
 window.addEventListener('pagehide',e=>{
  if(!e.persisted){
    if(host&&room?.party)persist()

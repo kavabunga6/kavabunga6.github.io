@@ -103,6 +103,14 @@
 .bg-actions strong{font-size:clamp(1rem,2cqw,1.28rem)}
 .bg-buttons{max-width:100%;flex-wrap:wrap}
 .bg-buttons .btn{flex:auto}
+.bg-rotate{display:none}
+@media(max-width:480px) and (orientation:portrait){
+ .bg-rotate{display:flex;align-items:center;gap:7px;line-height:1.3;font-size:.81rem}
+ .bg-rotate .ico{flex:none;transform:rotate(90deg)}
+ .bg-game .bg-buttons .btn{min-height:44px}
+ .bg-game .bg-buttons .bg-undo{color:var(--accent);border-color:var(--accent)}
+ .bg-buttons:has(.btn:nth-child(3)) .bg-undo .ico{display:none}
+}
 @container(max-width:44rem){
  .bg-board{height:clamp(286px,min(103cqw,100dvh - 322px),790px)}
  .bg-seat{gap:8px;padding:8px 10px}

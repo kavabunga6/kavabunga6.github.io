@@ -643,5 +643,5 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    observer.observe(view);layout(zoom,true)
  }
  window.addEventListener('pagehide',persist)
- return {open,header,body,mount,cancel,key}
+ return {open,restore,header,body,mount,cancel,key}
 }

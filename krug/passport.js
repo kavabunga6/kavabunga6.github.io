@@ -1,6 +1,6 @@
 'use strict'
 // A local player card. Its public ID is independent from all transport/seat keys.
-window.createPassport=function createPassport({t,esc,icon,read,store,prefs,show,downloadJSON,refresh,canImport=()=>true}){
+window.createPassport=function createPassport({t,esc,icon,read,store,prefs,show,downloadJSON,announce,refresh,canImport=()=>true}){
  const key='passport'
  const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
  const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -72,7 +72,8 @@ window.createPassport=function createPassport({t,esc,icon,read,store,prefs,show,
    return false
   }
   card=next
-  if(awards.length){
+  if(awards.length&&announce)announce(awards)
+  else if(awards.length){
    const msg=awards.length===1?t('Достижение получено · ','Achievement unlocked · ')+awards[0].title:
      t('Новых достижений · ','New achievements · ')+awards.length
    setTimeout(()=>{if(!document.querySelector('#story-finale[open]'))show(msg)},0)

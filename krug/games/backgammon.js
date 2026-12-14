@@ -252,7 +252,7 @@
    status=onBar?t('Верните шашку с бара','Enter a checker from the bar'):
     selected===undefined?t('Выберите шашку','Choose a checker'):
     off.length===actions.length?t('Снимите шашку','Bear off a checker'):t('Выберите пункт','Choose a destination')
-   if(v.undo)buttons+=cmd({kind:'undo'},t('Отмена','Undo'),'bg-undo')
+   if(v.undo)buttons+=cmd({kind:'undo'},icon('undo')+t('Отмена','Undo'),'bg-undo')
    buttons+=off.map(m=>cmd(m,t('Снять · ','Bear off · ')+Number(m.die),'primary bg-off')).join('')
   }
   const summary=title+' · '+t('Ход ','Turn ')+Number(v.round)
@@ -269,6 +269,7 @@
    '<div class="bg-board">'+row(false)+center+row(true)+'</div>'+
    '<div class="bg-actions"><div role="status"><small>'+summary+'</small><strong>'+status+'</strong>'+
    (info?'<small>'+info+'</small>':'')+'</div>'+(buttons?'<div class="bg-buttons">'+buttons+'</div>':'')+'</div>'+
+   (!v.done?'<small class="bg-rotate">'+icon('device')+t('Поверните телефон — доска шире','Rotate your phone for a wider board')+'</small>':'')+
    '<details class="panel" data-draft="bg-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary>'+
    '<div class="stack">'+rules.map(r=>'<p>'+r+'</p>').join('')+'</div></details></section>'
  }

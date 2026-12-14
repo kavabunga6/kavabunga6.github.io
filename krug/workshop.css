@@ -1,0 +1,95 @@
+body:has(#workshop-dialog[open]){overflow:hidden}
+#workshop-dialog,.wk-confirm{
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+ padding:0;width:min(42rem,calc(100% - 24px));max-width:100%;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overscroll-behavior:contain;box-shadow:0 20px 70px #08082240
+}
+#workshop-dialog::backdrop,.wk-confirm::backdrop{background:#08091d99}
+#workshop-dialog[open]{--wk-pad:clamp(14px,2.4vw,24px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+#workshop-dialog header,.wk-actions,.wk-tools,.wk-tabs,.wk-upload{display:flex;align-items:center;gap:8px}
+#workshop-dialog header{justify-content:space-between;padding:14px var(--wk-pad);border-bottom:1px solid var(--line)}
+#workshop-dialog h2{font-size:clamp(1.16rem,3vw,1.48rem)}
+#workshop-dialog h3{font-size:1.13rem;line-height:1.24}
+#workshop-dialog .btn{min-height:44px;padding-inline:12px;line-height:1.25}
+#workshop-dialog .wk-icon{padding:0;width:44px;min-width:44px;flex:none}
+.wk-body,.wk-form,.wk-review,.wk-confirm[open]{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px}
+.wk-body,.wk-confirm[open]{padding:var(--wk-pad);overflow:auto;overscroll-behavior:contain}
+.wk-confirm[open]{width:min(24rem,calc(100% - 24px));margin:auto;gap:24px;padding:24px}
+#workshop-dialog footer{border-top:1px solid var(--line);padding:14px var(--wk-pad)}
+.wk-actions{justify-content:flex-end;flex-wrap:wrap}
+.wk-actions .btn{min-width:7rem}
+.wk-error{color:var(--danger);padding-bottom:10px;font-size:.9rem}
+.wk-error:empty{display:none}
+.wk-pair,.wk-genres,.wk-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wk-pair .field{display:grid;grid-template-rows:1fr auto;align-content:stretch;min-width:0}
+.wk-pair .field span{align-self:start}
+#workshop-dialog input,#workshop-dialog select,#workshop-dialog textarea{min-width:0;width:100%;font-size:max(16px,1rem);background-color:var(--bg)}
+#workshop-dialog input,#workshop-dialog select{height:3rem;padding-inline:10px}
+#workshop-dialog select{padding-inline-end:30px}
+#workshop-dialog textarea{resize:vertical;min-height:5rem}
+.wk-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wk-progress span{height:5px;border-radius:6px;background:var(--line)}
+.wk-progress .done{background:var(--accent)}
+.wk-genres button{display:grid;grid-template-rows:auto auto 1fr;gap:8px;padding:18px;text-align:start;border:2px solid var(--line);background:var(--surface);border-radius:16px}
+.wk-genres button[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.wk-genres button span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:var(--accent);background:var(--soft)}
+.wk-genres button[aria-pressed=true] span{background:var(--accent);color:var(--surface)}
+.wk-review{gap:4px;padding:16px;background:var(--tint);border-radius:15px;overflow-wrap:anywhere}
+.wk-review p{margin:8px 0 0;white-space:pre-line}
+.wk-links{list-style-position:inside;margin:0;padding:0;gap:8px}
+.wk-links li{padding:12px;border-radius:12px;background:var(--bg)}
+.wk-links small{display:block}
+#workshop-dialog.wk-visual{width:min(70rem,calc(100% - 24px));height:min(53rem,calc(100dvh - 24px))}
+.wk-visual .wk-body{grid-template-columns:minmax(0,1fr) min(23rem,49%);gap:0;align-content:stretch;padding:0;overflow:hidden}
+.wk-shelf,.wk-controls{min-width:0;padding:var(--wk-pad);overflow:auto;overscroll-behavior:contain;scroll-padding-top:72px}
+.wk-shelf{background:var(--bg);border-right:1px solid var(--line)}
+.wk-tools,.wk-tabs{position:sticky;z-index:3;top:calc(-1 * var(--wk-pad));margin-top:calc(-1 * var(--wk-pad));padding-block:12px;justify-content:center;flex-wrap:wrap;background:var(--bg)}
+.wk-tools .btn{background:var(--surface)}
+.wk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.45rem),1fr));gap:8px;align-items:stretch}
+.wk-grid button{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:6px;min-width:0;border:2px solid transparent;border-radius:14px;padding:6px;background:transparent}
+.wk-grid button[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+.wk-grid small{align-self:end;font-weight:650;font-variant-numeric:tabular-nums}
+.wk-grid .fp-card.dk-face{font-size:.77rem;min-height:7.7rem;padding:.57rem;gap:.22rem}
+.wk-grid .dk-face small{display:none}
+.wk-grid .dk-face .dk-emblem{max-height:2.1rem}
+.wk-grid .dk-face .dk-value{font-size:.94rem}
+.wk-grid .dk-face .dk-pip{font-size:1.5rem}
+.wk-controls{display:flex;flex-direction:column;gap:12px}
+.wk-tabs{flex-wrap:nowrap;background:var(--surface);gap:4px}
+#workshop-dialog .wk-tabs .btn{flex:1;padding-inline:3px;font-size:.9rem}
+.wk-tabs .btn[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.wk-preview{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 0}
+.wk-preview .dk-back,.wk-preview .fp-card.dk-face{width:min(46%,9rem);min-width:0;aspect-ratio:5/7}
+.wk-preview .fp-card.dk-face{font-size:.92rem;min-height:0}
+.wk-form{gap:12px}
+.wk-upload .btn:first-child{flex:1}
+.wk-count{margin-right:auto;flex:1 1 11rem}
+@media(min-width:590px) and (max-width:740px){
+ .wk-visual .wk-body{grid-template-columns:255px minmax(0,1fr)}
+ .wk-shelf{padding-inline:9px}
+ .wk-tools{gap:4px}
+ .wk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wk-grid .dk-face .dk-pip{font-size:1.28rem}
+}
+@media(max-width:589px){
+ .wk-visual .wk-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:auto}
+ .wk-shelf{overflow:visible;padding-block:0 8px;border-right:none;border-bottom:1px solid var(--line)}
+ .wk-tools{position:static;margin:0;padding-block:8px}
+ .wk-grid{display:flex;overflow:auto;scroll-snap-type:x proximity}
+ .wk-grid button{flex:0 0 6rem;scroll-snap-align:start}
+ .wk-grid .fp-card.dk-face{min-height:5rem}
+ .wk-grid .dk-face .dk-emblem{display:none}
+}
+@media(max-width:480px){
+ .wk-pair,.wk-links,.wk-genres{grid-template-columns:minmax(0,1fr)}
+ .wk-genres button{grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:4px 12px;padding:14px}
+ .wk-genres button span{grid-row:span 2}
+ .wk-count{flex-basis:100%}
+}
+@media(max-height:520px){
+ #workshop-dialog[open]{display:block;overflow:auto}
+ .wk-visual .wk-body{overflow:visible}
+ .wk-controls,.wk-shelf{overflow:visible}
+ .wk-tools,.wk-tabs{position:static}
+}

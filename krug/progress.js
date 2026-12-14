@@ -95,7 +95,7 @@ window.createLocalGames=function({t,esc,read,store,show,gen,passport,prefs,packK
    const awards=[]
    if(game==='flow'&&Array.isArray(pack?.achievements)){
      for(const a of pack.achievements){
-       if(a.trigger==='win'&&result==='win'||a.trigger==='node'&&state.earnedNodes?.includes(a.id))awards.push({id:a.id,title:a.title})
+       if(Games.flow.earned(state,pack,id,a,result==='win'))awards.push({id:a.id,title:a.title})
      }
    }
    if(result==='progress'&&!awards.length)return
