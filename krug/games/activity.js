@@ -77,8 +77,24 @@
    default:return CardActivity.text(e,t,name)
   }
  }
- const tiny=typeof matchMedia==='function'?matchMedia('(max-width:479.98px) and (max-height:630px)'):null
+ const tiny=typeof matchMedia==='function'?matchMedia('(max-width:479.98px) and (max-height:780px)'):null
  const compact=typeof matchMedia==='function'?matchMedia('(min-width:480px) and (max-width:1099.98px)'):null
+ // Keep one live score table. With no sidebar it follows the player's hand.
+ function dockScores(pane,slot){
+  const area=slot.parentElement
+  const scores=area.querySelector('.pt-ledger')
+  if(!scores)return
+  if(wide.matches&&pane.open){
+   if(scores.parentElement!==slot)slot.prepend(scores)
+  }else if(scores.parentElement===slot){
+   const game=area.querySelector('.cl-game')
+   const after=game.querySelector('.cl-pocket')||game.querySelector('.pt-wrap')
+   after.after(scores)
+  }
+  const title=pane.querySelector('summary').title
+  const label=scores.querySelector('table').getAttribute('aria-label')
+  slot.setAttribute('aria-label',scores.parentElement===slot?label+' · '+title:title)
+ }
  function dock(){
   const pane=document.querySelector('.moves'),slot=document.querySelector('.with-moves>aside')
   const bar=document.querySelector('#app[data-page=play]>.bar>.inline')
@@ -88,6 +104,7 @@
   else if(compact.matches)bar.prepend(pane)
   else if(pane.parentElement!==slot)slot.append(pane)
   slot.hidden=pane.parentElement!==slot
+  dockScores(pane,slot)
  }
  const wide=typeof matchMedia==='function'?matchMedia('(min-width: 1100px)'):null
  function render(body,events,{players,id,t,icon,esc,avatar}){
@@ -133,6 +150,12 @@
    const pane=document.querySelector('.moves')
    if(pane){pane.open=wide.matches;pane.dataset.draft='moves-'+(wide.matches?'wide':'small')}
   })
+  document.addEventListener('toggle',e=>{
+   const pane=e.target
+   if(!pane.matches?.('.moves')||!wide.matches)return
+   const slot=pane.closest('.with-moves>aside')
+   if(slot)dockScores(pane,slot)
+  },true)
   document.addEventListener('click',e=>{
    const pane=document.querySelector('.moves[open]')
    if(!wide.matches&&pane&&!pane.contains(e.target))pane.open=false

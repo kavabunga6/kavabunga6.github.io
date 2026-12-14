@@ -79,14 +79,14 @@ button.dk-face:hover,button.dk-face:focus-visible {background:var(--card-bg);out
   padding:5px 5px 10px;justify-content:safe center;scroll-padding-inline:6px;max-width:100%;
 }
 .dk-hand .dk-face {scroll-snap-align:start}
-.dk-round .fp-body,.fp-sheet details:has(.dk-hand) {container-type:inline-size}
-#app .fp-hand.dk-hand[data-fan] {
+.fp-live .fp-body:has(.fp-hand),.fp-sheet details:has(.fp-hand) {container-type:inline-size}
+#app .fp-play .fp-hand[data-fan] {
   --fit:calc((100cqw - 18px) / (1 + var(--fan-steps) * .93));
   --fan-w:max(5.25rem,calc(min(var(--fit),var(--fan-base)) * var(--cardScale,1)));
   --fan-space:8px;
   padding-bottom:calc(var(--fan-w) * .065 + 9px)
 }
-#app .fp-hand.dk-hand[data-fan]>.dk-face {
+#app .fp-play .fp-hand[data-fan]>.fp-card {
   padding-inline:clamp(9px,calc(var(--fan-w) * .095),16px);
   font-size:clamp(.78rem,calc(var(--fan-w) * .124),1rem);hyphens:auto;letter-spacing:-.012em;text-wrap:balance
 }

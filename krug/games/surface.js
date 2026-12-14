@@ -100,7 +100,24 @@
     }
     return '<svg class="pt-face kc-face '+(k%2?'red':'black')+'" viewBox="0 0 100 140" aria-hidden="true">'+corner+middle+'<g transform="rotate(180 50 70)">'+corner+'</g></svg>'
   }
- window.PlaySurface={avatar,table,face}
+ // Rows use each game's public scores. The last column is the running total.
+ function scores({players,id,t,esc},headings,row,summary=false){
+  const title=t('Счёт','Scores')
+  const labels=[t('Игрок','Player'),...headings]
+  const rows=players.map(p=>{
+   const {values,notes=[]}=row(p.id)
+   const mine=p.id===id,name=esc(p.name)
+   const label=name+(mine?t(' · вы',' · you'):'')
+   return '<tr'+(mine?' class="pt-self"':'')+'><th scope="row"><div class="pt-player" title="'+label+'">'+
+    (summary?'':avatar(p))+'<span>'+name+'</span></div>'+
+    (notes.length?'<small>'+esc(notes.join(' · '))+'</small>':'')+'</th>'+
+    values.map(n=>'<td>'+esc(String(n))+'</td>').join('')+'</tr>'
+  })
+  const table='<table class="pt-score" aria-label="'+title+'"><thead><tr>'+
+   labels.map(s=>'<th scope="col">'+esc(s)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+  return summary?table:'<div class="pt-ledger">'+table+'</div>'
+ }
+ window.PlaySurface={avatar,table,face,scores}
 })()
 
 // Render a result from the viewer's public snapshot, including on the pass screen.

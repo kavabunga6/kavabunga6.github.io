@@ -193,8 +193,14 @@
   })[v.result.reason]
   const center='<div class="cl-center">'+(v.result?'<div class="mr-final"><strong>'+final+(v.result.winner?' · '+name(v.result.winner):'')+'</strong><span>'+reason+'</span></div>':
     '<div class="mr-spread">'+pile+trump+lead+'</div>')+last+'</div>'
-  const meta=[id,other(id)].map(k=>'<span class="mr-points">'+(k===id?t('Вы','You'):t('Соперник','Opponent'))+
-    ' <b>'+v.score[k]+'/66</b> '+icon('crown')+' '+v.match[k]+'/'+v.target+'</span>').join('')
+  const special=v.closed&&!v.offer?t('Колоду закрыл игрок ','Stock closed by ')+name(v.closed):
+   !v.stockCount?t('Колода закончилась.','Stock empty.'):''
+  const swap=v.swap?name(v.swap.id)+t(' обменял девятку на ',' exchanged the nine for ')+sym(v.swap.card):''
+  const meta=[t('Раздача ','Deal ')+v.number,special,swap].filter(Boolean).map(s=>'<span>'+s+'</span>').join('')
+  const scores=PlaySurface.scores(u,[t('Взятки','Tricks'),t('Очки','Points'),t('Матч','Match')],k=>({
+   values:[v.tricks[k],v.score[k]+'/66',v.match[k]+'/'+v.target],
+   notes:v.melds[k].map(m=>suits[m]+' +'+bonus(v,m)+(v.tricks[k]?'':t(' после взятки',' after a trick')))
+  }))
   const mat=u.table?u.table({turn:v.result?null:v.turn,seats,center,meta}):'<section class="cl-mat">'+meta+center+'</section>'
   let buttons='',declare=''
   const swapAction=()=>cmd({kind:'swap'},t('Обменять 9','Exchange 9')+suits[v.trump]+' → '+sym(v.face),'',
@@ -223,12 +229,7 @@
    }
    if(v.canSwap||!hints&&v.canClose&&v.pending===null&&v.tricks[id])buttons+=swapAction()
   }
-  const special=v.closed&&!v.offer?t('Колоду закрыл игрок ','Stock closed by ')+name(v.closed):
-   !v.stockCount?t('Колода закончилась.','Stock empty.'):''
-  const swap=v.swap?name(v.swap.id)+t(' обменял девятку на ',' exchanged the nine for ')+sym(v.swap.card):''
-  const hand=v.result?'':'<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+'</h3><div class="mr-hand">'+v.hand.map(c=>card(c,true)).join('')+'</div></div>'
-  const tricks=players.map(({id:k})=>name(k)+' · '+v.tricks[k]+v.melds[k].map(m=>' '+suits[m]+' +'+bonus(v,m)+
-    (v.tricks[k]?'':t(' после взятки',' after a trick'))).join('')).join(' / ')
+  const hand=v.result?'':'<div class="cl-pocket"><h3 class="pt-hand-label">'+icon('cards')+t('Мои карты','My hand')+'</h3><div class="mr-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div></div>'
   const close=v.canClose?'<details class="mr-close panel"><summary>'+icon('lock')+t('Закрыть колоду','Close stock')+'</summary><div class="stack"><p>'+
    t('Больше брать карты нельзя. Если не наберёте 66, соперник получит ','No more draws. If you fall short of 66 your opponent scores ')+(v.tricks[other(id)]?2:3)+t(' очка.',' points.')+'</p>'+
    cmd({kind:'close'},t('Подтвердить закрытие','Confirm close'),'primary')+'</div></details>':''
@@ -241,8 +242,8 @@
    t('Победа в раздаче приносит 1 очко матча. Если у соперника меньше 33, получите 2, если нет взяток — 3. При равенстве очков в конце раздачи сдаём снова. Цель матча — ','A won deal earns 1 match point, 2 if the opponent has under 33, or 3 if they took no tricks. Replay tied deals. Match target · ')+v.target+'.'
   ]
   return '<section class="mr-game cl-game"><div class="cl-head"><strong role="status">'+status+'</strong>'+
-    (buttons?'<div class="cl-rows">'+buttons+'</div>':'')+'</div>'+mat+hand+declare+close+
-    '<small class="mr-info">'+[t('Раздача ','Deal ')+v.number,special,swap,t('Взятки · ','Tricks · ')+tricks].filter(Boolean).join(' · ')+'</small>'+
+    (buttons?'<div class="cl-rows">'+buttons+'</div>':'')+'</div>'+mat+hand+scores+
+    (declare||close?'<div class="cl-options">'+declare+close+'</div>':'')+
     '<details class="panel" data-draft="mr-rules"><summary>'+icon('book')+t('Правила и подсчёт очков','Rules and scoring')+'</summary><div class="stack">'+rules.map(par=>'<p>'+par+'</p>').join('')+'</div></details></section>'
  }
  window.Marriage={init,act,view,can,bot,render}

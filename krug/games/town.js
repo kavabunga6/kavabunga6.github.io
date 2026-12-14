@@ -121,6 +121,9 @@
     const banner='<div class="tc-picture town-sky '+(night?'night':'')+'"><div class="stack"><div class="row">'+icon(night?'moon':'sun')+'<b>'+round+'</b></div><h2>'+label+'</h2><span>'+count+'</span></div>'+art+'</div>'
     let html='<div class="town-stack stack'+(table?' tc-game':'')+'">'+(table?'<div class="tc-table">'+table+'</div>':banner)+'<div class="tc-side stack">'
     if(table){
+      // On a single-column screen the ballot can precede the seating chart.
+      // Keep public phase and aggregate progress next to the choice itself.
+      html+='<div class="tc-glance"><b>'+icon(night?'moon':'sun')+round+(night?'':' · '+label)+'</b><small>'+count+'</small>'+ready+'</div>'
       const phases=[['night','moon',t('Ночь','Night')],['talk','sun',t('Обсуждение','Discussion')],['vote','users',t('Голосование','Vote')]]
       html+='<ol class="tc-phases" aria-label="'+round+'">'+phases.map(([phase,ic,text])=>
         '<li'+(v.phase===phase?' aria-current="step"':'')+'><span>'+icon(ic)+'</span>'+text+'</li>').join('')+'</ol>'

@@ -171,17 +171,16 @@
     const row=cards=>'<div class="ts-tablecards">'+cards.join('')+'</div>'
     const pile='<span class="cl-card cl-back" aria-hidden="true">'+icon('cards')+'</span>'
     const played=trick=>trick.map(p=>'<div class="ts-played">'+card(p.card)+'<span>'+you(p.id)+'</span></div>')
-    const scores='<table class="ts-score"><thead><tr><th>'+t('Игрок','Player')+'</th><th>'+t('Взятки','Tricks')+'</th><th>'+
-      t('Очки','Points')+'</th>'+(result?'<th>'+t('Запись','Change')+'</th>':'')+'<th>'+total+'</th></tr></thead><tbody>'+
-      players.map(({id:k})=>{
-        const flags=[]
-        if(v.barrel[k])flags.push(t('Бочка · ','Barrel · ')+v.barrel[k])
-        if(v.rules?.bolts&&v.bolts?.[k])flags.push(t('Болты · ','Bolts · ')+v.bolts[k]+'/'+v.rules.bolts)
-        if(v.melds[k].length)flags.push(v.melds[k].map(a=>suits[a]+' +'+bonuses[a]).join(' '))
-        return '<tr'+(k===id?' class="ts-self"':'')+'><th scope="row"><span>'+name(k)+'</span>'+
-          (flags.length?'<small>'+flags.join(' · ')+'</small>':'')+'</th><td>'+v.tricks[k]+'</td><td>'+v.score[k]+'</td>'+
-          (result?'<td>'+signed(v.result.delta[k])+'</td>':'')+'<td><b>'+v.total[k]+'</b></td></tr>'
-      }).join('')+'</tbody></table>'
+    const columns=[t('Взятки','Tricks'),t('Очки','Points')]
+    if(result)columns.push(t('Запись','Change'))
+    const scores=PlaySurface.scores(ui,[...columns,total],k=>{
+      const notes=[],values=[v.tricks[k],v.score[k]]
+      if(v.barrel[k])notes.push(t('Бочка · ','Barrel · ')+v.barrel[k])
+      if(v.rules?.bolts&&v.bolts?.[k])notes.push(t('Болты · ','Bolts · ')+v.bolts[k]+'/'+v.rules.bolts)
+      if(v.melds[k].length)notes.push(v.melds[k].map(a=>suits[a]+' +'+bonuses[a]).join(' '))
+      if(result)values.push(signed(v.result.delta[k]))
+      return {notes,values:[...values,v.total[k]]}
+    },result)
     let lane='',note=''
     if(bid){
       lane=row([pile,pile,pile])
@@ -219,14 +218,13 @@
     }else lane=scores
     const center='<div class="cl-center ts-center">'+lane+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const table=ui.table?ui.table({seats,turn:result?null:v.turn,meta,center}):'<div class="cl-mat">'+meta+center+'</div>'
-    const hand=!result&&v.hand.length?'<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+
+    const hand=!result&&v.hand.length?'<div class="cl-pocket"><h3'+(!play&&!(give&&mine)?' class="pt-hand-label"':'')+'>'+icon('cards')+t('Мои карты','My hand')+
       (give&&mine?'<span class="ts-legend">'+t('Из прикупа','From the kitty')+'</span>':'')+
-      (play?t(' · Очки ',' · Points ')+v.score[id]+(v.declarer===id?' / '+v.contract:''):'')+'</h3><div class="cl-hand">'+
+      (play?t(' · Очки ',' · Points ')+v.score[id]+(v.declarer===id?' / '+v.contract:''):'')+'</h3><div class="cl-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+
       v.hand.map(c=>card(c,true)).join('')+'</div></div>':''
     const help=rules(t,v.target,v.rules)
     return '<section class="cl-game ts-game"><div class="cl-head"><strong role="status">'+status+'</strong>'+
-      (actions?'<div class="ts-actions">'+actions+'</div>':'')+'</div>'+table+hand+extra+
-      (result?'':'<div class="ts-ledger">'+scores+'</div>')+
+      (actions?'<div class="ts-actions">'+actions+'</div>':'')+'</div>'+table+hand+(result?'':scores)+(extra?'<div class="cl-options">'+extra+'</div>':'')+
       '<details class="panel ts-help" data-draft="thousand-rules"><summary>'+icon('book')+t('Правила и подсчёт очков','Rules and scoring')+
       '</summary>'+help.map((line,i)=>(i%2?'<p>'+line+'</p>':'<h4>'+line+'</h4>')+
        (i===9?'<div class="ts-bonuses">'+suits.map((_,k)=>'<span>'+pair(k)+'</span>').join('')+'</div>':'')).join('')+'</details></section>'

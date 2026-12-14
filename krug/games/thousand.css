@@ -16,7 +16,7 @@
 .ts-game .pt-meta,.ts-call,.ts-trump,.ts-bonuses span,.ts-contract{display:flex;align-items:center;justify-content:center;gap:6px}
 .ts-game .pt-meta{gap:4px 14px}
 .ts-call{max-width:100%}
-.ts-call span,.ts-played>span:last-child,.ts-score th span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ts-call span,.ts-played>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .ts-call span{max-width:14ch}
 .ts-call b,.ts-contract .ico{color:#ffdc89}
 .ts-contract{font-weight:730;font-size:1.3rem;text-align:center;padding-block:12px}
@@ -36,20 +36,10 @@
 .ts-tablecards .cl-back:last-child{transform:rotate(9deg) translateY(3%)}
 .ts-tablecards:has(.cl-back){gap:0;padding-bottom:8px}
 .ts-tablecards .cl-back+.cl-back{margin-inline-start:calc(var(--ts-w) * -.23)}
-.ts-ledger{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:10px 14px}
-.ts-score{width:100%;border-collapse:collapse;font-size:.9rem;line-height:1.3;text-align:right}
-.ts-score th{font-weight:600}
-.ts-score :is(th,td){padding:8px 6px}
-.ts-score th:first-child{text-align:left}
-.ts-score th span,.ts-score small{display:block}
-.ts-score tbody tr{border-top:1px solid var(--line)}
-.ts-ledger .ts-self{color:var(--accent)}
-.ts-ledger thead,.ts-ledger small{color:var(--muted)}
-.ts-center .ts-score{max-width:630px;justify-self:center}
-.ts-center .ts-score tbody tr{border-color:#ffffff30}
-.ts-center .ts-score small{color:#d8f6e8}
-.ts-center .ts-self,.ts-center .ts-score b{color:#ffdc89}
-.ts-score tbody th{max-width:18ch;overflow-wrap:anywhere}
+.ts-center .pt-score{max-width:630px;justify-self:center}
+.ts-center .pt-score tbody tr{border-color:#ffffff30}
+.ts-center .pt-score small{color:#d8f6e8}
+.ts-center .pt-self,.ts-center .pt-score td:last-child{color:#ffdc89}
 .ts-help h4{margin:14px 0 4px}
 .ts-bonuses{margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .ts-bonuses>span{padding:7px 4px;background:var(--soft);border-radius:12px;font-weight:650}
@@ -58,28 +48,22 @@
  .ts-actions:has(.ts-more:nth-child(2)+button){grid-template-columns:1.28fr 1fr .8fr}
  .ts-actions .btn{padding-inline:6px;font-size:.88rem}
  .ts-game .pt-meta{font-size:.84rem;gap:4px 9px}
- .ts-ledger{padding:7px}
  .ts-bonuses{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ts-actions:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
 }
 @container(max-width:26rem){
- .ts-score{font-size:clamp(12px,3.8cqw,15px)}
- .ts-score :is(th,td){padding:6px 3px}
- .ts-score tbody th{max-width:21cqw}
- .ts-score th{overflow-wrap:normal}
- .ts-score th small{font-size:12px;overflow-wrap:anywhere}
- .ts-score thead th:first-child{font-size:0}
+ .ts-center .pt-score{font-size:clamp(12px,3.8cqw,15px)}
+ .ts-center .pt-score :is(th,td){padding:6px 3px}
+ .ts-center .pt-score thead th:first-child{font-size:0}
  .ts-game .cl-head strong{text-align:center}
 }
 @media(max-height:630px){
  .ts-tablecards{--ts-w:clamp(40px,8dvh,50px)}
  .ts-game .ts-actions .btn{padding-block:5px;font-size:.85rem}
  .ts-game .pt-meta{font-size:.79rem}
- .ts-ledger{padding-block:5px}
  .ts-center .cl-note{font-size:.78rem}
 }
 @media(max-height:520px) and (min-width:560px){
- #app .shell.play .ts-game>.ts-ledger{grid-column:1/-1}
  .ts-game .ts-actions .btn{padding-inline:4px}
  .ts-picks{width:min(100%,24rem)}
 }

@@ -392,16 +392,16 @@
 #app .fp-hand[data-fan]>.fp-card{--pitch:calc(var(--fan-w) * .93);padding:10px 14px}
 #app .fp-hand[data-fan]>button:not(.dk-face):hover{background:var(--tint)}
 #app .shell.play .pt-wrap{zoom:var(--tableScale,1);width:min(100%,calc(100% * var(--tableScale,1)));margin-inline:auto}
-#app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]) .pt{--pt-h:clamp(224px,46dvh,632px)}
+#app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]) .pt{--pt-h:clamp(224px,42dvh,600px)}
 #app .shell.play .cl-game:has([data-fan]){gap:clamp(8px,1.4dvh,14px)}
 #app .cl-pocket:has([data-fan]){gap:2px}
 #app .du-table{gap:clamp(7px,1.5dvh,22px)}
 @media(max-width:780px){
- #app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]) .pt{--pt-h:clamp(216px,43dvh,420px)}
+ #app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]) .pt{--pt-h:clamp(216px,40dvh,420px)}
 }
 /* Portrait tablets have room for the full felt, the fan and the action row. */
 @media(min-width:560px) and (min-height:900px) and (orientation:portrait){
- #app .shell.play .du-table:has([data-fan]) .pt{--pt-h:min(54dvh,92vw,820px)}
+ #app .shell.play .du-table:has([data-fan]) .pt{--pt-h:min(49dvh,90vw,780px)}
  @container(max-width:640px){
   #app .du-hand[data-fan]{--fan-limit:12dvh}
  }
@@ -519,7 +519,6 @@
  #app .cl-game:has([data-fan]) .pt-top:has(.pt-person:nth-child(3)) .pt-avatar{width:24px}
  #app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]){gap:6px}
  #app .mr-game .pt-meta{gap:3px 8px}
- #app .mr-game .mr-points{gap:3px;font-size:.78rem}
  #app .mr-game .pt-center{width:93%}
 }
 /* In a shallow landscape window the controls and fan sit beside the felt. */
@@ -560,7 +559,6 @@
  #app .kc-room .kc-hand-title .btn{min-height:40px;padding-block:5px}
  #app .pt .pt-tally{font-size:12px}
  #app .pt .pt-top:has(.pt-person:nth-child(2)) .pt-person{min-width:0}
- #app .mr-game .mr-points{font-size:.79rem}
  #app .mr-game .pt-meta{gap:4px 8px}
 }
 
@@ -589,7 +587,7 @@
  display:flex;align-items:center;justify-content:flex-end;flex:1 1 270px;gap:8px;
  min-width:0;font-size:.88rem;line-height:1.2
 }
-.kc-room .kc-transfer>span{flex:0 1 auto}
+.kc-room .kc-transfer>span{flex:0 0 auto;min-width:min-content;overflow-wrap:normal}
 .kc-room .kd-turn .kc-transfer .kc-actions{
  display:flex;gap:6px;min-width:0;overflow-x:auto;padding:2px;scrollbar-width:thin
 }
@@ -611,4 +609,178 @@
  .tc-game>.tc-side:has(.tc-talk>.btn,.tc-action),.tc-game .tc-talk{gap:8px}
  .tc-game .tc-side :is(.tc-news,.tc-talk,.private){padding:8px 12px}
  .tc-game .tc-talk>.btn{min-height:46px}
+}
+
+/* Live scores are independent of the player's zoom on the felt and the hand. */
+.pt-ledger{
+ container-type:inline-size;min-width:0;width:100%;max-width:44rem;justify-self:center;
+ background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 10px
+}
+.pt-score{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem;line-height:1.25;text-align:right}
+.pt-score th{font-weight:600}
+.pt-score :is(th,td){padding:4px 6px}
+.pt-score :is(th,td):not(:first-child){white-space:nowrap}
+.pt-score th:first-child{text-align:left}
+.pt-score tbody tr{border-top:1px solid var(--line)}
+.pt-score td:last-child{font-weight:750}
+.pt-player{display:flex;align-items:center;gap:7px;min-width:0}
+.pt-player .pt-avatar{width:22px}
+.pt-player span{display:block;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pt-score tbody th{max-width:1px;width:42%}
+.pt-score small{display:block;font-size:.82em;overflow-wrap:anywhere}
+.pt-ledger :is(thead,small){color:var(--muted)}
+.pt-ledger .pt-self{color:var(--accent)}
+@container(max-width:27rem){
+ .pt-ledger .pt-score{font-size:.85rem}
+ .pt-ledger .pt-score :is(th,td){padding:4px 3px}
+ .pt-player{gap:5px}
+ .pt-player .pt-avatar{width:20px}
+}
+@container(max-width:18rem){
+ .pt-player .pt-avatar{display:none}
+}
+@media(min-width:1100px){
+ aside>.pt-ledger{padding-block:6px}
+ aside>.pt-ledger .pt-score :is(th,td){padding-block:7px}
+ aside>.pt-ledger .pt-player .pt-avatar{width:24px}
+}
+@media(min-height:521px){
+ #app .shell.play .cl-game:has(>.pt-ledger):has([data-fan]){gap:clamp(6px,1dvh,12px);--fan-limit:13dvh}
+ #app .shell.play .cl-game:has(>.pt-ledger):has([data-fan]) .pt{
+  --pt-h:clamp(196px,calc(68dvh - 248px),46dvh);--pt-gutter:6px;--pt-scale:clamp(32px,5dvh,47px)
+ }
+}
+@media(max-height:860px){
+ .cl-game>.pt-ledger{padding-block:2px}
+ .cl-game>.pt-ledger .pt-score :is(th,td){padding-block:3px}
+ .cl-game>.pt-ledger .pt-avatar{width:19px}
+ #app .shell.play .cl-game:has(>.pt-ledger) .pt-center{padding-block:1px}
+ #app .shell.play .cl-game:has(>.pt-ledger) .pt-person{padding-block:4px}
+ #app .shell.play .cl-game:has(>.pt-ledger) :is(.ts-center,.cl-center,.mr-stack){gap:5px}
+ #app .shell.play .cl-game:has(>.pt-ledger) .ts-tablecards{--ts-w:clamp(40px,8.5dvh,68px)}
+ #app .shell.play .mr-game .mr-stack>*:first-child{width:clamp(44px,9dvh,72px);max-width:100%}
+}
+@media(max-height:700px){
+ .cl-game>.pt-ledger .pt-score{font-size:.81rem}
+ .cl-game>.pt-ledger .pt-player .pt-avatar{display:none}
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger){--fan-limit:11dvh}
+}
+@media(max-height:520px) and (min-width:560px){
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger){grid-template-rows:auto auto auto;align-content:center}
+ #app .shell.play .cl-game:has([data-fan])>.cl-options{grid-area:4/2;align-self:start}
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger)>.pt-wrap{grid-row:1/4}
+ #app .shell.play .cl-game:has([data-fan]):has(>.cl-options)>.pt-wrap{grid-row:1/5}
+ #app .shell.play .cl-game:has([data-fan])>.pt-ledger{grid-area:3/2;align-self:start}
+ #app .cl-game:has(>.pt-ledger) .cl-head{padding-bottom:0}
+}
+
+.cl-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:8px;align-items:stretch}
+.cl-options details.panel{padding:0 12px;border-radius:14px}
+.cl-options details[open]{padding-bottom:12px;grid-column:1/-1}
+.cl-options details:not([open]) summary{height:100%}
+.cl-options summary{min-height:44px;font-size:.92rem;line-height:1.15;gap:6px}
+@media(min-height:521px) and (max-height:860px){
+ #app .shell.play .cl-game:has([data-fan]){gap:7px}
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger) .cl-head:has(>strong:only-child){min-height:0}
+ #app .shell.play .cl-game:has([data-fan]) .pt{--pt-gutter:6px}
+ #app .mr-game .cl-center,#app .mr-game .mr-stack{gap:6px}
+ #app .shell.play .mr-game:has([data-fan]) .pt{--pt-h:clamp(196px,38dvh,330px)}
+}
+/* When a landscape tablet has no history column, put the scores by the hand. */
+@media(min-width:840px) and (min-height:521px) and (max-height:940px){
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger){
+  grid-template-columns:minmax(0,1fr) clamp(296px,28%,360px);column-gap:16px
+ }
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger)>:not(.cl-pocket,.pt-ledger){grid-column:1/-1}
+ #app .shell.play .cl-game:has([data-fan])>.pt-ledger{align-self:center}
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger) .pt{--pt-h:clamp(210px,41dvh,380px)}
+}
+@media(max-height:780px){
+ #app .shell.play .cl-game:has([data-fan]) .cl-head{gap:6px}
+ #app .shell.play .cl-game:has([data-fan]) .cl-head strong{font-size:.95rem;line-height:1.24}
+ #app .shell.play .cl-game:has([data-fan]) .cl-head .btn{min-height:44px;padding-block:6px}
+ #app .shell.play .cl-game:has([data-fan]) .pt-person{padding-block:4px}
+ #app .shell.play .cl-game:has([data-fan]) .pt-center{padding-block:2px}
+ #app .shell.play .cl-game:has(>.pt-ledger) .pt{--pt-gutter:5px}
+ #app .cl-options summary{font-size:.86rem}
+ #app .cl-options summary .ico{width:16px;height:16px}
+}
+@media(max-width:839px) and (max-height:900px){
+ #app .shell.play .cl-game:has([data-fan]) .pt-avatar{width:28px}
+ #app .cl-game .pt-top:has(>.pt-person:nth-child(2)) .pt-tagged{row-gap:2px}
+ #app .cl-game .pt-tagged .pt-label{gap:2px}
+ #app .shell.play .cl-game:has([data-fan]) .pt-badge{padding:2px 6px}
+ #app .cl-game>.pt-ledger .pt-player .pt-avatar{display:none}
+ #app .cl-game>.pt-ledger .pt-score :is(th,td){padding-block:2px}
+ #app .cl-game>.pt-ledger .pt-score{font-size:clamp(12px,.82rem,15px)}
+ #app .cl-game .cl-pocket>h3{font-size:.9rem}
+ #app .cl-game:has(>.pt-ledger) .cl-hand,#app .cl-game .mr-hand{--fan-limit:11dvh}
+ #app .shell.play .cl-game:has(>.pt-ledger):has([data-fan]) .pt{--pt-h:clamp(182px,calc(64dvh - 246px),339px);--pt-scale:31px}
+ #app .shell.play .cl-game:has(>.pt-ledger):has([data-fan]) .pt-person{padding-block:3px}
+ #app .shell.play .cl-game:has(>.pt-ledger):has([data-fan]) .pt-top:has(>.pt-person:nth-child(2)) .pt-tagged{display:flex;padding-inline:5px}
+ #app .shell.play .cl-game:has(>.pt-ledger) .pt-top .pt-tagged .pt-label{display:grid;min-width:0}
+ #app .shell.play .cl-game:has(>.pt-ledger) .pt-top .pt-tagged .pt-badge{grid-area:auto;max-width:100%;padding-inline:4px}
+ #app .cl-game .cl-head:has(>.cl-rows>:only-child){display:flex;align-items:center;text-align:start}
+ #app .cl-game .cl-head:has(>.cl-rows>:only-child) .cl-rows{flex:1}
+ #app .cl-game .cl-head:has(>.cl-rows>:only-child) .cl-rows .btn{min-height:44px;padding:5px 8px;line-height:1.15}
+}
+@media(max-height:900px) and (max-width:560px),(max-height:520px){
+ #app .kc-room.kc-cards .kc-center{--kc-tile:clamp(42px,7.8dvh,62px);padding-block:0;font-size:.79rem}
+ #app .kc-room.kc-cards :is(.kc-open,.kc-bin,.kc-stock){gap:4px}
+ #app .kc-room .kc-hand-title:has(.kc-actions)>strong{display:none}
+ #app .kc-room .kc-hand-title .kc-actions{flex:1}
+ #app .kc-room.kc-cards .kc-hand-title .btn{padding:6px;font-size:.86rem;line-height:1.15}
+ #app .kc-room.kc-cards .kd-turn{padding:7px 10px;font-size:.82rem;gap:4px 8px}
+ #app .kc-room.kc-cards .kd-turn strong{font-size:.95rem}
+ #app .kc-room.kc-cards .kd-turn:has(.kc-prompt){display:grid;grid-template-columns:auto minmax(0,1fr)}
+ #app .kc-room.kc-cards .kd-turn .kc-prompt{font-size:.82rem;line-height:1.2;text-align:end}
+ #app .kc-room.kc-cards .kd-turn strong .ico{display:none}
+ #app .shell.play .kc-room.kc-cards .pt{--pt-scale:28px;--pt-gutter:4px}
+ #app .kc-room .pt :is(.pt-west,.pt-east,.pt-top){gap:4px}
+ #app .kc-room .pt :is(.pt-west,.pt-east,.pt-top) .pt-person{padding-block:2px}
+ #app .kc-room .pt :is(.pt-west,.pt-east,.pt-top) .pt-avatar{width:21px}
+ #app .kc-room .pt .pt-center{padding-block:1px}
+ #app .kc-room .pt .pt-meta{font-size:.8rem}
+ #app .kc-room.kc-cards .kd-turn:has(.kc-transfer){padding-block:3px}
+ #app .kc-room.kc-cards .kd-turn:has(.kc-transfer)>strong{display:none}
+ #app .kc-room .kd-turn .kc-transfer{justify-content:space-between}
+ #app .kc-room .kd-turn .kc-transfer>span{flex-basis:min-content}
+ #app .kc-room .kc-hand{--fan-limit:11.5dvh}
+}
+@media(max-height:520px){
+ #app .cl-game:not(:has([data-fan])) .pt{--pt-h:180px;--pt-gutter:5px;--pt-scale:31px}
+ #app .cl-game:not(:has([data-fan])) .pt-center{gap:4px;padding-block:0}
+ #app .cl-game:not(:has([data-fan])) :is(.cl-center,.cl-pile){gap:4px}
+ #app .cl-game:not(:has([data-fan])) .cl-head{display:flex;padding-bottom:0}
+ #app .cl-game:not(:has([data-fan])) .cl-head button{min-height:44px;padding-block:5px}
+}
+@media(max-height:700px) and (max-width:480px){
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger){gap:5px}
+ #app .shell.play .cl-game:has([data-fan]):has(>.pt-ledger) .pt{--pt-gutter:4px}
+ #app .cl-game:has(>.pt-ledger) .ts-tablecards:has(.cl-back){padding-bottom:2px}
+ #app .shell.play .cl-game:has(>.pt-ledger) .ts-tablecards{--ts-w:clamp(38px,7.2dvh,50px)}
+ #app .cl-game:has(>.pt-ledger) .pt-top .pt-avatar{width:22px}
+ #app .cl-game:has(>.pt-ledger) .pt-top .pt-person{padding-block:3px}
+ #app .cl-game:has(>.pt-ledger) .pt-meta{font-size:.8rem}
+ #app .cl-game .pt-top:has(>.pt-person:nth-child(2)) .pt-tagged .pt-badge{font-size:12px}
+ #app .shell.play .kc-room.kc-cards:has([data-fan]){gap:4px}
+ #app .kc-room.kc-cards .kc-hand{--fan-limit:10dvh}
+ #app .kc-room.kc-cards .kd-turn:has(.kc-prompt){padding:6px;gap:6px}
+ #app .kc-room.kc-cards .kd-turn .kc-prompt{font-size:.78rem}
+ #app .kc-room.kc-cards .kd-turn strong{font-size:.88rem}
+ #app .cl-game .cl-pocket h3:not(:has(.ts-legend)){font-size:.84rem}
+ #app .cl-game .cl-pocket h3.pt-hand-label{display:none}
+ #app .cl-game .cl-pocket [data-fan]{padding-block:7px calc(var(--fan-w) * .23 + 4px)}
+ #app .cl-game>.pt-ledger .pt-score{line-height:1.15}
+ #app .ts-game .cl-head:has(.ts-actions>button:only-child){display:grid;grid-template-columns:1fr auto;align-items:center}
+}
+@media(max-height:620px) and (max-width:480px){
+ /* Keep the count and name on crowded free tables, even with four actions. */
+ #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-avatar{display:none}
+ #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-person{padding:1px 6px}
+ #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-name{font-size:.77rem}
+ #app .kc-room.kc-cards .pt-crowd{--pt-gutter:3px}
+ #app .kc-room .pt-crowd .pt-bottom .pt-label{display:flex;align-items:center;gap:6px}
+ #app .kc-room .pt-crowd .pt-bottom .pt-person{padding-block:3px}
+ #app .kc-room.kc-cards .kc-hand{--fan-limit:9.3dvh}
 }

@@ -257,6 +257,12 @@
   .kc-boardwrap .kd-turn .kc-note{padding:3px 7px;font-size:.8rem}
   .kc-boardwrap .kd-turn .kd-hint{grid-column:1/-1;font-size:.86rem;line-height:1.35}
 }
+@media(max-width:429px) and (max-height:680px){
+  .kc-boardwrap {gap:5px;max-width:min(100%,max(260px,calc(100dvh - 154px - 6rem)))}
+  .kc-boardwrap .kd-head.kd-turn{padding:7px 9px;gap:3px}
+  .kc-boardwrap .kd-turn strong .ico{display:none}
+  .kc-boardwrap .kd-turn .kd-hint{line-height:1.25}
+}
 @media(min-width:430px) {
   .kc-boardwrap {
     max-width:min(100%,max(310px,calc(100dvh - 255px - 3rem)));
@@ -309,6 +315,15 @@
   .kc-boardwrap .kd-head.kd-turn {padding:9px 12px;gap:4px 8px}
   .kd-seat .kd-side{margin-top:0}
   .kc-boardwrap .kc-info summary{padding-block:7px}
+}
+@media(max-height:389px) and (min-width:560px){
+  .kc-boardwrap {--kc-space:4px}
+  .kc-boardwrap .kd-seat {padding-block:4px}
+  .kc-boardwrap .kd-head.kd-turn {padding:7px 10px;gap:3px}
+  .kc-boardwrap .kd-turn strong {font-size:.96rem}
+  .kc-boardwrap .kd-turn strong .ico {display:none}
+  .kc-boardwrap .kd-seat.near {grid-row:4}
+  .kc-boardwrap .kd-last {grid-row:6}
 }
 
 /* Cards */

@@ -1,7 +1,7 @@
 /* Board space follows the scan's aspect ratio. Fit is the default view. */
 #app .shell.play:has(.rp-game){max-width:112rem;padding-bottom:18px}
 #app[data-page=play]:has(.rp-game)>.bar{max-width:112rem}
-.rp-game{display:grid;grid-template-columns:minmax(0,1fr) clamp(18rem,25vw,23rem);align-items:start;grid-template-rows:auto 1fr;gap:16px;min-width:0;--rp-pad:16px;--rp-top:11rem}
+.rp-game{display:grid;grid-template-columns:minmax(0,1fr) clamp(18rem,25vw,23rem);align-items:start;grid-template-rows:auto minmax(0,1fr);gap:16px;min-width:0;--rp-pad:16px;--rp-top:11rem;--rp-space:max(282px,calc(100dvh - var(--rp-offset,100px)));max-height:var(--rp-space)}
 .trialbar~.rp-game{--rp-top:16rem}
 .rp-field{grid-row:1/3;min-width:0;container-type:inline-size;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);overflow:hidden;box-shadow:var(--shadow)}
 .rp-viewport{width:100%;height:clamp(308px,min(calc(100dvh - var(--rp-top)),max(25rem,calc(100cqw / var(--aspect) + 10px))),1160px);background-color:var(--soft);background-image:radial-gradient(var(--line) 1px,transparent 1.5px);background-size:18px 18px;overflow:hidden;position:relative;isolation:isolate;outline-offset:-3px}
@@ -33,7 +33,10 @@
 .rp-tools button{border:1px solid var(--line);border-radius:13px;width:44px;height:44px;justify-content:center}
 .rp-tools button[aria-pressed=true]{color:var(--accent);border-color:transparent;background:var(--tint)}
 .rp-tools button:disabled{opacity:.42}
-.rp-turn,.rp-roster{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);padding:var(--rp-pad);min-width:0;box-shadow:var(--shadow)}
+.rp-turn,.rp-roster{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);padding:var(--rp-pad);min-width:0;min-height:0;box-shadow:var(--shadow)}
+.rp-turn{max-height:calc(var(--rp-space) - 155px)}
+.rp-turn:has(.rp-details){grid-template-rows:auto minmax(44px,1fr) auto}
+.rp-details{display:grid;gap:inherit;grid-template-columns:minmax(0,1fr);overflow:auto;scrollbar-width:thin}
 .rp-who,.rp-roll,.rp-wait,.rp-dice{display:flex;align-items:center;gap:10px}
 .rp-who>.rp-pawn{width:36px}
 .rp-who>div,.rp-roll>div+div{flex:1;min-width:0;display:grid;gap:3px}
@@ -54,16 +57,18 @@
 .rp-event strong{color:var(--accent)}
 .rp-event p{white-space:pre-line;font-size:.96rem}
 .rp-note{font-size:.9rem;color:var(--muted)}
-.rp-roster{gap:10px}
+.rp-roster{gap:10px;max-height:100%;grid-template-rows:auto minmax(0,1fr)}
 .rp-roster h3{gap:8px}
 .rp-roster h3 small{background:var(--soft);border-radius:8px;min-width:1.7em;text-align:center;padding:4px}
-.rp-roster>div{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.rp-roster>div{display:grid;gap:5px;grid-template-columns:minmax(0,1fr);position:relative;overflow:auto;scrollbar-width:thin}
+.rp-seat:focus-visible{outline-offset:-3px}
 .rp-seat{display:flex;align-items:center;padding:8px 10px;gap:9px;text-align:start;border-radius:13px;line-height:1.25;min-width:0;min-height:46px}
 .rp-seat:hover{background:var(--soft)}
 .rp-seat.is-active{background:var(--tint)}
 .rp-seat>span{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;min-width:0;flex:1}
 .rp-seat bdi{font-weight:690;font-size:.94rem}
 .rp-seat small{font-weight:530;font-size:.83rem}
+.rp-number{display:none}
 @container(max-width:620px){
  .rp-piece{max-width:95px;font-size:.74rem;gap:2px;padding:2px 5px 2px 2px;border-radius:8px}
  .rp-route polyline{stroke-width:4}
@@ -85,45 +90,93 @@
  .rp-tools>strong{display:none}
 }
 @media(max-width:890px) and (min-height:521px),(max-width:649px){
- .rp-game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:12px;--rp-pad:13px}
- .rp-field{grid-row:auto}
- .rp-viewport{height:clamp(184px,min(43dvh,max(35dvh,calc(100cqw / var(--aspect) + 10px))),640px)}
- .rp-game:has(.rp-seat:nth-child(8)) .rp-viewport{height:clamp(228px,min(48dvh,max(40dvh,calc(100cqw / var(--aspect) + 110px))),640px)}
- .rp-roster>div{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
- .rp-seat>span{flex-direction:column;align-items:start}
+ .rp-game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:10px;--rp-pad:12px}
+ .rp-field{grid-row:1}
+ .rp-viewport{height:clamp(170px,min(43dvh,max(28dvh,calc(100cqw / var(--aspect) + 10px))),640px)}
+ .rp-roster{grid-row:2}
+ .rp-turn{grid-row:3;max-height:100%}
  .rp-who h2{font-size:1.15rem}
  .rp-who>.rp-pawn{width:31px}
  .rp-turn{gap:10px}
  .rp-game .rp-action,.rp-wait{min-height:46px}
 }
+@media(max-width:890px) and (min-height:781px){
+ .rp-game:has(.rp-seat:nth-child(8)) .rp-viewport{height:clamp(184px,min(45dvh,max(32dvh,calc(100cqw / var(--aspect) + 64px))),640px)}
+}
+/* Keep positions and the turn control in view. Only the roster and long
+   event descriptions scroll, so the scan keeps its centre between turns. */
+@media(max-width:890px),(max-height:680px){
+ .rp-roster{padding:5px;grid-template-rows:minmax(0,1fr);border-radius:16px}
+ .rp-roster h3{display:none}
+ .rp-roster>div{grid-template-columns:repeat(auto-fit,minmax(min(46%,132px),1fr));gap:4px;max-height:calc(5rem + 30px)}
+ .rp-seat{gap:5px;padding:4px 6px;min-height:46px;border-radius:11px;container:rp-seat/inline-size}
+ .rp-seat .rp-pawn{width:20px}
+ .rp-seat>span{flex-direction:column;align-items:start}
+ .rp-seat bdi{font-size:.86rem}
+ .rp-seat small{font-size:.78rem}
+ .rp-roll>div+div{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+}
+@container rp-seat (max-width:9rem){
+ .rp-full{display:none}
+ .rp-number{display:inline}
+}
 @media(min-width:421px) and (max-width:649px) and (max-height:780px){
- .rp-game{gap:9px;--rp-pad:10px}
- .rp-turn{gap:7px}
- .rp-tools{padding-block:5px}
- .rp-roll{padding:7px}
  .rp-viewport{height:clamp(184px,min(40dvh,calc(100cqw / var(--aspect) + 10px)),340px)}
 }
-@media(max-width:420px) and (max-height:680px){
- .rp-game{gap:9px;--rp-pad:10px}
- .rp-turn{gap:8px}
+@media(max-width:649px) and (max-height:780px),(max-height:520px) and (min-width:650px){
+ .rp-game{gap:7px;--rp-pad:9px}
+ .rp-turn{gap:7px}
  .rp-who h2{font-size:1.04rem}
- .rp-roster>div{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rp-seat{gap:5px;padding:7px 4px}
- .rp-seat .rp-pawn{width:20px}
- .rp-seat bdi,.rp-seat small{font-size:.77rem}
  .rp-tools{padding-block:5px}
- .rp-roll{padding:7px}
- .rp-turn .rp-action,.rp-turn .rp-wait{grid-row:2}
+ .rp-roll{padding:5px 8px}
+ .rp-roll strong,.rp-event,.rp-event p{font-size:.9rem;line-height:1.25}
+ .rp-who small,.rp-note,.rp-roll>div+div span{font-size:.8rem}
 }
-@media(max-height:680px) and (min-width:650px) and (min-aspect-ratio:1/1){
- .rp-game{grid-template-columns:minmax(0,1fr) min(39vw,20rem);--rp-pad:10px;gap:10px}
+@media(max-width:649px) and (max-height:660px),(max-height:520px) and (min-width:650px){
+ .rp-roster>div{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(calc(50% - 2px),1fr);scroll-snap-type:x proximity}
+ .rp-seat{scroll-snap-align:start}
+}
+@media(max-width:649px) and (max-height:740px){
+ .rp-viewport{height:clamp(164px,min(36dvh,var(--rp-space) - 354px,100cqw / var(--aspect) + 10px),280px)}
+}
+@media(max-width:649px) and (max-height:740px),(min-width:650px) and (max-height:389px){
+ .rp-game{--rp-pad:6px;gap:4px}
+ .rp-turn{gap:4px}
+ .rp-game .rp-action,.rp-wait{min-height:44px;padding-block:6px}
+ .rp-who{gap:6px}
+ .rp-who>div{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:2px 6px}
+ .rp-who small{font-size:.76rem}
+ .rp-who h2{font-size:.92rem}
+ .rp-who>b{font-size:.8rem;padding:3px 6px}
+ .rp-who>.rp-pawn{width:24px}
+ .rp-roll{padding:2px 6px}
+ .rp-roll strong,.rp-event,.rp-event p{font-size:.83rem}
+ .rp-die{width:28px;height:28px;border-radius:8px;font-size:1rem}
+ .rp-die:has(i){padding:4px}
+ .rp-die i{width:5px;height:5px}
+ .rp-roster{padding:3px}
+ .rp-seat{gap:3px;padding:3px}
+ .rp-seat .rp-pawn{width:16px}
+ .rp-seat bdi,.rp-seat small{font-size:.75rem}
+ .rp-tools{padding-block:3px}
+}
+@media(max-width:359px) and (max-height:680px){
+ .rp-viewport{height:clamp(150px,min(28dvh,calc(100cqw / var(--aspect) + 10px)),200px)}
+}
+@media(max-height:680px) and (min-width:650px) and (min-aspect-ratio:1/1),(min-width:650px) and (max-width:890px) and (min-aspect-ratio:1/1){
+ .rp-game{grid-template-columns:minmax(0,1fr) min(39vw,20rem);grid-template-rows:auto minmax(0,1fr);--rp-pad:10px;gap:10px}
+ .rp-field{grid-row:1/3}
+ .rp-turn{grid-row:1;grid-column:2;max-height:calc(var(--rp-space) - 122px)}
  .rp-viewport{height:max(175px,min(calc(100dvh - 152px),max(46dvh,calc(100cqw / var(--aspect) + 10px))))}
  .rp-who h2{font-size:1rem}
  .rp-who>.rp-pawn{width:29px}
  .rp-turn{gap:7px}
- .rp-roster{grid-column:1/-1}
- .rp-roster>div{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
- .rp-roll{padding:6px 10px}
+ .rp-roster{grid-column:2;grid-row:2}
+}
+@media(max-height:520px) and (min-width:650px){
+ .rp-game{--rp-pad:7px;gap:6px}
+ .rp-turn{max-height:calc(var(--rp-space) - 72px)}
+ .rp-game .rp-action,.rp-wait{min-height:44px}
 }
 /* A modal lives in the top layer. The scan always keeps its playing geometry. */
 html:has(.rp-game){scrollbar-gutter:stable}

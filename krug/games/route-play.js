@@ -40,7 +40,9 @@
     '<div class="rp-wait">'+icon('clock')+t(rolling?'Ждём броска':'Ждём передачи хода',rolling?'Waiting for the roll':'Waiting for the turn to end')+'</div>'
   }
   if(v.done)button='<button type="button" class="btn primary rp-action" data-rp-open aria-haspopup="dialog" aria-controls="rp-results">'+icon('flag')+t('Итоги партии','Game results')+'</button>'
-  return '<section class="panel rp-turn" aria-live="polite" aria-atomic="true"><div class="rp-who" style="--pawn:'+colors[players.indexOf(p)]+'">'+pawn+'<div><small>'+moment+'</small><h2><bdi>'+name(v.turn)+'</bdi></h2></div><b>'+count+'</b></div>'+message+(v.hostOnly?'<small>'+t('Только у ведущего','Host device only')+'</small>':'')+(v.hasClips?RouteClips.controls(v.clip,u):'')+button+'</section>'
+  const details=message+(v.hostOnly?'<small>'+t('Только у ведущего','Host device only')+'</small>':'')+(v.hasClips?RouteClips.controls(v.clip,u):'')
+  return '<section class="panel rp-turn" aria-live="polite" aria-atomic="true"><div class="rp-who" style="--pawn:'+colors[players.indexOf(p)]+'">'+pawn+'<div><small>'+moment+'</small><h2><bdi>'+name(v.turn)+'</bdi></h2></div><b>'+count+'</b></div>'+
+   (details?'<div class="rp-details">'+details+'</div>':'')+button+'</section>'
  }
  function results({v,players,id},ui,actions,shared,state,prize,heading,title){
   const {t,esc:e,icon}=ui
@@ -72,7 +74,8 @@
   const rows=players.map((p,i)=>{
    const at=v.positions[p.id],active=v.turn===p.id,name=e(p.name),style='style="--pawn:'+colors[i]+'"'
    const progress=at===0?t('Старт','Start'):at===length-1?t('Финиш','Finish'):t('Клетка ','Space ')+(at+1)
-   const status=[progress,scored?v.scores[p.id]+t(' очк.',' pts'):'',v.skips[p.id]?t('Пропуск','Skip'):''].filter(Boolean).join(' · ')
+   const position=scored?'<span class="rp-full">'+progress+'</span><span class="rp-number">'+t('№','#')+(at+1)+'</span>':progress
+   const status=[position,scored?v.scores[p.id]+t(' очк.',' pts'):'',v.skips[p.id]?t('Пропуск','Skip'):''].filter(Boolean).join(' · ')
    if(!groups.has(at))groups.set(at,[])
    groups.get(at).push('<span class="rp-piece'+(active?' is-active':'')+'" data-piece="'+i+'" '+style+' title="'+name+'">'+pawn+'<bdi>'+name+'</bdi></span>')
    return '<button type="button" class="rp-seat'+(active?' is-active':'')+'" data-seat="'+i+'" '+style+' title="'+t('Показать фишку','Find piece')+' · '+name+'">'+pawn+'<span><bdi>'+name+'</bdi><small>'+status+'</small></span></button>'
@@ -90,7 +93,7 @@
      '<svg class="rp-route" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline points="'+line+'"/><polyline points="'+line+'"/></svg>'+dots+'</div>'+
     '<svg class="rp-wires" aria-hidden="true"></svg>'+tokens+'</div></div>'+
    '<div class="rp-tools"><strong>'+icon('flag')+t('Финиш · ','Finish · ')+length+'</strong><div>'+tools+'</div></div></section>'+
-   turnPanel(v,u)+'<section class="panel rp-roster"><h3>'+t('Игроки','Players')+'<small>'+players.length+'</small></h3><div>'+rows+'</div></section></div>'
+   turnPanel(v,u)+'<section class="panel rp-roster" aria-label="'+t('Игроки','Players')+'"><h3>'+t('Игроки','Players')+'<small>'+players.length+'</small></h3><div>'+rows+'</div></section></div>'
  }
  // The image, path, pins and animation use the same normalized coordinates.
  // Group labels on a shared space and find room around occupied cells.
@@ -291,18 +294,29 @@
   let first=true
   function layout(){
    if(!game.isConnected){observer?.unobserve(box);return}
+   // The title can wrap at larger text sizes. Keep the action inside the
+   // remaining viewport without changing the map when an event arrives.
+   game.style.setProperty('--rp-offset',Math.ceil(game.getBoundingClientRect().top+scrollY)+8+'px')
    if(!box.clientWidth||!box.clientHeight)return
    if(box.clientWidth===viewportWidth&&box.clientHeight===viewportHeight)return
    const anchor=!first&&view.zoom>1?center():null
    fit()
    if(anchor)pan(anchor)
    else focus(here)
+   // Follow the active player inside a crowded roster without moving the board.
+   const active=$('.rp-seat.is-active'),list=active?.parentElement
+   if(list){
+    list.scrollTop=active.offsetTop-(list.clientHeight-active.offsetHeight)/2
+    list.scrollLeft=active.offsetLeft-(list.clientWidth-active.offsetWidth)/2
+   }
    if(first&&moving)move()
    else if(first&&(landed||v.done))showResult()
    first=false
   }
   toggle();layout()
-  observer=new ResizeObserver(layout);observer.observe(box)
+  observer=new ResizeObserver((_,watcher)=>game.isConnected?layout():watcher.disconnect());observer.observe(box)
+  const bar=document.querySelector('#app>.bar')
+  if(bar)observer.observe(bar)
   document.fonts?.ready.then(()=>{if(game.isConnected)fit()})
   for(const btn of all('[data-map]'))btn.onclick=()=>{
    stop()

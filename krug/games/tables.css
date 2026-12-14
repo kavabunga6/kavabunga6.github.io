@@ -3,3 +3,50 @@
 .table-round>.table-hint{background:var(--soft);border:0}
 .table-hint p{white-space:pre-line}
 .table-round>.town-stack{max-width:none}
+
+/* City of Shadows and the Mafia table share the same ballot. */
+.tc-glance{display:none}
+.town-stack.tc-game .tc-side{gap:clamp(8px,1.3dvh,15px)}
+.town-stack.tc-game .tc-side :is(.private,.tc-talk,.tc-news,.tc-wait){
+ padding:clamp(10px,1.35dvh,16px) clamp(12px,1.2vw,18px);font-size:1rem
+}
+.town-stack.tc-game .tc-side :is(.tc-news,.tc-talk) p{line-height:1.42}
+.town-stack.tc-game .tc-side .tc-action{gap:10px}
+.tc-game .tc-action .pick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tc-game .tc-action .pick-grid .btn{min-height:clamp(46px,6.1dvh,68px);padding:7px 10px;gap:7px}
+.tc-game .tc-action .pick-grid .pt-avatar{width:30px;height:30px}
+.tc-game .tc-action .pick-grid:has(>.btn:nth-child(7)) .btn>.ico{display:none}
+.tc-game .tc-side .tc-seal{width:31px;height:31px}
+.tc-game .tc-side .private summary{min-height:36px}
+.tc-game .tc-side .tc-phases{margin-bottom:3px}
+.tc-game .tc-side .tc-phases li{gap:6px}
+.tc-game .tc-side .tc-phases span{width:clamp(32px,4.6dvh,48px)}
+.tc-game .tc-side .tc-phases::before{top:clamp(16px,2.3dvh,24px)}
+@container(min-width:420px){
+ .tc-game .tc-action .pick-grid:has(>.btn:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container(max-width:310px){
+ .tc-game .tc-action .pick-grid .btn{padding-inline:7px;gap:5px;font-size:.9rem}
+ .tc-game .tc-action .pick-grid .pt-avatar{width:26px;height:26px}
+ .tc-game .tc-action .pick-grid .btn>.ico{display:none}
+}
+@media(min-width:950px){
+ .town-stack.tc-game{gap:clamp(14px,1.55vw,28px)}
+ .town-stack.tc-game .tc-table{min-height:clamp(360px,calc(100dvh - 174px),790px);align-self:center}
+}
+@media(max-width:949px){
+ .tc-game .tc-side:has(.tc-talk>.btn,.tc-action) .tc-glance{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;
+  padding:10px 13px;background:var(--tint);border-radius:14px;font-variant-numeric:tabular-nums
+ }
+ .tc-glance b{display:flex;align-items:center;gap:7px;color:var(--accent)}
+ .tc-glance .tc-ready{grid-column:1/-1}
+ .tc-glance .tc-ready small{white-space:normal}
+ .tc-game .tc-side .tc-talk .btn{min-height:46px}
+ .tc-game .tc-side .tc-action h3{font-size:1rem}
+ .tc-game .tc-table .pt.pt-compact{--pt-h:clamp(210px,30dvh,350px)}
+}
+@media(min-width:600px) and (max-width:949px){
+ .town-stack.tc-game .tc-table{min-height:0}
+ .tc-game .tc-action .pick-grid:has(>.btn:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}
+}

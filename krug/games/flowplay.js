@@ -167,7 +167,7 @@
           return '<button class="btn fp-ability" '+(a.can?action('ability',{index}):'disabled')+'><b>'+e(a.name)+'</b><span>'+stat(a.stat)+' '+e(signed(a.amount))+'</span><small>'+hint+'</small></button>'
         }).join('')+'</div></div></details>'
     }
-    function drawBoard(playable){
+    function drawBoard(playable,turn=false){
       const {kind}=v.board,hex=kind==='hex',w=Number(v.board.w),h=Number(v.board.h)
       const unit=hex?2/Math.sqrt(3):1, stride=hex?unit*.75:1
       const width=w+(hex?0.5:0),height=unit+(h-1)*stride
@@ -187,7 +187,9 @@
       const board='<div class="fp-board'+(hex?' fp-hex':'')+'" style="aspect-ratio:'+ratio+';max-width:'+e(width*90)+'px;--fp-cols:'+e(width)+'">'+places+'</div>'
       const positions='<div class="row fp-key">'+v.seats.map((s,i)=>'<span><i style="background:'+colours[i]+'"></i>'+name(s.id)+' · '+e(s.cell)+'</span>').join('')+'</div>'
       const select=playable?'<form class="fp-move" '+action('move')+'><label class="field">'+t('Клетка назначения','Destination')+'<select name="cell" data-draft="fp-cell-'+e(v.step)+'">'+v.moves.map(c=>'<option value="'+e(c)+'">'+t('Клетка ','Cell ')+e(c)+'</option>').join('')+'</select></label><button class="btn primary" type="submit">'+t('Перейти','Move')+'</button></form>':''
-      return board+positions+select
+      if(!turn)return board+positions+select
+      const hint=playable?'<p>'+t('Выберите подсвеченную клетку. Максимум шагов — ','Choose a highlighted cell. Maximum steps · ')+e(n.steps)+'.</p>':''
+      return '<div class="fp-position" style="--board-ratio:'+ratio+'">'+board+'<div class="stack">'+hint+positions+select+'</div></div>'
     }
     function controls(){
       if(v.done||v.paused)return ''
@@ -201,7 +203,7 @@
           return '<div class="fp-roll"><b>'+e(n.expr)+mod+'</b><strong>≥ '+e(n.amount)+'</strong></div>'+(can?'<button class="btn primary" '+action('roll')+'>'+icon('dice')+t('Бросить кубики','Roll dice')+'</button>':'')
         }
         case 'move':
-          return (can?'<p>'+t('Выберите подсвеченную клетку. Максимум шагов — ','Choose a highlighted cell. Maximum steps · ')+e(n.steps)+'.</p>':'')+drawBoard(can)
+          return drawBoard(can,true)
       }
       return ''
     }
@@ -272,8 +274,15 @@
     })
     const title=table||'<div class="fp-hero'+(illustration?' fp-cover':'')+'"><div class="stack compact"><b>'+round+'</b><h2>'+e(n.title)+'</h2></div>'+(illustration||picture(kind))+'</div>'
     const deckTurn=kind==='card'&&v.decks&&can&&operation==='play'&&!v.paused&&!n.blocked
+    const live=!v.done&&!v.series
+    const sharedValue=x=>e(x.kind==='flag'?(x.value?t('Да','Yes'):t('Нет','No')):x.value)
+    // The full sheet follows the choices on narrow screens. Keep the current
+    // values next to the decision without exposing any role or private note.
+    const compact=live&&!deckTurn&&!u.shared?'<div class="fp-glance">'+
+      v.stats.map((label,i)=>'<span>'+e(label)+' <b>'+e(me.stats[i])+'</b></span>').join('')+
+      (v.variables||[]).map(x=>'<span>'+icon('users')+e(x.name)+' <b>'+sharedValue(x)+'</b></span>').join('')+'</div>':''
     const scene='<section class="fp-scene'+(deckTurn?' dk-round':'')+(table?' fp-table':' panel')+'">'+title+
-      '<div class="stack fp-body'+(table?' panel':'')+'">'+recent()+(n.text?'<p class="fp-prose">'+e(n.text)+'</p>':'')+(deckTurn?'':progress())+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
+      '<div class="stack fp-body'+(table?' panel':'')+'">'+compact+recent()+(n.text?'<p class="fp-prose">'+e(n.text)+'</p>':'')+(deckTurn?'':progress())+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
     const inventory=v.items.length?'<div class="stack compact"><b>'+t('Инвентарь','Inventory')+'</b><div class="row">'+v.items.map(item=>'<span class="tag">'+e(item)+'</span>').join('')+'</div></div>':''
     function thumbnail(image,label){
       return image?'<button class="dk-thumbnail" type="button" aria-haspopup="dialog" data-dk-gallery="'+label+'" aria-label="'+
@@ -289,12 +298,12 @@
     const deck=v.deck?'<section class="panel stack">'+piles+
       (can&&kind==='card'&&!noPartner&&!n.blocked&&!targetDeck?'':'<details data-draft="fp-hand"><summary>'+icon('lock')+t('Мои карты · ','My hand · ')+v.hand.length+'</summary>'+zoom(false)+cards(false)+'</details>')+'</section>':''
     const resources=v.variables?.length?'<section class="panel stack fp-resources"><h3 class="inline">'+icon('users')+t('Общие ресурсы','Shared resources')+'</h3>'+
-      v.variables.map(x=>'<div class="fp-score"><span>'+e(x.name)+'</span><b>'+e(x.kind==='flag'?(x.value?t('Да','Yes'):t('Нет','No')):x.value)+'</b></div>').join('')+'</section>':''
+      v.variables.map(x=>'<div class="fp-score"><span>'+e(x.name)+'</span><b>'+sharedValue(x)+'</b></div>').join('')+'</section>':''
     const sheet=resources+(me.role?role(me.role):'')+'<section class="panel stack"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'+deck+
       (hasBoard&&(kind!=='move'||v.paused)?'<details class="panel" data-draft="fp-board"><summary>'+icon('grid')+t('Игровое поле','Board')+'</summary><div class="stack">'+drawBoard(false)+'</div></details>':'')+
       (v.done&&players.length===1?'':'<details class="panel" data-draft="fp-party"><summary>'+icon('users')+t('Участники · ','Players · ')+players.length+'</summary>'+party()+'</details>')
     if(v.series&&u.shared)return '<div class="fp-play fp-shared">'+scene+'</div>'
-    return '<div class="fp-play">'+scene+'<aside class="fp-sheet stack">'+sheet+(v.done&&!v.logs.length?'':journal())+'</aside>'+(v.photos?.length?gallery():'')+'</div>'
+    return '<div class="fp-play'+(live?' fp-live':'')+'">'+scene+'<aside class="fp-sheet stack">'+sheet+(v.done&&!v.logs.length?'':journal())+'</aside>'+(v.photos?.length?gallery():'')+'</div>'
   }
   Games.flow.render=render
 })()

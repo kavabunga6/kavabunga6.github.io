@@ -438,14 +438,18 @@
     const npc=!ui.players.some(p=>p.id===now.id)
     const player=npc?'p0':now.id
     const who=npc?ui.t('Ход ведущего · ','GM’s turn · '):player===ui.id?ui.t('Ваш ход · ','Your turn · '):ui.t('Ходит ','Playing · ')
-    return {player,npc,caption:who+ui.esc(hero.name)}
+    return {player,npc,caption:who+ui.esc(hero.name),hp:ui.t('ОЗ ','HP ')+hero.hp+'/'+hero.max}
+  }
+  function nextTurn(v,ui){
+    return ui.host||v.order[v.cursor]?.id===ui.id?
+      choiceButton(ui,{type:'next',round:v.round,cursor:v.cursor},ui.t('Передать ход','Next turn'),'primary'):''
   }
   function heroPanel(v,ui) {
     const {hero}=v,{t,icon}=ui
     const subtitle=(hero.calling||'').trim()?ui.esc(hero.calling)+' · '+t('Уровень ','Level ')+hero.level:t('Уровень ','Level ')+hero.level
     const active=actingHero(v,ui)
     const top='<div class="tc-picture st-hero-art"><div><h2 class="st-title">'+ui.esc(hero.name)+'</h2>'+note(subtitle)+'</div>'+(window.art?.('rpg')||'')+'</div>'+
-      (active?cap(icon('users')+active.caption):'')+
+      (active?'<div class="st-layout-row st-turn">'+cap(icon('users')+t('Раунд ','Round ')+v.round+' · '+active.caption)+nextTurn(v,ui)+'</div>':'')+
       '<div class="st-hp-line"><div class="st-hp-cap">'+icon('heart')+t('Здоровье','Health')+'</div>'+hpControls({id:ui.id,...hero},ui)+'</div>'+
       '<progress class="st-hp" aria-label="'+t('Здоровье','Health')+'" value="'+hero.hp+'" max="'+hero.max+'"></progress>'
     const stats='<div class="st-stats">'+keys.map(key=>choiceButton(ui,{type:'check',ability:key},
@@ -484,12 +488,12 @@
     }).join('')
     let toolbar=''
     if(now) {
-      if(host||now.id===id)toolbar=choiceButton(ui,{type:'next',round:v.round,cursor:v.cursor},t('Передать ход','Next turn'),'primary')
+      toolbar=nextTurn(v,ui)
       if(host)toolbar+='<details class="st-entry" data-draft="rpg-stop"><summary>'+t('Завершить сцену','End encounter')+'</summary>'+
         note(t('Порядок ходов сбросится. Здоровье и записи сохранятся.','The turn order will end. Health and notes are kept.'))+
         choiceButton(ui,{type:'stop'},t('Завершить сцену','End encounter'))+'</details>'
     }else if(host){
-      toolbar=note(t('Бросок d20 с модификатором ловкости определит порядок ходов. Первым ходит герой с наибольшим результатом.','Roll d20 plus Dexterity for each character. The highest total goes first.'))+form(ui,{type:'start'},(players.length>1?'<label class="st-tick"><input type="checkbox" name="include" value="yes" data-draft="rpg-gm">'+
+      toolbar=note(t('Инициатива — d20 с модификатором ловкости. Кто выбросил больше, ходит первым.','Roll d20 plus each character’s Dexterity modifier. Highest goes first.'))+form(ui,{type:'start'},(players.length>1?'<label class="st-tick"><input type="checkbox" name="include" value="yes" data-draft="rpg-gm">'+
         t('Включить моего героя','Include my character')+'</label>':'')+
         submit(t('Бросить инициативу','Roll initiative'),true))
     }else toolbar=note(t('Ведущий бросит инициативу за всех и начнёт сцену.','The GM rolls initiative for everyone to start the encounter.'))
@@ -508,8 +512,8 @@
         const p=v.roster.find(p=>p.id===id)
         if(id===active?.player)return {id,badge:true,detail:active.npc?t('Ведущий','GM'):id===ui.id?t('Ваш ход','Your turn'):t('Ходит','Playing')}
         return {id,detail:t('ОЗ ','HP ')+p.hp+'/'+p.max}
-      }),center:'<div class="st-focus">'+icon('dice')+'<b>'+round+'</b><h2>'+focus+'</h2></div>'})
-    return '<div class="st-spread st-layout-grid"><div class="st-layout-grid">'+(table||'')+
+      }),center:'<div class="st-focus">'+icon('dice')+'<b>'+round+'</b><h2>'+focus+'</h2>'+(active?'<b>'+active.hp+'</b>':'')+'</div>'})
+    return '<div class="st-spread st-layout-grid st-initiative"><div class="st-layout-grid">'+(table||'')+
       (toolbar||!table?'<div class="panel st-layout-grid">'+(table?'':cap(icon('users')+round)+'<h2 class="st-title">'+focus+'</h2>')+toolbar+'</div>':'')+extras+'</div>'+
       '<div class="panel st-layout-grid st-company">'+cap(icon('users')+(now?t('Порядок ходов','Turn order'):t('Участники','Participants')))+cards+'</div></div>'
   }
@@ -557,7 +561,7 @@
       const {t,local,esc}=ui
       const tab=local.rpgTab||'sheet'
       return '<section class="st-wrap st-layout-grid st-rpg">'+tabs('rpgTab',tab,[['sheet',t('Герой','Hero')],['party',t('Отряд','Party')],['log',t('Журнал','Journal')]])+
-        (v.goal?'<div class="st-evidence">'+cap(t('Общая цель','Party objective'))+'<div class="st-prose">'+esc(v.goal)+'</div></div>':'')+
+        (v.goal?'<div class="st-evidence st-objective">'+cap(t('Общая цель','Party objective'))+'<div class="st-prose">'+esc(v.goal)+'</div></div>':'')+
         (tab==='party'?partyPanel(v,ui):tab==='log'?journalPanel(v,ui):'<div class="st-sheet-pair">'+heroPanel(v,ui)+'</div>')+'</section>'
     }
   }
