@@ -13,7 +13,8 @@
  function turnPanel(v,u){
   const {t,esc:e,id,players,shared,data,icon}=u
   const p=players.find(p=>p.id===v.turn),name=id=>e(players.find(p=>p.id===id)?.name)
-  const mine=(shared||id===v.turn)&&!p.bot,rolling=v.phase==='roll',last=v.last
+  const auto=p.bot||u.standIns?.some(s=>s.id===v.turn&&s.active)
+  const mine=(shared||id===v.turn)&&!auto,rolling=v.phase==='roll',last=v.last
   const moment=v.done?t('Финиш','Finish'):rolling?(mine&&!shared?t('Ваш ход','Your turn'):t('Сейчас ходит','Current turn')):t('Результат хода','Roll result')
   const count=v.count+'d'+v.dice,total=last?.dice.reduce((a,b)=>a+b,0)
   const path=last?[last.from+1,last.landed+1,...(last.landed===last.to?[]:[last.to+1])].join(' → '):''
@@ -33,7 +34,7 @@
   if(!v.done){
    const roll=t(v.count===1?'Бросить кубик':'Бросить кубики',v.count===1?'Roll die':'Roll dice')
    const next=last?.event?.kind==='again'||players.length===1?t('Следующий бросок','Next roll'):t('Передать ход','End turn')
-   const canSkip=!rolling&&p.bot&&v.clip&&(u.host||shared)
+   const canSkip=!rolling&&auto&&v.clip&&(u.host||shared)
    button=canSkip?'<button type="button" class="btn primary rp-action" data-go="finishBotClip:'+v.step+'">'+t('Продолжить','Continue')+icon('arrow')+'</button>':
     mine?'<button type="button" class="btn primary rp-action" '+data({type:rolling?'roll':'next',step:v.step})+'>'+
     (rolling?icon('dice')+roll:next+icon('arrow'))+'</button>':

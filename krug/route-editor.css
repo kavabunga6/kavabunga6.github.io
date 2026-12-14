@@ -115,11 +115,6 @@
  #re-inspector{overflow:visible;padding:16px}
  .re-fields{gap:12px}
 }
-@media(max-width:40rem){
- .re-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
- .re-top .re-tools:last-child{grid-column:1/-1}
- .re-top .re-tools:last-child .btn{flex:1}
-}
 @container re-work (max-width:350px){
  .re-toolbar .re-example .ico{display:inline}
  .re-toolbar .re-example span{display:none}
@@ -127,7 +122,6 @@
  .re-toolbar{gap:4px;padding-inline:8px;flex-wrap:wrap}
 }
 @media(max-width:23rem){
- .re-top [data-re="save"] .ico,.re-top [data-re="preview"] .ico{display:none}
  .re-tabs .btn{padding-inline:6px}
  .re-edits [data-re=insert]{font-size:.85rem;padding-inline:6px}
 }

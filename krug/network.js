@@ -146,7 +146,12 @@ window.Transport=(()=>{
         const {resync,room,peers,ttlMs,hostAway,remainingMs}=data
         c.deadline=Date.now()+Math.min(c.host?(remainingMs??1800000):90000,ttlMs??Infinity)
         if(Number.isFinite(ttlMs))fire({type:'clock',ttlMs})
-        if(c.host&&Array.isArray(data.reconnecting))fire({type:'presence',peers:data.reconnecting})
+        if(c.host&&Array.isArray(data.reconnecting)){
+          // A timeout removes a stalled peer from the presence list in the same
+          // response as its close event. Keep it absent through that transition.
+          const closing=data.messages.filter(m=>m.type==='close').map(m=>m.id)
+          fire({type:'presence',peers:data.reconnecting,closing})
+        }
         if(!c.host&&hostAway)interrupt(c,true,remainingMs)
         else if(c.host&&c.resync&&!sync&&!resync){
           // A send failed while the previous poll was in flight. Synchronize before continuing.

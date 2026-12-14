@@ -479,12 +479,24 @@
   #st-section {flex-basis:100%}
   [data-page=forge] .st-nav .st-state {width:100%;margin:0}
 }
-@media(max-width:46rem){
-  .st-top {flex-wrap:wrap;gap:8px}
-  .st-main-actions {flex:1 0 100%}
-  .st-main-actions .btn {flex:1 0 max-content}
+/* Both editors keep the three draft actions together, even in split view. */
+#app:is([data-page=forge],[data-page=routeEdit]) {container:editor / inline-size}
+.st-top,.re-top {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
+.editor-actions {flex-wrap:nowrap}
+@container editor (max-width:52rem){
+  .st-top,.re-top {grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+  .editor-actions {grid-column:1/-1;display:grid;grid-template-columns:1fr 1.4fr 1fr}
   .st-name b {font-size:1.14rem}
   .st-name small {font-size:.8rem}
+}
+@container editor (max-width:29rem){
+  .editor-actions {grid-template-columns:auto minmax(0,1fr) auto}
+  .editor-actions .editor-icon span {display:none}
+  #app .editor-actions .editor-icon {padding:0;width:max(46px,calc(1.25rem + 22px))}
+}
+@container editor (max-width:18rem){
+  #app .editor-actions .btn:not(.editor-icon) {padding-inline:6px}
+  .editor-actions .btn:not(.editor-icon) .ico {display:none}
 }
 @media(max-width:25rem){
   #app[data-page=forge] {--st-control:46px}

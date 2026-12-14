@@ -13,7 +13,7 @@
  const integer=(n,min,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max
  const fields=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
  const rootFields=['version','game','pack','players','state','rev','log','rolls','mode','uid','time',
-   'seatLimit','hostId','protectedRoom','resultId','gameId','manual','saveNumber','copyName','evening']
+   'seatLimit','hostId','protectedRoom','playtest','resultId','gameId','manual','saveNumber','copyName','evening']
  const playerFields=['id','name','avatar','bot','profileId']
  const eveningFields=['id','groupId','name','startedAt','pausedMs','finishedAt','suspended']
  // "secret" in an authored role is game content and must stay in the archive.
@@ -58,7 +58,8 @@
    const player=id=>typeof id==='string'&&s.players.some(p=>p.id===id)
    for(const [id,n] of Object.entries(s.rolls))if(!player(id)||!Number.isSafeInteger(n))fail('snapshot')
    for(const event of s.log)if(!record(event)||!player(event.id)||event.only!==undefined&&event.only!==event.id)fail('snapshot')
-   if(s.mode!==undefined&&!['local','lan','bt','online'].includes(s.mode)||
+   if(s.playtest!==undefined&&typeof s.playtest!=='boolean'||
+      s.mode!==undefined&&!['local','lan','bt','online'].includes(s.mode)||
       s.uid!==undefined&&(typeof s.uid!=='string'||!/^[a-z0-9_-]{1,128}$/i.test(s.uid))||
       s.seatLimit!==undefined&&!integer(s.seatLimit,s.players.length,12)||
       s.time!==undefined&&!integer(s.time,0,8640000000000000)||

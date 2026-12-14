@@ -1,9 +1,43 @@
 'use strict'
 // Only lobby metadata goes into these views. The host keeps all game packs.
-window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel})=>{
+window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel,when})=>{
  const admission=room=>!room||room.local?'':cmd('admission',room.closed?t('Открыть вход','Open entry'):t('Закрыть вход','Close entry'),room.closed?'enter':'lock')
  const accessNote=room=>room?.closed&&!room.local?'<small>'+t('Вход закрыт. Игроки могут вернуться со своего устройства.','Entry closed. Players can rejoin on their original device.')+'</small>':''
  const connection=(s,id)=>s.offline.includes(id)?'offline':s.reconnecting?.includes(id)?'reconnecting':'online'
+ const seconds=n=>t(n+' с',n+' s')
+ function standInField(value=0,restore=false){
+   const delay=value||30
+   return '<div class="gc-standin field"'+(restore?' data-restore-bot':'')+'>'+
+    '<label class="pt-pref"><span><strong>'+t('Временный бот при обрыве связи','Temporary bot on disconnect')+'</strong></span><input type="checkbox" role="switch" name="standIn" value="yes"'+(value?' checked':'')+'></label>'+
+    '<div class="field gc-standin-options"'+(value?'':' hidden')+'><label class="field">'+t('Сколько ждать игрока','Wait before taking over')+
+    '<select name="standInDelay">'+[10,30,60,120].map(n=>'<option value="'+n+'"'+(n===delay?' selected':'')+'>'+seconds(n)+'</option>').join('')+'</select></label>'+
+    '<small>'+t('Отсчёт начинается после потери связи. Когда игрок вернётся, бот закончит ход и уступит место. Только в играх с ботами.','The countdown starts when a disconnect is detected. The bot finishes its current move before handing back the seat. Requires a game with bots.')+'</small></div></div>'
+ }
+ function standInStatus(s,id){
+    const sub=s.standIns?.find(x=>x.id===id)
+    if(!sub)return ''
+    return '<span class="gc-standin-status" data-standin="'+esc(id)+'">'+(sub.active?
+      icon('bot')+(connection(s,id)==='online'?t('Бот завершает ход','Bot finishing move'):t('Временный бот','Temporary bot')):
+      t('Бот через ','Bot in ')+'<time data-standin-until="'+Number(sub.until||Date.now()+sub.remaining)+'">'+seconds(Math.ceil(sub.remaining/1000))+'</time>')+'</span>'
+ }
+ let ticker
+ function countDown(){
+   clearInterval(ticker)
+   const clocks=document.querySelectorAll('[data-standin-until]')
+   if(!clocks.length)return
+   const update=()=>{
+     let ticking=false
+     for(const el of clocks){
+       if(!el.isConnected)continue
+       const left=Math.max(0,Math.ceil((Number(el.dataset.standinUntil)-Date.now())/1000))
+       el.textContent=left?seconds(left):'…'
+       if(left)ticking=true
+     }
+     if(!ticking)clearInterval(ticker)
+   }
+   ticker=setInterval(update,500)
+   update()
+ }
  function presence(status,extra=''){
   const state=status==='offline'||status==='reconnecting'?status:'online'
   const text=state==='offline'?t('Нет связи','Offline'):state==='reconnecting'?t('Переподключение','Reconnecting'):t('В сети','Online')
@@ -26,6 +60,7 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
   }).join('')
   const expected=room?.expected.filter(n=>!s.players.some(p=>p.name===n))||[]
   return '<section class="panel stack"><div class="split gc-occupancy"><h3>'+t('За столом','At the table')+' · <span>'+s.players.length+' / '+s.limits.max+'</span></h3>'+admission(room)+(!room&&!s.role&&s.selected&&s.gather&&!s.restore?cmd('ready',s.ready.includes(s.id)?t('Готов','Ready'):t('Я готов','Ready up'),'check','', 'aria-pressed="'+s.ready.includes(s.id)+'"'):'')+'</div>'+accessNote(room)+'<div class="gc-players">'+players+'</div>'+
+    (room&&s.restore&&!local&&room.botOK?standInField(s.standInDelay,true):s.standInDelay?'<small class="gc-cover-note">'+icon('bot')+t('Временный бот через ','Temporary bot after ')+seconds(s.standInDelay)+'</small>':'')+
     (expected.length?'<small>'+t('Ещё ждём · ','Still expected · ')+expected.map(esc).join(', ')+'</small>':'')+
     (room&&!s.restore?'<div class="gc-line">'+(s.selected&&s.players.length<s.limits.max&&room.botOK?cmd('addbot',t('Добавить бота','Add bot'),'bot'):'')+(local&&s.players.length<s.limits.max?cmd('addPerson',t('Добавить игрока','Add player'),'person'):'')+cmd('group',t('Сохранить компанию','Save group'),'save')+'</div>':'')+
     '</section>'
@@ -37,14 +72,23 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
     const seat=p.role==='player',full=seat&&room.full()
     const duplicate=seat&&room.users().some(m=>m.name===p.name)
     const role=p.role==='tv'?t('Общий экран','Shared screen'):p.role==='watch'?t('Зритель','Spectator'):t('Игрок','Player')
-    const why=full?(room.party?t('Состав партии уже определён.','The player list is final.'):t('Все места за столом заняты.','The table is full.')):duplicate?t('Такое имя уже занято. Попросите гостя выбрать другое.','This name is taken. Ask the guest to use another name.'):''
+    // A name can suggest a seat. It can never authorize the new connection.
+    const restoring=seat&&room.party&&!room.running
+    const similar=restoring?missing.filter(m=>m.name.trim().toLowerCase()===p.name.trim().toLowerCase()):[]
+    const match=similar.length===1?similar[0]:null
+    const transfer=m=>cmd('transfer:'+peer+':'+m.id,(m===match?t('Вернуть место · ','Restore seat · '):t('Передать место · ','Transfer seat · '))+esc(m.name),'person',m===match?'primary':'')
+    const others=seat?missing.filter(m=>m!==match).map(transfer).join(''):''
+    const why=restoring&&missing.length?(match?t('Имя совпало. Сверьтесь с игроком перед подтверждением.','The name matches. Check with the player before confirming.'):t('Уточните у игрока, какое место он занимал.','Ask the player which seat was theirs.')):
+     full?(room.party?t('Состав партии уже определён.','The player list is final.'):t('Все места за столом заняты.','The table is full.')):duplicate?t('Такое имя уже занято. Попросите гостя выбрать другое.','This name is taken. Ask the guest to use another name.'):''
     return '<div class="panel stack gc-request"><div class="split"><b>'+esc(p.name)+'</b><small>'+role+'</small></div>'+
      (why?'<small>'+why+'</small>':'')+(!canWatch?'<small>'+t('Нет мест для зрителей.','Spectator seats are full.')+'</small>':'')+
+     (match?transfer(match):'')+
+     (others?(match?'<details class="resume-seats"><summary>'+t('Другое место','Another seat')+'</summary><div class="stack compact">'+others+'</div></details>':
+      '<div class="stack compact">'+(restoring?'':'<small>'+t('Перед передачей места сверьтесь с игроком. Он получит свои карты и роль.','Verify the player first. They will receive the cards and role for this seat.')+'</small>')+others+'</div>'):'')+
      '<div class="gc-answers">'+
      ((seat?!full&&!duplicate:canWatch)?cmd('accept:'+peer,t('Принять','Accept'),'check','primary'):'')+
      (seat&&canWatch?cmd('watch:'+peer,t('В зрители','Spectate'),'device'):'')+
-     cmd('reject:'+peer,t('Отказать','Decline'),'close','danger')+'</div>'+
-     (seat&&missing.length?'<div class="stack compact"><small>'+t('Перед передачей места сверьтесь с игроком. Он получит свои карты и роль.','Verify the player first. They will receive the cards and role for this seat.')+'</small>'+missing.map(m=>cmd('transfer:'+peer+':'+m.id,t('Передать место · ','Transfer seat · ')+esc(m.name),'person')).join('')+'</div>':'')+'</div>'
+     cmd('reject:'+peer,t('Отказать','Decline'),'close','danger')+'</div></div>'
    }).join('')
    return list?'<section class="stack">'+subhead('users',t('Запросы на вход','Requests to join'))+list+'</section>':''
  }
@@ -78,7 +122,25 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
    (room?t('Сердце — ваш голос. Нажмите на название, чтобы выбрать игру для всех.','Vote with the heart. Select a title to choose it for everyone.'):t('Отдайте один голос. Игра начнётся по решению хозяина.','Cast one vote. The host starts the game.')))+'</small>'+
    '<label class="field gc-search"><input type="search" id="gc-filter" placeholder="'+t('Найти игру','Find a game')+'" aria-label="'+t('Найти игру','Find a game')+'"></label><small id="gc-empty" hidden>'+t('Ничего не найдено','No matches')+'</small><div class="gc-games">'+(rows||t('Нет подходящих игр. Измените состав.','No matches. Change the group size.'))+'</div></section>'
  }
- function lobby(s,room,local,selectedTitle){
+ function recap(s,room){
+   if(!s.restore||!s.recap||s.role)return ''
+   const data=t(s.recap.ru,s.recap.en)
+   if(!data||!Array.isArray(data.lines)||!Array.isArray(data.points))return ''
+   const owner=s.players.find(p=>p.id===s.id),humans=s.players.filter(p=>!p.bot)
+   const choose=room&&room.restoreSource&&!room.seats.size&&!room.audience.size&&humans.length>1
+   const seats=choose?'<details class="resume-seats"><summary>'+t('Сменить место','Change seat')+'</summary>'+
+    '<form id="restore-seat"><label class="field">'+t('Моё место в прошлой партии','My seat in the saved game')+
+    '<select name="seat">'+humans.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===s.id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+
+    '</select></label>'+submit(t('Занять место','Take seat'))+'</form></details>':''
+   return '<section class="panel resume-recap">'+
+    '<div class="split">'+subhead('clock',t('На чём остановились','Where we left off'))+
+    (Number.isFinite(s.recap.time)?'<small>'+when(s.recap.time,true)+'</small>':'')+'</div>'+
+    '<div><b>'+esc(data.progress)+'</b>'+(data.points.length?'<div class="resume-points">'+data.points.map(n=>'<bdi>'+esc(n)+'</bdi>').join('')+'</div>':'')+'</div>'+
+    (data.lines.length?'<ol>'+data.lines.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol>':'')+
+    (data.next?'<strong>'+esc(data.next)+'</strong>':'')+
+    '<div class="resume-self"><span>'+t('Ваше место · ','Your seat · ')+'<bdi>'+esc(owner?.name)+'</bdi></span>'+seats+'</div></section>'
+ }
+ function lobby(s,room,local,selectedTitle,playtest=false){
    const selected=!!s.selected||s.restore,n=s.players.length,missing=s.offline.length
    const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!==(s.hostId||'p0')&&!s.ready.includes(p.id)).length:0
    const r=s.limits,enough=n>=r.min&&n<=r.max
@@ -86,14 +148,14 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
    const group=s.group?'<h2>'+esc(s.group)+'</h2>':''
    const watching=s.role?'<strong class="gc-watching">'+icon('device')+(s.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</strong>':''
    const role=local||group||watching?'':'<strong>'+icon(room?'crown':'person')+(room?t('Хозяин','Host'):t('Игрок','Player'))+'</strong>'
-   const exit=local?'':cmd('exit',room?t('Закрыть комнату','Close room'):t('Выйти из комнаты','Leave room'),'close',room?'gc-exit danger':'gc-exit')
+   const exit=local?'':cmd('exit',playtest?t('В редактор','Back to editor'):room?t('Закрыть комнату','Close room'):t('Выйти из комнаты','Leave room'),playtest?'nodes':'close',room&&!playtest?'gc-exit danger':'gc-exit')
    const top=group||watching||exit?'<div class="gc-top">'+group+watching+role+exit+'</div>':''
    const action=room&&selected?'<section class="panel stack gc-start">'+
-    (missing?'<small>'+(s.restore?t('Отправьте новое приглашение. В каждой заявке выберите «Передать место» с именем игрока.','Share the new invitation. For each request, choose Transfer seat next to the player’s name.'):t('Подключите пропавших игроков или продолжите за одним экраном.','Reconnect the missing players or share a device.'))+'</small>'+cmd('offline',t('За одним экраном','Share one screen')):!enough?'<small>'+t('Минимум игроков — ','Players required · ')+r.min+'</small>':wait?'<small>'+t('Ожидаем готовности · ','Waiting for ready · ')+wait+'</small>':'')+
+    (missing?'<small>'+(s.restore?t('Отправьте новое приглашение. Подтвердите прежнее место каждого игрока в заявке на вход.','Share the new invitation. Confirm each returning player’s seat in their join request.'):t('Подключите пропавших игроков или продолжите за одним экраном.','Reconnect the missing players or share a device.'))+'</small>'+cmd('offline',t('За одним экраном','Share one screen')):!enough?'<small>'+t('Минимум игроков — ','Players required · ')+r.min+'</small>':wait?'<small>'+t('Ожидаем готовности · ','Waiting for ready · ')+wait+'</small>':'')+
     '<div class="gc-line">'+cmd('start',s.restore?t('Продолжить','Continue'):t('Начать игру','New game'),'play','primary',missing||!enough||wait?'disabled':'')+
-    (!s.restore?cmd('configure',t('Настроить','Configure'),'settings')+cmd('unpick',t('Сменить игру','Change game'),'library'):'')+'</div></section>':''
+    (!s.restore?cmd('configure',t('Настроить','Configure'),'settings')+(room.playtest?'':cmd('unpick',t('Сменить игру','Change game'),'library')):'')+'</div></section>':''
    const poll=ballot(s,room,local)
-   return top+'<div class="gc-layout"><div class="stack">'+requests(room)+cover+action+people(s,room,local)+
+   return top+'<div class="gc-layout"><div class="stack">'+requests(room)+cover+recap(s,room)+action+people(s,room,local)+
     (selected?rulesPanel(s.tableRules):'')+audience(s,room)+
     (!room&&selected?'<p>'+t('Ждём начала партии.','Waiting for the host.')+'</p>':'')+
     poll+'</div>'+
@@ -109,7 +171,7 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
  }
  function manage(room,s,bot,handover){
    const controls=room&&!room.local?'<div class="stack compact gc-manage"><div>'+admission(room)+(handover?cmd('handover',t('Передать ведение','Transfer hosting'),'crown'):'')+'</div>'+accessNote(room)+'</div>':''
-   return requests(room)+controls+(room&&bot?s.offline.map(id=>cmd('replaceBot:'+id,t('Заменить ботом · ','Replace with bot · ')+esc(s.players.find(p=>p.id===id).name),'bot')).join(''):'')
+   return requests(room)+controls+(room&&bot&&!s.standInDelay?s.offline.map(id=>cmd('replaceBot:'+id,t('Заменить ботом · ','Replace with bot · ')+esc(s.players.find(p=>p.id===id).name),'bot')).join(''):'')
  }
- return {lobby,setup,manage,audience,connection,presence}
+ return {lobby,setup,manage,audience,connection,presence,standInField,standInStatus,countDown}
 }

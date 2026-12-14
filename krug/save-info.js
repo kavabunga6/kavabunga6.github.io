@@ -54,3 +54,37 @@ window.saveInfo=(save,t)=>{
  else if(table?.done)parts.push(t('Итог раунда','Round result'))
  return {progress:parts.filter(Boolean).join(' · '),scores}
 }
+
+// Only admitted players get this small lobby summary. Render public journal
+// entries as plain text at the host. Never forward a move, vote, note or saved
+// object, even if an older game has extra properties in its history.
+window.saveRecap=save=>{
+ const {players,game,state:s,pack}=save
+ const name=id=>players.find(p=>p.id===id)?.name||''
+ const node=game==='flow'&&pack.nodes.find(n=>n.id===s.node)
+ const table=node?.type==='table'&&s.table
+ const kind=table?node.rules:game,v=table||s
+ const history=window.TableActivity?.view(save)||[]
+ function describe(t){
+  const {progress,scores}=window.saveInfo(save,t)
+  const lines=[]
+  const add=label=>{if(label)lines.push(String(label).slice(0,240))}
+  for(const entry of history.slice(-3)){
+   if(!entry||entry.only||entry.kind==='start')continue
+   const detail=window.TableActivity.text(entry,t,name)
+   if(detail)add((name(entry.id)?name(entry.id)+(entry.standIn?t(' · бот',' · bot'):'')+' · ':'')+detail)
+  }
+  if(kind==='route'&&v.last&&name(v.last.id))add(name(v.last.id)+' · '+t('Клетка ','Space ')+(v.last.from+1)+' → '+(v.last.to+1))
+  if(kind==='story'||kind==='flow'&&node?.mode==='vote'){
+   add(v.tie?.length?t('Ничья. Ждём решения ведущего.','Tie. Waiting for the host.'):
+    t('Проголосовали · ','Votes in · ')+Object.keys(s.votes||{}).length+' / '+players.length)
+  }
+  if(kind==='rpg')add(t('Записей в общем журнале · ','Shared journal entries · ')+v.journal.length)
+  const turn=kind==='rpg'?v.order[v.cursor]?.id:['match','cards','draughts'].includes(kind)?players[v.turn]?.id:
+   ['route','thousand','marriage','durak','backgammon'].includes(kind)?v.turn:null
+  const next=!v.done&&!v.result&&name(turn)?t('Ходит · ','To play · ')+name(turn):''
+  const points=players.filter(p=>Number.isFinite(scores?.[p.id])).map(p=>p.name+' '+(game==='route'?'№':'')+scores[p.id])
+  return {progress,lines,next,points}
+ }
+ return {time:save.time,ru:describe(ru=>ru),en:describe((ru,en)=>en)}
+}

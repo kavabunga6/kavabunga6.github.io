@@ -144,7 +144,18 @@
  .gc-line>.btn:not(.round){padding-inline:10px}
  .gc-game-label b,.gc-player .btn:not(.round){font-size:.92rem}
 }
-.gc-game[hidden]{display:none}
+.gc-game[hidden],.gc-standin-options[hidden]{display:none}
+.gc-standin{min-width:0}
+.gc-standin>.pt-pref{min-height:44px;font-size:1rem}
+.gc-standin-options small{font-weight:500;line-height:1.45}
+.gc-standin-status,.gc-cover-note{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.32em;color:var(--accent);font-weight:650;font-size:.88rem}
+.gc-standin-status .ico,.gc-cover-note .ico{width:1.12em;height:1.12em}
+.gc-standin-status time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gc-pause .gc-standin-status{display:flex}
+.gc-standin-countdown{display:flex;flex-flow:row wrap;gap:4px 10px;align-items:center}
+.gc-standin-countdown bdi{overflow-wrap:anywhere}
+.gc-standin-active{color:var(--accent);font-weight:650}
+
 .gc-tv{width:100%;max-width:34rem;text-align:start;padding-top:10px;border-top:1px solid var(--line);font-size:.92rem}
 .gc-tv p{margin-block:10px}
 .gc-tv bdi{overflow-wrap:anywhere;user-select:text;color:var(--accent)}

@@ -1,6 +1,6 @@
 'use strict'
 // A local draft is separate from both the library and any active campaign.
-window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview}){
+window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions}){
  const $=q=>root.querySelector(q),button=(k,label,i='',cls='',extra='')=>'<button type="button" class="btn '+cls+'" data-studio="'+esc(k)+'" '+extra+'>'+(i?icon(i):'')+esc(label)+'</button>'
  const tool=(k,label,i,disabled=false)=>button(k,'',i,'st-tool','aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(disabled?' disabled':''))
  const row=html=>'<div class="st-row">'+html+'</div>', hint=s=>'<small>'+esc(s)+'</small>'
@@ -172,6 +172,9 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   }
   testSeats=Math.max(1,Math.min(12,total()));testBots=p.bots!=='off'
   go('forge')
+  restoreView(position)
+ }
+ function restoreView(position){
   if(position){
    const pane=$('.st-inspect'),rows=$('.st-list')
    if(pane)pane.scrollTop=position.panel
@@ -244,7 +247,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  function header(){
   return '<header class="st-top"><button class="btn round" data-go="back" aria-label="'+t('Назад','Back')+'">'+icon('back')+'</button><div class="st-name"><b>'+esc(p.title||t('Без названия','Untitled'))+'</b><small></small></div>'+
   row(tool('undo',t('Отменить','Undo'),'undo',!history.length)+tool('redo',t('Повторить','Redo'),'redo',!future.length))+
-  '<div class="st-main-actions">'+button('test',t('Проба','Test'),'play')+button('publish',t('Сохранить','Save'),'save','primary')+'</div></header>'
+  editorActions('studio')+'</header>'
  }
  function nav(){
   const all=sections()
@@ -1121,8 +1124,12 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(k==='undo')return restore(history,future)
    if(k==='redo')return restore(future,history)
    if(k==='issues')return check(true)
-   if(k==='test'||k==='publish'||k==='copy'||k==='run'){
+   if(k==='test'||k==='publish'||k==='copy'||k==='run'||k==='invite'){
     if(!check())return check(true)
+    if(k==='invite'){
+      if(!ok)write()
+      return inviteTest(p,checkpoint())
+    }
     if(k==='test'){
       if(!testSeats)testSeats=Math.max(1,Math.min(12,total()))
       link=null;tab='graph';toolbox='test';return redraw(false,true)
@@ -1400,6 +1407,6 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    return false
  }
- return {gallery,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,action,key,cancel,header,body,mount}
+ return {gallery,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,restoreView,action,key,cancel,header,body,mount}
 }
 

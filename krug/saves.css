@@ -55,3 +55,33 @@
  .save-main>.art{aspect-ratio:1}
  .save-entry .row .primary{padding-inline:6px;gap:5px}
 }
+
+/* Confirmation is kept next to the file action, away from the destructive row. */
+.save-receipt,.resume-recap,.resume-self{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;text-align:start}
+.save-receipt{padding:14px;background:var(--soft);border-radius:14px;gap:6px}
+.save-receipt strong{display:flex;align-items:center;gap:8px;color:#126b50}
+[data-theme=dark] .save-receipt strong{color:#7ee5c1}
+.save-receipt[role=alert] strong{color:var(--danger)}
+.save-receipt small,.resume-recap small{font-variant-numeric:tabular-nums}
+.room-exit:has(.save-receipt) .room-exit-actions{border-top:1px solid var(--line);padding-top:16px}
+.room-exit:has(.save-receipt) .btn{min-height:48px;min-width:0}
+.resume-recap{container-type:inline-size}
+.resume-recap>.split{gap:4px 12px}
+.resume-recap ol{margin:0;padding:0;display:grid;list-style:none;gap:5px;color:var(--muted);font-size:.92rem}
+.resume-recap li{padding-inline-start:10px;border-inline-start:2px solid var(--line)}
+.resume-recap strong,.resume-self bdi{color:var(--accent);font-weight:680}
+.resume-points{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:3px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.resume-self{border-top:1px solid var(--line);padding-top:10px;align-items:center;gap:4px}
+.resume-seats summary{color:var(--accent);min-height:44px;font-size:.93rem}
+.resume-seats .stack{margin-top:8px}
+#restore-seat{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
+#restore-seat select,#restore-seat .btn{min-height:48px}
+@container(min-width:28rem){
+ #restore-seat{grid-template-columns:minmax(0,1fr) max-content;row-gap:7px}
+ #restore-seat>.field{display:contents}
+ #restore-seat select{grid-area:2/1}
+ #restore-seat .btn{grid-area:2/2}
+}
+@container(min-width:24rem){
+ .resume-self:not(:has(details[open])){grid-template-columns:minmax(0,1fr) max-content;gap:12px}
+}

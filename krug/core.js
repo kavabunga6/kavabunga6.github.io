@@ -26,8 +26,9 @@ window.Table={
       log:s.log.filter(e=>!e.only||e.only===id).slice(-12),
       cover:typeof s.pack.cover==='string'?s.pack.cover:null,title:s.pack.title||null,score:s.rolls[id]||0}
   },
-  apply(s,id,a){
-    if(!s.players.some(p=>p.id===id)||s.state.done||!a||typeof a!=='object'||Array.isArray(a))return false
+  apply(s,id,a,actors=s.players){
+    const seat=s.players.find(p=>p.id===id)
+    if(!seat||s.state.done||!a||typeof a!=='object'||Array.isArray(a))return false
     if(a.tool==='roll'||a.tool==='score'){
       const e={id}
       if(a.tool==='roll'){
@@ -44,8 +45,8 @@ window.Table={
       s.log.push(e);s.log=s.log.slice(-100)
     } else {
       const copy=JSON.parse(JSON.stringify(s.state))
-      if(Games[s.game].act(copy,id,a,s.players,s.pack)!==true)return false
-      window.TableActivity?.record(s,copy,id,a)
+      if(Games[s.game].act(copy,id,a,actors,s.pack)!==true)return false
+      window.TableActivity?.record(s,copy,id,a,!seat.bot&&actors!==s.players&&actors.some(p=>p.id===id&&p.bot))
       s.state=copy
     }
     s.rev++

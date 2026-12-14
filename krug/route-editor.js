@@ -1,7 +1,7 @@
 'use strict'
 // A board is stored in image-relative coordinates, independent of the current
 // zoom, screen orientation and device pixel ratio. Only the editor decodes scans.
-window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,library=()=>read('packs',[])}){
+window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,inviteTest,editorActions,library=()=>read('packs',[])}){
  const $=q=>root.querySelector(q)
  let p,index,sel,tab,insert,zoom,drag,dirty,written,recovered,pending,batch
  let undo=[],redo=[],observer,fileToken=0,draftTimer,processing,sourceKey
@@ -47,6 +47,9 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
      if(recovered)sourceKey=index===null?null:position.source
    }
    go('routeEdit')
+   restoreView(position)
+ }
+ function restoreView(position){
    if(position){
      const view=$('#re-view'),[x,y,w,h]=position.view
      if(view.clientWidth===w&&view.clientHeight===h)view.scrollTo(x,y)
@@ -121,7 +124,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    return '<header class="re-top"><button type="button" class="btn re-tool" data-go="back" aria-label="'+t('Назад','Back')+'">'+icon('back')+'</button>'+
      '<div class="re-title"><b id="re-name">'+esc(title())+'</b><small id="re-state"></small></div>'+
      '<div class="re-tools">'+tool('undo',t('Отменить','Undo'),'undo')+tool('redo',t('Повторить','Redo'),'redo')+'</div>'+
-     '<div class="re-tools">'+btn('preview',t('Проба','Playtest'),'play')+btn('save',t('Сохранить','Save'),'save','primary')+'</div></header>'
+     editorActions('re')+'</header>'
  }
  function body(){
    return '<div class="re-grid">'+
@@ -301,7 +304,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    for(const el of root.querySelectorAll('[data-re^="clip-"],[data-re-field="clip"],[data-re-field="playback"]'))el.disabled=!!pending
    disabled('undo',!undo.length||pending)
    disabled('redo',!redo.length||pending)
-   for(const action of ['preview','save','example','upload'])disabled(action,pending)
+   for(const action of ['preview','invite','save','example','upload'])disabled(action,pending)
    if(dirty)$('[data-re="restore"]')?.parentNode.remove()
  }
  function paintPanel(scroll=0){
@@ -500,7 +503,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    sel=Math.min(sel,pts().length-1);insert=false
    changed()
  }
- function run(test){
+ function run(action){
    const error=Games.route.problem(p,t)
    if(error){
      let target=''
@@ -520,7 +523,9 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    }
    const ready={...p,title:p.title.trim(),description:p.description.trim()}
    persist()
-   if(test){
+   if(action==='invite'){
+     if(inviteTest(ready,checkpoint()))observer?.disconnect()
+   }else if(action==='preview'){
      observer?.disconnect();batch='';preview(ready,2,true)
    }else if(publish(ready,index)){
      observer?.disconnect()
@@ -607,8 +612,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
        return
      }
      case 'restore':return restore()
-     case 'preview':return run(true)
-     case 'save':return run(false)
+     case 'invite':case 'preview':case 'save':return run(k)
      case 'tab-game':case 'tab-cell':batch='';tab=k.substring(4);insert=false;return refresh()
      case 'undo':return rewind(undo,redo)
      case 'redo':return rewind(redo,undo)
@@ -716,5 +720,5 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    observer.observe(view);layout(zoom,true)
  }
  window.addEventListener('pagehide',persist)
- return {blank,open,restore,checkpoint,resumeCheckpoint,header,body,mount,cancel,key}
+ return {blank,open,restore,checkpoint,resumeCheckpoint,restoreView,header,body,mount,cancel,key,invite:()=>action('invite')}
 }

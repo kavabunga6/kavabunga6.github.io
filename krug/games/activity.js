@@ -41,13 +41,13 @@
    case 'result':opening(after).forEach(push);break
   }
  }
- function record(party,next,id,action){
+ function record(party,next,id,action,standIn=false){
   const {game,state,pack}=party,rule=ruleOf(game,pack,state)
   if(!supported.has(rule))return
   const flow=game==='flow'
   if(flow&&(action.type!=='table'||state.table.done||!next.table))return
   const before=active(game,state),after=active(game,next),move=flow?action.move:action
-  const events=history(rule,before),push=event=>events.push(event)
+  const events=history(rule,before),push=event=>events.push(standIn&&event.id===id?{...event,standIn:true}:event)
   if(rule==='thousand')thousand(before,after,id,move,push)
   else CardActivity.record(rule,before,after,id,move,push)
   after.activity=events.slice(-limit)
@@ -113,7 +113,7 @@
   const name=k=>players.find(p=>p.id===k)?.name||system
   const rows=events.slice(-limit).reverse().filter(e=>e&&typeof e.kind==='string').map(e=>{
    const player=players.find(p=>p.id===e.id)
-   const by=player?name(e.id)+(e.id===id?t(' · вы',' · you'):''):system
+   const by=player?name(e.id)+(e.standIn?t(' · бот',' · bot'):e.id===id?t(' · вы',' · you'):''):system
    const detail=text(e,t,name)
    return detail?{by,detail,player} : null
   }).filter(Boolean)
@@ -167,5 +167,5 @@
    }
   },true)
  }
- window.TableActivity={record,view,render,preserve,restore}
+ window.TableActivity={record,view,text,render,preserve,restore}
 })()
