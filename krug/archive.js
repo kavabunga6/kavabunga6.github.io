@@ -14,7 +14,7 @@
  const fields=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
  const rootFields=['version','game','pack','players','state','rev','log','rolls','mode','uid','time',
    'seatLimit','hostId','protectedRoom','playtest','resultId','gameId','manual','saveNumber','copyName','evening']
- const playerFields=['id','name','avatar','bot','profileId']
+ const playerFields=['id','name','avatar','bot','profileId','botLevel','botStyle']
  const eveningFields=['id','groupId','name','startedAt','pausedMs','finishedAt','suspended']
  // "secret" in an authored role is game content and must stay in the archive.
  const transport=/^(?:(?:access|seat|join|auth|refresh|room|peer|host|resume)?token|(?:room|join|host)?(?:pass(?:word|phrase)|pin)|credentials|authorization|relay|session|sessionId|roomCode|peerId|seatKey|hostKey|peerSecret|hostSecret|transport)$/i
@@ -52,6 +52,8 @@
      if(!record(player)||player.id!=='p'+i||typeof player.name!=='string'||!player.name.trim()||
         player.name.length>96||names.has(player.name)||
         player.profileId!==undefined&&(typeof player.profileId!=='string'||!/^[a-f0-9]{32}$/.test(player.profileId))||(player.bot!==undefined&&typeof player.bot!=='boolean')||
+        (player.botLevel!==undefined&&(!player.bot||!['easy','normal','hard'].includes(player.botLevel)))||
+        (player.botStyle!==undefined&&(!player.bot||!['careful','balanced','bold'].includes(player.botStyle)))||
         (player.avatar!==undefined&&!integer(player.avatar,0,5)))fail('snapshot')
      names.add(player.name)
    }

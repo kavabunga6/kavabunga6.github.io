@@ -127,23 +127,47 @@
    hand:s.hands[id].slice().sort((a,b)=>a-b),legal:legal(s,id),pending:s.pending,
    offer:s.offer,swap:s.swap,match:s.match,score:s.score,tricks:s.tricks,melds:s.melds,result:s.result,done:s.done}
  }
- function bot(s,id){
+ function bot(s,id,players=[]){
   if(!can(s,id))return null
   if(s.result)return {kind:'deal'}
   if(canSwap(s,id))return {kind:'swap'}
   if(s.offer)return {kind:'pass'}
+  const {botLevel:level,botStyle:style}=players.find(p=>p.id===id)||{}
+  const careful=style==='careful',bold=style==='bold'
   const options=pairs(s,id)
   if(options.length)return {kind:'meld',suit:options.includes(s.trump)?s.trump:options[0]}
   const cards=legal(s,id)
-  const cost=c=>value(c)+(suit(c)===s.trump?8:0)
+  const trump=c=>suit(c)===s.trump
+  const cost=c=>{
+   const pair=open(s)&&[2,3].includes(rank(c))&&s.hands[id].includes(suit(c)*6+(rank(c)===2?3:2))
+   return value(c)+(trump(c)?(careful?14:bold?5:8):0)+(pair&&level==='hard'?bonus(s,suit(c)):0)
+  }
   const cheapest=xs=>xs.reduce((a,b)=>cost(a)<=cost(b)?a:b)
+  if(level==='easy')return {kind:'play',card:careful?cheapest(cards):bold?cards.reduce((a,b)=>value(a)>value(b)?a:b):cards[0]}
   if(s.lead!==null){
    const good=cards.filter(c=>beats(c,s.lead,s.trump))
+   if(level==='hard'&&good.length){
+    const pending=s.tricks[id]?0:s.melds[id].reduce((sum,k)=>sum+bonus(s,k),0)
+    const finishers=good.filter(c=>s.score[id]+pending+value(s.lead)+value(c)>=66)
+    if(finishers.length)return {kind:'play',card:cheapest(finishers)}
+   }
+   if(careful&&open(s)&&value(s.lead)<=2&&good.every(trump)&&s.score[other(id)]<50)return {kind:'play',card:cheapest(cards)}
    return {kind:'play',card:cheapest(good.length?good:cards)}
   }
-  if(open(s)&&s.tricks[id]&&s.score[id]>=55&&cards.includes(s.trump*6+5))return {kind:'close'}
-  const ace=cards.find(c=>rank(c)===5&&suit(c)===s.trump)
-  return {kind:'play',card:ace??cheapest(cards)}
+  const ace=s.trump*6+5
+  if(open(s)&&s.tricks[id]&&cards.includes(ace)){
+   // The top consecutive trumps are guaranteed tricks even if the other
+   // player has only zero-point cards to follow with.
+   let secured=value(ace)
+   if(level==='hard')for(let c=ace-1;trump(c)&&cards.includes(c);c--)secured+=value(c)
+   if(s.score[id]+secured>=66||bold&&s.score[id]>=50&&cards.filter(trump).length>1)return {kind:'close'}
+  }
+  if(cards.includes(ace)&&(!careful||!open(s)||s.score[id]>=55))return {kind:'play',card:ace}
+  if(bold||level==='hard'&&!open(s)){
+   const best=cards.reduce((a,b)=>rank(a)+(trump(a)?6:0)>=rank(b)+(trump(b)?6:0)?a:b)
+   return {kind:'play',card:best}
+  }
+  return {kind:'play',card:cheapest(cards)}
  }
 
  function render(v,u){

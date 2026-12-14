@@ -136,16 +136,43 @@
     return playEight(s,id,a)
   }
   const mustDraw=s=>s.deck.length||s.discards.length>1?'draw':'pass'
-  function bot(s,id){
+  function bot(s,id,players=[]){
     if(!can(s,id))return null
     if(s.type==='war')return {move:'flip'}
+    const {botLevel:level,botStyle:style}=players.find(p=>p.id===id)||{}
+    const careful=style==='careful',bold=style==='bold'
     const cards=s.hands[id]
-    if(s.type==='ochko')return {move:!autoStand(s,id)&&points(cards)<s.threshold-5?'hit':'stand'}
+    if(s.type==='ochko'){
+      if(!s.deck.length||autoStand(s,id))return {move:'stand'}
+      const gap=s.threshold-points(cards)
+      if(level==='hard'){
+        // Estimate the risk from the standard 36 cards minus our own hand.
+        // The stock order and the opponents' cards are unknown.
+        const safe=ranks.slice(4).filter(r=>(values[r]||Number(r))<=gap).length*4-
+          cards.filter(c=>points([c])<=gap).length
+        const minimum=careful?0.55:bold?0.33:0.45
+        return {move:safe/(36-cards.length)>=minimum?'hit':'stand'}
+      }
+      const stop=(level==='easy'?7:5)+(careful?2:bold?-2:0)
+      return {move:gap>stop?'hit':'stand'}
+    }
     const count=k=>cards.filter(c=>rank(c)!==s.wild&&suit(c)===k).length
-    if(s.choosing)return {move:'suit',suit:[...suits].sort((a,b)=>count(b)-count(a))[0]}
+    if(s.choosing)return {move:'suit',suit:level==='easy'?suit(cards[0]):[...suits].sort((a,b)=>count(b)-count(a))[0]}
     const moves=legal(s,id)
     if(!moves.length)return {move:mustDraw(s)}
-    const priority=c=>rank(c)===s.wild?-1:count(suit(c))
+    const priority=c=>{
+      if(rank(c)===s.wild){
+        if(careful)return -1
+        if(bold&&count(s.suit)<Math.max(...suits.map(count)))return cards.length+1
+        return level==='easy'?0:-1
+      }
+      if(level==='easy')return 0
+      const same=count(suit(c))+(careful&&suit(c)===s.suit?1:0)
+      if(level!=='hard')return same
+      // Prefer a card that leaves alternative plays by both suit and rank.
+      const links=cards.filter(x=>x!==c&&rank(x)===rank(c)).length
+      return same+links
+    }
     return {move:'play',card:moves.sort((a,b)=>priority(b)-priority(a))[0]}
   }
   function view(s,id){

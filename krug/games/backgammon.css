@@ -103,7 +103,27 @@
 .bg-actions strong{font-size:clamp(1rem,2cqw,1.28rem)}
 .bg-buttons{max-width:100%;flex-wrap:wrap}
 .bg-buttons .btn{flex:auto}
-.bg-rotate{display:none}
+.bg-rotate,.bg-touch{display:none}
+/* A second input surface below the board. Leave the existing dice and
+   undo actions in place and use the panel only for choosing points. */
+@container(max-width:36rem){
+ .bg-touch{display:block;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+ .bg-touch>summary{padding:0 12px;color:var(--accent);min-height:46px;margin:0}
+ .bg-touch[open]>summary{margin-bottom:0}
+ .bg-touch-step{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:0 8px 0 12px;border-top:1px solid var(--line)}
+ .bg-touch .btn{min-width:44px;min-height:44px;padding:4px 6px;border-radius:10px;font-variant-numeric:tabular-nums}
+ .bg-touch-step .btn{border-color:transparent;background:transparent;color:var(--accent);font-size:.9em}
+ .bg-touch-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px;padding:0 6px 6px}
+ .bg-touch-keys .btn{background:var(--soft);font-size:1.04rem}
+ .bg-touch-keys .btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+}
+@media(max-width:576px){
+ /* A validation message at the bottom would cover the next point to tap. */
+ body:has(.bg-touch[open]) #feedback{top:max(8px,env(safe-area-inset-top));bottom:auto}
+}
+@container(min-width:292px) and (max-width:36rem){
+ .bg-touch-keys:has(:nth-child(24)){grid-template-columns:repeat(6,minmax(44px,1fr));gap:4px;padding-inline:clamp(3px,50cqw - 143px,8px)}
+}
 @media(max-width:480px) and (orientation:portrait){
  .bg-rotate{display:flex;align-items:center;gap:7px;line-height:1.3;font-size:.81rem}
  .bg-rotate .ico{flex:none;transform:rotate(90deg)}

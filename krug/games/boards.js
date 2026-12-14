@@ -115,15 +115,20 @@
 
   // Search whole plies, including every leg of a multiple capture. The node
   // budget bounds the cost of unusual endgames on low-powered phones.
-  function chooseMove(s) {
-    let budget=1800;
+  function chooseMove(s,player) {
+    const {botLevel:level,botStyle:style}=player;
+    const risk=style==='careful'?-1:style==='bold'?1:0;
+    const depth=level==='hard'?3:level==='easy'?1:2;
+    let budget=level==='hard'?4500:1800;
     const base=s.turn;
     const value=(p,depth)=>{
       if(p.done) return p.result===-1?0:(p.result===base?10000:-10000);
       if(!depth || --budget <= 0) {
         return p.board.reduce((s,piece,i)=>{
           const progress=piece>0?7-(i>>3):i>>3;
-          const unit=Math.abs(piece)===2?310:100+progress*4;
+          // Careful play values safety near an edge, bold play favours promotion.
+          const edge=i%8===0||i%8===7;
+          const unit=Math.abs(piece)===2?310:100+progress*(4+risk*2)+(risk<0&&edge?6:0);
           return s+Math.sign(piece)*color(base)*unit;
         },0);
       }
@@ -138,7 +143,7 @@
     const moves=boardMoves(s);
     if(!moves.length) return null;
     if(moves.length===1) return moves[0];
-    const scores=moves.map(m=>after(s,m,2));
+    const scores=moves.map(m=>after(s,m,depth));
     const best=Math.max(...scores);
     return randomItem(moves.filter((_,i)=>scores[i]===best));
   }
@@ -158,7 +163,7 @@
     },
     bot(s,id,players) {
       if(!isTurn(s,id,players)) return null;
-      const m=chooseMove(s);
+      const m=chooseMove(s,players[s.turn]);
       return m?{type:'move',from:m.from,to:m.to}:null;
     },
     render:renderBoard
@@ -264,7 +269,15 @@
     const legal=playable(hand,s.table);
     // Prefer a card that leaves several plausible follow-ups next turn.
     const options=c=>hand.filter(x=>fits(x,c)).length;
-    const plan=legal.sort((a,b)=>options(b)-options(a));
+    const {botLevel:level,botStyle:style}=players[s.turn];
+    const priority=c=>{
+      if(level==='easy')return 0;
+      const continuations=hand.filter(x=>x!==c&&fits(x,c));
+      const follow=level==='hard'&&continuations.length?Math.max(...continuations.map(options)):0;
+      const sameSuit=continuations.filter(x=>suitId(c)===suitId(x)).length;
+      return options(c)*3+follow+(style==='bold'?-1:style==='careful'?1:0)*sameSuit;
+    };
+    const plan=legal.sort((a,b)=>priority(b)-priority(a));
     return plan.length?{type:'play',card:plan[0]}:{type:'draw'};
   }
   function cardsModule(match) {

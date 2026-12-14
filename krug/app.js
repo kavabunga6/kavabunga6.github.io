@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.23.0'
+const version='0.25.0'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -198,7 +198,7 @@ function finishTrial(){
  ;({stack,game,pack,mode,members,editing,who}=ctx)
  go(ctx.page,false)
 }
-const titles=()=>({rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Мастерская','Workshop'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счёт','Dice and scores'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Как играть','How to play')})
+const titles=()=>({features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Мастерская','Workshop'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счёт','Dice and scores'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Как играть','How to play')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
  if(page==='exit'&&next!=='exit')switchTo=''
@@ -215,6 +215,7 @@ function go(next,remember=true){
 }
 function back(){
  if(closing)return
+ if($('#room-chat[open]'))return $('#room-chat').close()
  const hostDialog=$('#host-switch[open],#host-offer[open]')
  if(hostDialog){hostDialog.requestClose?.();return}
  if(page==='home'&&closeLibraryMenu())return
@@ -308,12 +309,15 @@ function scaleKeys(){
  return Object.keys(scaleParts).filter(key=>root.querySelector(scaleParts[key].match))
 }
 function sizeControl(){
+ // Shared screens and spectators have a clock instead of the player toolbar.
+ const toolbar=root.querySelector('.bar .inline')
+ if(!toolbar){closeScale();return}
  const keys=scaleKeys()
  // The board stays visible behind a results dialog. Keep the toolbar the same height.
  if(!keys.length||root.querySelector('[data-outcome]:not(dialog)')){closeScale();return}
  if(root.querySelector('dialog[data-outcome][open]'))closeScale()
  const label=t('Масштаб','Scale')
- $('.bar .inline').insertAdjacentHTML('afterbegin',cmd('sizing','', 'zoomIn','round pt-size-button',
+ toolbar.insertAdjacentHTML('afterbegin',cmd('sizing','', 'zoomIn','round pt-size-button',
    'aria-haspopup="dialog" aria-label="'+label+'" title="'+label+'"'))
  const dialog=$('#table-size')
  if(dialog)syncScaleRows(dialog,keys)
@@ -445,21 +449,21 @@ const top=()=>{
    return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+title.studio+'</strong>'+
      cmd('import','<span>'+label+'</span>','upload','st-import','aria-label="'+label+'" title="'+label+'"')+'</header>'
  }
- if(page==='home')return '<header class="bar club-bar"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span class="'+(lang()==='en'?'full':'')+'">'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div><div class="gc-nav">'+cmd('catalog',t('Каталог','Catalog'),'globe')+cmd('evenings',t('Встречи','History'),'clock')+'</div><div class="inline">'+
+ if(page==='home')return '<header class="bar club-bar"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span class="'+(lang()==='en'?'full':'')+'">'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div><div class="gc-nav">'+cmd('features','<span>'+t('Возможности','Features')+'</span><span>'+t('Обзор','Explore')+'</span>','spark','features-link','title="'+title.features+'"')+cmd('catalog',t('Каталог','Catalog'),'globe')+cmd('evenings',t('Встречи','History'),'clock')+'</div><div class="inline">'+
   (canEdit?cmd('studio','<span>'+title.studio+'</span>','nodes','build-link','aria-label="'+title.studio+'" title="'+title.studio+'"'):'')+
   short('help',title.help,'help','help-link')+h+short('settings',title.settings,'settings')+'</div></header>'
- if(page==='lobby'&&host&&['lan','online'].includes(mode))return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+title.lobby+'</strong>'+cmd('showInvite','<span>'+t('Пригласить','Invite')+'</span>','link','gc-invite','aria-label="'+t('Пригласить','Invite')+'" title="'+t('Пригласить','Invite')+'"')+'</header>'
+ if(page==='lobby'&&host&&['lan','online'].includes(mode))return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+title.lobby+'</strong>'+chat.button()+cmd('showInvite','<span>'+t('Пригласить','Invite')+'</span>','link','gc-invite','aria-label="'+t('Пригласить','Invite')+'" title="'+t('Пригласить','Invite')+'"')+'</header>'
  if(page==='routeEdit')return routeEditor.header()
  if(page==='forge')return studio.header()
- if(page==='play'&&snapshot?.role)return '<header class="bar">'+icon('device')+'<div class="bar-title"><b>'+tableTitle()+'</b><small>'+ (snapshot.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</small></div><time id="gc-elapsed"></time>'+short('exit',t('Выйти','Leave'),'close')+'</header>'
+ if(page==='play'&&snapshot?.role)return '<header class="bar">'+icon('device')+'<div class="bar-title"><b>'+tableTitle()+'</b><small>'+ (snapshot.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</small></div><time id="gc-elapsed"></time>'+experience.screenButton(true)+short('exit',t('Выйти','Leave'),'close')+'</header>'
  if(page==='play'&&StoryFinale.applies(snapshot)){
    const label=t('Итоги','Results')
    return '<header class="bar">'+short(trial?'finishTrial':'menu',trial?vTrialLabel():title.menu,trial?'back':'menu')+
     '<div class="bar-title"><b>'+tableTitle()+'</b><small>'+esc(snapshot.players.find(p=>p.id===snapshot.id).name)+'</small></div><div class="inline">'+
-    cmd('summary','<span>'+label+'</span>','crown','finale-open','aria-haspopup="dialog" aria-label="'+label+'" title="'+label+'"')+short('cast',title.cast,'users')+'</div></header>'
+    chat.button()+cmd('summary','<span>'+label+'</span>','crown','finale-open','aria-haspopup="dialog" aria-label="'+label+'" title="'+label+'"')+short('cast',title.cast,'users')+'</div></header>'
  }
- if(page==='play')return '<header class="bar">'+short(trial?'finishTrial':'menu',trial?(vTrialLabel()):title.menu,trial?'back':'menu')+'<div class="bar-title"><b>'+tableTitle()+'</b><small>'+seatCaption(snapshot)+'</small></div><div class="inline">'+guideButton()+short('cast',title.cast,'users')+short('tools',title.tools,'dice')+'</div></header>'
- return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+(title[page]||'')+'</strong></header>'
+ if(page==='play')return '<header class="bar">'+short(trial?'finishTrial':'menu',trial?(vTrialLabel()):title.menu,trial?'back':'menu')+'<div class="bar-title"><b>'+tableTitle()+'</b><small>'+seatCaption(snapshot)+'</small></div><div class="inline">'+guideButton()+chat.button()+short('cast',title.cast,'users')+short('tools',title.tools,'dice')+'</div></header>'
+ return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+(title[page]||'')+'</strong>'+(page==='lobby'||page==='menu'?chat.button():'')+'</header>'
 }
 let category='all',sampleKey='',homeScroll=0,searchText=''
 const examples=()=>window.gameExamples?.(t)||{}
@@ -660,6 +664,7 @@ root.addEventListener('input',e=>{
  if(changed!==profileChanged()){
    $('#profile-note').textContent=profileNote()
    $('#profile-note').classList.toggle('unsaved',profileChanged())
+   displayUpdate()
  }
 })
 function confirmProfileExit(){
@@ -701,6 +706,68 @@ function reportProblem(){
   game:snapshot?.game,rule:snapshot?.game==='flow'?snapshot.v?.node?.rules:null
  })
 }
+// Read the release marker without refreshing the application or its forms.
+const scriptURL=document.currentScript?.src
+const buildId=scriptURL&&new URL(scriptURL).searchParams.get('build')
+const updateState={checking:false,release:null,error:false}
+function updateBlocked(){
+ if(room||snapshot||host||stack.includes('menu'))return t('Обновить можно после выхода из комнаты.','Leave the room before updating.')
+ if(profileChanged())return t('Сначала сохраните имя.','Save your name before updating.')
+ if(stack.some(s=>['studio','forge','routeEdit','editor','config','gather'].includes(s)))return t('Для обновления вернитесь в библиотеку.','Return to the library to update.')
+ return ''
+}
+function displayUpdate(){
+ const button=$('#app-update')
+ if(!button)return
+ const {checking,release,error}=updateState
+ const blocked=release&&updateBlocked()
+ const notice=checking?t('Проверяем обновления…','Checking for updates…'):
+  error?t('Не удалось проверить обновления.','Could not check for updates.'):
+  release?t('Доступно обновление','Update available')+' · v'+release.version:
+  t('Установлена последняя версия','You’re up to date')
+ $('#app-update-note').textContent=notice+(blocked?' '+blocked:'')
+ button.disabled=checking||!!blocked
+ button.textContent=release?t('Обновить','Update'):t('Проверить','Check now')
+}
+async function checkUpdate(apply=false){
+ if(updateState.checking)return
+ const button=$('#app-update')
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),6000)
+ updateState.checking=true
+ updateState.release=null
+ updateState.error=false
+ displayUpdate()
+ try{
+  const response=await fetch('./sw.js?check='+Date.now(),{cache:'no-store',signal:controller.signal})
+  if(!response.ok)throw Error('offline')
+  const marker=(await response.text()).match(/const cache='circle-(?:([a-f0-9]{12})-)?v(\d+\.\d+\.\d+)-/)
+  if(!marker)throw Error('missing release')
+  const [,build,next]=marker
+  const newer=next.localeCompare(version,'en',{numeric:true})>0
+  if(newer||next===version&&build&&buildId&&build!==buildId){
+   updateState.release={version:next}
+   // The user may have started a party or edited the profile during the request.
+   if(apply&&button?.isConnected&&!updateBlocked()){
+    const url=new URL(location.href)
+    url.searchParams.set('appUpdate',build||next)
+    location.replace(url)
+   }
+  }
+ }catch{updateState.error=true}
+ finally{
+  clearTimeout(timer)
+  updateState.checking=false
+  displayUpdate()
+ }
+}
+function mountUpdate(entering){
+ const button=$('#app-update')
+ if(!button)return
+ button.onclick=()=>checkUpdate(!!updateState.release)
+ if(entering&&!updateState.checking)checkUpdate()
+ else displayUpdate()
+}
 function settings(){
  const draft=profileDraft??prefs.name??''
  const themeCard=(key,label)=>{
@@ -723,7 +790,8 @@ function settings(){
    '<small id="interface-size"></small></div>'+
   '<div class="pref-language">'+subhead('globe',t('Язык','Language'))+seg('lang',[['ru','Русский'],['en','English']],lang())+'</div>'+
   '<div class="pref-play">'+subhead('cards',t('За столом','At the table'))+guideField()+outfitButton()+cmd('effects',experience.soundIcon()+experience.fxLabel(),'','ex-shortcut','aria-haspopup="dialog"')+'</div></section>'+
-  '<section class="panel pref-links">'+link('passport',t('Мой профиль','My profile'),'crown')+link('help',titles().help,'book')+link('report',problemLabel(),'flag')+link('about',titles().about,'info','v'+version)+'</section></div>'
+  '<section class="panel pref-links">'+link('passport',t('Мой профиль','My profile'),'crown')+link('help',titles().help,'book')+link('report',problemLabel(),'flag')+link('about',titles().about,'info','v'+version)+
+  (webRoutes?'<div class="pref-update"><small id="app-update-note" role="status"></small><button type="button" class="btn" aria-describedby="app-update-note" id="app-update"></button></div>':'')+'</section></div>'
 }
 
 function about(){
@@ -878,6 +946,9 @@ function relayOrigin(value){
  return ''
 }
 const installedServer=relayOrigin(window.KrugServer)
+// Native apps offer a default in the form. A custom installation can still
+// choose another relay, and the home page contacts none before the first use.
+const nativeRelay=native?'https://krug-online.onrender.com':''
 const savedServer=()=>installedServer||relayOrigin(read('onlineServer',''))
 const myRooms=createMyRooms({t,esc,icon,cmd,read,store,net,origin:savedServer,show,roomHero,unfinishedGames})
 let closing=false,switchTo=''
@@ -923,7 +994,7 @@ function serverField(){
  if(installedServer)return ''
  return '<label class="field">'+t('Сайт «Круга»','Table Circle site')+
  '<input type="url" name="relay" required inputmode="url" autocapitalize="off" placeholder="https://….onrender.com" value="'+esc(serverDraft)+'"></label>'+
- '<small>'+t('Один раз укажите адрес опубликованного сайта. Его получат приглашённые игроки.','Enter your published website once. Guests will use it to join.')+'</small>'
+ '<small>'+(native?t('Для игры с друзьями оставьте этот адрес или укажите свой сервер.','Keep this address to play with friends or enter your own server.'):t('Один раз укажите адрес опубликованного сайта. Его получат приглашённые игроки.','Enter your published website once. Guests will use it to join.'))+'</small>'
 }
 const continuity=RoomContinuity({t,icon,leave,wake:net.wake,notify:show,
  rejoin:seat=>net.http(false,autoRoom,onlineOrigin,{returning:seat,expected:seat.session}),
@@ -931,6 +1002,17 @@ const continuity=RoomContinuity({t,icon,leave,wake:net.wake,notify:show,
 })
 const handover=createHostHandover({t,esc,icon,net,continuity,ownerKey:()=>personalKey(net.session()),notify:show,
  table:()=>host&&mode==='online'?room:null})
+function chatPlayer(){
+ if(mode==='local'||trial||!host&&(!snapshot?.chatReady||snapshot?.role))return ''
+ const seat=host?room?.users().find(p=>p.id===room.hostId):snapshot?.players.find(p=>p.id===snapshot.id)
+ return seat?.name||''
+}
+const chat=createTableChat({t,esc,icon,show,me:chatPlayer,send(text){
+ if(!chatPlayer()||continuity.paused())return false
+ if(host)return room.postChat(room.hostId,{text})
+ net.send('host',{kind:'chat',text})
+ return true
+}})
 function hostButton(){
  if(!host||mode!=='online'||!room||!crypto.subtle||!room.users().some(p=>!p.bot&&p.id!==room.hostId))return ''
  return cmd('handover',t('Передать ведение','Transfer hosting'),'crown')
@@ -954,7 +1036,7 @@ function assumeHosting(data){
    ticket=data.room;protectedRoom=!!data.protected
    snapshot=null;blocked=false;configureSource=null;stack=[];clearPrivate()
    setupRoom(party,s.attrs.gather,who,s.attrs.playtest)
-   continuity.restore(room,s)
+   continuity.restore(room,s);chat.restore(room.chatLog)
    // The new host has their own library. The current pack travels with the
    // room, but library indexes cannot be reused on another device.
    for(const [id,vote] of room.votes){
@@ -1034,7 +1116,7 @@ function restoreTab(){
    game=s.game;mode='online';pack=party?.pack||s.pack||{};members=party?.players||s.members
    host=true;seatLimit=s.attrs.seatLimit;onlineOrigin=s.origin;who=s.attrs.hostId||'p0'
    setupRoom(party,s.attrs.gather,who,s.attrs.playtest)
-   continuity.restore(room,s);protectedRoom=!!room.protectedRoom;room.interrupted=true
+   continuity.restore(room,s);chat.restore(room.chatLog);protectedRoom=!!room.protectedRoom;room.interrupted=true
    recovering=true;method='hostOnline'
    trouble=t('Возвращаемся в комнату…','Restoring the room…')
    go('waiting',false)
@@ -1102,7 +1184,7 @@ function onlineSetup(form){
  if(!installedServer)store('onlineServer',origin)
  return true
 }
-let standInDraft=0
+let standInDraft=0,botDraft={}
 function standInValue(values){
  const seconds=Number(values.standInDelay)
  return values.standIn==='yes'&&[10,30,60,120].includes(seconds)?seconds:0
@@ -1150,8 +1232,9 @@ function config(){
  '<div class="fields">'+textField(t('Ваше имя','Your name'),'host',setupName)+
  (!multi?'<label class="field">'+t('Мест за столом','Seats')+'<select name="qty" '+(r.min===r.max?'disabled':'')+'>'+Array.from({length:r.max-r.min+1},(_,i)=>'<option '+(quantity===i+r.min?'selected':'')+'>'+(i+r.min)+'</option>').join('')+'</select></label>':connectionFields(mode,r.min,r.max,true))+'</div>'+
  (multi?'<small>'+ (mode==='online'?t('Друзья могут войти из любой сети. Подтвердите каждую заявку.','Join from any network. Approve each guest.'):mode==='bt'?t('Сопрягите устройства Android.','Pair Android devices.'):t('Гости входят по QR-коду в одной сети Wi-Fi.','Scan the QR code on the same Wi-Fi.'))+'</small>'+(mode==='online'?serverField()+continuity.field():''):'')+
- (multi&&canBot(game,pack)?gathering.standInField(standInDraft):'')+
+ (multi&&canBot(game,pack)?gathering.standInField(standInDraft,false,TableRoom.hasStrategy(game,pack)?botDraft.standin||{}:null):'')+
  (!multi&&canBot(game,pack)?'<label class="row"><input type="checkbox" name="bots" value="yes" '+(autoSeat?'checked':'')+'>'+t('Заполнить остальные места ботами','Fill other seats with bots')+'</label>':'')+
+ (!multi&&autoSeat&&TableRoom.hasStrategy(game,pack)?gathering.botFields(Array.from({length:quantity-1},(_,i)=>({...botDraft['p'+(i+1)],id:'p'+(i+1),name:playerName(i+1)}))):'')+
  (!multi&&!autoSeat&&quantity>1?'<div class="fields">'+Array.from({length:quantity-1},(_,i)=>textField(t('Игрок ','Player ')+(i+2),'seat'+i,simPlayers[i]||t('Игрок ','Player ')+(i+2))).join('')+'</div>':'')+
  (r.setup?r.setup(baseUI()):'')+
  rulesPanel(TableNode.publicRules(pack,game),true)+
@@ -1316,11 +1399,13 @@ function playerSite(){
 function onlineLink(raw){
  try{
    const url=new URL(raw)
-   const localSite=url.origin+url.pathname.replace(/index\.html$/,'')===playerSite()
-   if(url.username||url.password||(!localSite&&url.pathname!=='/')||url.search||!relayOrigin(url.origin))return null
+   const site=url.origin+url.pathname.replace(/index\.html$/,'')
+   const localSite=site===playerSite()
+   const pages=nativeRelay&&site==='https://kavabunga6.github.io/krug/'
+   if(url.username||url.password||(!localSite&&!pages&&url.pathname!=='/')||url.search||!relayOrigin(url.origin))return null
    const code=RoomCode.clean(new URLSearchParams(url.hash.slice(1)).get('join')||'')
    if(!RoomCode.online(code))return null
-   return {origin:localSite?installedServer:url.origin,code}
+   return {origin:localSite?installedServer:pages?nativeRelay:url.origin,code}
  }catch{return null}
 }
 // Old QR links already contain the destination. Convert them to the same code
@@ -1363,7 +1448,7 @@ function enterCode(form,values){
  if(RoomCode.online(onlineTicket)&&!localTicket){
    if(link&&installedServer&&link.origin!==installedServer)return invalidCode(t('Это приглашение с другого сервера. Откройте ссылку в браузере.','This invitation is from a different server. Open the link in your browser.'))
    if((!installedServer&&!joinOnline&&(link||!savedServer()))||!form.elements.guest){
-     serverDraft=link?.origin||savedServer()
+     serverDraft=link?.origin||savedServer()||nativeRelay
      roomInput=RoomCode.pretty(onlineTicket);fromInvitation=true;joinOnline=true
      paint();$('#joining [name=guest]')?.focus();return
    }
@@ -1535,6 +1620,7 @@ const localGames=window.createLocalGames({t,esc,icon,read,store,show,gen,passpor
  catalogId:p=>catalog.idFor(p,(a,b)=>packKey(a)===packKey(b))})
 const sources=window.createSources({t,esc,icon,read,store,show,packs:()=>packs,
  install:p=>installPack(p,{confirmed:true}),validate:localGames.validPack})
+const features=createFeatures({t,icon,cmd,canEdit})
 const gathering=createGathering({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameArt,invitation,rulesPanel,when})
 const evenings=createEvenings({root,t,esc,icon,read,store,show,again:g=>newMeeting(g),title:(g,p)=>tr(p?.title)||gameList()[g]?.[0]||g})
 const savedIndex=p=>packs.findIndex(q=>packKey(p)===packKey(q))
@@ -1570,9 +1656,9 @@ const rolePicker=()=>'<label class="field">'+t('Как подключиться'
  [['player',t('Игрок','Player')],['watch',t('Зритель','Spectator')],['tv',t('Общий экран · ТВ','Shared screen · TV')]].map(([k,label])=>'<option value="'+k+'" '+(role===k?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'
 const avatarPicker=()=>'<fieldset class="gc-avatars"><legend>'+t('Аватар','Avatar')+'</legend><div>'+Array.from({length:6},(_,i)=>'<label><input type="radio" name="avatar" value="'+i+'" aria-label="'+t('Аватар ','Avatar ')+(i+1)+'" '+(prefs.avatar===i?'checked':'')+'>'+PlaySurface.avatar({id:'p'+i})+'</label>').join('')+'</div></fieldset>'
 function newMeeting(group){
-  standInDraft=0
+  standInDraft=0;botDraft={}
   const tabs=transports()
-  seatLimit=12;serverDraft=savedServer()
+  seatLimit=12;serverDraft=savedServer()||nativeRelay
   meeting={active:group?.id,names:group?.names||[],group:group?.name||'',nickname:group?.names?.[0]||prefs.name||t('Игрок 1','Player 1'),tabs,mode:info.relay&&!savedServer()?'lan':'online'}
   go('gather')
 }
@@ -1590,6 +1676,7 @@ function createMeeting(v){
   if(mode==='local')seatLimit=12
   setupRoom(null,true)
   room.standInDelay=room.local?0:standInValue(v)
+  if(room.standInDelay)room.standInBot=TableRoom.botOptions(botDraft.standin)
   room.group=group;room.expected=names;room.groupId=meeting.group===group?meeting.active:''
   if(mode==='local'){stack=[];go('lobby',false)}else launch(v.roomPass)
 }
@@ -1611,6 +1698,7 @@ function choices(){
 }
 function lobby(){
  const s=host?room.snapshot(room.hostId):snapshot
+ experience.lobby(s)
  if(host)room.botOK=canBot(game,pack)
  return gathering.lobby(s,host?room:null,mode==='local',s.selected||s.restore?name(game,host?pack:s):'',!!onlineTrial)
 }
@@ -1757,6 +1845,27 @@ function againRound(){
  room.party=next
  local={};savedDrafts={};commit()
 }
+// Offer a shortcut only when the first decision is actually below the fold.
+function choiceShortcut(){
+ if(page!=='play'||!['story','flow'].includes(snapshot?.game))return
+ const prose=root.querySelector('.st-chapter>.st-story,.fp-body>.fp-prose')
+ const first=root.querySelector('.st-decisions button[data-act],.fp-options button[data-act],.fp-body>button.primary[data-act]')
+ const old=root.querySelector('.choice-shortcut')
+ if(!prose||!first)return old?.remove()
+ if(old)old.hidden=true
+ const needed=first.getBoundingClientRect().bottom+scrollY>innerHeight+1&&prose.getBoundingClientRect().top<first.getBoundingClientRect().top
+ if(old){old.hidden=!needed;return}
+ if(!needed)return
+ const skip=document.createElement('button')
+ skip.type='button';skip.className='btn choice-shortcut'
+ skip.innerHTML=icon('arrow')+t('К действиям','Jump to actions')
+ skip.onclick=()=>{
+   first.scrollIntoView({block:'center'})
+   first.focus({preventScroll:true})
+ }
+ prose.before(skip)
+}
+window.addEventListener('resize',choiceShortcut)
 function play(){
  const pending=host&&room.pending.size&&!snapshot.paused?cmd('cast',t('Запросы на вход · ','Requests to join · ')+room.pending.size,'users','primary'):''
  if(snapshot.paused)return pending+pausePanel()
@@ -1793,9 +1902,10 @@ function play(){
 function pageBody(){
  switch(page){
    case 'home':return home()
+   case 'features':return features.page()
     case 'catalog':return '<div id="catalog-body">'+catalog.render()+'</div>'
     case 'evenings':return '<div id="evening-body">'+evenings.render()+'</div>'
-    case 'gather':return gathering.setup({...meeting,connection:connectionFields(meeting.mode)+(meeting.mode==='local'?'':gathering.standInField(standInDraft)),groups:evenings.groups(),avatar:avatarPicker()})
+    case 'gather':return gathering.setup({...meeting,connection:connectionFields(meeting.mode)+(meeting.mode==='local'?'':gathering.standInField(standInDraft,false,botDraft.standin||{})),groups:evenings.groups(),avatar:avatarPicker()})
     case 'configure':return configure()
     case 'group':return groupForm()
     case 'addPerson':return '<form class="panel stack" id="addPerson">'+textField(t('Имя игрока','Player name'),'player')+submit(t('Добавить','Add'))+'</form>'
@@ -1825,7 +1935,7 @@ function pageBody(){
      const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+t('Передайте устройство игроку','Pass the device to')+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+'</div>'
      return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
    }
-   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+hostButton()+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+(onlineTrial?cmd('exit',t('В редактор','Back to editor'),'nodes'):cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger'))+'</div>'
+   case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(chatPlayer()?cmd('tools',titles().tools,'dice'):'')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+hostButton()+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+experience.screenButton()+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+(onlineTrial?cmd('exit',t('В редактор','Back to editor'),'nodes'):cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger'))+'</div>'
    case 'exit':return exitPanel()
    case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
    case 'drop':{
@@ -1943,6 +2053,7 @@ function paint(){
    else if(el.matches(':is(input,textarea,select)')&&el.dataset.dirty)savedDrafts[el.dataset.draft]=el.matches('[type=checkbox],[type=radio]')?el.checked:el.value
  }
  const filter=current===page&&$('#gc-filter')?.value,tvOpen=current===page&&$('.gc-tv button')?.getAttribute('aria-expanded')==='true'
+ const botPanels=current===page?[...root.querySelectorAll('.bot-setup[open]')].map(el=>el.dataset.botGroup):[]
  const rulesOpen=current===page&&$('.rule-settings')?.open
  const wasOpen=current===page&&$('.private')?.open
  if(page!=='play'||snapshot?.game!=='route'||snapshot.paused){
@@ -1954,7 +2065,7 @@ function paint(){
  if(page!=='home')syncCount()
  if(page==='cast'){castDialog();gathering.countDown();return}
  $('#seats')?.close()
- root.innerHTML=top()+'<main class="shell '+(['home','studio','forge','catalog','evenings','lobby'].includes(page)?'':page==='play'?'play':page==='routeEdit'?'route-edit-shell':'thin')+'">'+content()+'</main>'
+ root.innerHTML=top()+'<main class="shell '+(['home','features','studio','forge','catalog','evenings','lobby'].includes(page)?'':page==='play'?'play':page==='routeEdit'?'route-edit-shell':'thin')+'">'+content()+'</main>'
  if(passBefore&&root.querySelector('input[name=roomPass]'))root.querySelector('input[name=roomPass]').value=passBefore
  continuity.updateClock()
  gathering.countDown()
@@ -1965,7 +2076,7 @@ function paint(){
     if(focus?.id==='gc-filter'){$('#gc-filter').focus({preventScroll:true});$('#gc-filter').setSelectionRange(start,end)}
  }
  if(page==='home'){searchGames();syncCount()}
- if(page==='settings')fitInterface()
+ if(page==='settings'){fitInterface();mountUpdate(current!==page)}
  if(page==='rooms'||page==='home')myRooms.refresh()
  if(!host&&(waiting||botInControl(snapshot)))markBusy()
  if(page==='configure'&&$('.rule-settings'))$('.rule-settings').open=true
@@ -1982,6 +2093,8 @@ function paint(){
    if(waiting&&$('.rp-action[data-act]'))$('.rp-action[data-act]').disabled=true
  }
  if(page==='forge')studio.mount()
+ for(const el of root.querySelectorAll('.bot-setup'))el.open=botPanels.includes(el.dataset.botGroup)
+ if(current===page&&focus?.dataset?.bot)Array.from(root.querySelectorAll('[data-bot]')).find(el=>el.dataset.seat===focus.dataset.seat&&el.dataset.bot===focus.dataset.bot)?.focus({preventScroll:true})
  if(rulesOpen&&$('.rule-settings'))$('.rule-settings').open=true
  if(wasOpen&&$('.private'))$('.private').open=true
  for(const el of root.querySelectorAll('[data-draft]')){
@@ -1998,8 +2111,8 @@ function paint(){
      el.focus({preventScroll:true});if(start!=null)el.setSelectionRange(start,end)
    }
  }
- if(page==='play'){TableActivity.restore(movesState);outfit.faces();PlaySurface.layoutHands(root,scrolls);sizeControl()}
- experience.after(page,snapshot)
+ if(page==='play'){TableActivity.restore(movesState);outfit.faces();PlaySurface.layoutHands(root,scrolls);sizeControl();choiceShortcut()}
+ experience.after(page,snapshot,mode!=='local')
 }
 
 let unsaved=false,pendingFields=[],joinTarget=''
@@ -2067,9 +2180,9 @@ function pickGame(k,i=null,source=null,example='',playtest=null){
  gamePath=i!==null?'custom':example|| (source?'catalog/'+configId:k)
   defaultRules=clone(pack)
  const r=rulesFor(game,pack)
- standInDraft=0
+ standInDraft=0;botDraft={}
  autoSeat=canBot(game,pack);simPlayers=[];quantity=game==='route'?2:game==='flow'?Math.max(r.min,Math.min(r.max,pack.roles.reduce((a,r)=>a+r.count,0))):r.min;setupName=prefs.name||t('Игрок 1','Player 1')
- seatLimit=r.max;serverDraft=savedServer()
+ seatLimit=r.max;serverDraft=savedServer()||nativeRelay
  mode=onlineTrial?'online':sampleKey==='@file'?'local':preferredMode();stack=['home'];go('config',false)
 }
 function clearPrivate(){
@@ -2159,7 +2272,8 @@ function setupRoom(s=null,gather=false,hostId=s?.hostId||s?.state?.hostId||'p0',
  if(owner)owner.profileId=passport.id()
  else hostId='p0'
  who=hostId
- room=new TableRoom({hostId,game,pack,net,checkpoint:handover.changed,progress:progressFor,seatLimit,party:s,members,commit,gather,playtest,selected:gather?'':'current',choices:trial||playtest?[]:choices(),
+ chat.reset()
+ room=new TableRoom({hostId,game,pack,net,onChat:chat.receive,checkpoint:handover.changed,progress:progressFor,seatLimit,party:s,members,commit,gather,playtest,selected:gather?'':'current',choices:trial||playtest?[]:choices(),
    local:mode==='local',onlineRoom:mode==='online',running:false,eveningId:e?.id||gen(),group:e?.name||'',groupId:e?.groupId||'',
    change(){
     if(room.party&&room.running){
@@ -2262,6 +2376,7 @@ function launch(password,previous){
  }
 }
 function exitHost(){
+ chat.reset()
  room?.stopStandIns()
  handover.reset()
  myRooms.finish(host)
@@ -2287,6 +2402,7 @@ function fail(code){
    net.stop()
    return
  }
+ chat.reset()
  handover.reset()
  myRooms.finish(code==='ended'||code==='gone'||code==='expired')
  ProblemReport.connection(code)
@@ -2368,6 +2484,9 @@ net.listen(event=>{
  if(host&&native&&mode==='lan'&&m.kind==='join'&&(!ticket||m.room!==ticket))return net.send(id,{kind:'wrongRoom'})
  if(!host&&m.kind==='wrongRoom'&&info.guest&&page==='waiting')return joinFailed()
  if(host){try{room?.receive(id,m)}catch{}return}
+ if(m.kind==='chat')return chat.receive(m.entry)
+ if(m.kind==='chatHistory'&&chatPlayer())return chat.restore(m.entries)
+ if(m.kind==='chatWait'&&chatPlayer())return chat.wait()
  if(m.kind==='renew'&&mode==='online'&&RoomCode.online(m.room)){
    autoRoom=m.room;roomInput=RoomCode.pretty(m.room)
    rememberRoom()
@@ -2409,6 +2528,7 @@ net.listen(event=>{
  const start=m.kind==='state'&&(snapshot?.kind!=='state'||snapshot.session!==m.session||snapshot.role!==m.role||page==='waiting'||page==='lobby'||snapshot.done&&!m.done)
  if(Array.isArray(m.standIns))for(const sub of m.standIns)sub.until=Date.now()+sub.remaining
  const returned=m.standInReturn&&(start||m.standInReturn.rev!==snapshot?.standInReturn?.rev)
+ if(m.role)chat.reset()
  snapshot=m;watchEpoch=Date.now()
  if(m.kind==='lobby'){
    if(page!=='lobby'){clearPrivate();stack=page==='exit'?['lobby']:[]}
@@ -2446,10 +2566,11 @@ function create(){
  if(mode==='local')for(let i=1;i<quantity;i++){
    const nick=autoSeat?playerName(i):simPlayers[i-1]
    if(!nick||members.some(p=>p.name===nick))return show(t('У каждого игрока должно быть своё имя.','Give each player a different name.'))
-   members.push({id:'p'+i,bot:autoSeat,name:nick})
+   members.push({id:'p'+i,bot:autoSeat,name:nick,...(autoSeat&&TableRoom.hasStrategy(game,pack)?TableRoom.botOptions(botDraft['p'+i]):{})})
  }
  host=true;setupRoom()
  room.standInDelay=room.local||!canBot(game,pack)?0:standInDraft
+ if(room.standInDelay)room.standInBot=TableRoom.botOptions(botDraft.standin)
  if(mode==='local')startGame()
  else launch($('#setup')?.elements.roomPass?.value)
 }
@@ -2473,6 +2594,7 @@ function downloadJSON(file,payload){
 function handle(cmdName){
  const [k,v,w]=cmdName.split(':')
  switch(k){
+ case 'chat':return chat.open()
  case 'handover':return handover.open()
  case 'returnToPlay':case 'back':return back()
  case 'home':return leave()
@@ -2485,6 +2607,7 @@ function handle(cmdName){
  case 'heart':case 'github':case 'mail':return external(k)
  case 'tour':if(!room&&!host&&!snapshot)return experience.tour();return
  case 'effects':return experience.settings()
+ case 'fullScreen':return experience.fullScreen()
  case 'summary':return StoryFinale.open()
  case 'closeSummary':return StoryFinale.close()
  case 'passport':return passport.open()
@@ -2549,6 +2672,8 @@ function handle(cmdName){
  case 'routeDraft':return openRoute('draft')
  case 'routeEdit':return openRoute(Number(v))
  case 'studio':return openStudio()
+ case 'featureChoice':if(page==='features')features.choose(v);return
+ case 'featureEdit':if(page==='features'&&canEdit)return openStudio(null,features.example());return
  case 'finishTrial':if(trial)finishTrial();return
  case 'editor':
    if(!canEdit||v&&packs[Number(v)]?.game!=='town')return
@@ -2596,7 +2721,7 @@ function handle(cmdName){
    if(canBot(game,pack)&&room.members.length<room.limits().max){
      let i=room.members.length
      while(room.members.some(p=>p.name===playerName(i)))i++
-     room.members.push({id:'p'+room.members.length,bot:true,name:playerName(i)})
+     room.members.push({id:'p'+room.members.length,bot:true,name:playerName(i),...(TableRoom.hasStrategy(game,pack)?TableRoom.botOptions():{})})
      room.resetBallot();room.broadcast();paint()
    }return
  case 'start':return startGame()
@@ -2617,7 +2742,7 @@ function handle(cmdName){
  case 'unlock':blocked=false;stack=[];return go('play',false)
  case 'die':local.expr='1d'+v;$('#roll').elements.expr.value=local.expr;$('#roll').elements.expr.dataset.dirty='1';return
  case 'settings':profileDraft=null;return go(k)
- case 'about':case 'menu':case 'saves':case 'help':case 'exit':case 'cast':case 'tools':case 'forget':return go(k)
+ case 'features':case 'about':case 'menu':case 'saves':case 'help':case 'exit':case 'cast':case 'tools':case 'forget':return go(k)
   default:return meetingAction(k,v,w)
  }
 }
@@ -2653,6 +2778,21 @@ root.addEventListener('click',e=>{
 })
 root.addEventListener('input',e=>{if(page==='catalog'&&e.target.closest('[data-catalog]'))return catalog.input(e.target);if(e.target.id==='gc-filter')return searchVote(e.target.value);if(e.target.id==='game-search'){searchText=e.target.value;searchGames();return}if(e.target.dataset.draft)e.target.dataset.dirty='1'})
 root.addEventListener('change',e=>{
+ const {bot,seat}=e.target.dataset
+ if(['botLevel','botStyle'].includes(bot)&&/^(standin|p\d+)$/.test(seat)){
+   const updated=previous=>TableRoom.botOptions({...previous,[bot]:e.target.value})
+   if(page==='config'||page==='gather')botDraft[seat]=updated(botDraft[seat])
+   else if(page==='lobby'&&host&&room&&!room.running){
+     if(seat==='standin')room.standInBot=updated(room.standInBot)
+     else{
+       const p=!room.party&&room.members.find(p=>p.id===seat&&p.bot)
+       if(!p)return
+       Object.assign(p,updated(p))
+     }
+     room.broadcast()
+   }
+   return
+ }
  const field=e.target.closest('.gc-standin')
  if(field){
    const check=field.querySelector('[name=standIn]'),select=field.querySelector('select')
@@ -2751,7 +2891,12 @@ window.addEventListener('keydown',e=>{if($('#host-switch[open],#host-offer[open]
 // Public fragments work under a static subdirectory, including GitHub Pages.
 // Only known screens and public game keys are navigable. A URL never runs an action.
 const webRoutes=!native&&!embeddedTag&&/^https?:$/.test(location.protocol)
-const sections=['settings','rooms','saves','help','about','evenings','catalog','join','gather','studio','editor']
+if(webRoutes&&new URLSearchParams(location.search).has('appUpdate')){
+ const clean=new URL(location.href)
+ clean.searchParams.delete('appUpdate')
+ history.replaceState(history.state,'',clean)
+}
+const sections=['features','settings','rooms','saves','help','about','evenings','catalog','join','gather','studio','editor']
 const atTable=['play','gate','menu','cast','tools','lobby','exit','park','configure','group','addPerson','seatPrompt']
 const tabKey='circle.currentScreen'
 let navigating=false,routeBack=false,gamePath='',lastPath=''
@@ -2805,6 +2950,7 @@ function saveScreen(){
  if(page==='config'){
   const form=$('#setup')
   state.mode=mode
+  state.botDraft=botDraft
   state.fields=Object.fromEntries([...new FormData(form)].filter(([k])=>/^(host|qty|bots|limit|standIn|standInDelay|seat\d+)$/.test(k)))
   state.rules=[...form.querySelectorAll('select[data-rule]')].map(e=>[e.dataset.rule,e.value])
   state.expanded=!!form.querySelector('.rule-settings')?.open
@@ -2812,11 +2958,11 @@ function saveScreen(){
  }
  if(page==='gather'){
   const form=$('#gather')
-  state.gather={mode:meeting.mode,group:form.elements.group.value,nickname:form.elements.host.value,
+  state.gather={mode:meeting.mode,standInDraft,botDraft,group:form.elements.group.value,nickname:form.elements.host.value,
     active:meeting.active,names:meeting.names,limit:form.elements.limit?.value}
  }
  if(host&&room?.gather&&mode==='local'&&!room.party){
-  state.lobby={members:room.members.map(({id,name,avatar,bot})=>({id,name,avatar,bot})),expected:room.expected,
+  state.lobby={members:room.members.map(({id,name,avatar,bot,botLevel,botStyle})=>({id,name,avatar,bot,botLevel,botStyle})),expected:room.expected,
     group:room.group,groupId:room.groupId,eveningId:room.eveningId,game:room.game,pack:room.pack,selected:room.selected}
  }
  if(page==='settings')state.profile=profileDraft
@@ -2843,6 +2989,7 @@ function restoreFields(state){
  if(+f.qty>=min&&+f.qty<=max)quantity=+f.qty
  if(+f.limit>=min&&+f.limit<=max)seatLimit=+f.limit
  standInDraft=standInValue(f)
+ botDraft=state.botDraft||{}
  if(mode==='local'&&canBot(game,pack))autoSeat=f.bots==='yes'
  simPlayers=Array.from({length:quantity-1},(_,i)=>f['seat'+i]||'')
  paint()
@@ -2907,6 +3054,8 @@ async function loadScreen(path,state={}){
   newMeeting()
   const m=state.gather
   if(m&&meeting.tabs.some(([k])=>k===m.mode)){
+   botDraft=m.botDraft||{}
+   standInDraft=standInValue({standIn:'yes',standInDelay:m.standInDraft})
    Object.assign(meeting,{mode:m.mode,group:m.group,nickname:m.nickname,names:m.names,active:m.active})
    if(+m.limit>=1&&+m.limit<=12)seatLimit=+m.limit
    paint()

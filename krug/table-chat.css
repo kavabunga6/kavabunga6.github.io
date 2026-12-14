@@ -1,0 +1,35 @@
+/* A chat over the current table. Messages never change board geometry. */
+.chat-button{position:relative;overflow:visible}
+.chat-button b{position:absolute;inset:-5px -5px auto auto;min-width:20px;padding:0 4px;line-height:20px;border-radius:20px;font-size:12px;background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--bg)}
+#room-chat{width:min(28rem,calc(100vw - 20px));max-width:none;height:min(37rem,calc(100vh - 26px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:clamp(12px,3vw,20px);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:auto;overscroll-behavior:contain}
+#room-chat[open]{display:flex;flex-direction:column;gap:12px}
+#room-chat::backdrop{background:#08071c99;backdrop-filter:blur(4px)}
+body:has(#room-chat[open]){overflow:hidden}
+#room-chat header,#room-chat form{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#room-chat h2{font-size:1.2rem}
+#room-chat input,#room-chat form button{height:48px;min-height:48px}
+#room-chat input{flex:1;min-width:0;font:inherit;padding-inline:12px}
+#room-chat form button{width:48px}
+#room-chat form button svg{transform:rotate(0deg)}
+#room-chat [role=status]:empty{display:none}
+#room-chat [role=status]{color:var(--danger)}
+.chat-log{flex:1;display:flex;flex-direction:column;gap:12px;min-height:100px;padding:12px 0;margin:0;list-style:none;border-block:1px solid var(--line);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none}
+.chat-log li{align-self:flex-start;max-width:90%;padding:8px 12px;border-radius:14px 14px 14px 3px;background:var(--soft)}
+.chat-log li.mine{align-self:flex-end;background:var(--tint);border-radius:14px 14px 3px 14px}
+.chat-log li.chat-empty{max-width:16rem;text-align:center;align-self:center;margin:auto;background:none;color:var(--muted)}
+.chat-log div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--muted);font-size:.77rem}
+.chat-log bdi{color:var(--accent);font-weight:680}
+.chat-log p{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-log .reaction{font-size:1.6rem}
+.chat-quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,1vw,8px)}
+#room-chat .chat-quick button{padding:0;min-width:0;min-height:44px;font-size:21px}
+@media(max-width:530px){
+ #app[data-page=play] .inline:has(.chat-button) [data-go=tools]{display:none}
+ #app .bar:has(.chat-button) .bar-title :is(small,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:500px){
+ #room-chat[open]{gap:6px;padding:8px 12px}
+ #room-chat header+small{display:none}
+}
+.moves li.moves-rival{background:linear-gradient(90deg,var(--tint),transparent);border-inline-start:3px solid var(--accent);padding-inline-start:7px}
+.moves-latest.moves-rival{color:var(--accent);font-weight:650}

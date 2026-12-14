@@ -51,6 +51,9 @@
  .bar>.inline>.moves[open]{background:var(--tint)}
  .bar>.inline>.moves ol{position:absolute;inset:100% var(--pad) auto auto;width:min(78vw,22rem);max-height:calc(100dvh - 90px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px #110c3438;z-index:16}
 }
+@media(min-width:480px) and (max-width:530px){
+ .bar:has(.pt-size-button)>.inline>.moves summary{width:38px;height:40px;min-height:40px}
+}
 .moves-short{display:none}
 @media(max-width:479.98px) and (max-height:780px){
  #app[data-page=play]>.bar:has(.moves){position:relative;z-index:16}

@@ -20,7 +20,7 @@ window.createHostHandover=({t,esc,icon,net,continuity,ownerKey,notify,table})=>{
  }
  function frame(room,includePack){
    const state=continuity.roomState(room)
-   state.members=room.users().map(({name,id,avatar,bot,profileId,token})=>({name,id,avatar,bot,profileId,token}))
+   state.members=room.users().map(({name,id,avatar,bot,profileId,token,botLevel,botStyle})=>({name,id,avatar,bot,profileId,token,botLevel,botStyle}))
    state.pack=includePack?room.pack:undefined
    if(!room.party&&room.votes.size)state.ballot=room.choices.filter(c=>[...room.votes.values()].includes(c.id))
    if(room.party){

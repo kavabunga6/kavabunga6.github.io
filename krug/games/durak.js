@@ -116,12 +116,32 @@
     return true
   }
   function weight(c,trump){return rank(c)+(suit(c)===trump?13:0)}
-  function bot(s,id,players){
-    if(!can(s,id)||!players.some(p=>p.id===id&&p.bot))return null
-    const cards=legal(s,id).sort((a,b)=>weight(a,s.trump)-weight(b,s.trump))
+  function bot(s,id,players=[]){
+    const seat=players.find(p=>p.id===id)
+    if(!can(s,id)||!seat?.bot)return null
+    const cards=legal(s,id)
     if(!cards.length)return {kind:s.phase==='defend'?'take':'pass'}
-    if(s.phase==='extra'&&s.stock.length&&suit(cards[0])===s.trump)return {kind:'pass'}
-    return {kind:'play',card:cards[0]}
+    const {botLevel:level,botStyle:style}=seat
+    const careful=style==='careful',bold=style==='bold',trump=c=>suit(c)===s.trump
+    const hand=s.hands[id]
+    // Keep an extra matching rank for a follow-up. When covering, prefer a
+    // rank already on the table so opponents have fewer ways to throw in.
+    const cost=c=>{
+      if(level==='easy')return careful?Number(trump(c)):bold?-rank(c):0
+      let n=weight(c,s.trump)
+      if(s.phase==='lead'&&(level==='hard'||bold)){
+        const same=hand.filter(x=>rank(c)===rank(x)&&!trump(x)).length
+        if(same>1)n-=bold?6:3
+      }
+      if(level==='hard'&&s.phase==='defend'&&s.table.some(p=>rank(p.attack)===rank(c)||p.cover!==null&&rank(p.cover)===rank(c)))n-=3
+      return n
+    }
+    const card=cards.sort((a,b)=>cost(a)-cost(b))[0]
+    if(s.stock.length){
+      if(s.phase==='extra'&&((!bold||s.taking)&&trump(card)||careful&&rank(card)>=10))return {kind:'pass'}
+      if(s.phase==='defend'&&careful&&trump(card)&&rank(card)>=10&&s.table.length===1&&rank(s.table[0].attack)<8)return {kind:'take'}
+    }
+    return {kind:'play',card}
   }
   function view(s,id){
     if(!Object.hasOwn(s.hands,id))throw Error('Unknown Durak seat')

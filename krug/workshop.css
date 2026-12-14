@@ -25,8 +25,8 @@ body:has(#workshop-dialog[open]){overflow:hidden}
 .wk-pair .field{display:grid;grid-template-rows:1fr auto;align-content:stretch;min-width:0}
 .wk-pair .field span{align-self:start}
 #workshop-dialog input,#workshop-dialog select,#workshop-dialog textarea{min-width:0;width:100%;font-size:max(16px,1rem);background-color:var(--bg)}
-#workshop-dialog input,#workshop-dialog select{height:3rem;padding-inline:10px}
-#workshop-dialog select{padding-inline-end:30px}
+#workshop-dialog input,#workshop-dialog select{height:3rem;padding-inline-start:10px}
+#workshop-dialog input{padding-inline-end:10px}
 #workshop-dialog textarea{resize:vertical;min-height:5rem}
 .wk-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wk-progress span{height:5px;border-radius:6px;background:var(--line)}

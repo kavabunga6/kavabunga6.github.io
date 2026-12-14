@@ -6,6 +6,7 @@
 .bar .bar-title{font-size:1.16rem;font-weight:720;letter-spacing:-.02em;line-height:1.18}
 .bar-title small{color:var(--muted);letter-spacing:normal}
 .bar .inline{gap:9px}
+.club-bar>.inline{align-items:stretch}
 .bar .round{border-radius:14px;box-shadow:0 2px 5px #26175406}
 .btn{font-weight:650;letter-spacing:-.012em}
 .btn.primary{box-shadow:0 3px 6px #4021a518}
@@ -34,6 +35,13 @@
 .club .btn.primary{background:#ffcf77;color:#34213a;border-color:transparent;box-shadow:0 3px 10px #22114825}
 .club .btn:hover:not(:disabled){background:#ffffff24;border-color:#ffffffe0}
 .club .btn.primary:hover:not(:disabled){background:#ffdb91;border-color:transparent}
+/* Keep the leftmost chip clear of the second button when room links wrap. */
+@media(min-width:646px){
+ [data-page=home] .club .table-art{max-width:47%}
+}
+@media(min-width:646px) and (max-width:790px){
+ [data-page=home] .club .table-art{max-width:39%}
+}
 .shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .cover{border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;box-shadow:var(--shadow),inset 0 0 0 1px var(--line);transition:transform .18s,box-shadow .18s}
 .jacket{width:100%;aspect-ratio:2.05;display:block;position:relative;overflow:hidden}
@@ -109,7 +117,7 @@
 }
 
 /* Shared game setup, invitation, settings and secondary navigation. */
-#app:not(:is([data-page=home],[data-page=studio],[data-page=forge],[data-page=play],[data-page=cast],[data-page=settings]))>.bar,.shell.thin{max-width:49rem}
+#app:not(:is([data-page=home],[data-page=features],[data-page=studio],[data-page=forge],[data-page=play],[data-page=cast],[data-page=settings]))>.bar,.shell.thin{max-width:49rem}
 :is([data-page=play],[data-page=cast])>.bar{max-width:1060px}
 .shell.thin{gap:16px;padding-top:3px}
 .thin>.panel{box-shadow:var(--shadow);padding:clamp(16px,3vw,24px)}
@@ -372,7 +380,7 @@
  :root[data-mobile=tablet] [data-page=home] .shelf .jacket{height:auto;aspect-ratio:2}
 }
 :root[data-mobile] :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){font-size:max(16px,1rem)}
-:root[data-mobile] .bar .round{min-height:44px;min-width:44px}
+:root[data-mobile] .bar .round{min-width:44px}
 @container library (max-width:27rem){
  [data-page=home] .club-bar{padding-block:10px}
  [data-page=home] .heading.club{padding:12px 14px;min-height:0}
@@ -389,11 +397,7 @@
  [data-page=home] .heading.club{padding-inline:10px}
  [data-page=home] .heading.club .row .btn{font-size:.81rem;padding-inline:5px}
 }
-@container library (max-width:60rem){
- :root[data-mobile] .club-bar:has(.gc-nav){flex-wrap:wrap}
- :root[data-mobile] .gc-nav{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- :root[data-mobile] .gc-nav .btn{padding-inline:6px;background:var(--tint)}
-}
+
 
 /* Keep the table invitation visible while players join. */
 @media(min-width:980px){

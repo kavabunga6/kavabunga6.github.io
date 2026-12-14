@@ -457,7 +457,7 @@
 @media(max-width:530px){
  #app .bar:has(.pt-size-button){gap:7px;padding-inline:10px}
  #app .bar:has(.pt-size-button) .inline{gap:5px}
- #app .bar:has(.pt-size-button) :is(.round,.pt-toggle){width:40px;min-width:40px;min-height:42px;padding:5px;--slash-x:8px}
+ #app .bar:has(.pt-size-button) :is(.round,.pt-toggle,.finale-open){width:40px;min-width:40px;min-height:42px;padding:5px;--slash-x:8px}
  #app .bar:has(.pt-size-button) .bar-title b{font-size:clamp(14px,4vw,16px);display:block;text-wrap:balance}
  #app .bar:has(.pt-size-button) .bar-title small{font-size:.81rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
@@ -465,7 +465,7 @@
  #app .bar:has(.pt-size-button){padding-inline:7px;gap:5px}
  #app .bar:has(.pt-size-button) .bar-title b{font-size:clamp(12.5px,3.94vw,14px)}
  #app .bar:has(.pt-size-button) .inline{gap:4px}
- #app .bar:has(.pt-size-button) :is(.round,.pt-toggle){width:37px;min-width:37px;--slash-x:7px}
+ #app .bar:has(.pt-size-button) :is(.round,.pt-toggle,.finale-open){width:37px;min-width:37px;--slash-x:7px}
 }
 
 

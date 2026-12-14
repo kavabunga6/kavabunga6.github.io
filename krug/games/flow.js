@@ -614,9 +614,27 @@
     if(s.botSteps>=24&&!s.done&&!nextSeat(s,players,p))s.paused=true
     return true
   }
+  // For a custom board, a higher cell number is only a convention. An
+  // explicit goal immediately after a move can make an earlier cell better.
+  function botPick(options,value,seat,p,n,me){
+    const {botLevel,botStyle}=seat
+    if(botLevel==='easy'||botLevel!=='hard'&&p.bots!=='high'&&(!botStyle||botStyle==='balanced'))return pick(options)
+    const play=n.type==='card'&&(!n.operation||n.operation==='play')
+    const check=botLevel==='hard'&&p.nodes.find(x=>x.id===n.next&&x.type==='check')
+    if(check&&(play&&check.source==='stat'&&check.stat===n.stat||n.type==='move'&&check.source==='cell')){
+      const wins=id=>p.nodes.some(x=>x.id===id&&x.type==='end'&&['turn','all'].includes(x.victory))
+      const success=wins(check.next)
+      if(success!==wins(check.otherwise)){
+        const finish=options.filter(i=>compare((play?me.stats[n.stat]:0)+value(i),check)===success)
+        if(finish.length)options=finish
+      }
+    }
+    const saveBest=botStyle==='careful'||n.type==='card'&&!play
+    return options.reduce((a,b)=>(saveBest?value(b)<value(a):value(b)>value(a))?b:a)
+  }
   function bot(s,id,players,p){
-    const n=node(s,p),me=s.seats[id]
-    if(p.bots==='off'||!can(s,id,n)||!players.some(x=>x.id===id&&x.bot))return null
+    const n=node(s,p),me=s.seats[id],seat=players.find(x=>x.id===id&&x.bot)
+    if(p.bots==='off'||!can(s,id,n)||!seat)return null
     const a={type:n.type,step:s.step}
     if(n.type==='table'){
       const move=TableNode.bot(s.table,id,players,n)
@@ -626,14 +644,11 @@
     if(n.type==='card'){
       const indices=choices(p,n,me.hand),trade=transfer(s,n,players,p)
       if(!indices.length||trade?.solo||trade?.blocked)return {...a,index:-1}
-      if(p.bots!=='high')return {...a,index:pick(indices)}
-      const values=indices.map(i=>definition(p,me.hand[i]).value)
-      const best=(n.operation||'play')==='play'?Math.max(...values):Math.min(...values)
-      return {...a,index:indices[values.indexOf(best)]}
+      return {...a,index:botPick(indices,i=>definition(p,me.hand[i]).value,seat,p,n,me)}
     }
     if(n.type==='move'){
       const cells=moves(s,p,n)
-      return {...a,cell:p.bots==='high'?Math.max(...cells):pick(cells)}
+      return {...a,cell:botPick(cells,i=>i,seat,p,n,me)}
     }
     return a
   }

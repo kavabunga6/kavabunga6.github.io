@@ -5,12 +5,32 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
  const accessNote=room=>room?.closed&&!room.local?'<small>'+t('Вход закрыт. Игроки могут вернуться со своего устройства.','Entry closed. Players can rejoin on their original device.')+'</small>':''
  const connection=(s,id)=>s.offline.includes(id)?'offline':s.reconnecting?.includes(id)?'reconnecting':'online'
  const seconds=n=>t(n+' с',n+' s')
- function standInField(value=0,restore=false){
+ const levels=()=>[['easy',t('Лёгкий','Easy')],['normal',t('Обычный','Normal')],['hard',t('Сложный','Hard')]]
+ const styles=()=>[['careful',t('Осторожный','Cautious')],['balanced',t('Умеренный','Balanced')],['bold',t('Смелый','Bold')]]
+ function description(p){
+   if(!p?.botLevel)return ''
+   const {botLevel,botStyle}=TableRoom.botOptions(p)
+   return ' · '+levels().find(([k])=>k===botLevel)[1]+' · '+styles().find(([k])=>k===botStyle)[1]
+ }
+ function botControls(p){
+   const prefs=TableRoom.botOptions(p)
+   const select=(key,label,options)=>'<label class="field">'+label+'<select data-bot="'+key+'" data-seat="'+esc(p.id)+'" aria-label="'+esc(p.name)+' · '+label+'">'+
+     options.map(([value,text])=>'<option value="'+value+'"'+(prefs[key]===value?' selected':'')+'>'+text+'</option>').join('')+'</select></label>'
+   return '<div>'+select('botLevel',t('Сложность','Difficulty'),levels())+select('botStyle',t('Стиль','Style'),styles())+'</div>'
+ }
+ function botFields(seats,temporary=false){
+   if(!seats.length)return ''
+   const title=temporary?t('Как играет замена','Stand-in settings'):t('Настроить ботов','Bot settings')
+   return '<details class="bot-setup" data-bot-group="'+(temporary?'standin':'seats')+'"><summary>'+icon('bot')+title+'</summary>'+
+    seats.map(p=>'<div class="bot-config">'+(temporary?'':'<strong>'+esc(p.name)+'</strong>')+botControls(p)+'</div>').join('')+'</details>'
+ }
+ function standInField(value=0,restore=false,preferences=null){
    const delay=value||30
    return '<div class="gc-standin field"'+(restore?' data-restore-bot':'')+'>'+
     '<label class="pt-pref"><span><strong>'+t('Временный бот при обрыве связи','Temporary bot on disconnect')+'</strong></span><input type="checkbox" role="switch" name="standIn" value="yes"'+(value?' checked':'')+'></label>'+
     '<div class="field gc-standin-options"'+(value?'':' hidden')+'><label class="field">'+t('Сколько ждать игрока','Wait before taking over')+
     '<select name="standInDelay">'+[10,30,60,120].map(n=>'<option value="'+n+'"'+(n===delay?' selected':'')+'>'+seconds(n)+'</option>').join('')+'</select></label>'+
+    (preferences?botFields([{...preferences,id:'standin',name:t('Замена','Stand-in')}],true):'')+
     '<small>'+t('Отсчёт начинается после потери связи. Когда игрок вернётся, бот закончит ход и уступит место. Только в играх с ботами.','The countdown starts when a disconnect is detected. The bot finishes its current move before handing back the seat. Requires a game with bots.')+'</small></div></div>'
  }
  function standInStatus(s,id){
@@ -50,17 +70,19 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
  const people=(s,room,local)=>{
   const players=s.players.map(p=>{
    const owner=p.id===(s.hostId||'p0'),state=local||p.bot?'':connection(s,p.id)
-   const detail=owner?t('Хозяин','Host'):p.bot?t('Бот','Bot'):state==='online'&&s.ready.includes(p.id)?t('Готов','Ready'):''
+   const editable=p.bot&&room&&!room.party&&s.selected&&TableRoom.hasStrategy(room.game,room.pack)
+   const detail=owner?t('Хозяин','Host'):p.bot?(editable?t('Автоход','Autoplay'):t('Бот','Bot')+description(p)):state==='online'&&s.ready.includes(p.id)?t('Готов','Ready'):''
    let control=''
    if(!owner&&room&&!room.party){
     if(!p.bot&&!local&&state!=='offline')control=room.audience.size<16?short('bench:'+p.id,t('Перевести в зрители','Move to spectators')+' · '+p.name,'device'):''
     else control=short('dropSeat:'+p.id,t('Убрать','Remove')+' · '+p.name,'close')
    }
-   return '<div class="gc-player person">'+PlaySurface.avatar(p)+identity(p,s.id===p.id,detail,state)+control+'</div>'
+   const options=editable?'<div class="bot-config">'+botControls(p)+'</div>':''
+   return '<li class="gc-player person">'+PlaySurface.avatar(p)+identity(p,s.id===p.id,detail,state)+options+control+'</li>'
   }).join('')
   const expected=room?.expected.filter(n=>!s.players.some(p=>p.name===n))||[]
-  return '<section class="panel stack"><div class="split gc-occupancy"><h3>'+t('За столом','At the table')+' · <span>'+s.players.length+' / '+s.limits.max+'</span></h3>'+admission(room)+(!room&&!s.role&&s.selected&&s.gather&&!s.restore?cmd('ready',s.ready.includes(s.id)?t('Готов','Ready'):t('Я готов','Ready up'),'check','', 'aria-pressed="'+s.ready.includes(s.id)+'"'):'')+'</div>'+accessNote(room)+'<div class="gc-players">'+players+'</div>'+
-    (room&&s.restore&&!local&&room.botOK?standInField(s.standInDelay,true):s.standInDelay?'<small class="gc-cover-note">'+icon('bot')+t('Временный бот через ','Temporary bot after ')+seconds(s.standInDelay)+'</small>':'')+
+  return '<section class="panel stack"><div class="split gc-occupancy"><h3>'+t('За столом','At the table')+' · <span>'+s.players.length+' / '+s.limits.max+'</span></h3>'+admission(room)+(!room&&!s.role&&s.selected&&s.gather&&!s.restore?cmd('ready',s.ready.includes(s.id)?t('Готов','Ready'):t('Я готов','Ready up'),'check','', 'aria-pressed="'+s.ready.includes(s.id)+'"'):'')+'</div>'+accessNote(room)+'<ul class="gc-players" aria-label="'+t('Игроки за столом','Seated players')+'">'+players+'</ul>'+
+    (room&&s.restore&&!local&&room.botOK?standInField(s.standInDelay,true,TableRoom.hasStrategy(room.game,room.pack)?room.standInBot||{}:null):s.standInDelay?'<small class="gc-cover-note">'+icon('bot')+t('Временный бот через ','Temporary bot after ')+seconds(s.standInDelay)+description(s.standInBot)+'</small>':'')+
     (expected.length?'<small>'+t('Ещё ждём · ','Still expected · ')+expected.map(esc).join(', ')+'</small>':'')+
     (room&&!s.restore?'<div class="gc-line">'+(s.selected&&s.players.length<s.limits.max&&room.botOK?cmd('addbot',t('Добавить бота','Add bot'),'bot'):'')+(local&&s.players.length<s.limits.max?cmd('addPerson',t('Добавить игрока','Add player'),'person'):'')+cmd('group',t('Сохранить компанию','Save group'),'save')+'</div>':'')+
     '</section>'
@@ -173,5 +195,5 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
    const controls=room&&!room.local?'<div class="stack compact gc-manage"><div>'+admission(room)+(handover?cmd('handover',t('Передать ведение','Transfer hosting'),'crown'):'')+'</div>'+accessNote(room)+'</div>':''
    return requests(room)+controls+(room&&bot&&!s.standInDelay?s.offline.map(id=>cmd('replaceBot:'+id,t('Заменить ботом · ','Replace with bot · ')+esc(s.players.find(p=>p.id===id).name),'bot')).join(''):'')
  }
- return {lobby,setup,manage,audience,connection,presence,standInField,standInStatus,countDown}
+ return {lobby,setup,manage,audience,connection,presence,botFields,standInField,standInStatus,countDown}
 }

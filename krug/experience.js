@@ -4,7 +4,8 @@
 window.createExperience=function({t,esc,icon,read,store,show,root,handle,tabletopArt}){
  const options=read('experience',{})
  const prefs={volume:Number.isInteger(options.volume)?Math.max(0,Math.min(100,options.volume)):32,
-   audio:options.audio===true,motion:options.motion!==false,taught:options.taught===true}
+   audio:options.audio===true,motion:options.motion!==false,taught:options.taught===true,
+   vibrate:options.vibrate===true,awake:options.awake!==false}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const motion=()=>prefs.motion&&!reduced.matches
  const setMotion=()=>{document.documentElement.classList.toggle('still',!motion())}
@@ -69,12 +70,111 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      }else if(which==='move'){
        tone(now,540,.12,.19,'triangle',190);tone(now+.015,1570,.06,.12,'noise')
      }else{
-       const notes=which==='win'?[523,659,784,1047]:which==='award'?[784,1047,1319]:which==='turn'?[659,880]:[440,330]
+       const notes=which==='join'?[740,988]:which==='start'?[392,494,587]:
+         which==='win'?[523,659,784,1047]:which==='award'?[784,1047,1319]:which==='turn'?[659,880]:[440,330]
        notes.forEach((f,i)=>tone(now+i*.096,f,i===notes.length-1?.46:.24,.125))
      }
    }catch{}
  }
- const fxLabel=()=>t('Звук и анимация','Sound and motion')
+ const native=window.Native
+ const haptics=!!native?.tap||!!(navigator.maxTouchPoints&&navigator.vibrate)
+ function tap(){
+   if(!haptics||!prefs.vibrate||document.hidden)return
+   try{if(native?.tap)native.tap();else navigator.vibrate(45)}catch{}
+ }
+ // Match membership, not connection count. Repaints, viewers, bots and
+ // reconnects to an existing seat must not sound like a new participant.
+ let seats=null,session=null,activeSeat=null
+ function lobby(s){
+   const next=new Set(s.players.filter(p=>!p.bot).map(p=>p.id))
+   if(seats&&!s.role&&[...next].some(id=>id!==s.id&&!seats.has(id)))sound('join')
+   seats=next
+   session=null
+   activeSeat=null
+ }
+ function alerts(s){
+   const v=s.v,table=v.table?.value||v
+   const started=session!==s.session
+   const wasInLobby=!!seats
+   seats=null
+   session=s.session
+   if(s.done||v.done||v.table?.done||s.paused||s.role)return
+   // Mafia uses a round number and simultaneous choices. Only the classic
+   // board engines use a numeric turn as an index into the player list.
+   const social=s.game==='town'||v.node?.rules==='mafia'
+   const turn=['draughts','cards','match'].includes(s.game)?s.players[table.turn]?.id:table.turn
+   const actionable=social?table.options.length>0:turn===s.id&&v.can!==false
+   const mine=actionable&&!s.standIns?.some(p=>p.active&&p.id===s.id)
+   if(started){
+     if(s.players.length>1&&(wasInLobby||s.rev===0))sound('start')
+   }else if(mine&&activeSeat!==s.id){
+     sound('turn')
+     tap()
+   }
+   activeSeat=mine?s.id:null
+ }
+ const canStayAwake=!!(native?.keepAwake||navigator.wakeLock?.request)
+ let inGame=false,away=false,awake=native?.keepAwake?null:false,lock=null,requesting=false
+ function keepAwake(){
+   const wanted=inGame&&prefs.awake&&!away&&!document.hidden
+   if(!canStayAwake||awake===wanted)return
+   awake=wanted
+   if(native?.keepAwake){native.keepAwake(awake);return}
+   if(!awake){
+     const old=lock
+     lock=null
+     old?.release().catch(()=>{})
+     return
+   }
+   if(requesting)return
+   requesting=true
+   // A screen request can outlive the game, e.g. while a permission dialog is open.
+   navigator.wakeLock.request('screen').then(token=>{
+     if(!awake||document.hidden)return token.release()
+     lock=token
+     token.addEventListener('release',()=>{if(token===lock)lock=null},{once:true})
+   }).catch(()=>{
+     if(awake)show(t('Устройство не разрешило удерживать экран включённым.','This device could not keep the screen awake.'))
+   }).finally(()=>{requesting=false})
+ }
+ document.addEventListener('visibilitychange',keepAwake)
+ window.addEventListener('pagehide',()=>{away=true;keepAwake()})
+ window.addEventListener('pageshow',()=>{away=false;keepAwake()})
+ const html=document.documentElement
+ const canExpand=!!(native?.fullScreen||document.fullscreenEnabled&&html.requestFullscreen||
+   document.webkitFullscreenEnabled&&html.webkitRequestFullscreen)
+ let expanded=false
+ const isExpanded=()=>native?.fullScreen?expanded:!!(document.fullscreenElement||document.webkitFullscreenElement)
+ const screenLabel=()=>isExpanded()?t('Выйти из полного экрана','Exit fullscreen'):t('На весь экран','Fullscreen')
+ function screenButton(compact=false){
+   if(!canExpand)return ''
+   const label=screenLabel()
+   return '<button class="btn ex-screen'+(compact?' round':'')+'" type="button" data-go="fullScreen" title="'+label+'" aria-label="'+label+'">'+
+    '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>'+
+    (compact?'':'<span>'+label+'</span>')+'</button>'
+ }
+ function screenChanged(){
+   if(!isExpanded())expanded=false
+   for(const b of document.querySelectorAll('.ex-screen')){
+     b.title=screenLabel()
+     b.setAttribute('aria-label',b.title)
+     const label=b.querySelector('span')
+     if(label)label.textContent=b.title
+   }
+ }
+ async function fullScreen(){
+   if(!canExpand)return
+   const next=!isExpanded()
+   try{
+     if(native?.fullScreen)native.fullScreen(next)
+     else if(next)await (html.requestFullscreen||html.webkitRequestFullscreen).call(html)
+     else await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+     expanded=next
+     screenChanged()
+   }catch{show(t('Полноэкранный режим недоступен.','Fullscreen is unavailable.'))}
+ }
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,screenChanged)
+ const fxLabel=()=>t('Звук и экран','Sound and display')
  function dialog(id,title){
    if(document.getElementById(id))return
    const d=document.createElement('dialog')
@@ -93,13 +193,17 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    if(!d)return
    const toggle=(key,title,note,checked)=>'<label class="pt-pref"><span><strong>'+title+'</strong><small>'+note+'</small></span><input type="checkbox" role="switch" name="'+key+'" '+(checked?'checked':'')+'></label>'
    d.querySelector('.ex-content').innerHTML=toggle('audio',t('Игровые звуки','Game sounds'),available?
-     t('Раздача, броски, ходы и награды.','Cards, dice, turns and awards.'):t('На этом устройстве звук недоступен.','Audio is unavailable on this device.'),prefs.audio)+
+     t('Новый игрок, начало партии, ваш ход и действия на столе.','New players, game start, your turn and table actions.'):t('На этом устройстве звук недоступен.','Audio is unavailable on this device.'),prefs.audio)+
     '<div class="ex-volume"><label for="ex-volume">'+t('Громкость','Volume')+'</label><output for="ex-volume">'+prefs.volume+'%</output>'+
     '<input id="ex-volume" type="range" min="0" max="100" step="1" value="'+prefs.volume+'"></div>'+
     '<div class="ex-samples">'+button('deal',t('Карты','Cards'),'cards')+button('dice',t('Кубик','Dice'),'dice')+button('award',t('Награда','Award'),'crown')+'</div>'+
+    '<small class="ex-note">'+t('Громкость записей автора настраивается отдельно.','The volume of game clips is separate.')+'</small>'+
+    '<div class="ex-options">'+
+    (haptics?toggle('vibrate',t('Вибрация','Vibration'),t('Короткий сигнал, когда наступает ваш ход.','A short pulse when it’s your turn.'),prefs.vibrate):'')+
     toggle('motion',t('Анимации','Animations'),reduced.matches?t('Отключены в настройках устройства.','Reduced motion is on for this device.'):
       t('Раздача карт, броски и движение фишек.','Dealing cards, rolling dice and moving pieces.'),motion())+
-    '<small>'+t('Звуки игры не меняют громкость роликов и записей автора.','Game effects do not change playback of the author’s clips.')+'</small>'
+    (canStayAwake?toggle('awake',t('Не гасить экран','Keep screen awake'),t('Пока идёт партия и игра открыта на экране.','While the game is in progress and visible.'),prefs.awake):'')+
+    '</div>'
    const audio=d.querySelector('[name=audio]'),animate=d.querySelector('[name=motion]'),range=d.querySelector('input[type=range]')
    const update=()=>{
      range.disabled=!available||!prefs.audio
@@ -115,9 +219,11 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      if(e.target===range)prefs.volume=Number(range.value)
      else if(e.target===animate)prefs.motion=animate.checked
      else if(e.target===audio)prefs.audio=audio.checked
+     else if(e.target.name==='vibrate'){prefs.vibrate=e.target.checked;tap()}
+     else if(e.target.name==='awake'){prefs.awake=e.target.checked;keepAwake()}
      update();save()
    })
-   d.addEventListener('change',e=>{if(e.target!==animate){unlock();sound('move')}})
+   d.addEventListener('change',e=>{if(e.target===audio||e.target===range){unlock();sound('move')}})
    d.querySelector('.ex-samples').addEventListener('click',e=>{
      const b=e.target.closest('button')
      if(!b)return
@@ -203,7 +309,15 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    if(!Array.isArray(dice))return ''
    return '<div class="ex-roll" aria-hidden="true">'+dice.slice(0,8).map(n=>'<b>'+esc(n)+'</b>').join('')+'</div>'
  }
- function after(page,s){
+ function after(page,s,network){
+   inGame=!!(native?.keepAwake&&network&&page==='lobby')||!!(s?.v&&!s.done&&!s.v.done&&!s.v.table?.done&&!s.paused&&
+     ['play','gate','tools','menu','cast'].includes(page))
+   keepAwake()
+   if(page==='home'){
+     seats=session=activeSeat=null
+     if(expanded&&isExpanded())fullScreen()
+   }
+   if(inGame&&['play','gate','tools'].includes(page))alerts(s)
    if(!s?.v||s.paused||s.role||!['play','tools'].includes(page)){
      if(['home','lobby','exit','gate'].includes(page))previous=null
      return
@@ -219,7 +333,7 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    const lastRoll=v.logs?.findLast?.(x=>x.type==='roll')
    const roll=lastRoll?JSON.stringify([lastRoll.round,lastRoll.id,lastRoll.value,lastRoll.dice]):''
    const finish=!!(s.done||v.table?.done)
-   previous={key,rev:s.rev,dice,result,handKeys,roll,finish,turn:table.turn,step:v.step,move:table.rev}
+   previous={key,rev:s.rev,dice,result,handKeys,roll,finish,step:v.step,move:table.rev}
    if(page==='tools'){
      if(prior&&result&&s.rev!==prior.rev){
        root.querySelectorAll('.ex-roll b').forEach((el,i)=>spin(el,i))
@@ -278,7 +392,6 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      animate(root.querySelector('.fp-recent,.fp-entry'),[{translate:'0 -6px',opacity:.25},{translate:'0 0',opacity:1}])
      effect='dice'
    }
-   if(!effect&&prior&&prior.turn!==table.turn&&table.turn===s.id)effect='turn'
    if(effect)sound(effect)
  }
  function spin(el,i){
@@ -287,5 +400,5 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
     {rotate:'-6deg',translate:'0 -5px',scale:'1',offset:.78},
     {rotate:'0deg',translate:'0 0',scale:'1'}],450,i*38)
  }
- return {settings,fxLabel,soundIcon,intro,tour,announce,after,rollArt}
+ return {settings,fxLabel,soundIcon,intro,tour,announce,after,rollArt,lobby,screenButton,fullScreen}
 }

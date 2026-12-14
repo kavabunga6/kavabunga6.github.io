@@ -145,21 +145,64 @@
   s.rev++
   return true
  }
- function bot(s,id){
+ function position(s,id,style){
+  const side=sign(id),long=s.variant==='long'
+  let score=0,run=0
+  for(let i=0;i<24;i++){
+   const here=point(s.variant,id,i),count=s.board[here]*side
+   // Connected blocking points matter in both variants. A single checker
+   // is protected in long narde, but vulnerable in short backgammon.
+   if(count>=(long?1:2))score+=Math.min(++run,5)
+   else run=0
+   if(long||count!==1)continue
+   for(let die=1;die<=6&&i+die<24;die++){
+    if(s.board[point(s.variant,id,i+die)]*side<0){
+     score-=style==='careful'?8:style==='bold'?2:5
+     break
+    }
+   }
+  }
+  return score
+ }
+ function bot(s,id,players=[]){
   if(!can(s,id))return null
   if(!s.rolled.length)return {kind:'roll'}
-  let best=-Infinity,action={kind:'pass'}
-  for(const {move:m} of legal(s)){
-   const side=sign(id),dest=s.board[m.to]*side,src=s.board[m.from]*side
+  const {botLevel:level,botStyle:style}=players.find(p=>p.id===id)||{}
+  const careful=style==='careful',bold=style==='bold',side=sign(id)
+  function value(state,m){
+   if(m.to===OFF)return 24
+   const dest=state.board[m.to]*side,src=state.board[m.from]*side
+   if(level==='easy'){
+    if(s.variant==='long')return careful?Number(dest===0):bold?m.die:0
+    // Even the simplest bot makes pairs. Otherwise two aggressive players
+    // can keep sending isolated checkers back to the bar indefinitely.
+    return (dest===1?2:0)+(bold&&dest===-1?3:0)+(careful&&src===1?1:0)
+   }
    // Hit exposed stones, secure pairs, free the head and bring stragglers home.
-   let score=m.to===OFF?24:m.from===BAR?12:(24-point(s.variant,id,m.from))*.1
+   let score=m.from===BAR?12:(24-point(s.variant,id,m.from))*.1
    if(s.variant==='short'){
-    if(dest===-1)score+=14
-    if(dest===1)score+=6
+    if(dest===-1)score+=bold?20:careful?8:14
+    if(dest===1)score+=careful?12:6
     if(src===1)score+=3
-    if(src===2)score-=4
-   }else if(src>1&&dest===0)score+=2
-   if(score>best){best=score;action=m}
+    if(src===2)score-=careful?7:4
+   }else{
+    if(src>1&&dest===0)score+=careful?4:2
+    if(careful&&src===1&&dest>0)score-=3
+    if(bold)score+=m.die
+   }
+   return score
+  }
+  let best=-Infinity,action={kind:'pass'}
+  for(const {move,next} of legal(s)){
+   let score=value(s,move)
+   if(level==='hard'){
+    // Evaluate the final pair of dice together. Earlier moves in a double
+    // use the current position to keep the search bounded on phones.
+    const replies=next.dice.length===1&&next.off[id]<15?legal(next):[]
+    if(replies.length)score+=Math.max(...replies.map(b=>value(next,b.move)+position(b.next,id,style)))
+    else score+=position(next,id,style)
+   }
+   if(score>best){best=score;action=move}
   }
   return action
  }
@@ -208,10 +251,14 @@
     t('Сюда нельзя пойти на оставшиеся кости.','The remaining dice do not allow that move.')
    return u.reject?.(msg)||'disabled'
   }
-  function cell(i){
-   const n=number(i),value=v.board[i],nStones=Math.abs(value),count=Math.min(5,nStones)
+  function pointAction(i){
    const target=actions.find(m=>m.to===i),focus=selected===i,source=sources.has(i)
    const attr=target?u.data(target):source?'data-local="bgSource" data-value="'+(focus?'':key(i))+'" aria-pressed="'+focus+'"':invalid(i)
+   return {target,focus,source,attr}
+  }
+  function cell(i){
+   const n=number(i),value=v.board[i],nStones=Math.abs(value),count=Math.min(5,nStones)
+   const {target,focus,source,attr}=pointAction(i)
    const recent=i===v.last?.to||i===v.last?.from
    const label=[t('Пункт ','Point ')+n,value?color(value>0?white:black)+' · '+nStones:'',
     focus?t('Выбрано','Selected'):hints&&target?t('Сюда на ','Move here with ')+Number(target.die):''].filter(Boolean).join(' · ')
@@ -265,10 +312,31 @@
    t('Сыграйте обе кости, если возможно. Если можно сыграть любую, но лишь одну, используйте большую. Дубль даёт четыре шага. После последнего шага ход переходит сопернику.','Play both dice if possible. If either die can be used but both cannot, play the larger. Doubles give four moves. The turn passes automatically after the last move.'),
    t('Соберите все шашки в доме на пунктах 1–6. Снимайте их по значению кости. Если оно выше номера самой дальней шашки, снимайте самую дальнюю. Кто первым снимет 15 шашек, победит.','Bring every checker home to points 1–6. Bear off from the point matching the die, or from the farthest occupied point if the roll exceeds it. First to bear off all 15 wins.')
   ]
+  // The number pad and the board dispatch the same move, including a bar entry.
+  // Without hints, keep all 24 points equally available for a manual choice.
+  function touchPicker(){
+   if(!active||!v.moves.length||!v.rolled.length)return ''
+   const choosing=selected===undefined
+   const prompt=choosing?t('Откуда?','From?'):onBar?t('Куда с бара?','From the bar to…'):
+    t('Куда с пункта ','From point ')+number(selected)+t('?',' to…')
+   const cancel=choosing||onBar?'':'<button type="button" class="btn" data-local="bgSource" data-value="">'+t('Изменить','Change')+'</button>'
+   const keys=[]
+   for(let n=24;n>=1;n--){
+    const i=point(v.variant,side,24-n)
+    if(hints&&!(choosing?sources.has(i):actions.some(m=>m.to===i)))continue
+    const {attr}=pointAction(i)
+    keys.push('<button type="button" class="btn" data-bg-number="'+n+'" aria-label="'+t('Пункт ','Point ')+n+'" '+attr+'>'+n+'</button>')
+   }
+   if(!keys.length&&!cancel)return ''
+   return '<details class="bg-touch" data-draft="bg-touch"><summary>'+icon('grid')+t('Ход по номеру','Move by number')+'</summary>'+
+    '<div class="bg-touch-step"><strong>'+(keys.length?prompt:t('Пункт ','Point ')+number(selected))+'</strong>'+cancel+'</div>'+
+    (keys.length?'<div class="bg-touch-keys" role="group" aria-label="'+prompt+'">'+keys.join('')+'</div>':'')+'</details>'
+  }
   return '<section class="bg-game" aria-label="'+title+'"><div class="bg-seats">'+seats+'</div>'+
    '<div class="bg-board">'+row(false)+center+row(true)+'</div>'+
    '<div class="bg-actions"><div role="status"><small>'+summary+'</small><strong>'+status+'</strong>'+
    (info?'<small>'+info+'</small>':'')+'</div>'+(buttons?'<div class="bg-buttons">'+buttons+'</div>':'')+'</div>'+
+   touchPicker()+
    (!v.done?'<small class="bg-rotate">'+icon('device')+t('Поверните телефон — доска шире','Rotate your phone for a wider board')+'</small>':'')+
    '<details class="panel" data-draft="bg-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary>'+
    '<div class="stack">'+rules.map(r=>'<p>'+r+'</p>').join('')+'</div></details></section>'

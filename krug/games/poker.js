@@ -143,18 +143,36 @@
     const seats=s.order.map(k=>s.done?{id:k,hand:s.hands[k].slice()}:{id:k,exchanged:s.exchanged[k]})
     return {turn:s.turn,done:s.done,hand,picks,drawLimit:s.drawLimit,seats,winners:s.winners.slice()}
   }
-  function bot(s,id,players){
-    if(!can(s,id)||!players.some(p=>p.id===id&&p.bot))return null
+  function bot(s,id,players=[]){
+    const seat=players.find(p=>p.id===id)
+    if(!can(s,id)||!seat?.bot)return null
     const hand=s.hands[id],type=score(hand)[0]
     if(type>=4||s.picks.length===s.drawLimit)return {kind:'draw'}
+    const {botLevel:level,botStyle:style}=seat
+    const bold=style==='bold',careful=style==='careful'
     // Preserve made groups and four-card flush/straight draws. Otherwise keep high cards.
     const low=hand.slice().sort((a,b)=>rank(a)-rank(b))
-    const discards=low.filter(c=>hand.filter(x=>rank(c)===rank(x)).length===1)
-    if(type===0){
+    let discards=low.filter(c=>hand.filter(x=>rank(c)===rank(x)).length===1)
+    if(level==='easy')discards=discards.slice(0,careful?1:bold?3:2)
+    else if(careful)discards=discards.filter(c=>rank(c)<12).slice(0,2)
+    if(level==='hard'&&(type===0||bold&&type===1)){
+      // Count straight/flush completions among all 47 unknown cards. Never
+      // inspect the actual stock or cards already held by other players.
+      let best=0,candidate
+      for(const remove of low){
+        const kept=hand.filter(c=>c!==remove)
+        if(new Set(kept.map(rank)).size!==4)continue
+        let outs=0
+        for(let c=0;c<52;c++)if(!hand.includes(c)&&score([...kept,c])[0]>=4)outs++
+        if(outs>best){best=outs;candidate=remove}
+      }
+      if(best>=(bold?4:8))discards=[candidate]
+      else if(!bold&&type===0)discards=discards.filter(c=>rank(c)<13)
+    }else if(type===0&&level!=='easy'){
       const other=low.find(c=>new Set(hand.filter(x=>x!==c).map(suit)).size===1)
       const gap=low.find(c=>{
         const left=low.filter(x=>x!==c).map(rank)
-        return left[3]-left[0]===3||left[3]===14&&left[0]===2&&left[2]===4
+        return left[3]-left[0]<=(bold?4:3)||left[3]===14&&left[2]<=(bold?5:4)
       })
       if(other!==undefined||gap!==undefined)discards.splice(0,5,other??gap)
     }

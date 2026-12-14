@@ -1,9 +1,18 @@
 'use strict'
 // A connection is either a player or an audience member. Only the host assigns seats.
 window.TableRoom=class TableRoom{
+  static botOptions(p){
+    return {botLevel:['easy','hard'].includes(p?.botLevel)?p.botLevel:'normal',
+      botStyle:['careful','bold'].includes(p?.botStyle)?p.botStyle:'balanced'}
+  }
+  static hasStrategy(game,pack){
+    if(game!=='flow')return ['draughts','town','match'].includes(game)
+    return pack?.bots!=='off'&&pack?.nodes?.some(n=>n.type==='table'&&n.rules!=='war'&&
+        !(n.rules==='poker'&&n.drawLimit===0)||['card','move'].includes(n.type))
+  }
   constructor(options){
     Object.assign(this,{seats:new Map(),pending:new Map(),online:new Map(),acked:new Map(),boardPeers:new Set(),
-      standInDelay:0,standIns:new Map(),returnedSeats:new Map(),
+      chatLog:[],chatRates:new Map(),standInDelay:0,standIns:new Map(),returnedSeats:new Map(),
       hostId:'p0',reconnecting:new Set(),audience:new Map(),returnViewers:new Map(),votes:new Map(),ready:new Set(),choices:[],selected:'',gather:false,local:!options.party?.mode,
       manualPause:false,pausedAt:0,version:0,running:!!options.party,group:'',expected:[],party:null,closed:false},options)
     const limit=this.party?.seatLimit??this.seatLimit
@@ -12,6 +21,7 @@ window.TableRoom=class TableRoom{
   }
   resetTransport(){
     this.stopStandIns()
+    this.chatLog=[];this.chatRates.clear()
     if(this.party?.evening)this.party.evening.suspended=this.pausedAt||Date.now()
     this.running=false;this.pausedAt=0;this.manualPause=false
     for(const map of [this.seats,this.pending,this.online,this.acked,this.boardPeers,this.audience,this.returnViewers,this.reconnecting])map.clear()
@@ -151,7 +161,7 @@ window.TableRoom=class TableRoom{
     if(!this.party||this.standInSeconds()||!this.missing().some(x=>x.id===player)||!Games[this.game].bots||this.pack.bots==='off')return false
     const p=this.users().find(x=>x.id===player)
     this.revokeSeat(p)
-    p.bot=true;delete p.token;delete p.profileId
+    p.bot=true;Object.assign(p,TableRoom.botOptions(this.standInBot));delete p.token;delete p.profileId
     this.commit();return true
   }
   drop(player,watch=false){
@@ -180,6 +190,7 @@ window.TableRoom=class TableRoom{
     this.pending.delete(id);this.boardPeers.delete(id)
     this.seats.set(id,seat.id);this.online.set(seat.id,id)
     this.changed()
+    this.sendHistory(id)
   }
   reject(id){this.send(id,{kind:'reject'});this.pending.delete(id);this.change()}
   close(id){
@@ -205,6 +216,7 @@ window.TableRoom=class TableRoom{
     this.boardPeers.clear()
     for(const request of this.pending.values())delete request.full
     this.changed()
+    for(const peer of this.seats.keys())this.sendHistory(peer)
   }
   // A stand-in borrows the next action, never a seat key or the human's identity.
   standInSeconds(){
@@ -269,7 +281,7 @@ window.TableRoom=class TableRoom{
     if(next!==Infinity)this.standInTimer=setTimeout(()=>{if(this.party===s&&this.running)this.changed()},next-now)
   }
   botPlayers(){
-    return this.party.players.map(p=>this.controlled(p.id)?{...p,bot:true}:p)
+    return this.party.players.map(p=>this.controlled(p.id)?{...p,bot:true,...TableRoom.botOptions(this.standInBot)}:p)
   }
   botMove(id,action,actors=this.botPlayers()){
     if(!this.running||this.paused()||!this.party.players.some(p=>p.id===id&&(p.bot||this.controlled(id))))return false
@@ -313,7 +325,7 @@ window.TableRoom=class TableRoom{
     const offline=this.missing().map(p=>p.id)
     const reconnecting=[...this.reconnecting].map(peer=>this.seats.get(peer)).filter(Boolean)
     const viewers=[...this.audience].map(([peer,p])=>({name:p.name,role:p.role,status:this.reconnecting.has(peer)?'reconnecting':'online',...(peer===viewer?{self:true}:{})}))
-    const common={offline,reconnecting,...this.standInView(id),...(this.playtest?{playtest:true}:{}),viewers,handingOver:!!this.handingOver,hostId:this.hostId,group:this.group,watching:this.audience.size,role,version:this.version}
+    const common={offline,reconnecting,...(!role&&!this.local?{chatReady:true}:{}),...this.standInView(id),...(this.playtest?{playtest:true}:{}),viewers,handingOver:!!this.handingOver,hostId:this.hostId,group:this.group,watching:this.audience.size,role,version:this.version}
     if(this.party&&this.running)return {kind:'state',...common,paused:this.paused(),session:this.party.uid,
       elapsed:this.party.evening?Math.max(0,(this.party.evening.finishedAt||this.pausedAt||Date.now())-this.party.evening.startedAt-(this.party.evening.pausedMs||0)):0,
       ...(!role&&this.progress?this.progress(this.party,id):{}),
@@ -321,11 +333,12 @@ window.TableRoom=class TableRoom{
     const votes={}
     for(const choice of this.votes.values())votes[choice]=(votes[choice]||0)+1
     return {kind:'lobby',...common,id,
+      ...(common.standInDelay&&TableRoom.hasStrategy(this.game,this.pack)?{standInBot:TableRoom.botOptions(this.standInBot)}:{}),
       ...(this.party&&!role&&window.saveRecap?{recap:window.saveRecap(this.party)}:{}),game:this.game,selected:this.selected,gather:this.gather,restore:!!this.party,
       choices:this.party?[]:this.choices.filter(c=>this.canVote(c)).map(c=>({...c,max:Math.min(c.max,this.seatLimit),count:votes[c.id]||0})),
       vote:this.votes.get(id),ready:[...this.ready],tableRules:window.TableNode?.publicRules(this.pack,this.game,true),
       cover:this.pack.cover||this.game,limits:this.limits(),title:this.pack.title||null,
-      players:this.users().map(({id,name,bot,avatar})=>({id,name,bot,avatar}))}
+      players:this.users().map(({id,name,bot,avatar,botLevel,botStyle})=>({id,name,bot,avatar,...(bot&&botLevel?{botLevel,botStyle}:{})}))}
   }
   broadcast(){
     this.tick()
@@ -338,6 +351,26 @@ window.TableRoom=class TableRoom{
     for(const [id,p] of this.seats)emit(id,this.snapshot(p))
     for(const [id,p] of this.audience)emit(id,this.snapshot(null,p.role,id))
   }
+  // No game revision or turn changes. Only seated players receive room messages.
+  sendHistory(peer){
+    if(this.chatLog.length&&this.seats.has(peer))this.send(peer,{kind:'chatHistory',entries:this.chatLog})
+  }
+  postChat(id,msg){
+    const player=this.users().find(p=>p.id===id&&!p.bot)
+    if(!player||this.local||this.interrupted||this.handingOver||typeof msg.text!=='string'||msg.text.length>240)return false
+    const text=msg.text.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()
+    if(!text)return false
+    const now=Date.now(),recent=(this.chatRates.get(id)||[]).filter(ts=>ts>now-5000)
+    if(recent.length>=5)return false
+    this.chatRates.set(id,[...recent,now])
+    const entry={seq:(this.chatLog.at(-1)?.seq||0)+1,name:player.name,time:now,text}
+    this.chatLog.push(entry)
+    if(this.chatLog.length>32)this.chatLog.shift()
+    for(const peer of this.seats.keys())this.send(peer,{kind:'chat',entry})
+    this.onChat?.(entry)
+    this.checkpoint?.()
+    return true
+  }
   receive(id,m){
     if(!m||typeof m!=='object')return
     if(m.kind==='join')return this.arrive(id,m)
@@ -347,11 +380,16 @@ window.TableRoom=class TableRoom{
     if(m.kind==='sync'){
       this.boardPeers.delete(id)
       this.send(id,this.snapshot(p||null,this.audience.get(id)?.role,id))
+      if(p)this.sendHistory(id)
       return
     }
     if(m.kind==='routeReady'&&this.game==='route'&&this.party&&m.session===this.party.uid){this.boardPeers.add(id);return}
     if(m.kind==='leave'){this.close(id);return}
     if(!p)return
+    if(m.kind==='chat'){
+      if(!this.postChat(p,m))this.send(id,{kind:'chatWait'})
+      return
+    }
     if(m.kind==='vote'||m.kind==='ready')return this.ballot(p,m)
     if(m.kind!=='act'||!this.party||!Number.isSafeInteger(m.seq))return
     if(this.acked.get(id)>=m.seq)return

@@ -101,7 +101,12 @@
   if(!pane||!slot||!bar)return
   const title=bar.parentElement.querySelector('.bar-title')
   if(tiny.matches&&title)title.append(pane)
-  else if(compact.matches)bar.prepend(pane)
+  else if(compact.matches){
+   // A rotation reuses the scale button. A full repaint inserts it after docking.
+   const scale=bar.querySelector('.pt-size-button')
+   if(scale)scale.after(pane)
+   else bar.prepend(pane)
+  }
   else if(pane.parentElement!==slot)slot.append(pane)
   slot.hidden=pane.parentElement!==slot
   dockScores(pane,slot)
@@ -119,11 +124,13 @@
   }).filter(Boolean)
   if(!rows.length)return body
   const latest=rows[0],desktop=wide.matches
-  const list=rows.map(({by,detail,player})=>'<li>'+(player?avatar(player):'<span class="moves-system">'+icon('flag')+'</span>')+
+  // Only moves in the seat's public journal may be highlighted.
+  const rival=rows.findIndex(r=>r.player&&r.player.id!==id)
+  const list=rows.map(({by,detail,player},i)=>(i===rival?'<li class="moves-rival">':'<li>')+(player?avatar(player):'<span class="moves-system">'+icon('flag')+'</span>')+
     '<div><bdi>'+esc(by)+'</bdi><span>'+esc(detail)+'</span></div></li>').join('')
   return '<div class="with-moves"><aside aria-label="'+title+'"><details class="moves" data-draft="moves-'+(desktop?'wide':'small')+'"'+(desktop?' open':'')+'>'+
     '<summary title="'+title+'" aria-label="'+title+'">'+icon('clock')+'<b>'+title+'</b><span class="moves-short">'+t('Журнал','Log')+'</span>'+
-    '<span class="moves-latest">'+esc(latest.by)+' · '+esc(latest.detail)+'</span>'+icon('arrow')+'</summary>'+
+    '<span class="moves-latest'+(rival===0?' moves-rival':'')+'">'+esc(latest.by)+' · '+esc(latest.detail)+'</span>'+icon('arrow')+'</summary>'+
     '<ol tabindex="0" aria-label="'+title+'">'+list+'</ol></details></aside><div class="moves-board">'+body+'</div></div>'
  }
  // Keep a reader's place when the next bot acts, but follow new events at the top.

@@ -186,38 +186,87 @@
   const bonus=(marriages[0]||0)+(marriages[1]||0)*0.45
   return aces*21+tens+Math.min(15,aces*6+5)+(aces||v.rules.firstMeld?bonus:bonus*0.55)
  }
- function bot(s,id){
+ function bot(s,id,players){
   if(!can(s,id))return null
   const v=view(s,id),step=v.rules.bidStep
+  const {botLevel:level,botStyle:style}=players?.find(p=>p.id===id)||{}
+  const risk=style==='careful'?-1:style==='bold'?1:0
+  const count=k=>v.hand.filter(c=>suit(c)===k).length
   const choose=(cards,weight)=>cards.reduce((a,b)=>weight(b)>weight(a)?b:a)
   const held=pairs(v.hand,v.rules)
   // With four aces, try to win the first trick without breaking the set.
   const preserve=c=>rank(c)===5&&held.includes('aces')?40:held.some(k=>inPair(c,k))?18:0
   const keep=c=>value(c)+rank(c)*0.25+preserve(c)
+  // Controls in the same suit make tens safer and give us a way to announce.
+  // Never count a hidden kitty or an opponent's hand in a bid.
+  const goal=()=>{
+   if(level==='easy')return 67+v.hand.filter(c=>rank(c)===5).length*12+held.length*22+12*risk
+   if(level!=='hard')return estimate(v)+risk*12
+   const aces=v.hand.filter(c=>rank(c)===5).length
+   const controls=suits.reduce((n,k)=>{
+    const ace=v.hand.includes(6*k+5),ten=v.hand.includes(6*k+4)
+    return n+(ace?21:0)+(ten?(ace?19:count(k)>=2?10:4):0)
+   },0)
+   const bonuses=held.map(k=>prices[k]*(k==='aces'&&!v.rules.firstMeld ? .55 : 1)).sort((a,b)=>b-a)
+   const entry=v.rules.firstMeld||aces?1:.45
+   // A second marriage depends on winning the lead again.
+   return Math.min(120,controls+5+aces*3)+(bonuses[0]||0)*entry+(bonuses[1]||0)*entry*.35+
+    risk*14-(v.phase==='bid'?10:0)
+  }
   switch(v.phase){
    case 'bid':{
-    const goal=estimate(v)+(v.barrel[id]?12:0)
-    return v.bid+step<=goal?{kind:'bid',value:v.bid+step}:{kind:'pass'}
+    const ceiling=goal()+(v.barrel[id]?12:0)
+    return v.bid+step<=ceiling?{kind:'bid',value:v.bid+step}:{kind:'pass'}
    }
    case 'pickup':return {kind:'pickup'}
    case 'pass':{
-    const weight=c=>-keep(c)+(v.hand.filter(x=>suit(x)===suit(c)).length===1?2:0)
+    if(level==='easy')return {kind:'give',card:choose(v.hand,c=>-value(c))}
+    const weight=c=>{
+     const k=suit(c),singleton=count(k)===1
+     if(level!=='hard')return -keep(c)+(singleton?2:0)
+     // Avoid giving both halves of a marriage away. Keep guarded tens.
+     const guarded=rank(c)===4&&v.hand.includes(c+1)
+     return -keep(c)-(guarded?10:0)+(singleton?4+risk:0)-
+      (held.includes(k)&&rank(c)>=4?4:0)
+    }
     return {kind:'give',card:choose(v.hand,weight)}
    }
    case 'contract':{
-    let goal=Math.floor((estimate(v)-12)/step)*step
-    if(v.barrel[id])goal=Math.max(120,goal)
-    return {kind:'contract',value:Math.max(v.bid,goal)}
+    // Leave room for an opponent to win one valuable trick.
+    const margin=level==='hard'?30:12
+    let target=Math.floor((goal()-margin)/step)*step
+    if(v.barrel[id])target=Math.max(120,target)
+    return {kind:'contract',value:Math.max(v.bid,target)}
    }
    case 'play':{
     if(v.pairs.length)return {kind:'meld',suit:choose(v.pairs,k=>prices[k])}
+    if(level==='easy'){
+     const card=v.trick.length?v.legal[0]:choose(v.legal,rank)
+     return {kind:'play',card}
+    }
     let card
     if(!v.trick.length){
-     const weight=c=>rank(c)*3+(suit(c)===v.trump?1:0)-preserve(c)
+     const weight=c=>{
+      const trump=suit(c)===v.trump
+      let score=rank(c)*3+(trump?1+risk*3:0)-preserve(c)
+      if(level==='hard'){
+       // An ace played on the preceding trick makes its ten high.
+       if(rank(c)===4){
+        if(v.last?.cards.some(x=>x.card===c+1))score+=4
+        else if(!v.hand.includes(c+1))score-=4
+       }
+       if(trump&&rank(c)===5)score+=5
+      }
+      return score
+     }
      card=choose(v.legal,weight)
     }else{
-     const best=highest(v).card,wins=v.legal.filter(c=>beats(c,best,v.trump))
-     if(!wins.length)card=choose(v.legal,c=>-keep(c))
+     const best=highest(v),wins=v.legal.filter(c=>beats(c,best.card,v.trump))
+     // Feed valuable cards to the other defender if they already hold
+     // the trick. Only visible plays influence this decision.
+     if(level==='hard'&&v.trick.length===2&&id!==v.declarer&&best.id!==v.declarer&&!wins.length)
+      card=choose(v.legal,c=>value(c)-preserve(c)-(rank(c)===5?15:0))
+     else if(!wins.length)card=choose(v.legal,c=>-keep(c))
      else if(v.trick.length===2)card=choose(wins,c=>2*value(c)-keep(c))
      else card=choose(wins,c=>rank(c))
     }

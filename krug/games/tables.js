@@ -70,7 +70,7 @@
      if(s.done)s.winners=players.filter(p=>(s.roles[p.id]==='shadow')===(s.winner==='shadow')).map(p=>p.id)
      return true
    },
-   bot:(s,id)=>Games.town.bot(s,id),
+   bot:(s,id,players)=>Games.town.bot(s,id,players),
    view(s,id,players,n){return Games.town.view(s,id,players,mafiaConfig(n))},
    render(v,u){
     const t=u.t

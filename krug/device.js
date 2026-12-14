@@ -18,9 +18,12 @@
   window.canEditGames=editorAvailable()
   // Keep the game interpreter and the authoring workspace independent.
   // In the portable HTML, both optional scripts are already embedded.
+  const source=document.currentScript?.src
+  const revision=source&&new URL(source).searchParams.get('build')
   let pending
   const load=(path,css=false)=>new Promise((resolve,reject)=>{
     const el=document.createElement(css?'link':'script')
+    if(revision)path+='?build='+encodeURIComponent(revision)
     if(css){el.rel='stylesheet';el.href=path}else el.src=path
     el.onload=resolve
     el.onerror=()=>{el.remove();reject(new Error(path))}

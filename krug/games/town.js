@@ -79,11 +79,37 @@
       done:s.done,turn:s.turn,phase:s.phase,winner:s.winner,news:s.news,results:s.results,options:targets(s,id),
       waiting:Object.hasOwn(s.choices,id),total:Object.keys(s.choices).length,runoff:s.runoff.length>0}
   }
-  function bot(s,id){
+  function bot(s,id,players){
     const opts=targets(s,id)
     if(!opts.length)return null
-    const goodGuess=opts.filter(x=>s.roles[id]==='scout'&&(s.phase==='night'?!(x in s.seen):s.seen[x]))
-    return {type:'choose',target:pick(goodGuess.length?goodGuess:opts)}
+    const {botLevel:level,botStyle:style}=players?.find(p=>p.id===id)||{}
+    const role=s.roles[id],night=s.phase==='night'
+    if(level==='easy'||opts.length===1)return {type:'choose',target:pick(opts)}
+    let pool=opts
+    if(role==='scout'){
+      const suspects=opts.filter(x=>night?!(x in s.seen):s.seen[x])
+      if(suspects.length)pool=suspects
+      else if(level==='hard'&&!night){
+        const unknown=opts.filter(x=>!(x in s.seen))
+        if(unknown.length)pool=unknown
+      }
+    }
+    // Vote totals are public. Only a shadow can identify their own teammates.
+    if(role==='shadow'&&!night){
+      const outsiders=opts.filter(x=>s.roles[x]!=='shadow')
+      if(outsiders.length)pool=outsiders
+    }
+    if(role==='doctor'&&night){
+      if(style==='careful')pool=[id]
+      else if(style==='bold')pool=opts.filter(x=>x!==id)
+    }
+    if(level==='hard'&&pool.length>1){
+      const votes=x=>s.results.find(r=>r[0]===x)?.[1]||0
+      const avoidFocus=night&&role==='shadow'||style==='bold'&&!night
+      const best=(avoidFocus?Math.min:Math.max)(...pool.map(votes))
+      pool=pool.filter(x=>votes(x)===best)
+    }
+    return {type:'choose',target:pick(pool)}
   }
   function setup({pack:p,t}){
     return '<div class="fields">'+[
