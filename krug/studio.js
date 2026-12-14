@@ -591,7 +591,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
  const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
  const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча · 1001','Thousand · 1001'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
- const numericSelects=new Set(['stat','variable','amount','value','deckSize','target','bidStep','barrelDeals','bolts','mustBeat','firstMeld','difficulty'])
+ const numericSelects=new Set(['stat','variable','amount','value','deckSize','target','bidStep','barrelDeals','bolts','mustBeat','firstMeld','aceMeld','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
    return ruleControls('',p,scenarioKeys,{
@@ -626,7 +626,9 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')},0,
       t('Соперник заказчика получает болт, если за раздачу не взял ни одной взятки.','A defender earns a bolt for taking no tricks in a deal.')],
     mustBeat:[t('Перебивать старшей картой','Play a higher card when possible'),{0:t('По желанию','Optional'),1:t('Обязательно','Required')},0],
-    firstMeld:[t('Марьяж первым ходом','Marriage on the first lead'),{0:t('Запрещён','Not allowed'),1:t('Разрешён','Allowed')},0]
+    firstMeld:[t('Марьяж первым ходом','Marriage on the first lead'),{0:t('Запрещён','Not allowed'),1:t('Разрешён','Allowed')},0],
+    aceMeld:[t('Четыре туза · +200','Four aces · +200'),{0:t('Выключено','Off'),1:t('Включено','On')},1,
+      t('Объявите четыре туза перед ходом с туза. Козырь не меняется. Нужна взятка, если марьяж первым ходом запрещён.','Declare four aces before leading an ace. Trump stays the same. You need a trick unless first-lead marriages are allowed.')]
    }
    return ruleControls(k,n,TableNode.optionKeys(n.rules),options)
  }

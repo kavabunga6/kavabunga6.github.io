@@ -1,15 +1,19 @@
 'use strict'
 // Three-seat Thousand. Only the host sees the undealt talon and all three hands.
 ;(()=>{
- const ids=['p0','p1','p2'],suits=[0,1,2,3],prices=[60,80,40,100]
- const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[0,3],mustBeat:[0,1],firstMeld:[0,1]}
+ const ids=['p0','p1','p2'],suits=[0,1,2,3],prices={0:60,1:80,2:40,3:100,aces:200}
+ const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[0,3],mustBeat:[0,1],firstMeld:[0,1],aceMeld:[1,0]}
  const valid=n=>Object.entries(options).every(([key,values])=>n[key]===undefined||values.includes(n[key]))
  const next=id=>ids[(ids.indexOf(id)+1)%3]
  const map=fn=>Object.fromEntries(ids.map(id=>[id,fn(id)]))
  const zero=()=>map(()=>0)
  const suit=c=>Math.floor(c/6),rank=c=>c%6,value=c=>[0,2,3,4,10,11][rank(c)]
- const inPair=(c,k)=>suit(c)===k&&(rank(c)===2||rank(c)===3)
- const pairs=hand=>suits.filter(k=>hand.includes(k*6+2)&&hand.includes(k*6+3))
+ const inPair=(c,k)=>k==='aces'?rank(c)===5:suit(c)===k&&(rank(c)===2||rank(c)===3)
+ function pairs(hand,rules){
+  const held=suits.filter(k=>hand.includes(k*6+2)&&hand.includes(k*6+3))
+  if(rules.aceMeld!==0&&suits.every(k=>hand.includes(k*6+5)))held.push('aces')
+  return held
+ }
  const byCard=(a,b)=>a-b
  const beats=(c,best,trump)=>suit(c)===suit(best)?rank(c)>rank(best):suit(c)===trump
  const highest=s=>s.trick.reduce((a,b)=>beats(b.card,a.card,s.trump)?b:a)
@@ -34,15 +38,9 @@
   return s
  }
  const can=(s,id)=>!s.done&&id===s.turn
- function maxBid(s,id){
-  if(!can(s,id)||!['bid','contract'].includes(s.phase))return 0
-  const limit=pairs(s.hands[id]).reduce((sum,k)=>sum+prices[k],120)
-  // After the exchange the original bid remains binding, even for a broken pair.
-  return s.phase==='contract'?Math.max(s.bid,limit):limit
- }
  function available(s,id){
   if(!can(s,id)||s.phase!=='play'||s.trick.length||s.pending!==null)return []
-  return s.tricks[id]||s.rules.firstMeld?pairs(s.hands[id]):[]
+  return s.tricks[id]||s.rules.firstMeld?pairs(s.hands[id],s.rules):[]
  }
  function legal(s,id){
   if(!can(s,id))return []
@@ -77,7 +75,8 @@
     else if(own&&made&&s.contract>=120)s.barrel[id]=0
     else delta=--s.barrel[id]?0:-120
    }
-   s.total[id]+=delta
+   // Keep saved scores numeric even after repeated extreme losses.
+   s.total[id]=Math.max(Number.MIN_SAFE_INTEGER,s.total[id]+delta)
    if(s.total[id]>=goal){
     if(!s.winners.length){
      s.winners.push(id)
@@ -96,7 +95,7 @@
  function play(s,id,card){
   const meld=s.pending
   if(meld!==null){
-   s.trump=meld
+   if(meld!=='aces')s.trump=meld
    s.score[id]+=prices[meld]
    s.melds[id].push(meld)
    s.pending=null
@@ -114,11 +113,11 @@
  }
  function act(s,id,a){
   if(!can(s,id)||!a||typeof a!=='object'||Array.isArray(a))return false
-  const bidOK=()=>Number.isInteger(a.value)&&a.value%s.rules.bidStep===0&&a.value<=maxBid(s,id)
+  const bidOK=()=>Number.isSafeInteger(a.value)&&a.value%s.rules.bidStep===0
   switch(s.phase){
    case 'bid':
     if(a.kind==='pass')s.passed.push(id)
-    else if(a.kind==='bid'&&a.value>s.bid&&bidOK()){
+    else if(a.kind==='bid'&&bidOK()&&a.value>s.bid){
      s.bidder=id
      s.bid=a.value
     }else return false
@@ -152,7 +151,7 @@
     }
     return true
    case 'contract':
-    if(a.kind!=='contract'||a.value<s.bid||!bidOK())return false
+    if(a.kind!=='contract'||!bidOK()||a.value<s.bid)return false
     s.contract=a.value
     s.phase='play'
     return true
@@ -172,9 +171,9 @@
   const {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
    trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result}=s
   return {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
-   trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result,
+   trick,last,score,tricks,melds,total,barrel,bolts,rules:{aceMeld:1,...rules},target,done,winners,result,
    hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
-   legal:legal(s,id),pairs:available(s,id),maxBid:maxBid(s,id)}
+   legal:legal(s,id),pairs:available(s,id)}
  }
 
 
@@ -182,7 +181,7 @@
  // because we must regain the lead with both cards still in hand.
  function estimate(v){
   const cards=v.hand,aces=cards.filter(c=>rank(c)===5).length
-  const marriages=pairs(cards).map(k=>prices[k]).sort((a,b)=>b-a)
+  const marriages=pairs(cards,v.rules).map(k=>k==='aces'&&!v.rules.firstMeld?prices.aces/2:prices[k]).sort((a,b)=>b-a)
   const tens=cards.filter(c=>rank(c)===4).reduce((sum,c)=>sum+(cards.includes(c+1)?15:8),0)
   const bonus=(marriages[0]||0)+(marriages[1]||0)*0.45
   return aces*21+tens+Math.min(15,aces*6+5)+(aces||v.rules.firstMeld?bonus:bonus*0.55)
@@ -191,12 +190,14 @@
   if(!can(s,id))return null
   const v=view(s,id),step=v.rules.bidStep
   const choose=(cards,weight)=>cards.reduce((a,b)=>weight(b)>weight(a)?b:a)
-  const held=pairs(v.hand)
-  const keep=c=>value(c)+rank(c)*0.25+(held.some(k=>inPair(c,k))?18:0)
+  const held=pairs(v.hand,v.rules)
+  // With four aces, try to win the first trick without breaking the set.
+  const preserve=c=>rank(c)===5&&held.includes('aces')?40:held.some(k=>inPair(c,k))?18:0
+  const keep=c=>value(c)+rank(c)*0.25+preserve(c)
   switch(v.phase){
    case 'bid':{
     const goal=estimate(v)+(v.barrel[id]?12:0)
-    return v.bid+step<=Math.min(v.maxBid,goal)?{kind:'bid',value:v.bid+step}:{kind:'pass'}
+    return v.bid+step<=goal?{kind:'bid',value:v.bid+step}:{kind:'pass'}
    }
    case 'pickup':return {kind:'pickup'}
    case 'pass':{
@@ -206,13 +207,13 @@
    case 'contract':{
     let goal=Math.floor((estimate(v)-12)/step)*step
     if(v.barrel[id])goal=Math.max(120,goal)
-    return {kind:'contract',value:Math.max(v.bid,Math.min(v.maxBid,goal))}
+    return {kind:'contract',value:Math.max(v.bid,goal)}
    }
    case 'play':{
     if(v.pairs.length)return {kind:'meld',suit:choose(v.pairs,k=>prices[k])}
     let card
     if(!v.trick.length){
-     const weight=c=>rank(c)*3+(suit(c)===v.trump?1:0)-(held.some(k=>inPair(c,k))?16:0)
+     const weight=c=>rank(c)*3+(suit(c)===v.trump?1:0)-preserve(c)
      card=choose(v.legal,weight)
     }else{
      const best=highest(v).card,wins=v.legal.filter(c=>beats(c,best,v.trump))

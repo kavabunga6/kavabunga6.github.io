@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.19.4'
+const version='0.19.5'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -178,6 +178,7 @@ function go(next,remember=true){
 function back(){
  if(closing)return
  if(page==='home'&&closeLibraryMenu())return
+ if($('#ts-meld[open]'))return $('#ts-meld').close()
  const editorModal=$('#card-looks[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open]')
  if(editorModal){
    if(editorModal.requestClose)editorModal.requestClose()
@@ -534,7 +535,8 @@ function myRoomsPage(){
 }
 function unfinishedGames(){
  return unfinished().map(s=>'<article class="my-game panel">'+saveSummary(s)+
-  cmd('resume:'+s.uid,t('Продолжить','Continue'),'play')+'</article>').join('')
+  '<div class="my-game-actions">'+cmd('resume:'+s.uid,t('Продолжить','Continue'),'play')+
+  cmd('drop:'+s.uid,t('Удалить','Delete'),'trash','danger','aria-label="'+esc(t('Удалить','Delete')+' · '+saveNumber(s))+'"')+'</div></article>').join('')
 }
 function roomHero(){
  const latest=myRooms.list()[0],recent=latest?null:unfinished()[0]||saves.find(s=>!s.state.done)
@@ -707,6 +709,7 @@ function ruleFields(group){
   bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')}],
   mustBeat:[t('Перебивать старшей','Play a higher card'),{0:t('По желанию','Optional'),1:t('Обязательно','Required')}],
   firstMeld:[t('Марьяж первым ходом','Marriage on first lead'),{0:t('Запрещён','Not allowed'),1:t('Разрешён','Allowed')}],
+  aceMeld:[t('Четыре туза · +200','Four aces · +200'),{0:t('Выключено','Off'),1:t('Включено','On')}],
   variant:[t('Вид нард','Variant'),{long:t('Длинные','Long Narde'),short:t('Короткие','Backgammon')},['long','short'],'long'],
   first:[t('Первый ход','First move'),{roll:t('По броску костей','Opening roll'),white:t('Белые','White'),black:t('Чёрные','Black')},['roll','white','black'],'roll'],
   matchPoints:[t('Очков для победы в матче','Match points to win'),null,range(1,11),7],
@@ -745,6 +748,7 @@ function ruleSummary(fields){
    if(f.key==='bolts')info.push(t('Штраф за болты','Bolt penalty'))
    if(f.key==='mustBeat')info.push(t('Перебивать обязательно','Must beat'))
    if(f.key==='firstMeld')info.push(t('Марьяж с первого хода','First-lead marriage'))
+   if(f.key==='aceMeld')info.push(t('Четыре туза +200','Four aces +200'))
   }
   return info.join(' · ')
  }
@@ -1671,7 +1675,12 @@ function pageBody(){
    case 'menu':return '<div class="hero mini"><div class="stack"><h2>'+tableTitle()+'</h2></div>'+gameArt(snapshot.game,snapshot)+'</div><div class="panel stack pause-actions">'+cmd('back',t('Продолжить','Continue'),'play','primary')+(!trial?cmd('myRooms',titles().rooms,'users'):'')+(host?(!room.party.state.done?cmd('pause',room.manualPause?t('Снять паузу','Resume game'):t('Пауза для всех','Pause for everyone'),'clock'):'')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('save',t('Сохранить','Save game'),'save')+copyNotice()+(!trial?cmd('archiveNow',t('Скачать партию','Download save'),'down'):''):'')+cmd('settings',titles().settings,'settings')+cmd('help',titles().help,'book')+problemButton()+cmd('exit',closingRoom()?t('Закрыть комнату','Close room'):mode!=='local'?t('Выйти из комнаты','Leave room'):t('Выйти из партии','Leave game'),'close','danger')+'</div>'
    case 'exit':return exitPanel()
    case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
-   case 'drop':return saveSummary(saves.find(x=>x.uid===saveId))+confirmText(t('Эту партию нельзя будет восстановить.','This saved game cannot be recovered.'),'dropOK')
+   case 'drop':{
+     const s=saves.find(x=>x.uid===saveId)
+     const warning=s.manual?t('Эту копию нельзя будет восстановить.','This copy cannot be recovered.'):
+       t('Автосохранение будет удалено с этого устройства. Другие партии и ручные копии останутся.','This autosave will be deleted from this device. Other games and manual copies will remain.')
+     return saveSummary(s)+confirmText(warning,'dropOK')
+   }
    case 'error':return '<p>'+esc(trouble)+'</p>'+(mode==='bt'?cmd('appSettings',t('Настройки приложения','App settings'),'settings')+cmd('btSettings',t('Настройки Bluetooth','Bluetooth settings')):'')+cmd('retry',t('Повторить','Try again'),'link','primary')+problemButton()+cmd('leave',t('В меню','Main menu'))
  }
  return ''
@@ -2285,7 +2294,16 @@ function handle(cmdName){
  case 'export':if(canEdit)exportPack();return
  case 'forgetOK':packs.splice(editing,1);store('packs',packs);return leave()
  case 'drop':saveId=v;return go('drop')
- case 'dropOK':return changeSave(saves.filter(s=>s.uid!==saveId))
+ case 'dropOK':{
+   if(page!=='drop')return
+   // Preserve changes made in other tabs while the confirmation was open.
+   const latest=saveList(),selected=latest.find(s=>s.uid===saveId)
+   if(!selected||selected.time!==saves.find(s=>s.uid===saveId)?.time){
+     saves=latest;back()
+     return show(t('Список сохранений изменился. Проверьте его ещё раз.','Saves have changed. Check the list again.'))
+   }
+   return changeSave(latest.filter(s=>s.uid!==saveId))
+ }
  case 'renameSave':saveId=v;go(k);return $('#copy-name input')?.select()
  case 'loadArchive':if(!GameArchive.supported())return show(archiveIssue('unsupported'));return $('#archive-file').click()
  case 'archive':return chooseBackup(saves.find(s=>s.uid===v))
@@ -2343,6 +2361,19 @@ root.addEventListener('click',e=>{
  if(!b||b.disabled)return
  if(b.closest('[data-catalog]'))return catalog.click(b.closest('[data-catalog]'))
  if(b.closest('[data-evening]'))return evenings.click(b.closest('[data-evening]'))
+ if(b.hasAttribute('data-ts-meld'))return $('#ts-meld').showModal()
+ if(b.closest('#ts-meld')){
+   if(b.dataset.reject){$('#ts-meld [role=status]').textContent=b.dataset.reject;return}
+   $('#ts-meld').close()
+   if(!b.dataset.act)return
+ }
+ if(b.dataset.tsStep){
+   const amount=b.form.elements.value
+   if(b.dataset.tsStep==='1')amount.stepUp()
+   else amount.stepDown()
+   amount.dispatchEvent(new Event('input',{bubbles:true}))
+   return
+ }
  if(b.dataset.go==='tvInfo')return toggleTV(b)
  if(b.closest('.library-menu'))closeLibraryMenu()
  if(b.dataset.reject)return show(b.dataset.reject)
@@ -2375,6 +2406,13 @@ root.addEventListener('submit',e=>{
  e.preventDefault()
  const form=e.target
  const values=Object.fromEntries(new FormData(form))
+ if(form.matches('.ts-amount')){
+   const act=JSON.parse(form.dataset.act)
+   const amount=form.elements.value
+   if(!Number.isSafeInteger(amount.valueAsNumber))return show(t('Введите целое число очков.','Enter a whole number of points.'))
+   act.move.value=amount.valueAsNumber
+   return sendAct(act,form)
+ }
  if(form.dataset.act)return sendAct({...JSON.parse(form.dataset.act),...values},form)
  switch(form.id){
   case 'archive-box':return processArchive(form,values)

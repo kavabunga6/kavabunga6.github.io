@@ -69,7 +69,7 @@
    case 'pickup':return t('Забирает прикуп · 3 карты','Takes the kitty · 3 cards')
    case 'give':return t('Передаёт карту → ','Passes a card → ')+name(e.target)
    case 'contract':return t('Заказ ','Contract ')+e.n
-   case 'meld':return t('Объявляет марьяж ','Declares a marriage ')+suits[e.n]+' · +'+[60,80,40,100][e.n]
+   case 'meld':return e.n==='aces'?t('Тузовый марьяж · +200','Ace marriage · +200'):t('Объявляет марьяж ','Declares a marriage ')+suits[e.n]+' · +'+[60,80,40,100][e.n]
    case 'play':return t('Играет ','Plays ')+ranks[e.n%6]+suits[Math.floor(e.n/6)]
    case 'trick':return t('Берёт взятку · +','Takes the trick · +')+e.n
    case 'made':return t('Выполняет заказ · ','Makes the contract · ')+e.n

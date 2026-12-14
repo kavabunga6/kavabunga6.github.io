@@ -1,18 +1,29 @@
 .ts-game .cl-head{position:relative;z-index:3}
 .ts-game .cl-head strong{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
-.ts-actions,.ts-picks,.ts-bonuses{display:grid;align-items:stretch;gap:8px;grid-auto-rows:1fr}
+.ts-actions,.ts-bonuses{display:grid;align-items:stretch;gap:8px;grid-auto-rows:1fr}
 .ts-actions{position:relative;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:100%}
 .ts-actions .btn{min-height:44px;height:100%;padding:7px 12px;line-height:1.15;justify-content:center;gap:6px;margin:0}
-.ts-more{min-width:0}
-.ts-more summary.btn{width:100%}
-.ts-more summary.btn:after{margin-inline:2px;flex:none}
-.ts-picks{
-  position:absolute;z-index:2;right:0;top:calc(100% + 6px);width:min(24rem,100vw - 42px);
-  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;
-  max-height:min(310px,47dvh);overflow-y:auto;overscroll-behavior:contain;
-  grid-template-columns:repeat(auto-fit,minmax(3.35rem,1fr));box-shadow:0 12px 30px #120d3444
+.ts-actions:has(.ts-amount){display:flex;gap:8px;align-items:stretch}
+.ts-actions:has(.ts-amount) .btn{height:auto;min-width:44px;white-space:nowrap}
+.ts-amount{
+ display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;
+ flex:1;min-width:0;width:20rem;align-items:stretch;margin:0
 }
-.ts-picks .btn{padding-inline:3px}
+.ts-amount input{
+ appearance:textfield;-moz-appearance:textfield;min-width:0;width:100%;min-height:44px;
+ font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;
+ padding:4px 2px;border-radius:0;position:relative
+}
+.ts-amount input::-webkit-inner-spin-button,.ts-amount input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ts-amount input:focus{z-index:1}
+.ts-amount .btn[data-ts-step]{padding-inline:0;border-radius:12px 0 0 12px;border-inline-end:0}
+.ts-amount input+.btn[data-ts-step]{border-radius:0 12px 12px 0;border-inline-end:1px solid var(--line);border-inline-start:0}
+.ts-amount .btn[type=submit]{margin-inline-start:8px}
+@container(max-width:23rem){
+ .ts-actions:has(.ts-amount){gap:5px}
+ .ts-amount .btn[type=submit]{margin-inline-start:5px}
+ #app .ts-actions:has(.ts-amount) .btn{font-size:min(.88rem,4.55cqw);padding-inline:6px}
+}
 .ts-game .pt-meta,.ts-call,.ts-trump,.ts-bonuses span,.ts-contract{display:flex;align-items:center;justify-content:center;gap:6px}
 .ts-game .pt-meta{gap:4px 14px}
 .ts-call{max-width:100%}
@@ -20,6 +31,7 @@
 .ts-call span{max-width:14ch}
 .ts-call b,.ts-contract .ico{color:#ffdc89}
 .ts-contract{font-weight:730;font-size:1.3rem;text-align:center;padding-block:12px}
+.ts-suit.red{color:#c12b40}
 .ts-suit{font:normal 1.12em/1 Georgia,serif;color:#241940;background:#fff2d6;display:inline-grid;place-items:center;min-width:1.3em;padding:3px;border-radius:6px}
 .ts-call b{font-size:1.2em}
 .ts-target{border:1px solid #fff6;border-radius:20px;padding:2px 8px;white-space:nowrap;font-size:.86em}
@@ -45,7 +57,7 @@
 .ts-bonuses>span{padding:7px 4px;background:var(--soft);border-radius:12px;font-weight:650}
 @container(max-width:34rem){
  .ts-actions{width:100%}
- .ts-actions:has(.ts-more:nth-child(2)+button){grid-template-columns:1.28fr 1fr .8fr}
+ .ts-amount{width:auto}
  .ts-actions .btn{padding-inline:6px;font-size:.88rem}
  .ts-game .pt-meta{font-size:.84rem;gap:4px 9px}
  .ts-bonuses{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -64,8 +76,9 @@
  .ts-center .cl-note{font-size:.78rem}
 }
 @media(max-height:520px) and (min-width:560px){
- .ts-game .ts-actions .btn{padding-inline:4px}
- .ts-picks{width:min(100%,24rem)}
+ #app .ts-game .ts-actions:has(.ts-amount) .btn{font-size:min(.88rem,2.4vw);padding-inline:4px}
+ .ts-actions:has(.ts-amount){gap:5px}
+ .ts-amount .btn[type=submit]{margin-inline-start:5px}
 }
 
 /* Once the auction ends, revealed cards belong to the hand, not a second pile. */
@@ -101,3 +114,46 @@
  .ts-game .ts-take .btn{font-size:.92rem;padding:6px 12px}
  .ts-center:has(.ts-take){gap:6px}
 }
+
+/* Make the declaration discoverable at the table, even without card hints. */
+.ts-actions .ts-declare{white-space:nowrap;overflow-wrap:normal}
+.ts-declare .ico:last-child{width:1em;height:1em}
+.ts-bonuses>.ts-aces{grid-column:1/-1}
+body:has(#ts-meld[open]){overflow:hidden}
+#ts-meld{
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+ padding:clamp(14px,3vw,24px);width:min(30rem,calc(100% - 24px));margin:auto;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 70px #08082240;container-type:inline-size
+}
+#ts-meld::backdrop{background:#08091da8}
+#ts-meld[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#ts-meld h2{font-size:1.28rem}
+#ts-meld p{font-size:.94rem;line-height:1.4;color:var(--muted)}
+#ts-meld .ts-why{padding:.75em 1em;color:var(--ink);border-radius:12px;background:var(--soft)}
+#ts-meld .ts-suits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+#ts-meld .btn{min-height:46px;gap:7px;padding:8px 12px}
+#ts-meld .ts-suits .btn{justify-content:flex-start;text-transform:capitalize}
+#ts-meld .ts-suits b{margin-inline-start:auto}
+#ts-meld .btn[data-act]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+#ts-meld:has([data-reject]) .btn[data-act]{background:var(--surface);border-color:var(--line);color:var(--ink)}
+#ts-meld .btn:disabled{opacity:.64}
+#ts-meld [role=status]{color:var(--danger)}
+#ts-meld [role=status]:empty{display:none}
+@media(min-width:520px) and (max-height:460px){
+ #ts-meld[open]{width:min(48rem,calc(100% - 24px));padding:12px 16px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ts-meld>*{grid-column:1/-1}
+ #ts-meld p{font-size:.875rem;line-height:1.28}
+ #ts-meld h2{font-size:1.1rem}
+ #ts-meld .ts-suits{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #ts-meld .ts-suits .btn{display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 6px;padding:5px}
+ #ts-meld .ts-suits .btn>span:nth-child(2){grid-row:2;grid-column:1/-1}
+ #ts-meld .ts-aces{grid-column:1}
+ #ts-meld .ts-aces~.quiet{grid-column:2}
+ #ts-meld [role=status]{order:1}
+}
+@container(max-width:21rem){
+ #ts-meld .ts-suits .btn{display:grid;grid-template-columns:auto auto;justify-content:center;padding-inline:5px}
+ #ts-meld .ts-suits .btn>span:nth-child(2){grid-row:2;grid-column:1/-1}
+}
+

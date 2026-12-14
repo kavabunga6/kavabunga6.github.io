@@ -55,15 +55,15 @@
   }
 
   const ranks=['9','J','Q','K','10','A'],suits=['♣','♦','♠','♥'],values=[0,2,3,4,10,11],bonuses=[60,80,40,100]
-  function rules(t,target,{bidStep=5,barrelDeals=3,bolts=0,mustBeat=0,firstMeld=0}={}){
+  function rules(t,target,{bidStep=5,barrelDeals=3,bolts=0,mustBeat=0,firstMeld=0,aceMeld=1}={}){
     const goal=target-1,barrel=goal-120
     return [
       t('Цель','Goal'),
       t('Наберите '+goal+' очков. Победителю записывают '+target+'. Играют трое. Каждому раздают по семь карт, ещё три кладут в прикуп.',
         'Reach '+goal+' points to win. A win is recorded as '+target+'. Three players get seven cards each. The remaining three cards form the kitty.'),
       t('Торги','Bidding'),
-      t('Первый игрок автоматически ставит 100. В каждой раздаче первым становится следующий по кругу. Повышайте ставку с шагом '+bidStep+' или пасуйте до конца торгов. Без марьяжа можно ставить до 120. Каждая пара короля и дамы одной масти увеличивает предел на свою стоимость.',
-        'The opening bid of 100 rotates each deal. Raise in steps of '+bidStep+' or pass for the rest of the auction. The maximum is 120 plus the value of any king and queen pairs of the same suit in your hand.'),
+      t('Первый игрок автоматически ставит 100. В каждой раздаче первым становится следующий по кругу. Повышайте ставку с шагом '+bidStep+' или пасуйте до конца торгов. Сумму выбираете сами, карты в руке её не ограничивают.',
+        'The opening bid of 100 rotates each deal. Raise in steps of '+bidStep+' or pass for the rest of the auction. You choose the amount regardless of the cards in your hand.'),
       t('Прикуп и заказ','Kitty and contract'),
       t('После двух пасов победитель торгов открывает прикуп, забирает его и отдаёт каждому сопернику по одной карте втайне от другого. Затем оставляет свою ставку или повышает её. Это заказ. Заказчик ходит первым.',
         'After two players pass, the high bidder reveals the kitty, takes it and gives one card privately to each opponent. They keep or raise their bid to set the contract and lead the first trick.'),
@@ -72,9 +72,10 @@
         'Cards rank A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Follow suit if you can. Otherwise play a trump if you have one, or any card if you don’t. The highest trump wins, or the highest card of the suit led. The winner leads next.')+
         (mustBeat?t(' Если можете перебить старшую карту, вы обязаны это сделать.',' You must beat the winning card if possible.'):t(' Перебивать не обязательно.',' You need not beat the winning card.')),
       t('Марьяжи','Marriages'),
-      t('В начале козыря нет. Перед своим заходом можно объявить короля и даму одной масти и сыграть одну из этих карт. Эта масть станет козырем до следующего объявления. Можно сыграть и без объявления.',
-        'There is no trump at first. You may announce a king and queen of the same suit before leading either card. That suit becomes trump until another marriage is announced. You can also play without announcing.')+
-        (firstMeld?t(' Марьяж можно объявить уже первым ходом.',' You may announce on the first lead.'):t(' Перед объявлением нужно взять хотя бы одну взятку.',' Win at least one trick before announcing.')),
+      t('В начале козыря нет. Начиная взятку с королём и дамой одной масти на руке, нажмите «Объявить марьяж». Выберите масть и сыграйте её короля или даму. Вы получите очки за марьяж, а выбранная масть станет козырем. Без объявления козырь не меняется.',
+        'There is no trump at first. When leading with a king and queen of one suit in hand, choose “Declare marriage”, select the suit and play its king or queen. You earn the marriage points and that suit becomes trump. Playing without declaring leaves trump unchanged.')+
+        (aceMeld?t(' Если у вас четыре туза, выберите «Четыре туза» и зайдите с любого туза. Вы получите 200 очков. Козырь останется прежним.',' With all four aces in hand, choose “Four aces” and lead any ace to score 200 points without changing trump.'):'')+
+        (firstMeld?t(' Марьяж можно объявить уже первым ходом.',' You may declare on the first lead.'):t(' Перед объявлением нужно взять хотя бы одну взятку.',' Win at least one trick before declaring.')),
       t('Счёт','Scoring'),
       t('Если заказчик набрал обещанные очки без округления, ему прибавляют заказ, иначе вычитают его. Соперникам засчитывают набранные очки с округлением до ближайших пяти.',
         'The bidder adds the contract value for making the bid and loses it otherwise. The actual points are checked without rounding. Opponents score their points rounded to the nearest five.'),
@@ -99,8 +100,12 @@
     const button=(a,label,primary=false,error='')=>'<button type="button" class="btn'+(primary&&hints?' primary':'')+'" '+
       (error?reject(error):data(a))+'>'+label+'</button>'
     const suitMark=k=>'<span class="ts-suit'+(k%2?' red':'')+'" aria-label="'+suitNames[k]+'">'+suits[k]+'</span>'
-    const pair=k=>suitMark(k)+' +'+bonuses[k]
+    const aces=v.rules?.aceMeld!==0
+    const aceName=t('Тузовый марьяж','Ace marriage')
+    const pair=k=>k==='aces'?t('Четыре туза','Four aces')+' +200':suitMark(k)+' +'+bonuses[k]
+    const bonusName=k=>k==='aces'?aceName+' +200':suits[k]+' +'+bonuses[k]
     const badCard=c=>{
+      if(v.pending==='aces')return t('После тузового марьяжа зайдите с любого туза.','Lead an ace after declaring four aces.')
       if(v.pending!=null)return t('После объявления сыграйте короля или даму этой масти.','Lead the king or queen you just announced.')
       const first=v.trick[0]?.card
       if(v.rules?.mustBeat&&v.legal.some(x=>Math.floor(x/6)===Math.floor(c/6)))return t('Нужно перебить старшую карту.','You must beat the winning card.')
@@ -132,28 +137,40 @@
     if(pickup&&mine)status=v.first===id&&v.bid===100?
       t('Стартовая ставка 100 сделана автоматически. Оба соперника спасовали.','Your opening bid of 100 was automatic. Both opponents passed.'):
       t('Оба соперника спасовали. Прикуп ваш.','Both opponents passed. The kitty is yours.')
-    let actions='',extra=''
+    let actions='',meldDialog=''
     if(mine&&(bid||order)){
-      const kind=bid?'bid':'contract',min=v.bid+(bid?step:0),max=hints?v.maxBid:400
-      const choose=(value,label)=>button({kind,value},label||value,true,value>v.maxBid?
-        t('С этими картами можно поставить не больше ','Your maximum bid is ')+v.maxBid+'.':'')
-      if(min<=max)actions+=choose(min,(bid?t('Ставлю ','Bid '):t('Заказ ','Play for '))+min)
-      if(min<max){
-        const higher=[]
-        for(let i=min+step;i<=max;i+=step)higher.push(choose(i))
-        actions+='<details class="ts-more"><summary class="btn">'+t('Выше','Raise')+'</summary><div class="ts-picks">'+higher.join('')+'</div></details>'
-      }
+      const kind=bid?'bid':'contract',min=v.bid+(bid?step:0)
+      const adjust=dir=>'<button type="button" class="btn" data-ts-step="'+dir+'" aria-label="'+
+        (dir>0?t('Увеличить на ','Increase by '):t('Уменьшить на ','Decrease by '))+step+'">'+icon(dir>0?'plus':'minus')+'</button>'
+      const label=bid?t('Ставка','Bid'):t('Заказ','Contract')
+      actions='<form class="ts-amount" '+data({kind})+'>'+adjust(-1)+
+        '<input type="number" inputmode="numeric" name="value" required autocomplete="off" min="'+min+'" step="'+step+'" value="'+min+
+        '" data-draft="ts-'+kind+'-'+v.number+'-'+min+'" aria-label="'+label+t(', минимум ',', minimum ')+min+t(', шаг ',', step ')+step+'">'+
+        adjust(1)+'<button type="submit" class="btn primary">'+(bid?t('Ставлю','Bid'):t('Заказать','Confirm'))+'</button></form>'
       if(bid)actions+=button({kind:'pass'},t('Пас','Pass'))
     }
-    if(play&&mine&&lead&&v.pending==null&&(v.tricks[id]||v.rules?.firstMeld)){
-      const declare=k=>button({kind:'meld',suit:k},(hints&&v.pairs.length===1?t('Объявить ','Declare '):'')+pair(k),true,
-        v.pairs.includes(k)?'':t('Нужны король и дама этой масти.','You need the king and queen of this suit.'))
-      if(hints&&v.pairs.length){
-        if(v.pairs.length>1)status=t('Ваш ход · Марьяж','Your lead · Marriage')
-        actions=v.pairs.map(declare).join('')
+    if(play&&mine&&v.pending==null){
+      const canLead=lead&&(v.tricks[id]||v.rules?.firstMeld)
+      const offer=canLead&&(!hints||v.pairs.length>0)
+      const label=t('Объявить марьяж','Declare marriage')
+      const why=!lead?t('Объявить марьяж можно только в начале своей взятки. Сейчас нужно ответить на ход.','You can only declare when leading. Follow the current trick first.'):
+        !canLead?t('Сначала возьмите хотя бы одну взятку. В этой партии марьяж первым ходом запрещён.','Win a trick first. First-lead declarations are off in this game.'):
+        !offer?t('На руке нет подходящих карт.','There is no marriage in your hand.'):''
+      actions='<button type="button" class="btn ts-declare'+(offer&&hints?' primary':'')+'" data-ts-meld aria-haspopup="dialog" aria-controls="ts-meld">'+
+        icon('crown')+(offer?label:t('Марьяж','Marriage'))+(offer?'':icon('help'))+'</button>'
+      const declare=k=>{
+        const error=k==='aces'?t('Нужны все четыре туза.','You need all four aces.'):t('Нужны король и дама этой масти.','You need the king and queen of this suit.')
+        const attrs=v.pairs.includes(k)?data({kind:'meld',suit:k}):!canLead||hints?'disabled':reject(error)
+        const caption=k==='aces'?pair(k):suitMark(k)+'<span>'+suitNames[k]+'</span><b>+'+bonuses[k]+'</b>'
+        return '<button type="button" class="btn'+(k==='aces'?' ts-aces':'')+'" '+attrs+'>'+caption+'</button>'
       }
-      if(!hints)extra='<details class="panel"><summary>'+icon('crown')+t('Объявить марьяж','Announce a marriage')+
-        '</summary><div class="cl-rows">'+suits.map((_,k)=>declare(k)).join('')+'</div></details>'
+      meldDialog='<dialog id="ts-meld" autofocus aria-labelledby="ts-meld-title" aria-describedby="ts-instructions">'+
+        '<h2 id="ts-meld-title">'+(offer?label:t('Как объявить марьяж','How to declare'))+'</h2>'+
+        (why?'<p class="ts-why">'+why+'</p>':'')+
+        '<p id="ts-instructions">'+t('Если на руке король и дама одной масти, выберите её и зайдите с одной из этих карт. Масть станет козырем.','Choose a suit and lead its king or queen. You must hold both. The selected suit becomes trump.')+'</p>'+
+        '<div class="ts-suits">'+suits.map((_,k)=>declare(k)).join('')+'</div>'+
+        (aces?'<p class="ts-ace-help">'+t('С четырьмя тузами выберите «Четыре туза» и зайдите с любого туза. Козырь не изменится.','With all four aces, declare an ace marriage and lead any ace. Trump stays unchanged.')+'</p>'+declare('aces'):'')+
+        '<p role="status"></p><button type="button" class="btn quiet">'+(offer?t('Отмена','Cancel'):t('Понятно','Got it'))+'</button></dialog>'
     }
     if(result){
       status=v.result.made?t('Заказ выполнен','Contract made'):t('Заказ не выполнен','Contract missed')
@@ -177,7 +194,7 @@
       const notes=[],values=[v.tricks[k],v.score[k]]
       if(v.barrel[k])notes.push(t('Бочка · ','Barrel · ')+v.barrel[k])
       if(v.rules?.bolts&&v.bolts?.[k])notes.push(t('Болты · ','Bolts · ')+v.bolts[k]+'/'+v.rules.bolts)
-      if(v.melds[k].length)notes.push(v.melds[k].map(a=>suits[a]+' +'+bonuses[a]).join(' '))
+      if(v.melds[k].length)notes.push(v.melds[k].map(bonusName).join(' '))
       if(result)values.push(signed(v.result.delta[k]))
       return {notes,values:[...values,v.total[k]]}
     },result)
@@ -204,7 +221,7 @@
       }
     }else if(order){
       lane='<div class="ts-contract">'+icon('crown')+t('Торги выиграны','Bidding complete')+'</div>'
-      note=mine&&hints?t('Оставьте ставку или повысьте её.','Keep your bid or raise it.'):''
+      note=mine?t('Заказ от '+v.bid+' · шаг '+step,'Contract from '+v.bid+' · step '+step):''
     }else if(play){
       const last=!v.trick.length&&v.last&&v.pending==null
       const trick=last?v.last.cards:v.trick
@@ -213,8 +230,9 @@
       lane=row(cards)
       const meld=v.pending??trick[0]?.meld??(last?v.last.meld:null)
       if(last)note=t('Взятка · ','Last trick · ')+you(v.last.winner)+' +'+v.last.points
-      if(meld!=null)note+=(note?' · ':'')+t('Марьяж ','Marriage ')+suits[meld]+' +'+bonuses[meld]
-      if(mine&&hints&&v.pending!=null)status+=t(' · Король или дама ',' · King or queen ')+suits[v.pending]
+      if(meld!=null)note+=(note?' · ':'')+(meld==='aces'?'':t('Марьяж ','Marriage '))+bonusName(meld)
+      if(mine&&v.pending!=null)status=v.pending==='aces'?t('Зайдите с любого туза','Lead any ace'):
+        t('Зайдите с короля или дамы ','Lead the king or queen of ')+suits[v.pending]
     }else lane=scores
     const center='<div class="cl-center ts-center">'+lane+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const table=ui.table?ui.table({seats,turn:result?null:v.turn,meta,center}):'<div class="cl-mat">'+meta+center+'</div>'
@@ -224,9 +242,9 @@
       v.hand.map(c=>card(c,true)).join('')+'</div></div>':''
     const help=rules(t,v.target,v.rules)
     return '<section class="cl-game ts-game"><div class="cl-head"><strong role="status">'+status+'</strong>'+
-      (actions?'<div class="ts-actions">'+actions+'</div>':'')+'</div>'+table+hand+(result?'':scores)+(extra?'<div class="cl-options">'+extra+'</div>':'')+
+      (actions?'<div class="ts-actions">'+actions+'</div>':'')+'</div>'+table+hand+(result?'':scores)+
       '<details class="panel ts-help" data-draft="thousand-rules"><summary>'+icon('book')+t('Правила и подсчёт очков','Rules and scoring')+
       '</summary>'+help.map((line,i)=>(i%2?'<p>'+line+'</p>':'<h4>'+line+'</h4>')+
-       (i===9?'<div class="ts-bonuses">'+suits.map((_,k)=>'<span>'+pair(k)+'</span>').join('')+'</div>':'')).join('')+'</details></section>'
+       (i===9?'<div class="ts-bonuses">'+suits.map((_,k)=>'<span>'+pair(k)+'</span>').join('')+(aces?'<span class="ts-aces">'+pair('aces')+'</span>':'')+'</div>':'')).join('')+'</details></section>'+meldDialog
   }
 })()

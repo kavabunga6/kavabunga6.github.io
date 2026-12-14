@@ -46,7 +46,9 @@
 .my-room[data-state=away] .my-room-meta span{color:var(--gold)}
 .my-rooms .my-room-actions{align-items:stretch}
 .my-room-actions .round{color:var(--muted);background:var(--soft)}
-.my-room-actions>.primary,.my-game>.btn{min-width:9rem}
+.my-room-actions>.primary{min-width:9rem}
+.my-game-actions{display:grid;grid-auto-rows:1fr;gap:8px;min-width:10rem}
+.my-game-actions .btn{min-height:46px;padding-inline:12px;gap:7px;overflow-wrap:normal}
 .my-room-actions small{max-width:14rem}
 .my-rooms-create,.room-exit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .my-rooms-create .btn,.room-exit-actions .btn{min-width:0;overflow-wrap:normal}
@@ -54,6 +56,7 @@
 @media(max-width:40rem){
  .my-room,.my-game{grid-template-columns:minmax(0,1fr);gap:12px}
  .my-room-actions>.primary{flex:1;min-width:0}
+ .my-game-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));min-width:0}
  .my-room-actions small{max-width:none}
  .my-rooms-create,.room-exit-actions{grid-template-columns:minmax(0,1fr);gap:8px}
  .my-rooms-heading h2{font-size:1.12rem}
