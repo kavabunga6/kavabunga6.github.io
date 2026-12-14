@@ -97,7 +97,7 @@
   return '<svg class="art" viewBox="0 0 480 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg>'
  }
  const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-z0-9а-я]/gi,'')
- window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,play,save,edit,download,has,share,rating,cmd})=>{
+ window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,play,save,edit,download,has,share,rating,ratingBadge,cmd})=>{
   const saved=read('catalogFavorites',[])
   const favorites=new Set(Array.isArray(saved)?saved.filter(k=>typeof k==='string'):[])
   let query='',seats=0,liked=false,current='',scroll=0,items=[],locale=''
@@ -140,6 +140,19 @@
    return illustration(id)||window.art(id==='pier-clock'?'story':p.cover||p.game)
   }
   const action=(key,kind,text,style='',attrs='')=>'<button type="button" class="btn '+style+'" data-catalog="'+esc(key)+'" '+attrs+'>'+icon(kind)+(text?'<span>'+esc(text)+'</span>':'')+'</button>'
+  function toggleFavorite(id){
+   if(!/^[a-z0-9_-]{1,64}$/.test(id))return false
+   const next=new Set(favorites)
+   if(next.has(id))next.delete(id)
+   else next.add(id)
+   if(!store('catalogFavorites',[...next])){
+    show(t('Не удалось сохранить избранное.','Could not save your favourites.'))
+    return false
+   }
+   if(next.has(id))favorites.add(id)
+   else favorites.delete(id)
+   return true
+  }
   function star(item){
    const on=favorites.has(item.id)
    const label=(on?t('Убрать из избранного','Remove from favourites'):t('В избранное','Add to favourites'))+' · '+item.p.title
@@ -160,7 +173,7 @@
    const {id,p,level}=item
    return '<article class="cat-tile" data-entry="'+id+'" '+(matches(item)?'':'hidden')+'>'+
     '<button type="button" class="cat-open" data-catalog="open:'+id+'">'+
-    '<span class="cat-picture">'+art(item)+(level!==undefined?'<span class="cat-level">'+labels().difficulty[level]+'</span>':'')+'</span>'+
+    '<span class="cat-picture">'+art(item)+ratingBadge(id)+(level!==undefined?'<span class="cat-level">'+labels().difficulty[level]+'</span>':'')+'</span>'+
     '<strong>'+esc(p.title)+'</strong>'+facts(item)+'</button>'+star(item)+'</article>'
   }
   function grid(){
@@ -259,12 +272,7 @@
     window.scrollTo(0,0)
     body.querySelector('h2').focus({preventScroll:true})
    }else if(key==='star'){
-    const next=new Set(favorites)
-    if(next.has(id))next.delete(id)
-    else next.add(id)
-    if(!store('catalogFavorites',[...next]))return show(t('Не удалось сохранить избранное.','Could not save your favourites.'))
-    if(next.has(id))favorites.add(id)
-    else favorites.delete(id)
+    if(!toggleFavorite(id))return
     button.outerHTML=star(item)
     refresh()
     const focus=body.querySelector('[data-catalog="star:'+id+'"]')
@@ -278,7 +286,14 @@
     if(button.isConnected&&has?.(item.p))body.innerHTML=detail(item)
    }
   }
-  return {render,click,input,back,
+  return {render,click,input,back,art,toggleFavorite,
+   isFavorite:id=>favorites.has(id),
+   favoriteItems(){load();return items.filter(item=>favorites.has(item.id))},
+   playFavorite(id){
+    load()
+    const item=items.find(item=>item.id===id)
+    if(item&&favorites.has(id))play(copy(item.p),true)
+   },
    reloadFavorites(){
     favorites.clear()
     const saved=read('catalogFavorites',[])

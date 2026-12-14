@@ -83,3 +83,37 @@
  .ts-game .ts-actions .btn{padding-inline:4px}
  .ts-picks{width:min(100%,24rem)}
 }
+
+/* Once the auction ends, revealed cards belong to the hand, not a second pile. */
+.ts-give,.ts-who,.ts-history>div,.ts-history b,.ts-legend{display:flex;align-items:center;justify-content:center;gap:10px}
+.ts-give{max-width:100%;width:fit-content;justify-self:center;align-self:center;margin-inline:auto;padding:10px 16px;gap:14px;background:#08292c66;border:1px solid #ffffff36;border-radius:20px}
+.ts-give-step{white-space:nowrap;font-size:.88rem;color:#ffe9ac;font-weight:720}
+.ts-who{min-width:0;text-align:left}
+.ts-who>span{display:grid;min-width:0;gap:1px}
+.ts-who .pt-avatar{width:42px}
+.ts-history small,.ts-who small{color:#d2f3e9;font-weight:500;line-height:1.2}
+.ts-who bdi{font-size:1.17rem;font-weight:730;line-height:1.25;overflow-wrap:anywhere}
+.ts-history{display:grid;justify-items:center;gap:7px;line-height:1.2}
+.ts-history b{background:#fff2d6;color:#241940;padding:4px 8px;gap:1px;border-radius:8px;white-space:nowrap}
+.ts-history .ts-suit{padding:0;min-width:0}
+.ts-legend{gap:6px;color:var(--gold);font-size:.87em;white-space:nowrap;font-weight:550}
+.ts-legend:before{content:'';height:10px;width:10px;border-radius:50%;background:#ffbb37;box-shadow:0 0 0 1px #ad6606}
+.ts-game .cl-pocket h3:has(.ts-legend){flex-wrap:wrap;row-gap:5px}
+#app .ts-game .cl-hand .ts-picked{box-shadow:0 0 0 2px #fbb335,0 5px 15px #16122555}
+#app .ts-game .cl-hand .ts-picked:after{content:'';position:absolute;z-index:2;pointer-events:none;left:5%;top:32%;width:13%;aspect-ratio:1;border-radius:50%;background:#ffbe35;box-shadow:0 0 0 1px #a86103,0 0 0 2px #fff}
+@media(max-width:640px),(max-height:540px){
+ .ts-give{padding:6px 9px;gap:8px;border-radius:14px}
+ .ts-who{gap:7px}
+ .ts-who .pt-avatar{width:32px}
+ .ts-who bdi{font-size:1rem}
+ .ts-give-step,.ts-who small{font-size:.76rem}
+
+ .ts-history>div{gap:5px}
+}
+.ts-take{display:flex;justify-content:center}
+.ts-game .ts-take .btn{min-height:44px;background:#ffda8b;color:#271a3c;border-color:transparent;padding:9px 18px;font-size:1rem}
+@media(max-height:560px),(max-width:480px){
+ .ts-center:has(.ts-take) .ts-tablecards{--ts-w:clamp(38px,8.5dvh,64px)}
+ .ts-game .ts-take .btn{font-size:.92rem;padding:6px 12px}
+ .ts-center:has(.ts-take){gap:6px}
+}

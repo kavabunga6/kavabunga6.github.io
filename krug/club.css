@@ -304,7 +304,7 @@
  .club-bar .btn,.club-bar .gc-nav .btn{min-height:max(44px,2.8em);border-radius:.84em;padding:.5em 1em;gap:.5em}
  .club-bar .btn.round{width:max(44px,2.8em);padding:.5em}
  .club-bar .round .ico{width:1.26em;height:1.26em}
- [data-page=home] .shell{grid-template-columns:auto minmax(0,1fr) auto auto;align-content:start;column-gap:1.1em;padding-block:0 1em}
+ [data-page=home] .shell{grid-template-columns:auto minmax(9em,1fr) auto auto;align-content:start;column-gap:.8em;padding-block:0 1em}
  [data-page=home] .shell>*{grid-column:1/-1}
  [data-page=home] .club{border-radius:1.55em;padding:1.15em 2.5em;min-height:10.1em}
  [data-page=home] .club-content{gap:1em}
@@ -319,7 +319,7 @@
  .library-search{grid-column:2;width:100%}
  .library-head .inline{grid-column:4;gap:.5em;flex-wrap:nowrap}
  [data-page=home] .tabs{grid-column:3;gap:.45em;justify-content:center}
- .tabs .tab,.library-action{min-height:var(--library-control);padding:.45em .88em;font-size:.925em;gap:.42em;white-space:nowrap}
+ .tabs .tab,.library-action{min-height:var(--library-control);padding:.45em .75em;font-size:.925em;gap:.42em;white-space:nowrap}
  .library-action{border-radius:.85em}
  [data-page=home] .shelf{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:var(--shelf-row,auto);gap:1.05em}
  [data-page=home] .cover{border-radius:1.1em;grid-template-rows:var(--cover-rows,auto 1fr)}
@@ -330,12 +330,12 @@
  [data-page=home] .cover-meta>span{gap:.36em}
  [data-page=home] .cover-meta .ico{width:1.23em;height:1.23em}
  /* Stretch only an unfiltered three-row shelf. Longer libraries scroll naturally. */
- [data-page=home] .shell:has(.shelf>.cover:nth-child(13)):not(:has(.cover:nth-child(19),.cover[hidden],.shelf[hidden])){
+ [data-page=home] .shell:has(.shelf>.library-tile:nth-child(13)):not(:has(.library-tile:nth-child(19),.cover[hidden],.shelf[hidden])){
   flex:1;grid-template-rows:auto auto 1fr;--shelf-row:minmax(min-content,1fr);
   --cover-rows:1fr auto;--jacket-ratio:auto;--jacket-min:5.5vw
  }
  /* Leave room for three rows of captions even when a fourth row follows. */
- [data-page=home] .shelf:has(>.cover:nth-child(19)) .jacket{height:clamp(5.5vw,13dvh,7.4vw)}
+ [data-page=home] .shelf:has(>.library-tile:nth-child(19)) .jacket{height:clamp(5.5vw,13dvh,7.4vw)}
 }
 
 /* Tablet libraries follow the available width, including split view. */
@@ -349,6 +349,32 @@
 :root[data-mobile] :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){font-size:max(16px,1rem)}
 :root[data-mobile] .tabs .tab{min-height:44px}
 :root[data-mobile] .bar .round{min-height:44px;min-width:44px}
+/* Compact library: keep every category in view, including after Back. */
+@container library (max-width:57rem){
+ [data-page=home] .tabs{gap:6px;margin-bottom:12px}
+ [data-page=home] .tabs .tab{min-width:44px;min-height:44px;padding-inline:6px}
+}
+@container library (max-width:27rem){
+ [data-page=home] .tabs .tab{flex:auto;max-width:49%}
+ [data-page=home] .tabs:has(>.tab:nth-child(6):last-child) .tab{flex:1 0 25%;min-width:max-content}
+ [data-page=home] .tabs .tab .ico{display:none}
+ [data-page=home] .library-head{margin:12px 0 8px;gap:7px}
+ [data-page=home] .club-bar{padding-block:10px}
+ [data-page=home] .heading.club{padding:12px 14px;min-height:0}
+ [data-page=home] .heading.club .club-content{gap:12px}
+ [data-page=home] .heading.club .club-last{margin-bottom:-5px}
+ [data-page=home] .heading.club .ex-start+h1{max-width:100%}
+}
+@container library (max-width:23rem){
+ [data-page=home] .heading.club .club-last+h1{font-size:1.28rem}
+ [data-page=home] .heading.club .row .btn{flex-basis:max-content;padding-inline:6px}
+ [data-page=home] .heading.club .row .btn .ico{display:none}
+}
+@container library (max-width:18rem){
+ [data-page=home] .tabs .tab{font-size:.77rem;padding-inline:5px}
+ [data-page=home] .heading.club{padding-inline:10px}
+ [data-page=home] .heading.club .row .btn{font-size:.81rem;padding-inline:5px}
+}
 @container library (max-width:60rem){
  :root[data-mobile] .club-bar:has(.gc-nav){flex-wrap:wrap}
  :root[data-mobile] .gc-nav{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -419,4 +445,8 @@
 @media(min-width:58.01rem) and (max-width:70rem){
  .club-bar:has(#online-count:not([hidden])) .build-link span{display:none}
  .club-bar:has(#online-count:not([hidden])) .build-link{padding:0;width:46px;min-width:46px;margin-right:0}
+}
+@container library (min-width:80rem) and (max-width:96rem){
+ [data-page=home] .shell:has(.tabs .tab:nth-child(8)) .library-action{font-size:0;gap:0;min-width:var(--library-control);padding:0}
+ [data-page=home] .shell:has(.tabs .tab:nth-child(8)) .library-action .ico{width:19px;height:19px}
 }

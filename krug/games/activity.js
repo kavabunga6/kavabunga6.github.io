@@ -1,0 +1,148 @@
+'use strict'
+// Public facts only. Never copy a move, a private hand, or a full state into the journal.
+;(()=>{
+ const supported=new Set(['thousand','durak','marriage','war','eights','poker','ochko','backgammon','cards','match','draughts','mafia','town'])
+ const limit=60
+ const ruleOf=(game,pack,s)=>game==='flow'&&s.table?pack.nodes.find(n=>n.id===s.node)?.rules:game
+ const active=(game,state)=>game==='flow'?state.table:state
+ function opening(s){
+  return [{id:'',kind:'deal',n:s.number},{id:s.first,kind:'auto'}]
+ }
+ function history(rule,s){
+  if(Array.isArray(s.activity))return s.activity.slice(-limit)
+  if(rule!=='thousand')return [{id:'',kind:'start'}]
+  // Old saves have no action log. Only reconstruct facts still known to every seat.
+  const list=opening(s)
+  if(s.phase==='bid'&&s.bid===100)for(const id of s.passed)list.push({id,kind:'pass'})
+  else if(s.phase!=='bid'){
+   list.push({id:s.declarer,kind:'won',n:s.bid})
+   if(s.phase!=='pickup')list.push({id:s.declarer,kind:'pickup'})
+   if(s.contract)list.push({id:s.declarer,kind:'contract',n:s.contract})
+  }else if(s.bid>100)list.push({id:s.bidder,kind:'bid',n:s.bid})
+  return list
+ }
+ function thousand(before,after,id,move,push){
+  switch(before.phase){
+   case 'bid':
+    push(move.kind==='pass'?{id,kind:'pass'}:{id,kind:'bid',n:after.bid})
+    if(after.phase==='pickup')push({id:after.declarer,kind:'won',n:after.bid})
+    break
+   case 'pickup':push({id,kind:'pickup'});break
+   case 'pass':push({id,kind:'give',target:before.recipient});break
+   case 'contract':push({id,kind:'contract',n:after.contract});break
+   case 'play':
+    if(move.kind==='meld')push({id,kind:'meld',n:after.pending})
+    else{
+     push({id,kind:'play',n:move.card})
+     if(!after.trick.length)push({id:after.last.winner,kind:'trick',n:after.last.points})
+     if(after.result)push({id:after.declarer,kind:after.result.made?'made':'missed',n:after.contract})
+    }
+    break
+   case 'result':opening(after).forEach(push);break
+  }
+ }
+ function record(party,next,id,action){
+  const {game,state,pack}=party,rule=ruleOf(game,pack,state)
+  if(!supported.has(rule))return
+  const flow=game==='flow'
+  if(flow&&(action.type!=='table'||state.table.done||!next.table))return
+  const before=active(game,state),after=active(game,next),move=flow?action.move:action
+  const events=history(rule,before),push=event=>events.push(event)
+  if(rule==='thousand')thousand(before,after,id,move,push)
+  else CardActivity.record(rule,before,after,id,move,push)
+  after.activity=events.slice(-limit)
+ }
+ function view({game,state,pack}){
+  const rule=ruleOf(game,pack,state)
+  if(!supported.has(rule)||state.paused)return
+  return history(rule,active(game,state))
+ }
+ const suits='♣♦♠♥',ranks=['9','J','Q','K','10','A']
+ function text(e,t,name){
+  switch(e.kind){
+   case 'start':return t('Партия началась','Game started')
+   case 'deal':return t('Раздача ','Deal ')+e.n+t(' · по 7 карт',' · 7 cards each')
+   case 'auto':return t('Ставка 100 · автоматически','Opening bid 100 · automatic')
+   case 'bid':return t('Ставка ','Bids ')+e.n
+   case 'pass':return t('Пас','Passes')
+   case 'won':return t('Выигрывает торги · ','Wins the auction · ')+e.n
+   case 'pickup':return t('Забирает прикуп · 3 карты','Takes the kitty · 3 cards')
+   case 'give':return t('Передаёт карту → ','Passes a card → ')+name(e.target)
+   case 'contract':return t('Заказ ','Contract ')+e.n
+   case 'meld':return t('Объявляет марьяж ','Declares a marriage ')+suits[e.n]+' · +'+[60,80,40,100][e.n]
+   case 'play':return t('Играет ','Plays ')+ranks[e.n%6]+suits[Math.floor(e.n/6)]
+   case 'trick':return t('Берёт взятку · +','Takes the trick · +')+e.n
+   case 'made':return t('Выполняет заказ · ','Makes the contract · ')+e.n
+   case 'missed':return t('Не выполняет заказ · ','Misses the contract · ')+e.n
+   default:return CardActivity.text(e,t,name)
+  }
+ }
+ const tiny=typeof matchMedia==='function'?matchMedia('(max-width:479.98px) and (max-height:630px)'):null
+ const compact=typeof matchMedia==='function'?matchMedia('(min-width:480px) and (max-width:1099.98px)'):null
+ function dock(){
+  const pane=document.querySelector('.moves'),slot=document.querySelector('.with-moves>aside')
+  const bar=document.querySelector('#app[data-page=play]>.bar>.inline')
+  if(!pane||!slot||!bar)return
+  const title=bar.parentElement.querySelector('.bar-title')
+  if(tiny.matches&&title)title.append(pane)
+  else if(compact.matches)bar.prepend(pane)
+  else if(pane.parentElement!==slot)slot.append(pane)
+  slot.hidden=pane.parentElement!==slot
+ }
+ const wide=typeof matchMedia==='function'?matchMedia('(min-width: 1100px)'):null
+ function render(body,events,{players,id,t,icon,esc,avatar}){
+  if(!events?.length)return body
+  const title=t('Журнал ходов','Move history'),system=t('Стол','Table')
+  const name=k=>players.find(p=>p.id===k)?.name||system
+  const rows=events.slice(-limit).reverse().filter(e=>e&&typeof e.kind==='string').map(e=>{
+   const player=players.find(p=>p.id===e.id)
+   const by=player?name(e.id)+(e.id===id?t(' · вы',' · you'):''):system
+   const detail=text(e,t,name)
+   return detail?{by,detail,player} : null
+  }).filter(Boolean)
+  if(!rows.length)return body
+  const latest=rows[0],desktop=wide.matches
+  const list=rows.map(({by,detail,player})=>'<li>'+(player?avatar(player):'<span class="moves-system">'+icon('flag')+'</span>')+
+    '<div><bdi>'+esc(by)+'</bdi><span>'+esc(detail)+'</span></div></li>').join('')
+  return '<div class="with-moves"><aside aria-label="'+title+'"><details class="moves" data-draft="moves-'+(desktop?'wide':'small')+'"'+(desktop?' open':'')+'>'+
+    '<summary title="'+title+'" aria-label="'+title+'">'+icon('clock')+'<b>'+title+'</b><span class="moves-short">'+t('Журнал','Log')+'</span>'+
+    '<span class="moves-latest">'+esc(latest.by)+' · '+esc(latest.detail)+'</span>'+icon('arrow')+'</summary>'+
+    '<ol tabindex="0" aria-label="'+title+'">'+list+'</ol></details></aside><div class="moves-board">'+body+'</div></div>'
+ }
+ // Keep a reader's place when the next bot acts, but follow new events at the top.
+ function preserve(){
+  const ol=document.querySelector('.moves ol')
+  if(!ol)return
+  const item=[...ol.children].find(r=>r.getBoundingClientRect().bottom>ol.getBoundingClientRect().top)
+  return {top:ol.scrollTop,position:item&&ol.scrollTop>1?{end:ol.children.length-[...ol.children].indexOf(item),offset:item.offsetTop-ol.scrollTop}:null,
+   focus:document.activeElement===ol?'ol':document.activeElement===ol.previousElementSibling?'summary':''}
+ }
+ function restore(saved){
+  dock()
+  if(!saved)return
+  const ol=document.querySelector('.moves ol')
+  if(!ol)return
+  const pos=saved.position,row=pos&&ol.children[ol.children.length-pos.end]
+  ol.scrollTop=row?row.offsetTop-pos.offset:saved.top
+  if(saved.focus)ol.parentElement.querySelector(saved.focus)?.focus({preventScroll:true})
+ }
+ if(wide&&typeof document!=='undefined'){
+  compact.addEventListener?.('change',dock)
+  tiny.addEventListener?.('change',dock)
+  wide.addEventListener?.('change',()=>{
+   const pane=document.querySelector('.moves')
+   if(pane){pane.open=wide.matches;pane.dataset.draft='moves-'+(wide.matches?'wide':'small')}
+  })
+  document.addEventListener('click',e=>{
+   const pane=document.querySelector('.moves[open]')
+   if(!wide.matches&&pane&&!pane.contains(e.target))pane.open=false
+  },true)
+  document.addEventListener('keydown',e=>{
+   const pane=document.querySelector('.moves[open]')
+   if(!wide.matches&&pane&&e.key==='Escape'){
+    e.preventDefault();e.stopPropagation();pane.open=false;pane.querySelector('summary').focus()
+   }
+  },true)
+ }
+ window.TableActivity={record,view,render,preserve,restore}
+})()

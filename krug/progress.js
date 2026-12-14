@@ -51,9 +51,19 @@ window.createLocalGames=function({t,esc,read,store,show,gen,passport,prefs,packK
    const r=read('ratings',{})
    return r&&typeof r==='object'&&!Array.isArray(r)?r:{}
  }
+ function score(id){
+   const value=validKey(id)?ratings()[id]:0
+   return Number.isInteger(value)&&value>=1&&value<=5?value:0
+ }
+ function ratingBadge(id){
+   const n=score(id)
+   if(!n)return ''
+   const title=t('Моя оценка','My rating')+' · '+n+'/5'
+   return '<span class="rated-badge" title="'+title+'" aria-label="'+title+'" role="img"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.5 22 9.5 17 14.5 18.2 21.5 12 18.1 5.8 21.5 7 14.5 2 9.5 9 8.5Z"/></svg>'+n+'/5</span>'
+ }
  function rating(id,pack){
    if(!validKey(id))return ''
-   const value=ratings()[id]||0,m=pack?.meta
+   const value=score(id),m=pack?.meta
    const label=t('Моя оценка','My rating')
    return '<div class="local-rating" data-rating="'+id+'"><div><b>'+label+'<span aria-live="polite">'+(value?' · '+value+'/5':'')+'</span></b>'+
      (m?'<small>'+esc(m.author)+' · v'+esc(m.revision)+'</small>':'')+'</div><div role="group" aria-label="'+label+'">'+
@@ -93,5 +103,5 @@ window.createLocalGames=function({t,esc,read,store,show,gen,passport,prefs,packK
    const uid=(party.resultId||party.uid)+(series&&outcome?'-'+state.step:'')
    return {uid,gameId,title:title.slice(0,128),at:evening?.finishedAt||Date.now(),result,awards}
  }
- return {validPack,metadata,gameId,confirmUpdate,rating,rate,receipt}
+ return {validPack,metadata,gameId,confirmUpdate,rating,ratingBadge,rate,receipt}
 }

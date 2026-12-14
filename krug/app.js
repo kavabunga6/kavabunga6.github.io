@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.17.0'
+const version='0.17.1'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -343,7 +343,7 @@ window.addEventListener('pagehide',()=>{
  clearTimeout(countTimer);countRequest?.cancel.abort();countRequest=null;onlinePlayers=null
 })
 const top=()=>{
- const title=titles(),h=short('heart',t('Поддержать разработчика','Support the developer'),'heart','heart')
+ const title=titles(),h=short('heart',t('Поддержать разработчика','Support the developer'),'coffee','heart')
  if(page==='home')return '<header class="bar club-bar"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span class="'+(lang()==='en'?'full':'')+'">'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div><div class="gc-nav">'+cmd('catalog',t('Каталог','Catalog'),'globe')+cmd('evenings',t('Встречи','History'),'clock')+'</div><div class="inline">'+
   (canEdit?cmd('studio','<span>'+title.studio+'</span>','nodes','build-link','aria-label="'+title.studio+'" title="'+title.studio+'"'):'')+
   short('help',title.help,'help','help-link')+h+short('settings',title.settings,'settings')+'</div></header>'
@@ -422,21 +422,31 @@ function gameArt(g,p,key){
  const board=p?.board||p?.v?.board
  return g==='route'?'<img class="art path-cover" alt="" src="'+routeImage(board)+'">':art(key||p?.cover||g)
 }
-function cover(g,p,i,key=''){
+const displayedGames=new Set()
+function heartButton(id,title){
+ const on=catalog.isFavorite(id)
+ const label=(on?t('Убрать из избранного','Remove from favourites'):t('В избранное','Add to favourites'))+' · '+title
+ return cmd('favorite:'+id,'','heart','library-heart','aria-pressed="'+on+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"')
+}
+function cover(g,p,i,key='',extra=null){
  const r=rulesFor(g,p)
  if(!r)return ''
  const file=i===null
- const jump=file?'embedded':key?'example:'+key:i===undefined?'game:'+g:'pack:'+i
+ const jump=extra?'favgame:'+extra.id:file?'embedded':key?'example:'+key:i===undefined?'game:'+g:'pack:'+i
  const own=i!==undefined
  const title=tr(p.title)||gameList()[g][0]
  const aliases=g==='route'?'ходилка поле маршрут board race':own?'':libraryAliases[key||g]||''
  libraryTerms.set(jump,[title,...aliases.split(' ')].map(libraryTerm))
- if((file&&category==='mine')||!inLibraryCategory(g,p,own,key,r))return ''
+ const id=extra?.id||key||localGames.gameId(g,p)
+ if(category==='favorites'){
+  if(!catalog.isFavorite(id)||displayedGames.has(id))return ''
+  displayedGames.add(id)
+ }else if((file&&category==='mine')||!inLibraryCategory(g,p,own,key,r))return ''
  const count=r.min===r.max?r.min:r.min+'–'+r.max
  const tag=canBot(g,p)?'<span class="game-bots">'+icon('bot')+t('Боты','Bots')+'</span>':''
  const mark=file?'<span class="cover-owner">'+icon('folder')+t('Из файла','From file')+'</span>':
   own?'<span class="cover-owner">'+icon('person')+t('Моя игра','My game')+'</span>':''
- return '<button class="cover" data-go="'+esc(jump)+'"><span class="jacket">'+gameArt(g,p,key)+mark+'</span><span class="caption"><b>'+esc(title)+'</b><span class="cover-meta"><span>'+icon('users')+count+'</span>'+tag+'</span></span></button>'
+ return '<article class="library-tile"><button class="cover" data-go="'+esc(jump)+'"><span class="jacket">'+(extra?catalog.art(extra):gameArt(g,p,key))+localGames.ratingBadge(id)+mark+'</span><span class="caption"><b>'+esc(title)+'</b><span class="cover-meta"><span>'+icon('users')+count+'</span>'+tag+'</span></span></button>'+heartButton(id,title)+'</article>'
 }
 function searchGames(){
  const query=libraryTerm(searchText)
@@ -445,7 +455,7 @@ function searchGames(){
  const shelf=$('.shelf')
  let visible=0
  for(const card of shelf.querySelectorAll('.cover')){
-  card.hidden=!matches.has(card.dataset.go)
+  card.parentElement.hidden=card.hidden=!matches.has(card.dataset.go)
   if(!card.hidden)visible++
  }
  shelf.hidden=!visible
@@ -454,7 +464,7 @@ function searchGames(){
  feedback.hidden=!!visible&&!more
  const empty=$('#library-empty')
  empty.hidden=!!visible
- empty.textContent=more?t('Есть совпадения в других категориях','Matches found in other categories'):t('Игры не найдены','No games found')
+ empty.textContent=category==='favorites'&&!query?t('Здесь будут любимые игры. Нажмите на сердечко на обложке в библиотеке или каталоге.','Tap the heart on a game in the library or catalog to add it here.'):more?t('Есть совпадения в других категориях','Matches found in other categories'):t('Игры не найдены','No games found')
  $('#library-more').hidden=!more||!visible
  feedback.querySelector('[data-go=searchAll]').hidden=!more
 }
@@ -462,15 +472,17 @@ function home(){
  const libraryAction=(act,label,img)=>cmd(act,label,img,'library-action','aria-label="'+label+'" title="'+label+'"')
  const title=titles(),recent=saves.find(s=>!s.state.done),examplesHere=examples()
  const order=['town','durak','draughts','backgammon','story','thousand','marriage','rpg','ochko','council','cards','vault','eights','mafia','war','spire','match','whale','poker','market']
- const categories={all:t('Все','All'),deck:t('Карточные','Cards'),company:t('Для компании','Party'),story:t('Сюжетные','Stories'),two:t('На двоих','For two')}
+ const categories={all:t('Все','All'),favorites:t('Избранное','Favourites'),deck:t('Карточные','Cards'),company:t('Для компании','Party'),story:t('Сюжетные','Stories'),two:t('На двоих','For two')}
  if(canEdit)categories.open=t('Со схемой','Open graphs')
  if(packs.length)categories.mine=t('Мои игры','My games')
  if(!categories[category])category='all'
  libraryTerms.clear()
+ displayedGames.clear()
  const games=order.map(k=>sameEmbedded(examplesHere[k])?'':examplesHere[k]?cover('flow',examplesHere[k],undefined,k):Games[k]?cover(k,{}):'').join('')
  const file=embedded&&!packs.some(sameEmbedded)?cover(embedded.game,embedded,null):''
  const saved=file+packs.map((p,i)=>cover(p.game,p,i)).join('')
- const tabs=Object.entries(categories).map(([id,label])=>cmd('filter:'+id,label,id==='open'?'nodes':'','tab','aria-pressed="'+(category===id)+'"')).join('')
+ const extras=category==='favorites'?catalog.favoriteItems().filter(item=>!displayedGames.has(item.id)).map(item=>cover(item.p.game,item.p,undefined,'',item)).join(''):''
+ const tabs=Object.entries(categories).map(([id,label])=>cmd('filter:'+id,label,id==='open'?'nodes':id==='favorites'?'heart':'','tab','aria-pressed="'+(category===id)+'"')).join('')
  const nameOfRecent=recent?name(recent.game,recent.pack):''
  return '<section class="heading club">'+tabletopArt()+'<div class="club-content">'+
   (recent?'<div class="club-last">'+icon('clock')+t('Последняя партия','Latest game')+'<span>· '+when(recent.time)+'</span></div>':'')+
@@ -483,7 +495,7 @@ function home(){
   libraryAction('saves',t('Сохранения','Saves'),'folder')+
   libraryAction('import',t('Импорт игры','Import game'),'upload')+'</div></div>'+
   '<nav class="tabs" aria-label="'+t('Категории игр','Game categories')+'">'+tabs+'</nav>'+
-  '<section class="shelf">'+saved+games+'</section>'+
+  '<section class="shelf">'+saved+games+extras+'</section>'+
   '<div class="panel stack" id="library-feedback" hidden><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
   '<div class="library-options">'+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch',t('Сбросить поиск и фильтр','Clear search and filter'),'close')+'</div></div>'+
   '<div class="home-bottom">'+cmd('help',title.help,'book','quiet')+downloads()+'</div>'
@@ -1247,8 +1259,8 @@ function catalogLink(id){
   '<div class="ticket stack center">'+code+'<span>'+esc(url)+'</span><button type="button" class="btn" data-copy-room="link">'+icon('link')+t('Скопировать ссылку','Copy link')+'</button>'+
   '<small role="status"></small><small>'+ (info.relay||info.guest?t('Открывается в этой сети, пока работает сервер.','Available on this network while the server is running.'):t('Ссылка открывает игру из каталога.','The link opens this game in the catalog.'))+'</small></div></details>'
 }
-const catalog=createCatalog({cmd,rating:localGames.rating,root,t,esc,icon,read,store,show,canEdit,share:catalogLink,has:p=>savedIndex(p)>=0,
-  play(p){pickGame(p.game,null,p);stack=['home','catalog']},
+const catalog=createCatalog({cmd,rating:localGames.rating,ratingBadge:localGames.ratingBadge,root,t,esc,icon,read,store,show,canEdit,share:catalogLink,has:p=>savedIndex(p)>=0,
+  play(p,fromLibrary=false){pickGame(p.game,null,p);if(!fromLibrary)stack=['home','catalog']},
   save(p){
     if(savedIndex(p)>=0)return true
     if(!Games[p.game]?.validate?.(p)||packs.length>=50||!store('packs',[p,...packs])){show(t('Не удалось добавить игру. Проверьте свободное место.','Could not save this game. Check available storage.'));return false}
@@ -1460,6 +1472,7 @@ function play(){
  const tableDone=v.v.table?.done
  ui.standard=!!v.v.series
  let body=Games[v.game].render(v.v,ui)
+ if(v.activity)body=TableActivity.render(body,v.activity,ui)
  if(v.done||tableDone){
    let actions=''
    if(tableDone){
@@ -1551,6 +1564,7 @@ function paint(){
  const scrolls=page==='play'?Array.from(root.querySelectorAll('[data-fan]'),el=>el.scrollLeft):[]
  if(page!=='play')closeScale()
  const passBefore=root.dataset.page===page?root.querySelector('input[name=roomPass]')?.value:''
+ const movesState=page==='play'?TableActivity.preserve():null
  const previousFinale=StoryFinale.preserve()
  const current=root.dataset.page,prevResult=root.querySelector('[data-outcome]')?.dataset.outcome
  if(current==='play'||current==='tools')for(const el of root.querySelectorAll('[data-draft]')){
@@ -1582,7 +1596,7 @@ function paint(){
  if(page==='settings')fitInterface()
  if(waiting&&!host)markBusy()
  if(page==='configure'&&$('.rule-settings'))$('.rule-settings').open=true
- if(page==='play'){PlaySurface.layoutHands(root,scrolls);sizeControl()}
+
  const result=root.querySelector('[data-outcome]')
  if(page==='play'&&result?.id==='story-finale')StoryFinale.mount(snapshot,previousFinale)
  if(result&&!prevResult&&!result.matches('dialog')){
@@ -1611,6 +1625,7 @@ function paint(){
      el.focus({preventScroll:true});if(start!=null)el.setSelectionRange(start,end)
    }
  }
+ if(page==='play'){TableActivity.restore(movesState);PlaySurface.layoutHands(root,scrolls);sizeControl()}
 }
 
 let unsaved=false,pendingFields=[],joinTarget=''
@@ -1727,7 +1742,8 @@ function scheduleBots(s){
      const a=Games[game].bot(s.state,p.id,s.players,s.pack)
      if(a&&Table.apply(s,p.id,a)){commit();break}
    }
- },game==='route'?window.routeBotDelay(s):game==='town'?250:480)
+ },game==='route'?window.routeBotDelay(s):game==='town'?250:
+   s.state.table?.phase==='pickup'?2300:s.state.table?.phase==='bid'&&s.state.table?.talon?1100:480)
 }
 function clearSubmitted(){
  for(const k of pendingFields){
@@ -2011,6 +2027,23 @@ function handle(cmdName){
  case 'passport':return passport.open()
  case 'sources':return sources.open()
  case 'rate':return localGames.rate(v,Number(w))
+ case 'favgame':return catalog.playFavorite(v)
+ case 'favorite':{
+   if(page!=='home'||!catalog.toggleFavorite(v))return
+   const buttons=[...root.querySelectorAll('.library-heart')],index=buttons.indexOf(document.activeElement)
+   if(category==='favorites'){
+    paint()
+    const remaining=root.querySelectorAll('.library-tile:not([hidden]) .library-heart')
+    const focus=remaining[Math.min(Math.max(0,index),remaining.length-1)]||root.querySelector('[data-go="filter:favorites"]')
+    focus?.focus({preventScroll:true})
+   }else for(const b of buttons)if(b.dataset.go==='favorite:'+v){
+    const focus=document.activeElement===b
+    const card=b.closest('.library-tile')
+    b.outerHTML=heartButton(v,card.querySelector('.caption b').textContent)
+    if(focus)card.querySelector('.library-heart').focus({preventScroll:true})
+   }
+   return
+ }
  case 'report':return reportProblem()
  case 'sizing':return openScale()
  case 'hints':setHints(!guideOn());paint();root.querySelector('[data-go=hints]')?.focus({preventScroll:true});return show(guideOn()?t('Подсказки включены','Move hints on'):t('Подсказки выключены','Hints off'))

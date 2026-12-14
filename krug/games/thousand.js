@@ -22,7 +22,7 @@
   }
   const hands=map(()=>cards.splice(0,7).sort(byCard))
   Object.assign(s,{number:s.number+1,phase:'bid',first,turn:next(first),bidder:first,bid:100,
-   passed:[],declarer:null,contract:null,hands,talon:cards,recipient:null,trump:null,
+   passed:[],declarer:null,contract:null,hands,talon:cards,revealedTalon:[],recipient:null,trump:null,
    pending:null,trick:[],last:null,tricks:zero(),score:zero(),melds:map(()=>[]),result:null})
  }
  function init(players,n={}){
@@ -124,13 +124,20 @@
     }else return false
     if(s.passed.length===2){
      s.declarer=s.turn=s.bidder
-     s.hands[s.declarer].push(...s.talon)
-     s.hands[s.declarer].sort(byCard)
-     s.recipient=next(s.declarer)
-     s.phase='pass'
+     s.phase='pickup'
     }else{
      do{s.turn=next(s.turn)}while(s.passed.includes(s.turn))
     }
+    return true
+   case 'pickup':
+    if(a.kind!=='pickup'||id!==s.declarer||s.talon.length!==3)return false
+    // Keep the public reveal separate from actual ownership. A resumed
+    // auction waits here too, until the winning seat accepts the kitty.
+    s.revealedTalon=s.talon.splice(0)
+    s.hands[id].push(...s.revealedTalon)
+    s.hands[id].sort(byCard)
+    s.recipient=next(id)
+    s.phase='pass'
     return true
    case 'pass':
     if(a.kind!=='give'||!s.hands[id].includes(a.card))return false
@@ -140,7 +147,7 @@
     s.recipient=next(s.recipient)
     if(s.recipient===id){
      s.recipient=null
-     s.talon=[]
+     s.talon=[];s.revealedTalon=[]
      s.phase='contract'
     }
     return true
@@ -166,7 +173,7 @@
    trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result}=s
   return {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
    trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result,
-   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:phase==='pass'?s.talon.slice():[],
+   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
    legal:legal(s,id),pairs:available(s,id),maxBid:maxBid(s,id)}
  }
 
@@ -191,6 +198,7 @@
     const goal=estimate(v)+(v.barrel[id]?12:0)
     return v.bid+step<=Math.min(v.maxBid,goal)?{kind:'bid',value:v.bid+step}:{kind:'pass'}
    }
+   case 'pickup':return {kind:'pickup'}
    case 'pass':{
     const weight=c=>-keep(c)+(v.hand.filter(x=>suit(x)===suit(c)).length===1?2:0)
     return {kind:'give',card:choose(v.hand,weight)}

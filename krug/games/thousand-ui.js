@@ -91,7 +91,7 @@
     const name=k=>e(players.find(p=>p.id===k)?.name||'')
     const you=k=>k===id?t('Вы','You'):name(k)
     const mine=!v.done&&v.turn===id
-    const bid=v.phase==='bid',give=v.phase==='pass',order=v.phase==='contract',play=v.phase==='play'
+    const bid=v.phase==='bid',pickup=v.phase==='pickup',give=v.phase==='pass',order=v.phase==='contract',play=v.phase==='play'
     const result=v.phase==='result'
     const lead=play&&!v.trick.length
     const suitNames=t(['трефы','бубны','пики','червы'],['clubs','diamonds','spades','hearts'])
@@ -114,20 +114,24 @@
       const clickable=choosing&&(allowed||!hints)
       const tag=clickable?'button':'span'
       const attr=clickable?' type="button" data-tcard="'+c+'" '+(allowed?data({kind:give?'give':'play',card:c}):reject(badCard(c))):''
-      const color=(k%2?' red':'')+(choosing&&hints?(allowed?' cl-play':' cl-blocked'):'')
-      const title=ranks[r]+' '+suitNames[k]+' · '+t('Очки','Points')+' '+values[r]
+      const picked=owned&&give&&mine&&v.talon.includes(c)
+      const color=(picked?' ts-picked':'')+(k%2?' red':'')+(choosing&&hints?(allowed?' cl-play':' cl-blocked'):'')
+      const title=ranks[r]+' '+suitNames[k]+' · '+t('Очки','Points')+' '+values[r]+(picked?t(' · Из прикупа',' · From the kitty'):'')
       return '<'+tag+attr+' class="cl-card'+color+'" aria-label="'+title+'">'+
         (window.PlaySurface?.face(ranks[r],k)||ranks[r]+suits[k])+'</'+tag+'>'
     }
-    const role=bid?t('Торгуется','Bidding'):give?t('Раздаёт','Passing'):order?t('Заказывает','Deciding'):
+    const role=bid?t('Торгуется','Bidding'):pickup?t('Берёт прикуп','Taking kitty'):give?t('Передаёт','Passing'):order?t('Заказывает','Deciding'):
       lead?t('Ходит','Leading'):t('Отвечает','Responding')
     const seats=players.map(({id:k})=>{
-      const detail=result?'':k===v.turn?role:bid&&v.passed.includes(k)?t('Пас','Passed'):
+      const detail=result?'':k===v.turn?role:(bid||pickup)&&v.passed.includes(k)?t('Пас','Passed'):
         bid&&v.bidder===k?String(v.bid):give&&v.recipient===k?t('Получает','Receiving'):''
       return {id:k,count:v.counts[k],detail,badge:!!detail}
     })
-    let status=mine?(bid?t('Ваша ставка','Your bid'):give?t('Передайте карту · ','Pass a card to ')+name(v.recipient):
+    let status=mine?(bid?t('Ваша ставка','Your bid'):give?t('Выберите карту для передачи','Choose a card to pass'):
       order?t('Ваш заказ','Set your contract'):lead?t('Ваш ход','Your lead'):t('Ваш ответ','Your reply')):role+' · '+name(v.turn)
+    if(pickup&&mine)status=v.first===id&&v.bid===100?
+      t('Стартовая ставка 100 сделана автоматически. Оба соперника спасовали.','Your opening bid of 100 was automatic. Both opponents passed.'):
+      t('Оба соперника спасовали. Прикуп ваш.','Both opponents passed. The kitty is yours.')
     let actions='',extra=''
     if(mine&&(bid||order)){
       const kind=bid?'bid':'contract',min=v.bid+(bid?step:0),max=hints?v.maxBid:400
@@ -157,10 +161,10 @@
     }
 
     const total=t('Итого','Total'),deal=t('Сдача ','Deal ')+v.number
-    const caption=bid?t('Торги','Bidding'):give?t('Прикуп','Kitty'):order?t('Заказ','Contract'):deal
+    const caption=bid?t('Торги','Bidding'):pickup?t('Торги выиграны','Auction won'):give?t('Прикуп взят','Kitty taken'):order?t('Заказ','Contract'):deal
     const contract=play||result?v.contract:v.bid
     const bidder=v.declarer||v.bidder
-    const call='<span class="ts-call"><span>'+you(bidder)+'</span><b>'+contract+'</b></span>'
+    const call='<span class="ts-call"><span>'+((give||pickup)&&mine?t('Ставка','Bid'):you(bidder))+'</span><b>'+contract+'</b></span>'
     const trump=v.trump==null?t('Без козыря','No trump'):t('Козырь ','Trump ')+suitMark(v.trump)
     const meta=(v.target===501?'<span class="ts-target">'+t('До 501','To 501')+'</span>':'')+
       '<span>'+caption+'</span>'+call+(play?'<span class="ts-trump">'+trump+'</span>':'')
@@ -181,10 +185,24 @@
     let lane='',note=''
     if(bid){
       lane=row([pile,pile,pile])
-      note=t('Прикуп','Kitty')
-    }else if(give){
+      note=id===v.first&&v.bid===100?t('Ваша стартовая ставка 100 выставлена автоматически','Your opening bid of 100 was automatic'):t('Прикуп','Kitty')
+    }else if(pickup){
       lane=row(v.talon.map(c=>card(c)))
-      if(!mine)note=t('Карту получает ','Receiving · ')+you(v.recipient)
+      note=mine?'<div class="ts-take">'+button({kind:'pickup'},t('Забрать прикуп','Take kitty'),true)+'</div>':
+        t('Забирает прикуп · ','Taking the kitty · ')+you(v.declarer)
+    }else if(give){
+      if(mine){
+        const recipient=players.find(p=>p.id===v.recipient)
+        const step=v.hand.length===10?1:2
+        lane='<div class="ts-give"><span class="ts-give-step">'+step+' / 2</span>'+
+          '<div class="ts-who">'+(window.PlaySurface?.avatar?.(recipient)||'')+
+          '<span><small>'+t('Карту получает','Receiving a card')+'</small><bdi>'+name(v.recipient)+'</bdi></span></div></div>'
+      }else{
+        // Public information from the auction, never the card privately passed.
+        lane='<div class="ts-history"><small>'+t('В прикупе были','Original kitty')+'</small><div>'+
+          v.talon.map(c=>'<b>'+ranks[c%6]+suitMark(Math.floor(c/6))+'</b>').join('')+'</div></div>'
+        note=t('Карту получает ','Receiving · ')+you(v.recipient)
+      }
     }else if(order){
       lane='<div class="ts-contract">'+icon('crown')+t('Торги выиграны','Bidding complete')+'</div>'
       note=mine&&hints?t('Оставьте ставку или повысьте её.','Keep your bid or raise it.'):''
@@ -202,6 +220,7 @@
     const center='<div class="cl-center ts-center">'+lane+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const table=ui.table?ui.table({seats,turn:result?null:v.turn,meta,center}):'<div class="cl-mat">'+meta+center+'</div>'
     const hand=!result&&v.hand.length?'<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+
+      (give&&mine?'<span class="ts-legend">'+t('Из прикупа','From the kitty')+'</span>':'')+
       (play?t(' · Очки ',' · Points ')+v.score[id]+(v.declarer===id?' / '+v.contract:''):'')+'</h3><div class="cl-hand">'+
       v.hand.map(c=>card(c,true)).join('')+'</div></div>':''
     const help=rules(t,v.target,v.rules)
