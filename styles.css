@@ -282,7 +282,11 @@ h1 {
 [data-id="models"]  { --scene: light-dark(#ebe6ff, #352c59); --position: 0 100%;     --accent: #9173ee; }
 [data-id="widget"]  { --scene: light-dark(#d9f3fb, #1d3d4c); --position: 50% 100%;   --accent: #47afc9; }
 [data-id="space"]   { --scene: light-dark(#ffe5e1, #4a2d38); --position: 100% 100%;  --accent: #f57968; }
+[data-id="smenka"] { --scene: light-dark(#def5e9, #1d4037); --accent: #50b48a; --app-icon: url('./assets/art/smenka.webp'); }
+[data-id="kitten-watch"] { --scene: light-dark(#deeeff, #243e61); --accent: #5da3f2; --app-icon: url('./assets/art/kitten-watch.webp'); }
+[data-id="lasthearth"] { --scene: light-dark(#ffead6, #493025); --accent: #f49551; --app-icon: url('./assets/art/lasthearth.webp'); }
 .artwork {
+  container-type: inline-size;
   position: relative;
   display: grid;
   place-items: center;
@@ -294,6 +298,12 @@ h1 {
   aspect-ratio: 1;
   background: url('./assets/art/projects.webp') var(--position) / 300% 200% no-repeat;
   transition: transform .25s;
+}
+.sprite.app-icon {
+  height: min(68%, 42cqw);
+  background: var(--app-icon) center / contain no-repeat;
+  border-radius: 22%;
+  box-shadow: 0 6px 12px -4px rgb(22 29 55 / .24);
 }
 .artwork .spark { color: var(--accent); }
 .a1 { width: 5.2%; left: 18%; top: 24%; }
@@ -348,6 +358,17 @@ dialog::backdrop { background: rgb(9 12 30 / .57); }
 .close { background: var(--tint); }
 #project-view { background: var(--tint); border-radius: 12px; overflow: hidden; }
 #project-view img { display: block; max-width: 100%; max-height: 46dvh; margin-inline: auto; }
+#project-view:has(img + img) {
+  display: flex;
+  justify-content: center;
+  gap: .75rem;
+  padding: .75rem;
+}
+#project-view img:not(:only-child) {
+  margin: 0;
+  max-width: calc(50% - .375rem);
+  border-radius: .55rem;
+}
 #project-details { margin: 1.25rem 0 1.5rem; color: var(--body); line-height: 1.65; }
 .dialog-actions .button { font-size: .95rem; padding: .82rem 1.25rem; }
 @media (hover: hover) {
@@ -461,7 +482,8 @@ dialog::backdrop { background: rgb(9 12 30 / .57); }
   .filters { width: 100%; gap: .4rem; }
   .filters button { font-size: .805rem; padding-inline: .74rem; min-height: 44px; }
   h2 { font-size: min(7.5vw, 1.95rem); }
-  .dialog-actions .button { flex: 1 1 100%; }
+  .dialog-actions .button { flex: 1 1 100%; text-align: center; }
+  .dialog-actions .review { justify-content: center; width: 100%; }
   .dialog-top h2 { font-size: 1.25rem; }
   .settings { padding: .9rem; }
   .theme-choices label > span { font-size: .74rem; }
@@ -523,6 +545,19 @@ dialog::backdrop { background: rgb(9 12 30 / .57); }
   font-size: .865rem;
 }
 .platform { color: var(--faint); }
+.project-card .project-stack { container: card-footer / inline-size; }
+@container card-footer (width < 14.5rem) {
+  .platform { flex-basis: 100%; }
+}
+.review {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  font-weight: 650;
+  color: var(--body);
+}
+.dialog-actions .review { font-size: .925rem; }
 .quick-link, .sources a {
   display: inline-flex;
   align-items: center;

@@ -5,26 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>Николай Кондрашин — разработчик и Senior SDET</title>
-  <meta name="description" content="Программы для компьютера и Android, проекты с открытым кодом и опыт Николая Кондрашина в автоматизации мобильного тестирования.">
+  <meta name="description" content="Программы для ПК, приложения и игры для Android, проекты с открытым кодом и опыт Николая Кондрашина в автоматизации мобильного тестирования.">
   <link rel="canonical" href="https://kavabunga6.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Николай Кондрашин · Разработчик и Senior SDET">
-  <meta property="og:description" content="Программы для повседневных задач, проекты на GitHub и опыт в автоматизации тестирования Android и iOS.">
+  <meta property="og:description" content="Приложения и игры для Android, программы для ПК, проекты на GitHub и опыт в автоматизации тестирования Android и iOS.">
   <meta property="og:image" content="https://kavabunga6.github.io/assets/art/portfolio.png">
   <meta property="og:url" content="https://kavabunga6.github.io/">
   <link rel="icon" href="./assets/art/terminal.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261215">
   <script>
     try {
       document.documentElement.dataset.theme = localStorage.getItem('theme') || 'system';
     } catch {}
   </script>
-  <script src="./portfolio.js" defer></script>
+  <script src="./portfolio.js?v=20261215" defer></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-github" viewBox="0 0 24 24">
       <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.06 11.06 0 0 1 5.83 0c2.21-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.49 4.49 0 0 1 1.19 3.12c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M4 3.8a1.4 1.4 0 0 1 2.1-1.2l15 8.2a1.4 1.4 0 0 1 0 2.4l-15 8.2A1.4 1.4 0 0 1 4 20.2Z M5 3l12 12M5 21 17 9"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
     </symbol>
     <symbol id="i-sun" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="4.3"/>
@@ -131,7 +137,7 @@
           <span data-text="hello">Привет, я</span>
         </p>
         <h1 id="name"><span data-text="first">Николай</span><br><span data-text="last">Кондрашин</span><span class="period"></span></h1>
-        <p class="pitch" data-text="pitch">Пишу программы для ПК и Android. Помогаю командам находить ошибки в мобильных приложениях до релиза.</p>
+        <p class="pitch" data-text="pitch">Делаю программы для ПК, приложения и игры для Android. Помогаю командам находить ошибки в мобильных приложениях до релиза.</p>
         <div class="hero-actions">
           <a class="button primary" href="#projects"><span data-text="show">Мои проекты</span><svg class="icon"><use href="#i-down"/></svg></a>
           <a class="button secondary" href="#experience"><svg class="icon"><use href="#i-briefcase"/></svg><span data-text="experience">Опыт и резюме</span></a>
@@ -260,6 +266,13 @@
           <svg class="icon"><use href="#i-github"/></svg><span data-text="repo">Код на GitHub</span><svg class="icon small"><use href="#i-up-right"/></svg>
         </a>
         <a class="button secondary releases" target="_blank" rel="noopener noreferrer"><span data-text="release">Последний релиз</span><svg class="icon small"><use href="#i-up-right"/></svg></a>
+        <a class="button primary play-link" target="_blank" rel="noopener noreferrer" hidden>
+          <svg class="icon"><use href="#i-play"/></svg>Google Play<svg class="icon small"><use href="#i-up-right"/></svg>
+        </a>
+        <a class="button secondary project-site" target="_blank" rel="noopener noreferrer" hidden>
+          <span></span><svg class="icon small"><use href="#i-up-right"/></svg>
+        </a>
+        <p class="review" hidden><svg class="icon small"><use href="#i-clock"/></svg><span data-text="playReview"></span></p>
       </div>
     </div>
   </dialog>
@@ -292,8 +305,9 @@
           <svg class="icon small"><use href="#i-download"/></svg><span data-text="download">Скачать</span>
         </button>
         <a class="quick-link" target="_blank" rel="noopener noreferrer">
-          <svg class="icon small"><use href="#i-github"/></svg>GitHub
+          <svg class="icon small"><use href="#i-github"/></svg><span>GitHub</span>
         </a>
+        <span class="review" hidden><svg class="icon small"><use href="#i-clock"/></svg><span></span></span>
       </div>
     </article>
   </template>

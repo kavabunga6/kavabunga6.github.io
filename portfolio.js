@@ -7,12 +7,13 @@ const text = {
     experience: 'Опыт и резюме', contact: 'Контакты', menu: 'Меню', settings: 'Язык и тема',
     language: 'Язык', theme: 'Тема', system: 'Системная', light: 'Светлая', dark: 'Тёмная',
     hello: 'Привет, я', first: 'Николай', last: 'Кондрашин',
-    pitch: 'Пишу программы для ПК и Android. Помогаю командам находить ошибки в мобильных приложениях до релиза.',
+    pitch: 'Делаю программы для ПК, приложения и игры для Android. Помогаю командам находить ошибки в мобильных приложениях до релиза.',
     show: 'Мои проекты', write: 'Связаться', selected: 'Мои проекты',
     filters: 'Фильтр проектов', all: 'Все', testing: 'Для QA', desktop: 'Для ПК',
     count: 'Показано проектов', stack: 'Технологии', close: 'Закрыть',
     repo: 'Код на GitHub', release: 'Релиз на GitHub', download: 'Скачать', cv: 'Резюме · PDF',
     versions: 'Все версии на GitHub',
+    review: 'На проверке', playReview: 'На проверке в Google Play',
     cases: 'Примеры из моих проектов',
     summary: 'Специализируюсь на автоматизации тестирования Android и iOS. Пишу автотесты и разрабатываю сервисы, которые помогают запускать их при каждом изменении кода.',
     devices: 'Ферма устройств',
@@ -33,12 +34,13 @@ const text = {
     experience: 'Experience & CV', contact: 'Contact', menu: 'Menu', settings: 'Language and theme',
     language: 'Language', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
     hello: 'Hi, I’m', first: 'Nikolay', last: 'Kondrashin',
-    pitch: 'I build desktop and Android apps. I help teams catch bugs in mobile apps before they reach users.',
+    pitch: 'I build desktop apps, Android apps and mobile games. I help teams catch bugs in mobile apps before they reach users.',
     show: 'My projects', write: 'Get in touch', selected: 'My projects',
     filters: 'Filter projects', all: 'All', testing: 'QA tools', desktop: 'Desktop',
     count: 'Projects shown', stack: 'Technologies', close: 'Close',
     repo: 'Code on GitHub', release: 'GitHub release', download: 'Download', cv: 'Download CV · PDF',
     versions: 'All releases on GitHub',
+    review: 'In review', playReview: 'In review on Google Play',
     cases: 'Examples from my own projects',
     summary: 'I specialize in Android and iOS test automation. I write tests and build services that help teams run them on every code change.',
     devices: 'Device farm',
@@ -149,6 +151,70 @@ const projects = [
       details: 'Each segment shows how much space a folder uses. Pick a segment, review the files and decide what to delete. Scanning is local. The Android version is a test build.',
       alt: 'Space Cleaner folder tree and storage map'
     }
+  },
+  {
+    id: 'smenka', playId: 'ru.kava.work_schedule', platform: 'Android',
+    categories: ['android'], stack: ['Kotlin', 'Jetpack Compose', 'Material 3'],
+    ru: {
+      name: 'Сменка',
+      brief: 'Ведите график смен и смотрите, сколько заработаете за месяц.',
+      details: 'Задайте график 2/2 или свой цикл, укажите ставки для каждого места работы. После смены можно уточнить часы и перерывы. «Сменка» покажет, сколько вы уже заработали и сколько получите к концу месяца. Календарь работает без интернета и регистрации.',
+      screens: [
+        ['smenka-calendar', 'Календарь смен с разными цветами для двух мест работы'],
+        ['smenka-income', 'Заработок за отработанные смены и прогноз до конца месяца']
+      ]
+    },
+    en: {
+      name: 'Smenka',
+      brief: 'Plan your shifts and see how much you’re likely to earn this month.',
+      details: 'Set up a repeating schedule and enter a pay rate for each job. Adjust your hours and breaks after each shift to see what you’ve earned so far and your projected income for the month. The calendar works offline without an account.',
+      screens: [
+        ['smenka-calendar', 'Shift calendar with a different color for each job'],
+        ['smenka-income', 'Earnings to date and a forecast for the rest of the month']
+      ]
+    }
+  },
+  {
+    id: 'kitten-watch', playId: 'ru.kava.catcatgo', inReview: true, platform: 'Android',
+    categories: ['android'], stack: ['Godot', 'GDScript', 'Android'],
+    ru: {
+      name: 'Муркин дозор',
+      brief: 'Днём стройте башни, а ночью управляйте котёнком и защищайте дом.',
+      details: 'Утром решите, где поставить башни и сколько монет оставить на частокол. Ночью ведите котёнка туда, где враги прорываются к дому. В кампании 120 уровней, и в конце каждой из 12 глав вас ждёт босс.',
+      screens: [
+        ['kitten-watch-day-ru', 'Расстановка башен на острове перед началом боя'],
+        ['kitten-watch-night-ru', 'Ночная защита дома от гигантского краба']
+      ],
+      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/#ru', siteLabel: 'Страница игры'
+    },
+    en: {
+      name: 'Kitten Watch',
+      brief: 'Build towers by day and guide your kitten through the night to defend your home.',
+      details: 'Choose where to build towers and how many coins to save for the fence. At night, steer your kitten toward any gaps in your defenses. The campaign spans 120 levels across 12 chapters, each ending in a boss fight.',
+      screens: [
+        ['kitten-watch-day-en', 'Tower placement on an island before the battle'],
+        ['kitten-watch-night-en', 'Defending the house from a giant crab at night']
+      ],
+      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/#en', siteLabel: 'Game website'
+    }
+  },
+  {
+    id: 'lasthearth', playId: 'ru.kava.lasthearth', inReview: true, platform: 'Android',
+    categories: ['android'], stack: ['Java', 'Android Canvas'],
+    ru: {
+      name: 'Последний очаг',
+      brief: 'Постройте поселение у реки и помогите жителям пережить первую зиму.',
+      details: 'Распределите работу между поселенцами, соберите урожай и запаситесь дровами до холодов. Отправляйте экспедиции в долину и торгуйте с соседями. В редакторе модов можно придумать новые здания и события для своей колонии.',
+      screens: [['lasthearth-ru', 'Дома, огород и мост через реку в лесной колонии']],
+      site: 'https://kavabunga6.github.io/lasthearth/editor/', siteLabel: 'Редактор модов'
+    },
+    en: {
+      name: 'LastHearth',
+      brief: 'Build a riverside settlement and help your colonists survive their first winter.',
+      details: 'Assign jobs, gather the harvest and stockpile firewood before the cold sets in. Send expeditions into the valley and trade with neighboring settlements. Use the mod editor to design new buildings and events for your colony.',
+      screens: [['lasthearth-en', 'A woodland colony with houses, crops and a bridge across the river']],
+      site: 'https://kavabunga6.github.io/lasthearth/editor/', siteLabel: 'Mod editor'
+    }
   }
 ];
 
@@ -173,7 +239,7 @@ const examples = {
   }
 };
 
-const order = ['preview', 'widget', 'models', 'space', 'farm', 'history'];
+const order = ['preview', 'widget', 'models', 'smenka', 'kitten-watch', 'lasthearth', 'space', 'farm', 'history'];
 projects.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 const find = selector => document.querySelector(selector);
 const github = find('.github').href;
@@ -189,12 +255,19 @@ try { locale = localStorage.getItem('language') || language; } catch {}
 if (!['en', 'ru'].includes(locale)) locale = language;
 if (!['system', 'dark', 'light'].includes(theme)) theme = 'system';
 
+function playUrl(project) {
+  return 'https://play.google.com/store/apps/details?id=' + project.playId;
+}
+
 function renderCards() {
   const active = projects.filter(project => selected === 'all' || project.categories.includes(selected));
+  if (selected === 'android') active.sort((a, b) => Number(!!b.playId) - Number(!!a.playId));
   const cards = active.map(project => {
     const card = find('#card').content.firstElementChild.cloneNode(true);
     card.dataset.id = project.id;
-    card.querySelector('.project-title span').textContent = project.name;
+    if (project.playId) card.querySelector('.sprite').classList.add('app-icon');
+    const name = project[locale].name || project.name;
+    card.querySelector('.project-title span').textContent = name;
     card.querySelector('.project-title').addEventListener('click', () => showProject(project, card));
     card.querySelector('.project-description').textContent = project[locale].brief;
     card.querySelector('.platform').textContent = project.platform;
@@ -202,13 +275,26 @@ function renderCards() {
     const link = card.querySelector('a.quick-link');
     if (project.files) {
       link.remove();
-      button.setAttribute('aria-label', text[locale].download + ' · ' + project.name);
+      button.setAttribute('aria-label', text[locale].download + ' · ' + name);
       button.querySelector('span').textContent = text[locale].download;
       button.addEventListener('click', () => showDownloads(project));
+    } else if (project.inReview) {
+      button.remove();
+      link.remove();
+      const status = card.querySelector('.review');
+      status.hidden = false;
+      status.title = text[locale].playReview;
+      status.querySelector('span').textContent = text[locale].review;
     } else {
       button.remove();
-      link.href = github + '/' + project.repo;
-      link.setAttribute('aria-label', 'GitHub · ' + project.name);
+      if (project.playId) {
+        link.href = playUrl(project);
+        link.querySelector('use').setAttribute('href', '#i-play');
+        link.querySelector('span').textContent = 'Google Play';
+      } else {
+        link.href = github + '/' + project.repo;
+      }
+      link.setAttribute('aria-label', link.querySelector('span').textContent + ' · ' + name);
     }
     return card;
   });
@@ -236,7 +322,7 @@ function showDownloads(project) {
 function showProject(project, card) {
   const view = find('#project-view');
   const content = project[locale];
-  find('#dialog-heading').textContent = project.name;
+  find('#dialog-heading').textContent = content.name || project.name;
   find('#project-details').textContent = content.details;
   const stack = find('#detail-stack');
   stack.setAttribute('aria-label', text[locale].stack);
@@ -245,22 +331,34 @@ function showProject(project, card) {
     tag.textContent = tech;
     return tag;
   }));
-  if (content.alt) {
-    const image = new Image();
-    image.src = './assets/screens/' + project.id + '.webp';
-    image.alt = content.alt;
-    view.replaceChildren(image);
+  const screens = content.screens || (content.alt && [[project.id, content.alt]]);
+  if (screens) {
+    view.replaceChildren(...screens.map(([file, alt]) => {
+      const image = new Image();
+      image.src = './assets/screens/' + file + '.webp';
+      image.alt = alt;
+      return image;
+    }));
   } else {
     view.replaceChildren(card.querySelector('.artwork').cloneNode(true));
   }
   dialog.dataset.id = project.id;
-  const url = github + '/' + project.repo;
-  find('.repo').href = url;
-  find('.releases').hidden = !project.files;
-  if (project.files) find('.releases').href = url + '/releases/latest';
-  else find('.releases').removeAttribute('href');
+  const repo = project.repo && github + '/' + project.repo;
+  setDialogLink('.repo', repo);
+  setDialogLink('.releases', project.files && repo + '/releases/latest');
+  setDialogLink('.play-link', project.playId && !project.inReview && playUrl(project));
+  setDialogLink('.project-site', content.site);
+  find('.project-site span').textContent = content.siteLabel || '';
+  find('.dialog-actions .review').hidden = !project.inReview;
   dialog.showModal();
   dialog.scrollTop = 0;
+}
+
+function setDialogLink(selector, url) {
+  const link = dialog.querySelector(selector);
+  link.hidden = !url;
+  if (url) link.href = url;
+  else link.removeAttribute('href');
 }
 
 function renderExample() {
