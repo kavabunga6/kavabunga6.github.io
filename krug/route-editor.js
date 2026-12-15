@@ -1,7 +1,7 @@
 'use strict'
 // A board is stored in image-relative coordinates, independent of the current
 // zoom, screen orientation and device pixel ratio. Only the editor decodes scans.
-window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,inviteTest,editorActions,editTutorial,library=()=>read('packs',[])}){
+window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,inviteTest,editorActions,editTutorial,navTrigger,library=()=>read('packs',[])}){
  const $=q=>root.querySelector(q)
  let p,index,sel,tab,insert,zoom,drag,dirty,written,recovered,pending,batch
  let undo=[],redo=[],observer,fileToken=0,draftTimer,processing,sourceKey
@@ -123,7 +123,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
  function header(){
    return '<header class="re-top"><button type="button" class="btn re-tool" data-go="back" aria-label="'+t('Назад','Back')+'">'+icon('back')+'</button>'+
      '<div class="re-title"><b id="re-name">'+esc(title())+'</b><small id="re-state"></small></div>'+
-     '<div class="re-tools">'+tool('undo',t('Отменить','Undo'),'undo')+tool('redo',t('Повторить','Redo'),'redo')+'</div>'+
+     '<div class="re-tools">'+tool('undo',t('Отменить','Undo'),'undo')+tool('redo',t('Повторить','Redo'),'redo')+navTrigger()+'</div>'+
      editorActions('re')+'</header>'
  }
  function body(){

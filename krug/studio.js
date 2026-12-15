@@ -7,7 +7,7 @@ window.editorTutorialButton=function(attr,steps,t,icon){
    t('Шаги','Steps')+' <b data-tutorial-count>'+count+'</b> / 6</span></span>'+icon('arrow')+'</button>'
 }
 // A local draft is separate from both the library and any active campaign.
-window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions,editTutorial,studioProjects}){
+window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions,editTutorial,navTrigger,studioProjects}){
  const $=q=>root.querySelector(q),button=(k,label,i='',cls='',extra='')=>'<button type="button" class="btn '+cls+'" data-studio="'+esc(k)+'" '+extra+'>'+(i?icon(i):'')+esc(label)+'</button>'
  const tool=(k,label,i,disabled=false)=>button(k,'',i,'st-tool','aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(disabled?' disabled':''))
  const row=html=>'<div class="st-row">'+html+'</div>', hint=s=>'<small>'+esc(s)+'</small>'
@@ -251,7 +251,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  function header(){
   return '<header class="st-top"><button class="btn round" data-go="back" aria-label="'+t('Назад','Back')+'">'+icon('back')+'</button><div class="st-name"><b>'+esc(p.title||t('Без названия','Untitled'))+'</b><small></small></div>'+
-  row(tool('undo',t('Отменить','Undo'),'undo',!history.length)+tool('redo',t('Повторить','Redo'),'redo',!future.length))+
+  row(tool('undo',t('Отменить','Undo'),'undo',!history.length)+tool('redo',t('Повторить','Redo'),'redo',!future.length)+navTrigger())+
   editorActions('studio')+'</header>'
  }
  function nav(){

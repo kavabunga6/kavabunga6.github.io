@@ -99,7 +99,7 @@
   return '<svg class="art" viewBox="0 0 480 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg>'
  }
  const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,'')
- window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,canBot,canStartBots,play,playBots,rules,tutorial,save,edit,download,builtIn,has,share,rating,ratingBadge,cmd})=>{
+ window.createCatalog=({root,t,esc,icon,onFavorite,read,store,show,canEdit,canBot,canStartBots,play,playBots,rules,tutorial,save,edit,download,builtIn,has,share,rating,ratingBadge,cmd})=>{
   const saved=read('catalogFavorites',[])
   const favorites=new Set(Array.isArray(saved)?saved.filter(k=>typeof k==='string'):[])
   let query='',seats=0,liked=false,current='',scroll=0,items=[],locale=''
@@ -156,6 +156,7 @@
    }
    if(next.has(id))favorites.add(id)
    else favorites.delete(id)
+   onFavorite?.()
    const body=element()
    if(body){
     const item=items.find(v=>v.gameId===id)

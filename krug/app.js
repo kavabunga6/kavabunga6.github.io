@@ -140,7 +140,7 @@ async function openRoute(index=null,demo=false,copy=null,draft=null){
  const origin=page
  if(!await window.prepareStudio())return show(t('Не удалось загрузить конструктор.','Could not load the builder.'))
  if(page!==origin)return
- routeEditor??=window.createRouteEditor({root,t,esc,icon,read,store,show,clone,go,back,editTutorial,library:()=>packs,
+ routeEditor??=window.createRouteEditor({root,t,esc,icon,read,store,show,clone,go,back,editTutorial,navTrigger,library:()=>packs,
   publish(p,i){
    if(i!==null&&packs[i]?.game!=='route')return false
    const issue=Games.route.problem(p,t)
@@ -176,7 +176,7 @@ function studioProjects(drafts=read('designs',[])){
  const board=read('routeDraft'),boardDraft=board?.game==='route'&&Array.isArray(board.board?.points)?board:null
  return {saved,boardDraft,count:saved.length+(Array.isArray(drafts)?drafts.length:0)+(boardDraft?1:0)}
 }
-const initStudio=()=>window.createStudio({t,esc,icon,read,store,gen,show,clone,go,back,root,editTutorial,studioProjects,library:()=>packs,
+const initStudio=()=>window.createStudio({t,esc,icon,read,store,gen,show,clone,go,back,root,editTutorial,navTrigger,studioProjects,library:()=>packs,
  publish(p,index){editing=index;return saveAuthored(clone(p))},
  preview:previewGame,inviteTest,editorActions})
 function editorActions(kind){
@@ -231,6 +231,7 @@ function finishTrial(){
 const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
+ const returningFromInfo=next==='play'&&localTableInfo()
  if(['play','gate','lobby','waiting','error'].includes(next))browsingRoom=false
  if(page==='exit'&&next!=='exit')afterExit=null
  if(next!=='config')randomList=null
@@ -244,6 +245,7 @@ function go(next,remember=true){
  if(remember&&page!==next)stack.push(page)
  const returning=page==='cast'&&next==='play'
  page=next;paint()
+ if(returningFromInfo)resumeLocalBots()
  if(next!=='cast'&&!returning&&next!=='exit')window.scrollTo(0,next==='home'?homeScroll:0)
  if(returning)root.querySelector('[data-go="cast"].round')?.focus({preventScroll:true})
 }
@@ -476,8 +478,11 @@ function editLayout(){
  if(page==='menu')back()
  if(page==='play'&&!lessons.visible())layout.edit()
 }
+function localTableInfo(){
+ return room?.local&&room.running&&['settings','about','help'].includes(page)
+}
 function holdLocalBots(){
- return room?.local&&(page==='menu'||stack.includes('menu')||lessons.visible()||layout.editing())
+ return room?.local&&(localTableInfo()||page==='menu'||stack.includes('menu')||lessons.visible()||layout.editing())
 }
 function vTrialLabel(){return t(trialContext?.page==='routeEdit'?'К полю':'К схеме','Back to editor')}
 function tableTitle(){
@@ -509,8 +514,9 @@ function drawCount(){
  el.hidden=n===null
  if(n===null){el.textContent='';return}
  const form=n%100>=11&&n%100<=14?'игроков':n%10===1?'игрок':n%10>=2&&n%10<=4?'игрока':'игроков'
- const text=n+' '+t(form+' онлайн',n===1?'player online':'players online')
+ const text=n+' '+t('онлайн','online')
  if(el.textContent!==text)el.textContent=text
+ el.setAttribute('aria-label',n+' '+t(form+' онлайн',n===1?'player online':'players online'))
  el.dataset.empty=String(!n)
  el.title=t('Хозяева и участники онлайн-комнат на этом сервере, без ботов и зрителей','Hosts and players in rooms on this server, excluding bots and spectators')
 }
@@ -552,11 +558,17 @@ function playerButton(label){
  return cmd('cast','<span aria-hidden="true">'+(joins+away)+'</span>','users','round room-alert',
    'aria-live="polite" aria-label="'+esc(info)+'" title="'+esc(info)+'"')
 }
-// The same navigation is a rail on wide screens and a modal drawer on phones.
+// The navigation stays mounted beside #app. Turns, form edits and changes in
+// sidebar width must not recreate one another's DOM.
 const narrowNav=matchMedia('(max-width:62rem), (pointer:coarse) and (max-width:75rem)')
+const rail=document.createElement('aside')
+rail.id='site-rail'
+rail.className='club-bar'
+root.before(rail)
+let railKey='',railMini=read('railMini')===true
+const navTrigger=()=>cmd('showNav','','menu','round nav-trigger','aria-label="'+t('Открыть меню','Open menu')+'" aria-haspopup="dialog"')
 function setNavCount(action,total){
- if(page!=='home')return
- const button=root.querySelector('.site-nav [data-go="'+action+'"]')
+ const button=rail.querySelector('[data-nav="'+action+'"]')
  if(!button)return
  let count=button.querySelector('.nav-count')
  if(!count){
@@ -567,38 +579,87 @@ function setNavCount(action,total){
    button.setAttribute('aria-describedby',count.id)
    button.append(count)
  }
- if(count.textContent!==String(total))count.textContent=String(total)
+ if(count.textContent!==String(total)){
+   count.textContent=String(total)
+   count.classList.toggle('empty',!total)
+   button.title=button.getAttribute('aria-label')+' · '+total
+ }
 }
-function homeCounts(){
+function libraryCounts(){
  setNavCount('libraryHome',libraryItems.length)
- setNavCount('filter:favorites',collections.favorites.length)
+ setNavCount('filter:favorites',searchableGames.filter(item=>catalog.isFavorite(item.id)).length)
+}
+function navCounts(){
+ if(indexedPacks!==packs)indexLibrary()
+ libraryCounts()
+ setNavCount('myRooms',myRooms.list().length)
  setNavCount('evenings',evenings.count())
  setNavCount('saves',saves.length)
  setNavCount('catalog',catalog.list().length)
  if(canEdit)setNavCount('studio',studio?.projectCount()??studioProjects().count)
 }
-function homeHeader(title){
- const link=(key,label,glyph,style='',attr='')=>cmd(key,'<span>'+label+'</span>',glyph,'nav-link '+style,attr)
- const current=category==='favorites'
+function navSection(){
+ if(page==='home')return category==='favorites'?'filter:favorites':'libraryHome'
+ if(['forge','editor','routeEdit','mcp'].includes(page)||trial||onlineTrial)return 'studio'
+ if(['drop','archive','renameSave'].includes(page))return 'saves'
+ if(['rooms','join','gather','waiting','roomAuth','resumeSite'].includes(page)||atTable.includes(page))return 'myRooms'
+ if(page==='about')return 'settings'
+ if(page==='config')return gamePath.startsWith('catalog/')?'catalog':'libraryHome'
+ return page
+}
+function railContents(title){
+ const link=(key,label,glyph,style='')=>{
+   const name=esc(label)
+   return '<button type="button" class="btn nav-link '+style+'" data-nav="'+key+'" '+
+    (page==='home'?'data-go="'+key+'" ':'')+'aria-label="'+name+'" title="'+name+'">'+
+    icon(glyph)+'<span class="nav-text">'+name+'</span></button>'
+ }
  const section=links=>'<div class="nav-group">'+links+'</div>'
- return '<header class="club-bar">'+
-   cmd('showNav','','menu','round nav-trigger','aria-label="'+t('Открыть меню','Open menu')+'" aria-haspopup="dialog"')+
-   '<div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span>'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div>'+
-   '<nav class="site-nav" aria-label="'+t('Главное меню','Main menu')+'">'+
-     section(link('libraryHome',t('Библиотека','Library'),'library','nav-library',current?'':'aria-current="page"')+
-       link('filter:favorites',t('Избранное','Favourites'),'heart','library-favorites','aria-pressed="'+current+'"')+
-       link('myRooms',title.rooms,'users','nav-rooms','aria-label="'+title.rooms+'" title="'+title.rooms+'"')+
+ return (page==='home'?navTrigger():'')+
+   '<div class="rail-head"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span>'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div>'+
+   '<button type="button" class="btn round rail-switch" aria-controls="site-nav">'+icon('sidebar')+'</button></div>'+
+   '<nav id="site-nav" class="site-nav" aria-label="'+t('Главное меню','Main menu')+'">'+
+     ((browsingRoom&&page!=='home'||localTableInfo())?link('resumeTable',t('Вернуться к столу','Back to table'),'play','nav-resume'):'')+
+     section(link('libraryHome',t('Библиотека','Library'),'library','nav-library')+
+       link('filter:favorites',t('Избранное','Favourites'),'heart','library-favorites')+
+       link('myRooms',title.rooms,'users','nav-rooms')+
        link('evenings',t('Встречи','History'),'clock')+link('saves',title.saves,'folder'))+
-     section(link('catalog',title.catalog,'globe')+(canEdit?link('studio',title.studio,'nodes','build-link','title="'+t('Мои игры и черновики','My games and drafts')+'"'):'')+
+     section(link('catalog',title.catalog,'globe')+(canEdit?link('studio',title.studio,'nodes','build-link'):'')+
        link('import',t('Импорт игры','Import game'),'upload'))+
      '<div class="nav-group nav-bottom">'+link('features',t('Возможности','Features'),'spark','features-link')+
        link('help',title.help,'help','help-link')+link('heart',t('Поддержать','Support us'),'coffee')+
-       '<div class="inline">'+link('settings',title.settings,'settings','nav-settings','aria-label="'+title.settings+'" title="'+title.settings+'"')+'</div></div>'+
-   '</nav></header>'
+       '<div class="inline">'+link('settings',title.settings,'settings','nav-settings')+'</div></div>'+
+   '</nav>'
+}
+function applyRail(){
+ const toggle=rail.querySelector('.rail-switch')
+ document.body.dataset.rail=railMini?'mini':'full'
+ toggle.title=railMini?t('Развернуть меню','Expand menu'):t('Свернуть меню','Collapse menu')
+ toggle.setAttribute('aria-label',toggle.title)
+ toggle.setAttribute('aria-expanded',String(!railMini))
+}
+function syncRail(current){
+ const key=[lang(),page==='home',browsingRoom,!!localTableInfo()].join('/')
+ if(key!==railKey){
+   $('#library-drawer')?.dismiss()
+   railKey=key
+   rail.classList.toggle('rail-home',page==='home')
+   const offset=rail.scrollTop
+   rail.innerHTML=railContents(titles())
+   applyRail()
+   rail.scrollTop=offset
+ }
+ const active=navSection()
+ for(const b of rail.querySelectorAll('[data-nav]')){
+   if(b.dataset.nav===active)b.setAttribute('aria-current','page')
+   else b.removeAttribute('aria-current')
+   if(b.dataset.nav==='filter:favorites')b.setAttribute('aria-pressed',String(active===b.dataset.nav))
+ }
+ if(current!==page||indexedPacks!==packs||['home','studio','saves','rooms','settings'].includes(page))navCounts()
 }
 function showNav(){
- if(!narrowNav.matches||page!=='home'||$('#library-drawer'))return
- const nav=root.querySelector('.site-nav')
+ if(!narrowNav.matches||$('#library-drawer'))return
+ const nav=rail.querySelector('.site-nav')
  const dialog=document.createElement('dialog')
  dialog.id='library-drawer'
  dialog.setAttribute('aria-labelledby','nav-label')
@@ -608,7 +669,7 @@ function showNav(){
  const restore=()=>{
    if(!dialog.isConnected)return
    dialog.replaceWith(nav)
-   root.querySelector('.nav-trigger')?.focus({preventScroll:true})
+   $('.nav-trigger')?.focus({preventScroll:true})
  }
  dialog.onclose=restore
  dialog.dismiss=()=>{dialog.close();restore()}
@@ -616,6 +677,60 @@ function showNav(){
  dialog.showModal()
 }
 narrowNav.addEventListener('change',()=>$('#library-drawer')?.dismiss())
+rail.addEventListener('click',event=>{
+ const button=event.target.closest('button')
+ if(!button||closing)return
+ if(button.matches('.rail-switch')){
+   railMini=!railMini
+   applyRail()
+   store('railMini',railMini)
+   return
+ }
+ if(button.dataset.go==='showNav')return showNav()
+ $('#library-drawer')?.dismiss()
+ if(button.dataset.nav)navigateRail(button.dataset.nav)
+})
+function navigateRail(action){
+ if(action==='heart')return handle(action)
+ if(page==='home'&&action!=='resumeTable')return handle(action)
+ const target=action==='myRooms'?'rooms':action
+ if(page===target)return
+ if(page==='settings'&&confirmProfileExit(()=>navigateRail(action)))return
+ if(layout.editing())return show(t('Сохраните или отмените изменения раскладки.','Save or cancel the layout changes first.'))
+ if(trial)finishTrial()
+ if(onlineTrial){
+   if(page==='config')return returnToDraft()
+   return switchFromRoom(()=>navigateRail(action))
+ }
+ if(page==='routeEdit'&&routeEditor.cancel())return
+ if(page==='forge'&&!studio.checkpoint())return show(t('Не удалось сохранить черновик. Освободите место.','Could not save your draft. Free up some space.'))
+ if(page==='editor'&&$('#editor')?.dataset.changed&&!confirm(t('Выйти из редактора без сохранения изменений?','Leave the editor without saving changes?')))return
+ if(page==='configure'&&configureSource){
+   game=configureSource.game;pack=configureSource.pack;defaultRules=configureSource.original;configureSource=null
+ }
+ if(action==='resumeTable')return resumeTable()
+ if(['waiting','permission','roomAuth','error','resumeSite'].includes(page))leave()
+ if(!browsingRoom&&(host?room:snapshot)){
+   if(mode==='local'){
+     if(room?.running&&['help','settings'].includes(action))return handle(action)
+     return switchFromRoom(()=>navigateRail(action))
+   }
+   if(['studio','saves','import'].includes(action))return switchFromRoom(()=>navigateRail(action))
+   browsingRoom=true
+   stack=['home']
+ }
+ if(action==='libraryHome'||action==='filter:favorites'){
+   category=action==='libraryHome'?'all':'favorites'
+   searchText='';selectedRow='';homeScroll=0;stack=[]
+   return go('home',false)
+ }
+ if(page==='archive'||page==='forge'||page==='editor'||page==='routeEdit'||browsingRoom&&atTable.includes(page)){
+   // A previous archive or an in-progress table is not a reusable back target.
+   stack=[]
+   go('home',false)
+ }
+ return handle(action)
+}
 const top=()=>{
  const title=titles()
  if(page==='seatPrompt'&&room?.restoreSource)title.seatPrompt=t('Подтверждение места','Confirm seat')
@@ -626,7 +741,7 @@ const top=()=>{
      cmd('mcp','<span>'+title.mcp+'</span>','spark','st-import','aria-label="'+title.mcp+'" title="'+title.mcp+'"')+
      cmd('import','<span>'+label+'</span>','upload','st-import','aria-label="'+label+'" title="'+label+'"')+'</header>'
  }
- if(page==='home')return homeHeader(title)
+ if(page==='home')return ''
 
  if(page==='lobby')return gathering.header({
    title:title.lobby,group:host?room.group:snapshot.group,role:host?'':snapshot.role,
@@ -711,7 +826,7 @@ function gameArt(g,p,key){
  const board=p?.board||p?.v?.board
  return g==='route'?'<img class="art path-cover" alt="" src="'+routeImage(board)+'">':art(key||p?.cover||g)
 }
-let libraryItems=[],searchableGames=[],collections={},libraryNames={},popularSource='',availableGames=new Map()
+let indexedPacks,libraryItems=[],searchableGames=[],collections={},libraryNames={},popularSource='',availableGames=new Map()
 const rowOffsets=new Map()
 let selectedRow=''
 function favoriteMark(id){
@@ -756,6 +871,7 @@ function groupGames(){
    for(const game of list)game.primary??=kind
  }
  collections.favorites=searchableGames.filter(item=>catalog.isFavorite(item.id))
+ collections.bots=searchableGames.filter(({g,p})=>canStartBots(g,p))
  const standard=libraryItems.filter(item=>!item.own)
  const ranked=(list,score)=>list.filter(item=>score(item)>0).sort((a,b)=>score(b)-score(a))
  collections.live=ranked(standard,item=>gameStats?.live[item.id])
@@ -879,6 +995,8 @@ function randomGame(){
 function searchGames(force=false){
  const query=libraryTerm(searchText)
  const shelf=$('.shelf'),rows=category==='all'&&!query
+ // Keep the way back to a live table, but leave search results free of old saves.
+ root.querySelector('.club').hidden=!rows&&!browsingRoom
  const fromCatalog=query&&catalog.matching(searchText)
  const matches=item=>!query||item.terms.some(term=>term.includes(query))||fromCatalog.has(item.id)
  const list=category==='all'&&query?searchableGames:collections[category]||[]
@@ -979,9 +1097,9 @@ function startWithBots({g,p,key}){
  create()
 }
 function openBotPicker(){
- if(page!=='home'||browsingRoom||$('#bot-picker'))return
- const games=searchableGames.filter(({g,p})=>canStartBots(g,p))
- const filter=[category==='all'?'':libraryNames[category],searchText.trim()].filter(Boolean).join(' · ')
+ if(page!=='home'||category!=='bots'||browsingRoom||$('#bot-picker'))return
+ const games=collections.bots
+ const filter=searchText.trim()
  const dialog=document.createElement('dialog')
  dialog.id='bot-picker'
  dialog.setAttribute('aria-labelledby','bot-title')
@@ -1035,15 +1153,15 @@ function libraryBar(categories){
  const title=t('Библиотека','Library')
  return '<div class="library-head">'+
   '<div class="library-title"><h1>'+title+'</h1></div>'+
-  (browsingRoom?'':'<div class="room-actions">'+
-    cmd('quickBots',t('С ботами','With bots'),'bot','quick-bots','aria-haspopup="dialog"')+
-    cmd('join',t('<span><span>Войти </span>по коду</span>','<span>Join<span> by code</span></span>'),'link','','aria-label="'+t('Войти по коду','Join by code')+'"')+
-    cmd('gather',t('<span>Создать<span> комнату</span></span>','<span>Create<span> room</span></span>'),'plus','primary','aria-label="'+t('Создать комнату','Create room')+'"')+'</div>')+
   '<div class="library-tools">'+
    '<label class="library-search">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" placeholder="'+t('Поиск игр','Search games')+'" aria-label="'+t('Поиск игр','Search games')+'" value="'+esc(searchText)+'"></label>'+
    '<details class="library-pop library-categories"><summary class="btn" aria-label="'+esc(categoryLabel)+'" title="'+esc(categoryLabel)+'">'+icon('filter')+'<span>'+esc(current)+'</span></summary>'+
     '<div class="library-menu">'+filters+'</div></details>'+randomButton()+
-  '</div></div>'
+  '</div>'+
+  (browsingRoom?'':'<div class="room-actions">'+
+    cmd('join',t('<span><span>Войти </span>по коду</span>','<span>Join<span> by code</span></span>'),'link','','aria-label="'+t('Войти по коду','Join by code')+'"')+
+    cmd('gather',t('<span>Создать<span> комнату</span></span>','<span>Create<span> room</span></span>'),'plus','primary','aria-label="'+t('Создать комнату','Create room')+'"')+'</div>')+
+  '</div>'
 }
 
 function closeLibraryMenu(except){
@@ -1062,7 +1180,8 @@ root.addEventListener('toggle',e=>{
  // Keep the summary and choices on screen on short phones and with large fonts.
  pop.querySelector('.library-menu').scrollIntoView({block:'nearest',inline:'nearest'})
 },true)
-function home(){
+function indexLibrary(){
+ indexedPacks=packs
  const examplesHere=examples()
  const games=homeOrder.filter(k=>!sameEmbedded(examplesHere[k])&&(examplesHere[k]||Games[k])).map(k=>
   examplesHere[k]?libraryItem('flow',examplesHere[k],undefined,k):libraryItem(k,{}))
@@ -1077,15 +1196,21 @@ function home(){
  }
  searchableGames=[...unique.values()]
  groupGames()
+ return file
+}
+function home(){
+ const file=indexLibrary()
  const classic=collections.classic.some(item=>/шахмат|\bchess\b/i.test(item.title))?t('Шашки, шахматы и нарды','Draughts, chess and backgammon'):t('Шашки и нарды','Draughts and backgammon')
- const categories=libraryNames={all:t('Все','All'),favorites:t('Избранное','Favourites'),popular:t('Самые популярные','Most popular'),live:t('Играют сейчас','Playing now'),
+ const categories=libraryNames={all:t('Все','All'),favorites:t('Избранное','Favourites'),...(!browsingRoom&&{bots:t('С ботами','With bots')}),
+   popular:t('Самые популярные','Most popular'),live:t('Играют сейчас','Playing now'),
    deck:t('Карточные','Cards'),board:t('Настольные','Board games'),classic,company:t('Для компании','Party'),story:t('Сюжетные','Stories'),two:t('На двоих','For two')}
  if(canEdit)categories.open=t('Со схемой','Open graphs')
  if(packs.length||file.length)categories.mine=t('Мои игры','My games')
  if(!Object.hasOwn(categories,category))category='all'
- const back=category==='all'?'':'<div class="collection-head">'+cmd('allRows',t('Подборки','Collections'),'back','quiet')+rowTitle(category)+'</div>'
+ const quick=category==='bots'?cmd('quickBots',t('Быстрый старт','Quick start'),'bot','quick-bots','aria-haspopup="dialog"'):''
+ const backLabel=t('Подборки','Collections')
+ const back=category==='all'?'':'<div class="collection-head">'+cmd('allRows','<span>'+backLabel+'</span>','back','quiet','aria-label="'+backLabel+'"')+rowTitle(category)+quick+'</div>'
  return libraryBar(categories)+'<section class="club"><div class="club-content">'+roomHero()+'</div></section>'+back+
-
   '<section class="shelf"></section>'+
   '<div class="panel stack" id="library-feedback" hidden><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
   '<div class="library-options">'+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch',t('Сбросить поиск и фильтр','Clear search and filter'),'close')+'</div></div>'+
@@ -1093,6 +1218,7 @@ function home(){
 }
 const badge=k=>'<span class="glyph">'+icon(k)+'</span>'
 const subhead=(i,title)=>'<h3 class="subhead">'+badge(i)+title+'</h3>'
+root.addEventListener('input',e=>{if(e.target.form?.id==='editor')e.target.form.dataset.changed='true'})
 let profileDraft=null
 const profileChanged=()=>profileDraft!==null&&profileDraft.trim()!==(prefs.name??'')
 const profileNote=()=>profileChanged()?t('Имя не сохранено','Unsaved name'):t('Для новых партий','For new games')
@@ -1106,7 +1232,11 @@ root.addEventListener('input',e=>{
    displayUpdate()
  }
 })
-function confirmProfileExit(){
+function saveProfile(next,done){
+ if(!store('prefs',{...prefs,name:next}))return show(t('Не удалось сохранить имя. Проверьте свободное место.','Could not save your name. Check free space.'))
+ prefs.name=next;profileDraft=null;done();show(t('Сохранено','Saved'))
+}
+function confirmProfileExit(done=back){
  const open=$('#profile-dialog')
  if(open){open.close();open.remove();return true}
  if(!profileChanged()){profileDraft=null;return false}
@@ -1125,8 +1255,8 @@ function confirmProfileExit(){
    const action=e.target.closest('[data-profile]')?.dataset.profile
    if(!action)return
    dialog.close();dialog.remove()
-   if(action==='save')return $('#profile').requestSubmit()
-   if(action==='discard'){profileDraft=null;return back()}
+   if(action==='save'){if($('#profile').reportValidity())saveProfile(name,done);return}
+   if(action==='discard'){profileDraft=null;return done()}
    $('#profile-name').focus()
  })
  root.appendChild(dialog)
@@ -2410,7 +2540,7 @@ function playCatalogGame(p,fromLibrary=false){
  pickGame(p.game,null,p)
  if(!fromLibrary&&page==='config')stack=['home','catalog']
 }
-const catalog=createCatalog({cmd,rating:localGames.rating,ratingBadge:localGames.ratingBadge,root,t,esc,icon,read,store,show,canEdit,share:catalogLink,
+const catalog=createCatalog({cmd,onFavorite:libraryCounts,rating:localGames.rating,ratingBadge:localGames.ratingBadge,root,t,esc,icon,read,store,show,canEdit,share:catalogLink,
   builtIn:id=>homeOrder.includes(id),has:p=>savedIndex(p)>=0,
   canBot,canStartBots,playBots:item=>startWithBots(catalogItem(item)),rules:(item,button)=>openGameGuide(catalogItem(item),button),
   tutorial(p,button){
@@ -2422,7 +2552,7 @@ const catalog=createCatalog({cmd,rating:localGames.rating,ratingBadge:localGames
   save(p){
     if(savedIndex(p)>=0)return true
     if(!Games[p.game]?.validate?.(p)||packs.length>=50||!store('packs',[p,...packs])){show(t('Не удалось добавить игру. Проверьте свободное место.','Could not save this game. Check available storage.'));return false}
-    packs=[clone(p),...packs];show(t('Игра добавлена в библиотеку','Saved to library'));return true
+    packs=[clone(p),...packs];navCounts();show(t('Игра добавлена в библиотеку','Saved to library'));return true
   },
   edit:function edit(p){
     if(browsingRoom)return switchFromRoom(()=>edit(p))
@@ -2669,7 +2799,7 @@ function logResult(s){
  if(s.state.done||series&&s.state.table?.done)e.finishedAt=Date.now()
  if(series?s.state.table?.done:s.state.done){
    const uid=series?s.resultId+'-'+s.state.step:s.resultId
-   if(evenings.record({...s,uid})&&page==='home')setNavCount('evenings',evenings.count())
+   if(evenings.record({...s,uid}))setNavCount('evenings',evenings.count())
  }
 }
 function toggleTV(b){
@@ -3069,6 +3199,13 @@ function paint(){
  $('#seats')?.close()
  if(page==='exit')return renderExit(current)
  root.innerHTML=top()+'<main class="shell '+(['home','features','studio','forge','catalog','evenings','lobby'].includes(page)?'':page==='play'?'play':page==='routeEdit'?'route-edit-shell':'thin')+'">'+content()+'</main>'
+ syncRail(current)
+ if(page!=='home'&&page!=='play'){
+   const header=root.querySelector(':scope > .bar')
+   const roomLinks=header?.querySelector('.gc-room-links')
+   if(roomLinks)roomLinks.insertAdjacentHTML('beforebegin',navTrigger())
+   else header?.insertAdjacentHTML('beforeend',navTrigger())
+ }
  if(passBefore&&root.querySelector('input[name=roomPass]'))root.querySelector('input[name=roomPass]').value=passBefore
  continuity.updateClock()
  updateWatchClock()
@@ -3078,7 +3215,7 @@ function paint(){
     if(filter){$('#gc-filter').value=filter;searchVote(filter)}
     if(focus?.id==='gc-filter'){$('#gc-filter').focus({preventScroll:true});$('#gc-filter').setSelectionRange(start,end)}
  }
- if(page==='home'){homeCounts();searchGames();syncCount()}
+ if(page==='home'){searchGames();syncCount()}
  if(page==='settings'){fitInterface();mountUpdate(current!==page)}
  if(page==='rooms'||page==='home')myRooms.refresh()
  syncDisconnectChoice()
@@ -3740,7 +3877,7 @@ function handle(cmdName){
    if(v==='favorites')searchText=''
    category=v==='favorites'&&category==='favorites'?'all':v
    paint()
-   const trigger=root.querySelector(v==='favorites'&&!narrowNav.matches?'.library-favorites':'.library-categories summary')
+   const trigger=$(v==='favorites'&&!narrowNav.matches?'.library-favorites':'.library-categories summary')
    if(v==='favorites')window.scrollTo(0,0)
    trigger?.focus({preventScroll:true})
    trigger?.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -3772,7 +3909,7 @@ function handle(cmdName){
    const form=$('#editor')
    if(page!=='editor'||!form)return
    return editTutorial({game:'town',title:form.elements.title.value,tutorial:townTutorial},steps=>{
-     townTutorial=steps
+     townTutorial=steps;form.dataset.changed='true'
      form.querySelector('[data-go=townLesson]').outerHTML=townLessonButton()
      queueMicrotask(()=>form.querySelector('[data-go=townLesson]')?.focus({preventScroll:true}))
    })
@@ -3901,7 +4038,6 @@ root.addEventListener('click',e=>{
    return
  }
  if(b.dataset.go==='tvInfo')return toggleTV(b)
- if(b.closest('#library-drawer'))$('#library-drawer').dismiss()
  if(b.closest('.library-menu'))closeLibraryMenu()
  if(b.dataset.reject)return show(b.dataset.reject)
  if(b.dataset.studio)return studio?.action(b.dataset.studio)
@@ -3978,11 +4114,7 @@ root.addEventListener('submit',e=>{
   case 'archive-box':return processArchive(form,values)
   case 'restore-seat':return chooseRestoredSeat(values.seat)
   case 'copy-name':return changeSave(saves.map(s=>s.uid===saveId&&s.manual?{...s,copyName:values.label.trim()}:s))
-  case 'profile':{
-   const next=values.name.trim()
-   if(!store('prefs',{...prefs,name:next}))return show(t('Не удалось сохранить имя. Проверьте свободное место.','Could not save your name. Check free space.'))
-   prefs.name=next;profileDraft=null;back();return show(t('Сохранено','Saved'))
-  }
+  case 'profile':return saveProfile(values.name.trim(),back)
    case 'resume-site':if(onlineSetup(form))launch(values.roomPass);return
    case 'roomAuth':return launch(values.roomPass)
    case 'gather':return createMeeting(values)

@@ -506,7 +506,13 @@
 .du-pairs[data-size="6"]{--du-count:6}
 .du-pair{flex:none;direction:ltr}
 .du-pairs:is([data-size="3"],[data-size="4"],[data-size="5"],[data-size="6"]) .du-pair{
- --du-w:clamp(39px,calc(((100cqw + 6px) / var(--du-count) - 6px) / 1.4),min(var(--du-cap,11dvh),90px))
+ --du-w:clamp(var(--pair-min,39px),calc(((100cqw + 6px) / var(--du-count) - 6px) / 1.4),min(var(--du-cap,11dvh),90px))
+}
+/* In a narrow desktop pane, keep all six pairs between the two piles. */
+@media(min-width:980px){
+ @container(min-width:265px){
+  .du-pairs[data-size="6"] .du-pair{--pair-min:29px}
+ }
 }
 /* On a tall tablet, use the spare depth of the felt for a second row
    of played pairs. The player's hand remains a single fan. */
