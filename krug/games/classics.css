@@ -80,6 +80,18 @@
 .cl-game details p{font-size:.93rem;color:var(--muted)}
 .cl-stake{border-radius:1em;background:#073f3f;color:#ffdc89;padding:4px 10px}
 .cl-classic .pt-meta:has(.cl-stake){align-items:center}
+/* Keep the action strip in place when the other seats have the controls. */
+#app .shell.play :is(.cl-classic,.pk-game):has(>.pt-wrap)>.cl-head{
+ min-height:46px;padding-block:0;align-items:center;justify-content:center
+}
+#app .shell.play :is(.cl-classic,.pk-game):has(>.pt-wrap)>.cl-head button{
+ min-height:46px;padding-block:4px;line-height:1.15
+}
+@media(max-height:520px) and (min-width:560px){
+ /* Align the felt with the top of the adjacent two-row controls and hand. */
+ #app .shell.play :is(.cl-classic,.pk-game):has([data-fan])>.pt-wrap{align-self:start}
+ #app .shell.play .cl-classic .cl-head .cl-rows:has(.cl-suit){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 /* In portrait the felt and the hand bracket one consistent action strip. */
 @media(max-width:839px) and (min-height:521px){
  #app .shell.play :is(.cl-classic,.pk-game):has(>.pt-wrap)>.pt-wrap{order:-1}
@@ -87,17 +99,18 @@
   position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
   min-height:46px;gap:0;padding:0;text-align:center
  }
- #app .shell.play :is(.cl-classic,.pk-game)>.cl-head:has(button)>strong{
-  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
- }
  #app .shell.play :is(.cl-classic,.pk-game)>.cl-head button{height:46px;min-height:46px;padding-block:4px}
  #app .shell.play :is(.cl-classic,.pk-game)>.cl-head>strong:only-child{text-align:center}
+}
+/* In a narrow table the side seats form an extra row. A public score or
+   bet must fit alongside the avatar without pushing the hand downward. */
+@container(max-width:780px){
  #app .shell.play :is(.cl-classic,.pk-game) .pt:not(.pt-many) .pt-person{
   min-height:46px;padding-block:4px
  }
  #app .shell.play :is(.cl-classic,.pk-game) .pt:not(.pt-many) .pt-person .pt-label{gap:2px}
  #app .shell.play :is(.cl-classic,.pk-game) .pt:not(.pt-many) .pt-badge{padding-block:2px}
- #app .shell.play :is(.cl-classic,.pk-game) .pt-many .pt-person{
+ #app .shell.play .cl-game:is(.cl-classic,.pk-game) .pt-many .pt-person{
   min-height:42px;padding-block:2px;gap:4px
  }
  #app .shell.play :is(.cl-classic,.pk-game) .pt-many .pt-person.pt-tagged{display:flex;padding-inline:5px}
@@ -106,11 +119,17 @@
   display:block;grid-area:auto;max-width:100%;padding:2px 5px;line-height:1.15;font-size:12px
  }
  #app .shell.play :is(.cl-classic,.pk-game) .pt-many .pt-name{font-size:min(.88rem,14px)}
- #app .shell.play .cl-classic .pt-many .cl-center{gap:4px}
- #app .shell.play .cl-classic .pt-many .cl-center .cl-card{width:clamp(39px,8svh,78px)}
+ #app .shell.play :is(.cl-classic,.pk-game) .pt-many .cl-center{gap:4px}
+ #app .shell.play :is(.cl-classic,.pk-game) .pt-many .cl-center .cl-card{width:clamp(39px,8svh,78px)}
  #app .shell.play .cl-classic .pt-many .cl-center:has(.cl-total)::after{content:'';height:1.25rem}
  #app .shell.play .cl-classic .pt-many .cl-center:has(.cl-note)::after{display:none}
  #app .shell.play .cl-classic .pt-many .cl-note{height:1.25rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-height:520px) and (min-width:560px){
+ #app .shell.play .cl-game:is(.cl-classic,.pk-game) .pt-many .pt-person{min-height:38px;padding-block:1px}
+ #app .shell.play .cl-classic .pt-many .cl-center .cl-pile{gap:3px;font-size:min(.84rem,14px)}
+ #app .shell.play .cl-classic .pt-many .cl-center .cl-pile .cl-card{width:clamp(28px,8svh,42px)}
+ #app .shell.play .cl-classic .pt-many .pt-center{padding-block:0;gap:3px}
 }
 @container(max-width:42rem){
  .cl-head .cl-rows:has(>:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr));width:100%}

@@ -17,6 +17,7 @@
   story:[20,1,'детектив расследование mystery detective'],
   vault:[45,1,'днд dnd d20 rpg'],
   thousand:[45,2,'1001 1000 тысяча 501'],
+  rummy:[60,1,'рамми рами ромми шанхай шанхайский контрактный 10 контрактов джокеры contract rummy shanghai sets runs jokers'],
   council:[25,1,'детектив роли mystery party'],
   marriage:[20,1,'66 марьяж schnapsen'],
   whale:[25,0,'днд dnd d20 rpg'],

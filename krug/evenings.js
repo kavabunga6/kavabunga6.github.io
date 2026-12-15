@@ -38,7 +38,7 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
      if(s.result===-1)return {result:'draw',won:[]}
      if(players[s.result])winners=[players[s.result].id]
    }
-   if(['backgammon','durak','mafia','poker','marriage','thousand','war','eights','ochko','route'].includes(kind)&&Array.isArray(s.winners)){
+   if(['backgammon','durak','mafia','poker','rummy','marriage','thousand','war','eights','ochko','route'].includes(kind)&&Array.isArray(s.winners)){
      winners=s.winners
      if(kind==='durak'&&s.loser==null)return {result:'draw',won:[]}
      if(kind==='ochko'&&!winners.length)return {result:'bust',won:[]}

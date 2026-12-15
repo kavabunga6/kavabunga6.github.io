@@ -1,6 +1,7 @@
 /* One responsive table, with public seats surrounding the playing area. */
 #app:is([data-page=play],[data-page=cast])>.bar,.shell.play{max-width:95rem}
 #app:is([data-page=play],[data-page=cast])>.bar{padding-block:clamp(10px,1.9dvh,22px)}
+#app[data-page=play]>.bar .bar-title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shell.play{padding-top:2px;gap:clamp(10px,1.8dvh,22px)}
 .shell.play .table-round{max-width:none;gap:14px}
 .pt-avatar{display:block;width:46px;height:auto;aspect-ratio:1;flex:none;border-radius:50%;overflow:hidden}
@@ -44,7 +45,25 @@
  box-shadow:0 5px 12px #080f2b38,0 0 0 1px #7f7a9c;
  line-height:1.22
 }
-.pt-active{box-shadow:0 0 0 2px #ffd17b,0 5px 12px #060e2a35,0 0 21px #ffcf6a42}
+/* Turn cues must never change a seat's size. An out-of-turn decision
+   (e.g. buying a discard) is separate from the current player's move. */
+.turn-announce{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;white-space:nowrap;clip-path:inset(50%);padding:0!important;margin:-1px!important;border:0!important}
+:where(.turn-current){position:relative}
+#app :is(.pt-person.pt-active,.turn-current,.pt-person.pt-prompted){
+ --turn-color:#ffd370;
+ box-shadow:0 0 0 2px var(--turn-color),0 0 0 3px #55390a70,0 4px 16px #2b1c4933
+}
+#app .pt-person.pt-prompted{--turn-color:#8debd9}
+#app :is(.pt-person.pt-active,.turn-current,.pt-person.pt-prompted)::after{
+ content:'';pointer-events:none;position:absolute;inset:auto;top:-4px;left:-4px;z-index:2;
+ display:grid;place-items:center;box-sizing:border-box;width:18px;height:18px;border:1px solid #30253f;
+ border-radius:50%;background:var(--turn-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23211e35' d='M5 3l8 5-8 5z'/%3E%3C/svg%3E") center/16px no-repeat
+}
+#app .pt-person.pt-prompted::after{content:'?';font:bold 13px/1 system-ui;color:#211e35;background-image:none}
+@media(forced-colors:active){
+ #app :is(.pt-person.pt-active,.turn-current,.pt-person.pt-prompted){outline:2px solid Highlight}
+ #app :is(.pt-person.pt-active,.turn-current,.pt-person.pt-prompted)::after{forced-color-adjust:none}
+}
 .pt-person .pt-avatar{width:var(--pt-scale)}
 .pt-active .pt-name,.pt-active .pt-tally{color:#ffdb91}
 .pt-label{min-width:0;display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}

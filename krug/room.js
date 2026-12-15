@@ -288,6 +288,7 @@ window.TableRoom=class TableRoom{
       case 'backgammon':return 'dice:'+s.round
       case 'draughts':return 'capture:'+s.plies
       case 'route':return 'roll:'+s.turn+':'+(s.step-(s.phase==='landed'?1:0))
+      case 'rummy':return s.phase==='result'?null:'turn:'+s.round+':'+s.turns+':'+s.turn
       case 'poker':case 'ochko':case 'eights':case 'match':return s.turn===undefined?null:'turn:'+s.turn
       default:return null
     }
@@ -494,6 +495,8 @@ const TurnSkip={
         break
       case 'ochko':return 'stand'
       case 'war':return 'flip'
+      case 'rummy':if(board.phase==='result')return null
+        break
       case 'poker':
         if(!board.bet?.round)return 'exchange'
         return board.bet.target===board.bet.paid[id]?'check':'fold'
@@ -545,6 +548,9 @@ const TurnSkip={
       if(!this.needed(party,id))return true
       switch(rule){
         case 'draughts':if(s.chain===null)return true
+          break
+        case 'rummy':
+          if(board.phase==='result'||['discard','pass','buy'].includes(a.move.kind)&&board.phase!=='play')return true
           break
         case 'backgammon':case 'eights':break
         case 'thousand':

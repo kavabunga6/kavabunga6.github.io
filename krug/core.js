@@ -73,6 +73,10 @@ window.Table={
     try{
       if(!(s&&s.version===1&&Games[s.game]&&s.players.length>=Games[s.game].min&&s.players.length<=Games[s.game].max&&s.players.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&Number.isSafeInteger(s.rev)))return false
       if(s.pack?.tutorial!==undefined&&!window.validTutorial(s.pack.tutorial))return false
+      if(s.game==='flow'){
+        const node=s.pack.nodes.find(n=>n.id===s.state.node)
+        if(node?.rules==='rummy'&&!ContractRummy.validState(s.state.table,s.players,node))return false
+      }
       const owner=s.state.hostId??'p0'
       if(s.hostId!==undefined&&s.hostId!==owner||!s.players.some(p=>p.id===owner))return false
       return s.players.every(p=>!!this.snapshot(s,p.id).v)

@@ -151,14 +151,14 @@
     const button=(key,title,body,attrs='')=>'<button type="button" data-park="'+key+'" title="'+title+'" aria-label="'+title+'" '+attrs+'>'+body+'</button>'
     const team=player(v.turn),name=e(team?.name)
     const tools=button('current',t('К активной фишке','Find active team')+' · '+name+' · '+at,
-      (u.avatar?.(team)||'')+'<span>'+name+'</span><b>'+at+'</b>','data-at="'+at+'"')+
+      (u.avatar?.(team)||'')+'<span>'+name+'</span><b>'+at+'</b>','data-at="'+at+'"'+(v.done?'':' class="turn-current" aria-current="true"'))+
       button('teams',t('Все команды','All teams')+' · '+v.seats.length,u.icon('users')+v.seats.length,'aria-haspopup="dialog"')+
       button('out',t('Отдалить','Zoom out'),u.icon('minus'))+
       button('fit',t('Всё поле / к фишке','Fit board / find piece'),u.icon('frame')+'<span class="park-percent"></span>')+
       button('in',t('Приблизить','Zoom in'),u.icon('plus'))
     const rows=v.seats.map(s=>{
       const team=player(s.id),place=limit(s.stats[0])
-      return '<button type="button" class="party-team" data-at="'+place+'"'+(s.id===v.turn?' aria-current="true"':'')+'>'+
+      return '<button type="button" '+seatClass('party-team',!v.done&&s.id===v.turn)+' data-at="'+place+'">'+
         (u.avatar?.(team)||'')+'<span>'+e(team?.name)+'</span><b>'+place+'</b></button>'
     }).join('')
     return '<div class="park-tools">'+tools+'</div>'+
@@ -218,6 +218,8 @@
     return {face,salute,html:'<div class="park-roll" role="status"><span>'+die+t('Выпало ','Rolled ')+face+'</span>'+detail+'</div>'}
   }
 
+  const seatClass=(base,active)=>'class="'+base+(active?' turn-current" aria-current="true"':'"')
+  const announce=(t,name)=>'<span class="turn-announce" role="status">'+t('Ходит ','Playing now · ')+name+'</span>'
   const startTimer=(action,icon,t,covered)=>'<button type="button" class="btn primary" '+(covered?'disabled ':'')+action('startPrompt')+'>'+
     icon('play')+t('Начать таймер','Start timer')+'</button>'
   function playPartyCards(v,u,action){
@@ -229,11 +231,14 @@
       'На одном телефоне передавайте ход друг другу. На двух телефонах займите два места. Зритель только угадывает.'))
     const hand=v.can&&draw?v.hand[0]:null
     const covered=!!hand&&u.oneDevice
-    const current=players.find(p=>p.id===v.turn)
-    const result=festivalResult(v,t)
+    const active=n.mode==='host'?(u.hostId??'p0'):v.turn
+    const current=players.find(p=>p.id===active)
+    // A public setup choice belongs to the host, who may not be the first team.
+    const boardView=active===v.turn?v:{...v,turn:active,node:{...n,from:undefined}}
+    const result=festivalResult(boardView,t)
     const teams=v.seats.map(s=>{
       const player=players.find(p=>p.id===s.id)
-      return '<div class="party-team"'+(v.turn===s.id?' aria-current="true"':'')+'>'+
+      return '<div '+seatClass('party-team',!v.done&&active===s.id)+'>'+
         (u.avatar?.(player)||'')+'<span>'+e(player?.name)+'</span><b>'+e(s.stats[0])+'</b></div>'
     }).join('')
     const counters=(v.step?v.variables||[]:[]).filter(x=>x.kind!=='flag'||x.value)
@@ -245,24 +250,22 @@
       if(!deadlines.has(v))deadlines.set(v,Date.now()+n.remaining)
       clock='<party-clock role="timer" data-until="'+deadlines.get(v)+'" data-seconds="'+n.seconds+'"></party-clock>'
     }
-    const waiting=n.awaitingStart?t('Читает задание','Reading the prompt')+' · '+e(current?.name):
-      draw?t('Объясняет','Giving clues')+' · '+e(current?.name):
-      n.mode==='host'?t('Ведущий выбирает цель','The host is choosing a goal'):
-      t('Ход команды','Team turn')+' · '+e(current?.name)
+    const speaker=v.done?'':announce(t,e(current?.name))
     const choices=roll?[t('Бросить кубик','Roll the die')]:draw?n.answers:n.options
-    const controls=v.done?'':v.can&&n.awaitingStart?'<div class="party-options party-ready">'+startTimer(action,icon,t,covered)+'</div>':
-      v.can?'<div class="party-options'+(draw?' party-judge':'')+'">'+choices.map((label,i)=>{
-      const attrs=roll?action('roll'):draw?action('card',{index:0,answer:i}):action('choice',{index:i})
+    // Prompt answers are only sent to the clue giver. Only mirror public choices.
+    const controls=v.done||draw&&!v.can?'':n.awaitingStart?'<div class="party-options party-ready">'+startTimer(action,icon,t,covered)+'</div>':
+      '<div class="party-options'+(draw?' party-judge':'')+'">'+choices.map((label,i)=>{
+      const attrs=!v.can?'disabled':roll?action('roll'):draw?action('card',{index:0,answer:i}):action('choice',{index:i})
       return '<button type="button" class="btn'+(!i&&(draw||choices.length===1)?' primary':'')+'" '+attrs+'>'+
         (roll?icon('dice'):draw?icon(['check','close','clock'][i]||'play'):'')+e(label)+'</button>'
-    }).join('')+'</div>':'<div role="status" class="party-wait">'+icon('clock')+waiting+'</div>'
+    }).join('')+'</div>'
     const deck=hand?v.decks?.findIndex(d=>d.id===hand.deck):-1
     const counts='<div class="party-counts"><span>'+t('Раунд','Round')+' <b>'+e(v.round)+'</b></span>'+counters+'</div>'
-    const field=n.track?'<div class="festival-field">'+festivalBoard(v,u,result)+'</div>':''
+    const field=n.track?'<div class="festival-field">'+festivalBoard(boardView,u,result)+'</div>':''
     if(n.track&&!draw){
       const title=result&&n.title.startsWith(result.face+' · ')?n.title.slice(4):n.title
       const intro=roll?t('Кубик выбирает способ объяснения. ','The die picks how to explain. '):''
-      return '<section class="party-play party-festival">'+field+
+      return '<section class="party-play party-festival">'+speaker+field+
         '<div class="park-panel"><div class="festival-turn"><div class="festival-title"><h2>'+e(title)+'</h2>'+counts+'</div>'+
         (result?.html||'')+'<p>'+intro+instructions()+'</p>'+controls+'</div>'+festivalKey(t)+'</div></section>'
     }
@@ -279,13 +282,13 @@
         t('Если вы в команде объясняющего, угадывайте вслух.','If you are on the clue giver’s team, guess out loud.'))+'</p></div></div>':
       '<div class="party-scene">'+picture(roll?'roll':n.options.length===3?'card':'scene')+
       '<h2>'+e(n.title)+'</h2><p>'+instructions()+'</p></div>'
-    const roster=n.track&&v.seats.length>2?'<details class="park-card-teams"><summary>'+icon('users')+
-      '<span>'+e(current?.name)+'</span><b>'+v.seats.length+'</b></summary><div class="party-teams">'+teams+'</div></details>':
+    const roster=n.track&&v.seats.length>2?'<details class="park-card-teams"><summary><span class="park-speaker turn-current" aria-current="true">'+(u.avatar?.(current)||icon('users'))+
+      '<span>'+e(current?.name)+'</span></span><b>'+v.seats.length+'</b></summary><div class="party-teams">'+teams+'</div></details>':
       '<div class="party-teams">'+teams+'</div>'
     const stage='<div class="party-stage">'+counts+content+'</div>'+controls
-    if(n.track)return '<section class="party-play party-festival park-task">'+field+
+    if(n.track)return '<section class="party-play party-festival park-task">'+speaker+field+
       '<div class="park-question">'+roster+(result?.html||'')+stage+'</div></section>'
-    return '<section class="party-play">'+roster+stage+'</section>'
+    return '<section class="party-play">'+speaker+roster+stage+'</section>'
   }
 
   function render(v,u){
@@ -296,6 +299,7 @@
     const vote=n.type==='scene'&&n.mode==='vote'
     const kind=v.done?'end':vote?'vote':n.type
     const can=v.can&&!v.done&&!v.paused
+    const active=v.done||v.paused||vote?null:n.mode==='host'?(u.hostId??'p0'):v.turn
     if(n.party&&!v.paused&&(kind==='end'&&n.track||kind==='roll'||kind==='scene'&&n.mode!=='vote'||
        kind==='card'&&(!can||n.answers&&v.hand.length===1)))return playPartyCards(v,u,action)
     // Only the original built-in series use this two-choice scores node.
@@ -305,13 +309,13 @@
       const rows=v.seats.map(s=>{
         const player=players.find(p=>p.id===s.id)
         const label=name(s.id)+(s.id===id&&!u.shared?t(' · вы',' · you'):'')
-        return '<div class="fp-score'+(best>0&&s.stats[0]===best?' leader':'')+'">'+
+        return '<div '+seatClass('fp-score'+(best>0&&s.stats[0]===best?' leader':''),s.id===active)+'>'+
           (u.avatar?.(player)||'')+'<span>'+label+'</span><b>'+e(s.stats[0])+'</b></div>'
       }).join('')
-      const buttons=v.done?'':can?
-        '<div class="fp-options"><button type="button" class="btn" '+action('choice',{index:0})+'>'+t('Завершить серию','End series')+'</button>'+
-        '<button type="button" class="btn primary" '+action('choice',{index:1})+'>'+icon('play')+t('Ещё раунд','Another round')+'</button></div>':
-        '<p role="status">'+t('Ждём решения ведущего','Waiting for the host')+'</p>'
+      const decision=index=>can?action('choice',{index}):'disabled'
+      const buttons=v.done?'':announce(t,name(active))+
+        '<div class="fp-options"><button type="button" class="btn" '+decision(0)+'>'+t('Завершить серию','End series')+'</button>'+
+        '<button type="button" class="btn primary" '+decision(1)+'>'+icon('play')+t('Ещё раунд','Another round')+'</button></div>'
       return '<section class="pt-series panel stack"><header><h2>'+icon('crown')+t('Счёт серии','Series scores')+'</h2><strong>'+t('Победы','Wins')+'</strong></header>'+
         '<div class="pt-series-list">'+rows+'</div>'+buttons+'</section>'
     }
@@ -326,12 +330,6 @@
     const label={scene:t('Сцена','Scene'),vote:t('Голосование','Vote'),roll:t('Проверка','Check'),move:t('Перемещение','Movement'),card:cardLabel[operation],end:t('Финал','Finale')}
     const stats=s=>'<div class="fp-stats">'+v.stats.map((label,i)=>'<div><span>'+e(label)+'</span><b>'+e(s.stats[i])+'</b></div>').join('')+'</div>'
     const stat=i=>e(v.stats[i])
-    const active=n.mode==='host'?(u.hostId??'p0'):v.turn
-    const actionLabel={
-      scene:t('Выбирает','Choosing'),move:t('Ходит','Moving'),roll:t('Бросает кубик','Rolling'),
-      card:({play:t('Играет карту','Playing a card'),discard:t('Сбрасывает','Discarding'),
-        pass:t('Передаёт','Passing'),swap:t('Меняет','Trading')})[operation]
-    }[kind]
     const progress=()=>{
 
       if(v.done)return ''
@@ -340,9 +338,7 @@
         const status=v.abstained?t('Голос пропущен','Vote skipped'):v.voted?t('Голос принят','Vote received'):t('Выберите вариант','Cast your vote')
         return '<div class="stack compact"><div class="split"><strong>'+status+'</strong><span>'+e(v.votes)+' / '+players.length+'</span></div><progress aria-label="'+t('Голоса','Votes')+'" max="'+players.length+'" value="'+e(v.votes)+'"></progress></div>'
       }
-      const mine=kind==='scene'?t('Ваш выбор','Your choice'):kind==='roll'?t('Ваш бросок','Your roll'):
-        kind==='move'?t('Ваш ход · лимит шагов ','Your turn · max steps ')+e(n.steps):t('Ваш ход','Your turn')
-      return '<div class="fp-status">'+icon(can?'play':'clock')+(can?mine:actionLabel+' · '+name(active))+'</div>'
+      return kind==='move'?'<div class="fp-limit">'+icon('grid')+t('Лимит шагов · ','Max steps · ')+e(n.steps)+'</div>':''
     }
     const src=index=>Number.isInteger(index)&&index>=0&&Array.isArray(v.photos)?v.photos[index]:undefined
     const decks=v.decks?.map(d=>({...d,backPhoto:src(d.backPhoto),facePhoto:src(d.facePhoto)}))
@@ -366,7 +362,7 @@
         if(!hand.length)return playable?'<button class="btn" '+action('card',{index:-1})+'>'+t('Нет подходящих карт · пропустить','No matching cards · skip')+'</button>':'<small>'+t('В руке нет карт.','Your hand is empty.')+'</small>'
         const tag=playable?'button':'div'
         const preview=market&&!playable
-        const hint=preview?'<small>'+t('Только просмотр. Выбирайте карту в блоке «Ваш ход».','Preview only. Choose a card under “Your turn”.')+'</small>':''
+        const hint=preview?'<small>'+t('Только просмотр. Для розыгрыша выберите карту под заданием.','Preview only. Play a card from the choices below the task.')+'</small>':''
         return hint+'<div class="dk-hand '+(preview?'dk-preview':market?'fp-hand dk-market':'fp-hand')+'">'+hand.map(c=>{
           const deck=deckById(c.deck)
           const photo=src(c.photo)
@@ -399,21 +395,27 @@
         const fees=market&&n.deck==='d1'?v.hand.filter(c=>c.deck==='d2'):[]
         const rent=fees.length?'<div class="dk-rent">'+t('Аренда','Stall fee')+
           fees.map(c=>'<b>'+e(signed(c.value))+'</b>').join(t(' или ',' or '))+'</div>':''
-        return '<div class="dk-turn">'+progress()+prompt+score+zoom(true)+'</div>'+rent+cards(true)
+        return '<div class="dk-turn">'+prompt+score+zoom(true)+'</div>'+rent+cards(true)
       }
       return prompt+'<p>'+hint+'</p>'+zoom(true)+cards(true)
     }
     function abilities(){
-      if(!v.abilities?.length||!can||id!==v.turn)return ''
+      if(!v.abilities?.length||v.done||v.paused)return ''
       const available=v.abilities.filter(a=>a.can).length
-      const expand=available&&v.abilities.length<=2&&kind==='roll'&&window.matchMedia?.('(min-width:920px) and (min-height:830px)').matches
+      const expand=v.abilities.some(a=>a.remaining)&&v.abilities.length<=2&&kind==='roll'&&window.matchMedia?.('(min-width:920px) and (min-height:830px)').matches
       return '<details class="fp-powers" data-draft="fp-abilities-'+e(v.step)+'"'+(expand?' open':'')+'><summary>'+icon('shield')+
         t('Способности','Abilities')+' · '+available+' / '+v.abilities.length+'</summary><div class="stack compact"><small>'+
         t('До основного действия можно применить каждую способность один раз.','Use each ability once before your main action.')+'</small><div class="fp-abilities">'+
         v.abilities.map((a,index)=>{
-          const hint=a.can?t('Осталось · ','Uses left · ')+e(a.remaining):a.remaining?t('Уже применено','Used this step'):t('Заряды исчерпаны','No uses left')
+          const hint=!a.remaining?t('Заряды исчерпаны','No uses left'):a.can||!can||id!==v.turn?t('Осталось · ','Uses left · ')+e(a.remaining):t('Уже применено','Used this step')
           return '<button class="btn fp-ability" '+(a.can?action('ability',{index}):'disabled')+'><b>'+e(a.name)+'</b><span>'+stat(a.stat)+' '+e(signed(a.amount))+'</span><small>'+hint+'</small></button>'
         }).join('')+'</div></div></details>'
+    }
+    function roster(positions=false){
+      return '<div class="row fp-key">'+v.seats.map((s,i)=>{
+        const marker=positions?'<i style="background:'+colours[i]+'"></i>':u.avatar?.(players.find(p=>p.id===s.id))||''
+        return '<span '+seatClass('fp-key-seat',s.id===active)+'>'+marker+name(s.id)+(positions?' · '+e(s.cell):'')+'</span>'
+      }).join('')+'</div>'
     }
     function drawBoard(playable,turn=false){
       const {kind}=v.board,hex=kind==='hex',w=Number(v.board.w),h=Number(v.board.h)
@@ -433,11 +435,13 @@
         return '<'+tag+' style="'+pos+'" class="fp-cell'+((x+y)%2?' fp-alt':'')+(player?' fp-taken':'')+'" title="'+text+'" aria-label="'+text+'" '+(available?action('move',{cell}):'role="img"')+'><span>'+cell+'</span></'+tag+'>'
       }).join('')
       const board='<div class="fp-board'+(hex?' fp-hex':'')+'" style="aspect-ratio:'+ratio+';max-width:'+e(width*90)+'px;--fp-cols:'+e(width)+'">'+places+'</div>'
-      const positions='<div class="row fp-key">'+v.seats.map((s,i)=>'<span><i style="background:'+colours[i]+'"></i>'+name(s.id)+' · '+e(s.cell)+'</span>').join('')+'</div>'
-      const select=playable?'<form class="fp-move" '+action('move')+'><label class="field">'+t('Номер клетки','Cell number')+'<select name="cell" data-draft="fp-cell-'+e(v.step)+'">'+v.moves.map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join('')+'</select></label><button class="btn primary" type="submit">'+t('Перейти','Move')+'</button></form>':''
-      if(!turn)return board+positions+select
-      const hint=playable?'<p>'+t('Нажмите на подсвеченную клетку или выберите её номер.','Tap a highlighted cell or choose its number.')+'</p>':''
-      const compact=playable&&width<=3.5&&h<=4
+      const positions=roster(true)
+      if(!turn)return board+positions
+      const select='<form class="fp-move" '+(playable?action('move'):'')+'><label class="field">'+t('Номер клетки','Cell number')+
+        '<select name="cell" '+(playable?'data-draft="fp-cell-'+e(v.step)+'"':'disabled')+'>'+v.moves.map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join('')+'</select></label>'+
+        '<button class="btn primary" type="submit"'+(playable?'':' disabled')+'>'+t('Перейти','Move')+'</button></form>'
+      const hint='<p'+(playable?'':' class="fp-inactive" aria-hidden="true"')+'>'+t('Нажмите на подсвеченную клетку или выберите её номер.','Tap a highlighted cell or choose its number.')+'</p>'
+      const compact=width<=3.5&&h<=4
       return '<div class="fp-position'+(compact?' fp-small-map':'')+'" style="--board-ratio:'+ratio+'">'+board+'<div class="stack">'+hint+positions+select+'</div></div>'
     }
     function controls(){
@@ -445,11 +449,11 @@
       switch(kind){
         case 'scene':
         case 'vote':
-          return can?'<div class="fp-options">'+n.options.map((label,index)=>'<button class="btn'+(n.options.length===1?' primary':'')+'" '+action('choice',{index})+'><span>'+e(label)+'</span>'+icon('arrow')+'</button>').join('')+'</div>':''
+          return '<div class="fp-options">'+n.options.map((label,index)=>'<button class="btn'+(n.options.length===1?' primary':'')+'" '+(can?action('choice',{index}):'disabled')+'><span>'+e(label)+'</span>'+icon('arrow')+'</button>').join('')+'</div>'
         case 'card':return cardAction()
         case 'roll':{
           const mod=n.stat>=0?' + '+stat(n.stat)+' ('+e(signed(v.seats.find(s=>s.id===v.turn).stats[n.stat]))+')':''
-          return '<div class="fp-roll"><b>'+e(n.expr)+mod+'</b><strong>≥ '+e(n.amount)+'</strong></div>'+(can?'<button class="btn primary" '+action('roll')+'>'+icon('dice')+t('Бросить кубики','Roll dice')+'</button>':'')
+          return '<div class="fp-roll"><b>'+e(n.expr)+mod+'</b><strong>≥ '+e(n.amount)+'</strong></div><button class="btn primary" '+(can?action('roll'):'disabled')+'>'+icon('dice')+t('Бросить кубики','Roll dice')+'</button>'
         }
         case 'move':
           return drawBoard(can,true)
@@ -463,7 +467,7 @@
     function party(){
       return '<div class="stack">'+v.seats.map(s=>{
         const r=s.id!==id&&s.role
-        return '<div class="stack compact"><b class="fp-person">'+(u.avatar?.(players.find(p=>p.id===s.id))||'')+name(s.id)+(s.id===id&&!u.shared?t(' · вы',' · you'):'')+'</b>'+
+        return '<div class="stack compact"><b '+seatClass('fp-person',s.id===active)+'>'+(u.avatar?.(players.find(p=>p.id===s.id))||'')+name(s.id)+(s.id===id&&!u.shared?t(' · вы',' · you'):'')+'</b>'+
           (r?'<span>'+e(r.name)+(r.team?' · '+e(r.team):'')+'</span>'+(r.secret?'<p class="fp-prose">'+e(r.secret)+'</p>':''):'')+
           (v.deck?'<small>'+t('Карт в руке · ','Cards in hand · ')+e(s.hand)+'</small>':'')+stats(s)+'</div>'
       }).join('')+'</div>'
@@ -517,24 +521,25 @@
     const round=t('Раунд ','Round ')+e(v.round)+' · '+label[kind]
     const illustration=u.cover&&u.cover!=='flow'&&window.art?.(u.cover)
     const table=!v.done&&!v.paused&&players.length>1&&(kind==='vote'||kind==='scene'||kind==='card')&&u.table?.({
-      compact:true,turn:vote?null:active,
+      compact:true,turn:active,
       backPhoto:decks?.length&&decks.every(d=>d.backPhoto===decks[0].backPhoto)?decks[0].backPhoto:null,
-      seats:v.seats.map(s=>({id:s.id,count:v.deck?s.hand:null,badge:market||!vote&&s.id===active,
-        detail:market?stat(0)+' · '+e(s.stats[0]):!vote&&s.id===active?actionLabel:''})),
+      seats:v.seats.map(s=>({id:s.id,count:v.deck?s.hand:null,badge:market,
+        detail:market?stat(0)+' · '+e(s.stats[0]):''})),
       center:'<div class="fp-focus">'+(illustration?'<div class="tc-emblem">'+illustration+'</div>':picture(kind))+
-        '<b>'+round+'</b><h2>'+e(n.title)+'</h2></div>'
+        '<b class="fp-status">'+round+'</b><h2>'+e(n.title)+'</h2></div>'
     })
-    const title=table||'<div class="fp-hero'+(illustration?' fp-cover':'')+'"><div class="stack compact"><b>'+round+'</b><h2>'+e(n.title)+'</h2></div>'+(illustration||picture(kind))+'</div>'
-    const deckTurn=kind==='card'&&v.decks&&can&&operation==='play'&&!v.paused&&!n.blocked
+    const title=table||'<div class="fp-hero'+(illustration?' fp-cover':'')+'"><div class="stack compact"><b class="fp-status">'+round+'</b><h2>'+e(n.title)+'</h2></div>'+(illustration||picture(kind))+'</div>'
+    const marker=!table&&active&&players.length>1?announce(t,name(active))+(kind==='move'?'':roster()):''
+    const deckRound=kind==='card'&&v.decks&&operation==='play'&&!v.paused
     const live=!v.done&&!v.series
     const sharedValue=x=>e(x.kind==='flag'?(x.value?t('Да','Yes'):t('Нет','No')):x.value)
     // The full sheet follows the choices on narrow screens. Keep the current
     // values next to the decision without exposing any role or private note.
-    const compact=live&&!deckTurn&&!u.shared?'<div class="fp-glance">'+
+    const compact=live&&!(deckRound&&can&&!n.blocked)&&!u.shared?'<div class="fp-glance">'+
       v.stats.map((label,i)=>'<span>'+e(label)+' <b>'+e(me.stats[i])+'</b></span>').join('')+
       (v.variables||[]).map(x=>'<span>'+icon('users')+e(x.name)+' <b>'+sharedValue(x)+'</b></span>').join('')+'</div>':''
-    const scene='<section class="fp-scene'+(deckTurn?' dk-round':'')+(table?' fp-table':' panel')+'">'+title+
-      '<div class="stack fp-body'+(table?' panel':'')+'">'+compact+recent()+(n.text?'<p class="fp-prose">'+e(n.text)+'</p>':'')+(deckTurn?'':progress())+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
+    const scene='<section class="fp-scene'+(deckRound?' dk-round':'')+(table?' fp-table':' panel')+'">'+title+
+      '<div class="stack fp-body'+(table?' panel':'')+'">'+marker+compact+recent()+(n.text?'<p class="fp-prose">'+e(n.text)+'</p>':'')+progress()+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
     const inventory=v.items.length?'<div class="stack compact"><b>'+t('Инвентарь','Inventory')+'</b><div class="row">'+v.items.map(item=>'<span class="tag">'+e(item)+'</span>').join('')+'</div></div>':''
     function thumbnail(image,label){
       return image?'<button class="dk-thumbnail" type="button" aria-haspopup="dialog" data-dk-gallery="'+label+'" aria-label="'+

@@ -57,6 +57,20 @@
      if(move.move==='hit')log('draw')
      if(move.move==='stand')log('stand')
      break
+    case 'rummy':{
+     // Store only the visible face, without a deck or joker copy number.
+     const visible=(kind,c)=>{if(int(c,107))log(kind,{card:c>=104?52:c%52})}
+     if(move.kind==='stock')log(after.phase==='buy'?'chooseDraw':'draw')
+     else if(move.kind==='take'||move.kind==='buy')visible(move.kind==='take'?'pickup':'buy',before.discard.at(-1))
+     else if(move.kind==='pass')log('skipBuy')
+     else if(move.kind==='open')log('contract',{count:after.melds.slice(before.melds.length).reduce((n,m)=>n+m.cards.length,0)})
+     else if(move.kind==='extend')visible('extend',after.melds[move.meld].cards.find(c=>!before.melds[move.meld].cards.includes(c)))
+     else if(move.kind==='discard')visible('drop',after.discard.at(-1))
+     else if(move.kind==='next')log('deal',{number:after.round},'')
+     if((before.phase==='buy'||move.kind==='buy')&&after.phase==='play')log('draw',{},after.turn)
+     if(after.result&&!before.result)log('roundEnd',{number:after.round},after.result.winner||'')
+     break
+    }
     case 'eights':
      if(move.move==='play')played('play',standard(after.discards.at(-1)))
      else if(move.move==='suit')log('suit',{suit:'CDSH'.indexOf(after.suit)})
@@ -119,6 +133,7 @@
  }
  function text(e,t,name){
    const target=()=>seat(e.target)?name(e.target):''
+   const rummyFace=()=>e.card===52?t('джокер','joker'):face(e.card)
    switch(e.kind){
      case 'card.lead':return t('Ходит ','Leads with ')+face(e.card)+t(' · отбивается ',' · defending · ')+target()
      case 'card.cover':return t('Бьёт ','Covers ')+face(e.over)+' → '+face(e.card)
@@ -143,6 +158,14 @@
      case 'card.redeal':return t('Пересдача · банк ','Redeal · pot ')+e.count
      case 'card.exchange':return e.count?t('Меняет карты · ','Exchanges cards · ')+e.count:t('Без обмена','Stands pat')
      case 'card.draw':return e.count>1?t('Добирает карты · ','Draws cards · ')+e.count:t('Берёт карту из колоды','Draws a card')
+     case 'card.chooseDraw':return t('Выбирает колоду','Chooses the stock')
+     case 'card.pickup':return t('Берёт из сброса · ','Takes from discard · ')+rummyFace()
+     case 'card.buy':return t('Покупает карту · ','Buys · ')+rummyFace()
+     case 'card.skipBuy':return t('Пропускает покупку','Passes on buying')
+     case 'card.contract':return t('Выкладывает контракт · ','Lays down contract · ')+e.count+t(' карт',' cards')
+     case 'card.extend':return t('Докладывает карту · ','Adds to a meld · ')+rummyFace()
+     case 'card.drop':return t('Сбрасывает карту · ','Discards · ')+rummyFace()
+     case 'card.roundEnd':return (e.id?t('Закрывает раунд · ','Goes out · round '):t('Конец раунда · ','Round over · '))+e.number
      case 'card.stand':return t('Останавливается','Stands')
      case 'card.suit':return t('Выбирает масть ','Chooses ')+suits[e.suit]
      case 'card.flip':return t('Открывает ','Flips ')+face(e.card)

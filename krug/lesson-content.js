@@ -13,6 +13,39 @@ window.LessonContent=(()=>{
    t('Если сумма равна цели, проверка пройдена.','Matching the target is enough to pass.'),
    t(['Проверьте цель','Вычтите бонус','Это минимум на кубике'],['Find the target','Subtract the bonus','That is the minimum roll']))
   switch(kind){
+   case 'rummy':{
+    const high=o.rummyAce!=='either',natural=o.rummyJokers==='natural',two=Number(o.rummyBuy)===2
+    add('cards',t('Первый контракт','Your first contract'),
+     t('В каждом из десяти раундов у всех одно задание — контракт. Выполните его, а затем избавьтесь от оставшихся карт.\nВ первом раунде нужны две тройки. Тройка — это три карты одного достоинства. Масти могут отличаться.',
+       'Everyone gets the same challenge each round, called a contract. Complete it and get rid of your remaining cards.\nThe first of ten rounds calls for two sets of three. A set contains cards of one rank. Suits can differ.'),
+     t('Смотрите на числа и буквы в углу карты. Каждая карта входит только в одну тройку.','Look at the numbers and letters in the corners. A card can belong to only one set.'))
+    add('shuffle',t('Как проходит ход?','How does a turn work?'),
+     t('Начните с одной карты. «Колода» даёт закрытую карту, «Сброс» — верхнюю открытую.\nПока контракт не готов, копите карты в руке. В конце хода выберите одну карту и нажмите «Сбросить».',
+       'Start by taking one card. Choose “Stock” for a face-down card or “Discard pile” for the top face-up card.\nKeep collecting cards until the whole contract is ready. End each turn by choosing one card and tapping “Discard”.'),
+     t('Карту, которую взяли из сброса, нельзя вернуть туда в тот же ход.','You can’t immediately discard the card you took from the discard pile.'))
+    add('cards',t('Соберите ряд','Build a run'),
+     t('Во втором раунде нужны тройка и ряд из четырёх карт. В ряду карты одной масти идут подряд. ',
+       'Round two needs a set of three and a run of four. A run uses consecutive ranks of one suit. ')+
+     (high?t('Туз идёт только после короля.','Aces go after kings only.'):t('Туз можно поставить перед двойкой или после короля. Переход K–A–2 запрещён.','An ace may go before a two or after a king. K–A–2 is never allowed.'))+
+     (natural?t('\nНа этом столе джокеры не заменяют карты.','\nJokers can’t stand in for cards at this table.'):t('\nВ каждой тройке или ряду джокер может заменить одну карту.','\nOne joker per set or run can stand in for a missing card.')),
+     t('Посмотрите и на масть, и на пропущенное число.','Check both the suit and the missing number.'))
+    add('plus',t('Зачем покупать сброс?','Why buy a discard?'),
+     t('Если игрок выбирает колоду, остальные по очереди могут купить верхнюю карту сброса. ',
+       'When a player chooses the stock, others may buy the top discard in turn. ')+
+     (two?t('Вместе с ней вы получите две карты из колоды.','It comes with two extra stock cards.'):t('Вместе с ней вы получите карту из колоды.','It comes with one extra stock card.'))+
+     t('\nВдвоём покупайте в свой ход. Обычный добор тоже ваш.\nСвой сброс покупать нельзя. До выкладки контракта можно купить до трёх раз за раунд, в десятом — до пяти.',
+       '\nWith two players, buy on your turn and get your regular draw too.\nYou can’t buy your own discard. Buy only before laying down your contract, up to three times per round or five in the tenth.'),
+     t('В раунде 8 нужны 14 карт и ещё одна для сброса. При раздаче дают 11. Одного обычного добора не хватит.','In round 8 you need 14 cards plus a discard. You start with 11. An ordinary draw won’t be enough.'))
+    add('check',t('Выложите контракт','Lay down your contract'),
+     t('После добора выберите карты контракта или нажмите «Подобрать». Проверьте размер групп и нажмите «Выложить». Контракт выкладывают целиком.\nТеперь можно добавить карту к своей или чужой комбинации. Выберите карту и нажмите на подсвеченную группу.',
+       'After drawing, select the exact cards for the whole contract or tap “Auto-select”. Tap “Lay down” to play them together.\nYou can now add cards to anyone’s sets and runs. Select a card, then tap the group.'),
+     t('Ряд можно продлить с любого конца. Обязательно оставьте одну карту для сброса.','A run can grow at either end. Always save one card to discard.'))
+    add('flag',t('Как победить?','How do you win?'),
+     t('Сбросьте последнюю карту, чтобы выиграть раунд и получить ноль. Остальные получают штраф за карты в руке.\nКарты 2–9 стоят по номиналу, от десятки до короля — по 10, туз — 11, джокер — 15.',
+       'Discard your last card to win the round and score zero. Everyone else scores penalties for cards still in hand.\nCards 2–9 cost face value, tens through kings cost 10 each, aces 11 and jokers 15.'),
+     t('После десяти раундов выигрывает тот, у кого меньше всего очков.','The lowest total after ten rounds wins.'))
+    break
+   }
    case 'town':case 'mafia':{
     const mafia=kind==='mafia', observatory=named('Ночь в обсерватории','Night at the Observatory')
     const custom=kind==='town'&&title&&!observatory&&!named('Город теней','City of Shadows')

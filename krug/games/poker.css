@@ -5,6 +5,10 @@
 .pk-game .pk-bets .btn{min-height:44px;margin:0;padding:8px 12px;line-height:1.15;justify-content:center;white-space:nowrap}
 .pk-pot{display:grid;place-items:center;gap:4px;font-weight:650;font-variant-numeric:tabular-nums}
 .pk-pot strong{color:#ffdc86;font-size:clamp(2rem,7cqw,3.8rem);line-height:1}
+/* The pot and the two piles share the same centre during betting and draw. */
+@container(max-width:780px){
+ #app .shell.play .pk-game .pt-many .cl-center .cl-pile .cl-card{width:clamp(32px,6svh,68px)}
+}
 @container(max-width:620px){
  .pk-game .cl-head:has(.pk-bets){display:grid;grid-template-columns:1fr}
  .pk-bets{width:100%;gap:5px}
@@ -17,18 +21,14 @@
 @media(max-width:360px){
  #app:has(.pk-game)>.bar .bar-title b{overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis}
 }
-/* Keep the announcement accessible. The active seat already marks the turn. */
 @media(max-height:700px){
  @container(max-width:620px){
-  .pk-game .cl-head:has(.pk-bets)>strong{
-    position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)
-  }
-  .pk-game .pk-pot{display:flex;align-items:center;justify-content:center;gap:7px;font-size:min(.95rem,5cqw)}
+  .pk-game .pk-pot{display:flex;align-items:center;justify-content:center;gap:7px;font-size:min(.95rem,5cqw);min-height:34px}
   .pk-game .pk-pot strong{font-size:1.35em}
   .pk-game .pk-pot span:last-child{padding-left:9px;border-left:1px solid #fff7}
   .pk-game .pt-many .cl-pile{display:flex;align-items:center;max-width:none}
-  .pk-game .pt-many .cl-pile .cl-card{width:24px;padding:0;border-radius:4px;border-width:1px;box-shadow:none;font-size:10px}
-  .pk-game .pt-many .cl-pile>span:last-child{font-size:min(.85rem,4.6cqw)}
+  #app .shell.play .pk-game .pt-many .cl-center .cl-pile .cl-card{width:24px;padding:0;border-radius:4px;border-width:1px;box-shadow:none;font-size:10px}
+  .pk-game .pt-many .cl-pile>span:last-child{font-size:min(.85rem,4.6cqw);white-space:nowrap}
   #app .pk-game .pt-many .cl-center .cl-spread{gap:12px}
  }
 }

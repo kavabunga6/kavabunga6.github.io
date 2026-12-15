@@ -313,13 +313,8 @@
   }
   // Both hands are even between tricks. The player leading has one fewer card until the reply.
   const count=k=>v.hand.length+(v.lead===null||k===id?0:v.turn===k?1:-1)
-  const action=v.offer||v.drawing?t('Решает','Deciding'):v.lead===null?t('Ходит','Leading'):t('Отвечает','Responding')
-  const seats=players.map(({id:k})=>{
-   const detail=!v.result&&k===v.turn?action:''
-   return {id:k,count:count(k),detail,badge:!!detail}
-  })
-  let status=v.result?(v.result.winner?name(v.result.winner)+' · +'+v.result.award:t('Ничья','Draw')):
-   mine?(v.lead===null?t('Ваш ход','Your lead'):t('Ваш ответ','Your reply')):action+' · '+name(v.turn)
+  const seats=players.map(({id:k})=>({id:k,count:count(k)}))
+  let status=v.result?(v.result.winner?name(v.result.winner)+' · +'+v.result.award:t('Ничья','Draw')):''
   const last=v.last?'<div class="mr-last"><span>'+t('Взятка','Last trick')+' · '+sym(v.last.cards[0])+'  '+sym(v.last.cards[1])+'</span><b>'+name(v.last.winner)+' +'+v.last.gained+'</b></div>':
    v.result?'':'<div class="mr-last" aria-hidden="true"></div>'
   const trump='<div class="mr-stack mr-trump">'+(v.face!==null&&(!v.closed||v.offer)?card(v.face):'<span class="mr-blank">'+suits[v.trump]+'</span>')+
@@ -340,7 +335,8 @@
     '<div class="mr-spread">'+pile+trump+lead+'</div>')+last+'</div>'
   const special=v.closed&&!v.offer?t('Колоду закрыл игрок ','Stock closed by ')+name(v.closed):
    !v.stockCount?t('Колода закончилась.','Stock empty.'):''
-  const swap=v.swap?name(v.swap.id)+t(' обменял девятку на ',' exchanged the nine for ')+sym(v.swap.card):''
+  const swap=v.swap?'<span class="turn-announce">'+name(v.swap.id)+t(' обменял девятку на ',' exchanged the nine for ')+sym(v.swap.card)+
+   '</span><span aria-hidden="true">'+name(v.swap.id)+' · 9'+suits[v.trump]+' → '+sym(v.swap.card)+'</span>':''
   const meta=[t('Раздача ','Deal ')+v.number,special,swap].filter(Boolean).map(s=>'<span>'+s+'</span>').join('')
   const scores=PlaySurface.scores(u,[t('Взятки','Tricks'),t('Очки','Points'),t('Матч','Match')],k=>({
    values:[v.tricks[k],v.score[k]+'/66',v.match[k]+'/'+v.target],
@@ -363,14 +359,14 @@
     status=t('Соперник закрыл колоду','Your opponent closed the stock')
     buttons=(v.canSwap||!hints?swapAction():'')+
      cmd({kind:'pass'},hints&&v.canSwap?t('Оставить девятку','Keep nine'):t('Продолжить','Continue'))
-   }else status=t('Колода закрыта. Ждём соперника','Stock closed. Waiting for your opponent')
+   }else status=t('Колода закрыта','Stock closed')
   }else{
-   if(v.pending!==null)status+=t(' · Марьяж ',' · Marriage ')+suits[v.pending]+' +'+bonus(v,v.pending)+
+   if(v.pending!==null)status=t('Марьяж ','Marriage ')+suits[v.pending]+' +'+bonus(v,v.pending)+
      (mine&&hints?t(' · Сыграйте короля или даму',' · Lead the king or queen'):'')
    else if(mine&&hints&&v.lead!==null){
-    if(v.stockCount&&!v.closed)status+=t(' · Любая карта',' · Any card')
-    else if(v.hand.some(c=>suit(c)===suit(v.lead)))status+=t(' · Играйте в масть',' · Follow suit')
-    else if(v.hand.some(c=>suit(c)===v.trump))status+=t(' · Сыграйте козырь',' · Play a trump')
+    if(v.stockCount&&!v.closed)status=t('Любая карта','Any card')
+    else if(v.hand.some(c=>suit(c)===suit(v.lead)))status=t('Играйте в масть','Follow suit')
+    else if(v.hand.some(c=>suit(c)===v.trump))status=t('Сыграйте козырь','Play a trump')
    }
    if(hints)buttons=v.pairs.map(k=>cmd({kind:'meld',suit:k},t('Объявить ','Declare ')+suits[k]+' · +'+bonus(v,k),'primary')).join('')
    else if(v.canClose&&v.pending===null&&v.pairs.length){

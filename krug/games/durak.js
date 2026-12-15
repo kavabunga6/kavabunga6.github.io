@@ -176,9 +176,6 @@
     const {t,esc:e,id,players,data,icon}=ui
     const name=pid=>e(players.find(p=>p.id===pid)?.name||'')
     const active=v.turn===id&&!v.done,hints=ui.hints!==false,defending=v.phase==='defend'
-    const label=v.done?t('Партия завершена','Game over'):
-      active?(defending?t('Вы отбиваетесь','You defend'):v.phase==='lead'?t('Ваш ход','Your lead'):t('Подкинуть карты?','Throw in?')):
-      (defending?t('Отбивается · ','Defending · '):v.phase==='extra'?t('Подкидывает · ','Throwing in · '):t('Ходит · ','Playing · '))+name(v.turn)
     const wrong=defending?t('Эта карта не бьёт карту на столе. Нужна старшая карта той же масти или козырь.','This card cannot cover the card on the table. Use a higher card of the same suit or a trump.'):
       t('Подкинуть можно только достоинство, которое уже есть на столе.','You can only add a rank already on the table.')
     const card=(c,hand=false)=>{
@@ -193,34 +190,35 @@
     const stock=pack((v.stock?card(v.bottom)+back:'<span class="du-empty">'+suits[v.trump]+'</span>'),t('Колода','Deck')+'<i> · </i><b>'+v.stock+'</b>')
     const discard=pack(v.discard?back:'<span class="du-empty">'+icon('cards')+'</span>',t('Отбой','Discard')+'<i> · </i><b>'+v.discard+'</b>')
     const pairs=v.table.map(pair=>'<div class="du-pair">'+card(pair.attack)+(pair.cover!==null?card(pair.cover):'')+'</div>').join('')
-    const last=v.last?name(v.last.guard)+(v.last.taken?t(' забрал карты',' picked up'):t(' отбился',' defended')):hints?t('Выберите первую карту','Choose a lead card'):t('Первый ход','Opening lead')
-    const empty='<div class="du-origin">'+icon('cards')+'<span>'+(v.last||active?last:t('Ожидаем первую карту','Waiting for the first card'))+'</span></div>'
+    const last=v.last?name(v.last.guard)+(v.last.taken?t(' забрал карты',' picked up'):t(' отбился',' defended')):t('Первая карта','Lead card')
+    const empty='<div class="du-origin">'+icon('cards')+'<span>'+last+'</span></div>'
     // Turn and defender are independent. The badge stays put through every throw-in.
     const seats=players.map(p=>{
-      const guard=!v.done&&p.id===v.guard,turn=!v.done&&p.id===v.turn
+      const guard=!v.done&&p.id===v.guard
       const detail=guard?(v.taking?t('Берёт карты','Picking up'):t('Отбивается','Defending')):
-        v.winners.includes(p.id)?t('Без карт','Out'):turn?(v.phase==='extra'?t('Подкидывает','Throwing in'):t('Ходит','Leading')):''
+        v.winners.includes(p.id)?t('Без карт','Out'):''
       return {id:p.id,count:v.counts[p.id],badge:guard,detail}
     })
     const center='<div class="du-felt">'+stock+'<div class="du-pairs" data-size="'+v.table.length+'">'+(pairs||empty)+'</div>'+discard+'</div>'
     const meta='<span>'+t('Раунд ','Round ')+v.round+'</span>'+'<span class="du-trump">'+t('Козырь','Trump')+' <b>'+(v.shown!=null?ranks[rank(v.shown)]:'')+suits[v.trump]+'</b></span>'
-    let hint=''
+    let hint=v.done?t('Партия завершена','Game over'):''
     if(!v.done){
-     if(v.winners.includes(id))hint=t('Вы вышли без карт. Оставшиеся игроки продолжают партию.','You are out of cards. The remaining players are still playing.')
+     if(v.winners.includes(id))hint=t('Вы без карт. Партия продолжается.','You are out. Play continues.')
      else if(v.taking)hint=name(v.guard)+t(' берёт карты.',' picks up.')
      else if(active&&hints){
       if(v.phase==='lead')hint=t('Начните с любой карты','Lead with any card')
-      else if(defending)hint=v.legal.length?t('Побейте карту или заберите карты со стола','Cover the card or pick up'):t('Побить нечем. Заберите карты.','No covering card. Pick up.')
+      else if(defending)hint=v.legal.length?t('Побейте карту или заберите карты','Cover the card or pick up'):t('Побить нечем. Заберите карты.','No covering card. Pick up.')
       else hint=v.legal.length?t('Подкиньте по достоинству · ','Add a matching rank · ')+v.table.length+'/'+v.limit:t('Подходящих карт нет','No matching cards')
-     }
+     }else if(active&&v.phase==='extra')hint=t('Подкинуть карты?','Throw in?')
     }
     const passLabel=v.taking||players.length>2?t('Пас','Pass'):t('Бито','Pass')
     const control=active&&v.phase!=='lead'?'<button type="button" class="btn '+(hints&&!v.legal.length?'primary':'')+'" '+
       data({kind:defending?'take':'pass'})+'>'+(defending?t('Взять карты','Pick up'):passLabel)+'</button>':''
     const felt=ui.table?ui.table({seats,turn:v.turn,center,meta}):center
     return '<section class="du-table">'+felt+
-      '<div class="du-line"><div class="du-state"><strong aria-live="polite">'+(active?icon('play'):icon('clock'))+label+'</strong>'+(hint?'<span>'+hint+'</span>':'')+'</div>'+control+'</div>'+
-      (v.hand.length?'<div class="du-hand" role="group" aria-label="'+t('Ваши карты','Your hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div>':'')+
+      '<div class="du-line"><div class="du-state" role="status">'+(hint?'<span>'+hint+'</span>':'')+'</div>'+control+'</div>'+
+      (v.hand.length?'<div class="du-hand" role="group" aria-label="'+t('Ваши карты','Your hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div>':
+        v.done?'':'<div class="du-hand" data-fan style="--fan-steps:1" aria-hidden="true"></div>')+
 
       '<details class="kc-info" data-draft="du-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary><p>'+
       t('В колоде '+v.deckSize+' карт. ','The deck has '+v.deckSize+' cards. ')+

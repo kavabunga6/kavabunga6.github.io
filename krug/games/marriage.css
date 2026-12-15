@@ -12,11 +12,15 @@
 .mr-final strong{color:#ffdc89;font-size:1.28rem}
 .mr-close summary,.mr-declare summary{color:var(--accent)}
 .mr-game .pt-meta{overflow-wrap:anywhere}
+#app .mr-game .pt-meta{flex-wrap:nowrap}
+.mr-game .pt-meta>span{white-space:nowrap}
+.mr-game .pt-meta>span+span{overflow:hidden;text-overflow:ellipsis}
 .mr-trump{color:#ffdc89}
 .mr-trump>.cl-card{outline:2px solid #ffdc89;outline-offset:1px}
 /* Keep the actions at the hand, including the choice before drawing. */
 #app .mr-game.cl-game .cl-head{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px}
 #app .mr-game.cl-game .cl-head strong{text-align:center;line-height:1.2}
+#app .mr-game.cl-game .cl-head>strong{display:grid;place-items:center;min-height:1lh}
 .mr-game .mr-actions{width:min(100%,36rem);min-height:46px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
 .mr-actions>:only-child{grid-column:1/-1}
 .mr-actions:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -30,13 +34,15 @@
 .mr-actions .mr-declare .cl-rows{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .mr-actions .mr-declare .cl-rows .btn{flex-wrap:wrap;padding:5px;gap:3px}
 @container(max-width:34rem){
- #app .mr-game.cl-game .cl-head>strong{display:grid;place-items:center;min-height:2lh}
+ #app .mr-game.cl-game .cl-head>strong{min-height:2lh}
  #app .mr-game .mr-actions:has(>:nth-child(3))>:is(.btn,details){font-size:min(.86rem,3.8cqw);padding-inline:3px}
  .mr-actions:has(>:nth-child(3)) summary .ico,.mr-actions:has(>:nth-child(3)) summary:after{display:none}
  .mr-game .pt-tagged .pt-label{grid-template-columns:minmax(0,1fr) auto;align-items:center}
 }
 @media(max-height:520px) and (min-width:560px){
  #app .shell.play .mr-game.cl-game:has([data-fan]):has(>.pt-ledger){grid-template-rows:auto auto 1fr}
+ #app .shell.play .mr-game.cl-game:has([data-fan])>.pt-wrap{align-self:start}
+ #app .shell.play .mr-game.cl-game:has([data-fan]):has(>.pt-ledger) .pt{--pt-h:max(230px,calc(100svh - 92px))}
 }
 @media(max-width:839px) and (min-height:521px){
  /* Show the prompt above its trigger without moving the cards under the thumb. */

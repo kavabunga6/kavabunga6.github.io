@@ -38,7 +38,7 @@ window.createLessonVisuals=function(context,t,esc,icon){
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const sample='<div class="lesson-mode sample">'+icon('book')+t('Посмотрите пример','Watch the example')+'</div>'
- const turn='<div class="lesson-mode turn">'+icon('person')+t('Ваш ход','Your turn')+'</div>'
+ const turn='<div class="lesson-mode turn">'+icon('person')+t('Практика','Try it')+'</div>'
 
  const shotName=t('Пример игрового экрана','Sample game screen')
  const fullShot=shot?asset(shot+'.webp'):''

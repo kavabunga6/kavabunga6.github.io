@@ -228,9 +228,14 @@ function finishTrial(){
  ;({stack,game,pack,mode,members,editing,who}=ctx)
  go(ctx.page,false)
 }
-const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Присоединиться','Join a table'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
+const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Вход в комнату','Join a room'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
+ if(next==='join'){
+   if(role==='tv')guestName=prefs.name||''
+   role='player'
+   joinDrafts={}
+ }
  const returningFromInfo=next==='play'&&localTableInfo()
  if(['play','gate','lobby','waiting','error'].includes(next))browsingRoom=false
  if(page==='exit'&&next!=='exit')afterExit=null
@@ -312,7 +317,7 @@ const baseUI=()=>({t,esc,data,icon,local,pack})
 const outfit=createCardOutfit({root,prefs,store,show,t,icon})
 const experience=createExperience({t,esc,icon,read,store,show,root,handle,tabletopArt})
 const guideOn=()=>prefs.hints!==false
-const guidedGame=k=>['backgammon','durak','match','marriage','thousand','eights','poker','draughts','ochko'].includes(k)
+const guidedGame=k=>['backgammon','durak','match','marriage','thousand','rummy','eights','poker','draughts','ochko'].includes(k)
 const guideLabel=()=>t('Подсказки ходов','Move hints')
 const guideField=()=>'<label class="pt-pref"><span><strong>'+guideLabel()+'</strong><small>'+
  (page==='settings'?t('Подсвечивать доступные ходы и блокировать неподходящие карты или клетки.','Highlight legal moves and disable unavailable cards or squares.'):
@@ -794,14 +799,14 @@ function openExample(k){
  if(!source)return
  pickGame('flow',null,source,k)
 }
-const homeOrder=['town','durak','draughts','backgammon','story','thousand','marriage','rpg','ochko','council','cards','vault','eights','mafia','war','spire','match','whale','poker','market']
-const libraryAliases={backgammon:'нарды короткие длинные long short narde backgammon',thousand:'1000 1001 501 тысяча thousand',rpg:'d&d dnd днд',mafia:'мафия mafia',town:'мафия mafia',marriage:'марьяж marriage 66',durak:'дурак durak'}
+const homeOrder=['town','durak','draughts','backgammon','story','thousand','rummy','marriage','rpg','ochko','council','cards','vault','eights','mafia','war','spire','match','whale','poker','market']
+const libraryAliases={rummy:'рамми рами шанхай шанхайский контрактный contract rummy shanghai',backgammon:'нарды короткие длинные long short narde backgammon',thousand:'1000 1001 501 тысяча thousand',rpg:'d&d dnd днд',mafia:'мафия mafia',town:'мафия mafia',marriage:'марьяж marriage 66',durak:'дурак durak'}
 const libraryKinds={
- deck:['market','durak','thousand','marriage','poker','cards','match','war','eights','ochko'],
+ deck:['market','durak','thousand','rummy','marriage','poker','cards','match','war','eights','ochko'],
  board:['route','draughts','backgammon','vault','spire','whale','market'],
  classic:['draughts','backgammon','chess'],
  company:['town','mafia','council','route'],story:['story','rpg','vault','spire','whale'],
- two:['draughts','backgammon','market','marriage','poker','war','durak','cards','match','eights','ochko']
+ two:['draughts','backgammon','market','rummy','marriage','poker','war','durak','cards','match','eights','ochko']
 }
 const libraryTerm=x=>x.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,'')
 function inLibraryCategory({g,p,own,key,r,file,title},kind){
@@ -1462,6 +1467,7 @@ function rulesPanel(groups,edit=false){
      'The bid limit applies only during the auction. After the kitty you may raise the contract regardless of your hand.'):
    group.rules==='war'?t('Лимит раундов действует только в короткой партии.','The round limit applies only to the short game.'):
    group.rules==='mafia'?t('Автоматически в мафии один игрок, с семи — двое, с девяти — трое. В ночь знакомства действует только комиссар. При единогласном выборе разногласие означает промах.','Auto assigns one mafia player, two from seven and three from nine. Only the detective acts during introductions. Under unanimity a split vote misses.'):
+   group.rules==='rummy'?t('Две колоды с четырьмя джокерами. Можно купить сброс до трёх раз за раунд, в десятом раунде до пяти. Карты из колоды берут в дополнение к купленной.','Two decks with four jokers. Buy up to three times per round or five times in round ten. Stock cards come with each purchase.'):
    group.rules==='poker'?t('Торги идут до и после обмена. Каждый вносит одну фишку. Фишки действуют только в этой раздаче.','Bet before and after the draw. Each player antes one play chip. Chips are for this hand only.'):
    group.rules==='durak'?t('Если карт на всех не хватает, каждый получит поровну, с округлением вниз.','If the deck runs short, each hand is reduced to an equal size, rounded down.'):
    group.rules==='draughts'?t('По правилам срок зависит от числа фигур и положения дамок. Число задаёт свой лимит ходов дамками без взятий для каждой стороны.','The standard limit depends on the endgame position. A number sets a limit of non-capturing king moves per side.'):
@@ -2244,18 +2250,18 @@ function editor(){
  Games.town.setup({...baseUI(),pack:p})+townLessonButton()+submit(t('Сохранить в библиотеку','Save to library'))+'</form>'+cmd('import',t('Импортировать JSON','Import JSON'),'upload')
 }
 
-let roomInput='',fromInvitation=false
+let roomInput='',fromInvitation=false,joinDrafts={}
 function join(){
- const bt=native&&!native.isIOS?'<form id="joiningBT" class="stack panel">'+subhead('bluetooth','Bluetooth')+rolePicker()+textField(t('Ваше имя','Your name'),'guest',guestName)+submit(t('Найти по Bluetooth','Find via Bluetooth'))+'</form>':''
+ const bt=native&&!native.isIOS?'<form id="joiningBT" class="stack panel">'+subhead('bluetooth','Bluetooth')+joinIdentity('joiningBT')+submit(t('Найти по Bluetooth','Find via Bluetooth'))+'</form>':''
  const standalone=!info.guest&&!info.relay&&!joinOnline&&!savedServer()
- const help=fromInvitation?t('Приглашение получено. Выберите роль и укажите имя.','Invitation received. Choose a role and enter your name.'):
-  t('Введите код или вставьте ссылку от хозяина. Для онлайн-игры подойдёт любая сеть.','Enter the code or paste the invitation link. Any connection works for online play.')
+ const help=fromInvitation?t('Код уже введён.','The room code is filled in.'):
+  t('Введите код или вставьте ссылку от ведущего.','Enter the code or paste the host’s invitation link.')
  return '<form id="joining" class="stack panel">'+subhead('link',fromInvitation?t('Приглашение в комнату','Room invitation'):t('Войти по коду','Join by code'))+
   '<p class="join-help" id="join-help">'+help+'</p>'+
   '<label class="field"'+(fromInvitation?' hidden':'')+'>'+t('Код комнаты','Room code')+
   '<input name="room" type="text" autocomplete="off" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="join-help" maxlength="256" class="'+(roomInput.length>19?'long-key':'')+'" required placeholder="XXXX-XXXX-XXXX-XXXX" value="'+esc(roomInput)+'"></label>'+
   (joinOnline&&!installedServer?serverField():'')+
-  (standalone?'':rolePicker()+textField(t('Ваше имя','Your name'),'guest',guestName)+avatarPicker())+
+  (standalone?'':joinIdentity('joining')+avatarPicker())+
   submit(standalone?t('Продолжить','Continue'):t('Войти в комнату','Join room'))+
   (fromInvitation?cmd('changeCode',t('Ввести другой код','Use a different code'),'','quiet'):'')+'</form>'+bt
 }
@@ -2289,6 +2295,11 @@ function pastedRoom(raw){
 root.addEventListener('input',e=>{
  const el=e.target
  if(el.name==='relay'){el.setCustomValidity('');serverDraft=el.value;return}
+ if(el.name==='guest'&&joinDrafts[el.form?.id]){
+   const draft=joinDrafts[el.form.id]
+   if(draft.role==='tv')draft.screen=el.value
+   else draft.name=el.value
+ }
  if(el.form?.id!=='joining')return
  $('#feedback').textContent=''
  el.setCustomValidity('')
@@ -2297,7 +2308,7 @@ root.addEventListener('input',e=>{
   if(code)el.value=code
   el.classList.toggle('long-key',el.value.length>19)
   roomInput=el.value
- }else if(el.name==='guest')guestName=el.value
+ }else if(el.name==='guest'&&el.form.elements.role.value!=='tv')guestName=el.value
 })
 function enterCode(form,values){
  const el=form.elements.room
@@ -2322,8 +2333,7 @@ function enterCode(form,values){
    if(!installedServer&&!form.elements.relay)onlineOrigin=savedServer()
    else if(!onlineSetup(form))return
    if(!onlineOrigin)return invalid()
-   role=values.role||'player';if(values.avatar!==undefined)prefs.avatar=Number(values.avatar)
-   prefs.name=guestName=values.guest.trim();store('prefs',prefs)
+   setGuest(values)
    autoRoom=onlineTicket;host=false;mode='online'
    return launch()
  }
@@ -2342,9 +2352,7 @@ function enterCode(form,values){
    return location.assign(link+(local?'#name='+encodeURIComponent(values.guest.trim()):''))
   }
  }
- role=values.role||'player';if(values.avatar!==undefined)prefs.avatar=Number(values.avatar)
- prefs.name=guestName=values.guest.trim()
- store('prefs',prefs)
+ setGuest(values)
  autoRoom=dest?.ticket||code
  roomInput=raw
  host=false;mode='lan'
@@ -2564,8 +2572,50 @@ const catalog=createCatalog({cmd,onFavorite:libraryCounts,rating:localGames.rati
   download:p=>exportPack(p,p.cover?.match?.(/^[a-z0-9_-]+$/i)?p.cover:p.game)
 })
 let meeting=null,role='player',arrangements=[],configureSource=null,confirmSeat=null,defaultRules=null
-const rolePicker=()=>'<label class="field">'+t('Как подключиться','Join as')+'<select name="role">'+
- [['player',t('Игрок','Player')],['watch',t('Зритель','Spectator')],['tv',t('Общий экран · ТВ','Shared screen · TV')]].map(([k,label])=>'<option value="'+k+'" '+(role===k?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'
+// A fresh join starts as a player. Keep form choices separate from the
+// approved seat used when reconnecting and from the other transport's form.
+function joinExplanation(kind){
+ const [purpose,question,answer]=kind==='tv'?[
+   t('Покажите поле и счёт всей компании. Игроки ходят со своих телефонов.','Show the board and scores to everyone. Players take turns on their phones.'),
+   t('Можно показывать экран всем?','Can everyone see this screen?'),
+   t('Да. Загаданные слова, карты на руках и тайные роли скрыты.','Yes. Secret words, cards in hand and hidden roles stay private.')
+ ]:kind==='watch'?[
+   t('Вы смотрите игру без права хода. До старта ведущий может дать вам место.','Watch without taking turns. The host can seat you before the game starts.'),
+   t('Можно угадывать слова?','Can I guess the word?'),
+   t('Да, вслух. Ответ скрыт. Хотите ещё и объяснять? Выберите «Игрок».','Yes, guess out loud. The answer stays hidden. Choose Player to give clues too.')
+ ]:[
+   t('Вы делаете ходы. На этом устройстве видны ваши карты и тайная роль.','Take your turns here. This device shows your hand and your secret role.'),
+   t('Кто увидит загаданное слово?','Who sees the secret word?'),
+   t('Только тот, кто объясняет. Когда вы угадываете, ответ скрыт.','Only the person giving clues. When you’re guessing, the answer stays hidden.')
+ ]
+ return '<p>'+purpose+'</p><div class="join-privacy"><strong>'+icon('lock')+question+'</strong><p>'+answer+'</p></div>'
+}
+const guestLabel=kind=>kind==='tv'?t('Название экрана','Screen name'):t('Ваше имя','Your name')
+function joinIdentity(id){
+ const draft=joinDrafts[id]??={role:'player',name:guestName,screen:t('Телевизор','TV')}
+ const options=[['player',t('Игрок','Player')],['watch',t('Зритель','Spectator')],['tv',t('Общий экран · ТВ','Shared screen · TV')]]
+ return '<div class="join-identity"><label class="field">'+t('Как будете участвовать?','How will you take part?')+
+   '<select name="role" autocomplete="off" aria-describedby="'+id+'-hint">'+
+   options.map(([key,label])=>'<option value="'+key+'"'+(key===draft.role?' selected':'')+'>'+label+'</option>').join('')+
+   '</select></label><div class="join-hint" id="'+id+'-hint" aria-live="polite" aria-atomic="true">'+joinExplanation(draft.role)+'</div>'+
+   textField('<span>'+guestLabel(draft.role)+'</span>','guest',draft.role==='tv'?draft.screen:draft.name)+'</div>'
+}
+function changeJoinRole(form){
+ const draft=joinDrafts[form.id],{role:picker,guest}=form.elements
+ draft[draft.role==='tv'?'screen':'name']=guest.value
+ draft.role=picker.value
+ guest.value=draft.role==='tv'?draft.screen:draft.name
+ guest.closest('label').querySelector('span').textContent=guestLabel(draft.role)
+ form.querySelector('.join-hint').innerHTML=joinExplanation(draft.role)
+}
+function setGuest(values){
+ role=values.role||'player'
+ guestName=values.guest.trim()
+ if(role==='tv')return
+ if(values.avatar!==undefined)prefs.avatar=Number(values.avatar)
+ prefs.name=guestName
+ store('prefs',prefs)
+}
 const avatarPicker=()=>'<fieldset class="gc-avatars"><legend>'+t('Аватар','Avatar')+'</legend><div>'+Array.from({length:6},(_,i)=>'<label><input type="radio" name="avatar" value="'+i+'" aria-label="'+t('Аватар ','Avatar ')+(i+1)+'" '+(prefs.avatar===i?'checked':'')+'>'+PlaySurface.avatar({id:'p'+i})+'</label>').join('')+'</div></fieldset>'
 function newMeeting(group){
   if(browsingRoom)return switchFromRoom(()=>newMeeting(group))
@@ -2939,7 +2989,7 @@ function play(){
    let actions=''
    if(tableDone){
      if(ui.host){
-       actions=(ui.standard?cmd('againRound',t('Ещё раунд','Another round'),'play','primary'):'')+
+       actions=(ui.standard?cmd('againRound',v.v.node.rules==='rummy'?t('Ещё партия','Play again'):t('Ещё раунд','Another round'),'play','primary'):'')+
         '<button type="button" class="btn '+(ui.standard?'':'primary')+'" '+data(finishMove(v.v.step))+'>'+
         (ui.standard?t('К счёту серии','Series scores'):t('Продолжить сценарий','Continue story'))+icon('arrow')+'</button>'
      }else actions='<p>'+t('Ждём решения ведущего','Waiting for the host')+'</p>'
@@ -3261,6 +3311,16 @@ function paint(){
    TableActivity.restore(movesState)
    sizeControl();choiceShortcut()
    lessons.sync(trial||snapshot.playtest?null:context)
+ }
+ // This live region survives the DOM replacement. Do not repeat the same
+ // announcement on each card selection or chat message.
+ const speaker=document.getElementById('turn-announcement')
+ if(speaker){
+   const current=page==='play'&&root.querySelector('.pt-person.pt-active .pt-name')
+   const prompt=page==='play'&&root.querySelector('.pt-person.pt-prompted .pt-name')
+   const who=current?t('Ходит ','To play · ')+current.textContent:''
+   const message=who+(prompt?t('. Покупка сброса · ','. Discard offer · ')+prompt.textContent:'')
+   if(speaker.textContent!==message)speaker.textContent=message
  }
  PlaySurface.cardMotion(root,page==='play'?snapshot:null,current==='gate',room?.party?.uid)
  experience.after(page,snapshot,mode!=='local')
@@ -3948,8 +4008,8 @@ function handle(cmdName){
  case 'save':persist(true);return
  case 'replay':return replay(v)
  case 'resume':return restore(v)
- case 'changeCode':fromInvitation=false;joinOnline=false;roomInput='';paint();$('#joining [name=room]')?.focus();return
- case 'join':role='player';fromInvitation=false;joinOnline=false;roomInput='';guestName=prefs.name||'';host=false;return go('join')
+ case 'changeCode':delete joinDrafts.joining;fromInvitation=false;joinOnline=false;roomInput='';paint();$('#joining [name=room]')?.focus();return
+ case 'join':fromInvitation=false;joinOnline=false;roomInput='';guestName=prefs.name||'';host=false;return go('join')
  case 'btSettings':return native?.openBTSettings()
  case 'appSettings':return native?.openAppSettings()
  case 'permit':case 'refresh':go('waiting',false);return net.native(method)
@@ -4014,6 +4074,12 @@ root.addEventListener('click',e=>{
  }
  if(b.closest('[data-catalog]')){catalog.click(b.closest('[data-catalog]'));if(page==='catalog')writePath();return}
  if(b.closest('[data-evening]'))return evenings.click(b.closest('[data-evening]'))
+ if(b.dataset.rm&&page==='play'&&snapshot?.v.node?.rules==='rummy'){
+   ContractRummy.choose(b.dataset.rm,snapshot.v.table.value)
+   paint()
+   if(e.detail===0)root.querySelector('[data-rm="'+b.dataset.rm+'"]')?.focus({preventScroll:true})
+   return
+ }
  if(b.hasAttribute('data-ts-write')){
    const amount=$('.ts-amount input[name=value]')
    if(amount&&!amount.reportValidity())return
@@ -4071,11 +4137,7 @@ root.addEventListener('change',e=>{
    }
    return
  }
- if(e.target.name==='role'){
-   const field=e.target.form.elements.guest
-   if(e.target.value==='tv'&&!field.value.trim())field.value=t('Телевизор','TV')
-   if(e.target.value!=='tv'&&field.value===t('Телевизор','TV'))field.value=''
- }
+ if(e.target.name==='role'&&joinDrafts[e.target.form?.id])return changeJoinRole(e.target.form)
  if(e.target.form?.id==='gather'&&e.target.name==='company'){
    keepFields(Object.fromEntries(new FormData(e.target.form)))
    const g=evenings.groups()[e.target.value]
@@ -4132,9 +4194,8 @@ root.addEventListener('submit',e=>{
    case 'setup':if(page==='configure')return saveRules(form);readSetup(form);return create()
    case 'joining':return enterCode(form,values)
    case 'joiningBT':
-     role=values.role||'player'
      if(!values.guest?.trim())return invalid()
-     prefs.name=guestName=values.guest.trim();store('prefs',prefs)
+     setGuest(values)
      autoRoom='';host=false;mode='bt';return launch()
    case 'roll':local.expr=values.expr;local.hidden=values.private==='yes';return sendAct({...values,tool:'roll'},form)
    case 'score':return sendAct({...values,tool:'score'},form)
@@ -4464,7 +4525,7 @@ function openOnlineInvite(){
  if(embeddedTag||host||!['home','join','error'].includes(page))return false
  const online=onlineLink(location.href)
  if(!online||installedServer!==online.origin)return false
- clearTimeout(retryTimer);snapshot=null;role='player'
+ clearTimeout(retryTimer);snapshot=null;guestName=prefs.name||''
  joinOnline=true;fromInvitation=true;roomInput=RoomCode.pretty(online.code);serverDraft=installedServer
  stack=['home'];go('join',false);return true
 }

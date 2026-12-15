@@ -417,10 +417,9 @@
       const label=k===0?t('Белые','White'):t('Чёрные','Black');
       const current=!v.done&&v.turn===k;
       const avatar=ui.avatar?.(players[k])||'';
-      return '<div class="kd-seat '+(k===self?'near':'far')+(current?' active" aria-current="true':'')+'">'+avatar+
-        '<div class="kd-player"><strong>'+esc(players[k].name)+(k===self?t(' · вы',' · you'):'')+'</strong>'+
-        '<div class="kd-side"><span class="kc-note">'+label+'</span>'+
-        (current?'<span class="kd-badge">'+t('Ходит','To move')+'</span>':'')+'</div></div>'+
+      return '<div class="kd-seat '+(k===self?'near':'far')+(current?' active turn-current" aria-current="true':'')+'">'+avatar+
+        '<div class="kd-player"><strong title="'+esc(players[k].name)+'">'+esc(players[k].name)+(k===self?t(' · вы',' · you'):'')+'</strong>'+
+        '<div class="kd-side"><span class="kc-note">'+label+'</span></div></div>'+
         '<span class="kd-count" aria-label="'+t('Шашек на доске · ','Pieces on board · ')+count+'">'+pieceHTML(color(k))+count+'</span></div>';
     };
     function invalidSquare(dark,val) {
@@ -451,22 +450,20 @@
       const content=edgeX+edgeY+(val?pieceHTML(val,v.taken.includes(i)):'');
       cells.push('<button type="button" data-square="'+i+'" class="'+classes+'" aria-label="'+label+'" '+attrs+'>'+content+'</button>');
     }
-    const side=v.turn===0?t('белыми','White'):t('чёрными','Black');
-    const info=v.done?resultText(v,ui):moving?t('Вы ходите ','Your move as ')+side:
-      esc(players[v.turn].name)+t(' ходит ',' to move as ')+side;
+    const info=v.done?resultText(v,ui):t('Ход ','Move ')+(Math.floor(v.plies/2)+1);
     const hint=accepting?t('Соперник предлагает ничью.','Your opponent offers a draw.'):
       v.offer===1-v.turn?t('Вы предложили ничью.','You offered a draw.'):
       proposing||v.queued?t('Предложим ничью после хода.','Draw offer queued for this move.'):
-      v.done||!hints?'':
-      !moving?t('Дождитесь хода соперника.','Wait for the other player.'):
+      v.done||!hints||!moving?'':
       v.chain!==null?t('Бейте дальше той же шашкой.','Continue jumping with the same piece.'):
       active?t('Выберите отмеченную клетку.','Pick a marked square.'):
       capture?t('Бить обязательно. Выберите шашку.','You must capture. Pick a piece.'):
       t('Выберите подсвеченную шашку.','Choose a highlighted piece.');
     const last=v.last.map(coord).join(v.last.some((i,j)=>j&&Math.abs(i%8-v.last[j-1]%8)>1)?' → ':' – ');
-    return '<section class="kc-boardwrap"><div class="kd-head kd-turn" aria-live="polite"><strong>'+(ui.icon?.(v.done?'flag':'clock')||'')+info+'</strong>'+
-      '<span class="kc-note">'+t('Ход ','Move ')+(Math.floor(Math.max(0,v.plies-Number(v.done))/2)+1)+'</span>'+
-      (hint?'<span class="kd-hint">'+hint+'</span>':'')+(accepting?draw:'')+'</div>'+
+    return '<section class="kc-boardwrap"><div class="kd-head kd-turn" aria-live="polite" aria-atomic="true">'+
+      (v.done?'':'<span class="turn-announce">'+t('Ходит ','To play · ')+esc(players[v.turn].name)+'</span>')+
+      '<strong>'+(ui.icon?.(v.done?'flag':'clock')||'')+info+'</strong>'+
+      (hint||hints&&!v.done?'<span class="kd-hint">'+hint+'</span>':'')+(accepting?draw:'')+'</div>'+
       seat(1-self)+'<div class="kd-board" role="group" aria-label="'+t('Доска для русских шашек','Russian draughts board')+'">'+
       cells.join('')+'</div>'+seat(self)+
       (last?'<div class="kc-note kd-last">'+(v.chain===null?t('Последний ход','Last move'):t('Текущий ход','Current move'))+' <bdi>'+last+'</bdi>'+(accepting?'':draw)+'</div>':'')+
@@ -529,7 +526,6 @@
     };
     const notes=cards=>cards.filter(c=>v.labels?.[c]).map(c=>
       '<div class="kc-cardnote"><b>'+cardLabel(c,t)+'</b> · '+esc(v.labels[c])+'</div>').join('');
-    const heading=v.done?resultText(v,ui):turn?t('Ваш ход','Your turn'):t('Ходит ','To play · ')+esc(players[v.turn].name);
     const mustPass=match&&canDraw&&!v.stock&&!v.bin;
     const refill=match&&canDraw&&!v.stock&&v.bin>0;
     const stockTitle=mustPass?t('Пас','Pass'):refill?t('Замешать и взять','Shuffle and draw'):t('Взять карту','Draw card');
@@ -543,9 +539,7 @@
       (table||'<div class="kc-none">'+t('Пока пусто','No cards')+'</div>')+'</div><span>'+t('На столе','In play')+
       (!match&&table?' · '+v.table.length:'')+'</span></div>'+
       '<div class="kc-bin"><div class="kc-back stack-back"><span>'+Number(v.bin)+'</span></div><span>'+t('Сброс','Discard')+'</span></div></div>';
-    const seats=players.map((p,i)=>({
-      id:p.id,count:v.counts[i],...(!v.done&&i===v.turn?{badge:true,detail:t('Ходит','To play')}:{})
-    }));
+    const seats=players.map((p,i)=>({id:p.id,count:v.counts[i]}));
     const meta=t('Ход · ','Turn · ')+v.turns;
     const surface=ui.table?ui.table({turn:v.done?null:players[v.turn].id,seats,center,meta}):
       '<div class="kc-felt kc-preview">'+center+'</div>';
@@ -564,11 +558,17 @@
       else if(!v.table.length)hint=t('Выберите карту в руке.','Select a card in your hand.');
       else hint=v.hand.length?t('Выберите карту в руке или на столе.','Select a card in your hand or on the table.'):
         t('Выберите карту на столе.','Select a card on the table.');
+    }else if(!v.done&&hints){
+      hint=match?t('Карты должны совпадать по масти или достоинству.','Cards must match by suit or rank.'):
+        t('Карты на столе открыты, в сбросе закрыты.','Table cards are face up. Discards are face down.');
     }
     const transfer=turn&&!match&&hasCard?'<div class="kc-transfer"><span>'+t('Передать взакрытую','Give face down')+'</span><div class="kc-actions">'+
       players.filter(p=>p.id!==id).map(p=>control(data({type:'give',card:selected,to:p.id}),esc(p.name))).join('')+'</div></div>':'';
-    let html='<section class="kc-cards kc-room"><div class="kd-head kd-turn" aria-live="polite"><strong>'+
-      (ui.icon?.(v.done?'flag':'clock')||'')+heading+'</strong>'+(transfer||(hint?'<span class="kc-prompt">'+hint+'</span>':''))+'</div>'+surface+
+    const prompt=v.done?'<strong>'+(ui.icon?.('flag')||'')+resultText(v,ui)+'</strong>':
+      transfer||(hint?'<span class="kc-prompt">'+hint+'</span>':'');
+    let html='<section class="kc-cards kc-room">'+
+      (v.done?'':'<span class="turn-announce" role="status">'+t('Ходит ','To play · ')+esc(players[v.turn].name)+'</span>')+
+      (prompt?'<div class="kd-head kd-turn" aria-live="polite">'+prompt+'</div>':'')+surface+
       notes(v.table);
     let buttons='';
     if(turn && !match && onTable) {

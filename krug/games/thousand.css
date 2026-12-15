@@ -1,5 +1,12 @@
 .ts-game .cl-head{position:relative;z-index:3}
 .ts-game .cl-head strong{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere}
+@media(min-width:840px) and (min-height:521px){
+ .ts-game .cl-head>strong:only-child{display:grid;min-height:46px;align-items:center}
+ .ts-game .cl-head>strong:empty:not(:only-child){flex-basis:0}
+ #app .ts-game .cl-pocket>h3{min-height:1.3rem}
+ #app .ts-game:not(.ts-recap) .pt-label{grid-template-rows:auto minmax(20px,auto)}
+ #app .ts-game:not(.ts-recap) .pt-badge{align-self:center;line-height:1.15;padding-block:2px}
+}
 .ts-actions,.ts-bonuses{display:grid;align-items:stretch;gap:8px;grid-auto-rows:1fr}
 .ts-actions{position:relative;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:100%}
 .ts-actions .btn{min-height:44px;height:100%;padding:7px 12px;line-height:1.15;justify-content:center;gap:6px;margin:0}

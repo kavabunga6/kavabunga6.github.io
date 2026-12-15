@@ -50,6 +50,35 @@ window.GameGuide=(()=>{
    const how=t('Как играть','How to play'),goal=t('Как победить','How to win'),turn=t('В свой ход','On your turn')
    const o=info.options||{}
    switch(info.table||game){
+    case 'rummy':{
+      const two=Number(o.rummyBuy)===2
+      add(t('Раздача','The deal'),t('За столом 2–4 игрока. В игре 108 карт — две колоды по 52 карты и четыре джокера. Каждый получает 11 карт, в десятом раунде — 15.\nОдну карту открывают для сброса. Первым ходит сосед слева от сдающего. В каждом новом раунде сдаёт следующий игрок.',
+        'For 2–4 players. The 108 cards come from two 52-card decks and four jokers. Each player gets 11 cards, or 15 in round ten.\nOne card starts the discard pile face up. The player to the dealer’s left goes first. The deal passes to the next player each round.'))
+      add(t('Тройки и ряды','Sets and runs'),t('Тройка — три карты одного достоинства, например 7♣, 7♥ и 7♠. Масти могут повторяться.\nРяд — карты одной масти подряд, например 5♥, 6♥, 7♥ и 8♥. ',
+        'A set starts with three cards of one rank, such as 7♣, 7♥ and 7♠. Suits may repeat.\nA run uses consecutive ranks in one suit, such as 5♥, 6♥, 7♥ and 8♥. ')+
+        (o.rummyAce==='either'?t('Туз идёт перед двойкой или после короля. Ряд K–A–2 запрещён.','An ace may go before a two or after a king. K–A–2 is never allowed.'):t('Туз идёт только после короля.','An ace can only follow a king.'))+
+        (o.rummyJokers==='natural'?t('\nДжокеров можно только сбрасывать.','\nJokers can only be discarded.'):t('\nВ каждой тройке или ряду один джокер может заменить любую карту. Забирать выложенного джокера нельзя.','\nOne joker per set or run may stand in for any card. A joker on the table stays in place.')))
+      add(turn,t('Возьмите одну карту. «Колода» даёт закрытую карту, «Сброс» — верхнюю открытую. У вас первая возможность забрать сброс.\nПосле добора можно выкладывать карты. Завершите ход сбросом одной карты. Взятую из сброса карту нельзя сразу вернуть.',
+        'Draw one card. “Stock” gives you a face-down card. “Discard pile” gives you the top face-up card. You have first claim on the discard.\nAfter drawing you may play cards. End your turn by discarding one card. You can’t put a discard straight back.'))
+      add(t('Как выложить контракт','Laying down a contract'),t('Контракт — общее для всех задание раунда. Выберите все нужные карты сразу или нажмите «Подобрать», затем «Выложить». Соблюдайте точные размеры групп. Каждая карта входит только в одну группу.\nТолько после этого можно докладывать карты к своим и чужим группам. Выберите карту и нажмите на группу. К тройке подойдёт карта того же достоинства, к ряду — продолжение с любого конца. Оставьте карту для сброса.',
+        'Everyone has the same contract each round. Select the whole contract or tap “Auto-select”, then “Lay down”. Each group must be the exact size listed. Use each card once.\nOnly then may you add cards to your own groups or anyone else’s. Choose a card and tap a group. Match the rank of a set or extend either end of a run. Keep one card to discard.'))
+      add(t('Покупка сброса','Buying a discard'),t('Когда игрок выбирает колоду, остальные по очереди могут нажать «Купить» или «Пропустить». Первый согласившийся забирает верхнюю карту сброса и ',
+        'When a player chooses the stock, others may tap “Buy” or “Pass” in turn order. The first buyer takes the top discard and ')+
+        (two?t('две закрытые карты из колоды.','two face-down cards from the stock.'):t('одну закрытую карту из колоды.','one face-down card from the stock.'))+
+        t(' Ход остаётся за тем, кто выбрал колоду.\nВдвоём можно купить сброс в свой ход. Сверх покупки вы получите обычную карту из колоды.\nСвой сброс покупать нельзя. Покупки доступны до выкладки своего контракта, до трёх раз за раунд и до пяти в десятом.',
+          ' The active player still draws and takes their turn.\nWith two players, you may buy on your turn. You still get your regular draw from the stock.\nYou can’t buy your own discard. Buy only before laying down your contract, up to three times per round or five in the tenth.'))
+      add(t('Когда нужна покупка','When you need to buy'),t('В раундах 6, 8 и 9 контракт требует 12, 14 и 13 карт соответственно. Нужна ещё одна для сброса. Обычный добор даёт всего 12 карт на руках. ',
+        'Rounds 6, 8 and 9 require 12, 14 and 13 cards respectively, plus one to discard. A regular draw only brings your hand to 12. ')+
+        (two?t('Одной покупки хватит для нужного числа карт в каждом из этих раундов.','One buy in each of these rounds gives you enough cards.'):
+         t('В раунде 8 нужны как минимум две покупки, в раундах 6 и 9 — хотя бы одна.','Buy at least twice in round 8 and at least once in rounds 6 and 9.')))
+      add(goal,t('Первый, кто сбросит последнюю карту, выигрывает раунд и получает ноль. Остальные получают штраф за каждую карту в руке.\nКарты 2–9 стоят по номиналу, от десятки до короля — по 10, туз — 11, джокер — 15.\nПосле десяти раундов побеждает игрок с наименьшей суммой очков. При равенстве минимума победа общая.',
+        'The first player to discard their last card wins the round and scores zero. Everyone else takes penalties for the cards left in hand.\nCards 2–9 cost face value, tens through kings cost 10 each, aces 11 and jokers 15.\nThe lowest total after ten rounds wins. Tied players with the lowest score share the win.'))
+      add(t('Если закончилась колода','If the stock runs out'),t('Верхняя карта остаётся открытой, остальной сброс перемешивается. За раунд это возможно дважды. Если колоду больше не пополнить или сыграно '+ContractRummy.maxTurns+' хода без победителя, сдающий повторяет тот же раунд. Штрафы за незавершённую раздачу не начисляются.',
+        'The top discard stays face up. The rest can be shuffled into a new stock twice per round. If the stock cannot be refilled or nobody goes out in '+ContractRummy.maxTurns+' turns, the dealer repeats the same round. No penalties apply for the blocked deal.'))
+      const list=ContractRummy.contracts.map((codes,i)=>(i+1)+'. '+ContractRummy.label(codes,t))
+      add(t('Контракты по раундам','Contracts by round'),list.join('\n'))
+      break
+    }
     case 'thousand':{
       const lines=Thousand.rulesText(t,o.target??1001,o)
       for(let i=0;i<lines.length;i+=2)add(lines[i],lines[i+1])
@@ -176,6 +205,7 @@ window.GameGuide=(()=>{
    return steps
  }
  function overview(info,t){
+   if(info.table==='rummy'&&!info.description)return t('В каждом раунде соберите новый контракт и первым сбросьте последнюю карту. За карты на руках начисляют штраф. За десять раундов постарайтесь набрать меньше всех очков.','Complete a new contract each round and race to discard your last card. Cards left in hand cost you points. The lowest total after ten rounds wins.')
    if(info.party==='relay')return t('Объясняйте слова своей команде. Победит команда, которая первой наберёт выбранную сумму очков.','Give clues to your teammates. The first team to reach the chosen score wins.')
    if(info.party==='improv')return info.finish?
      t('Объясняйте задания своей команде. За верные ответы фишка движется вперёд. Побеждает команда, которая первой доберётся до клетки ','Give clues to your team. Correct guesses move your piece. Race to space ')+info.finish+'.':

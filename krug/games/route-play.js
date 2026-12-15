@@ -15,7 +15,7 @@
   const p=players.find(p=>p.id===v.turn),name=id=>e(players.find(p=>p.id===id)?.name)
   const auto=p.bot||u.standIns?.some(s=>s.id===v.turn&&s.active)
   const mine=(shared||id===v.turn)&&!auto,rolling=v.phase==='roll',last=v.last
-  const moment=v.done?t('Финиш','Finish'):rolling?(mine&&!shared?t('Ваш ход','Your turn'):t('Сейчас ходит','Current turn')):t('Результат хода','Roll result')
+  const moment=v.done?t('Финиш','Finish'):rolling?t('Бросок','Roll'):t('Результат хода','Roll result')
   const count=v.count+'d'+v.dice,total=last?.dice.reduce((a,b)=>a+b,0)
   const path=last?.over?t('Перебор · клетка ','Overshot · space ')+(last.from+1):
    last?[last.from+1,last.landed+1,...(last.landed===last.to?[]:[last.to+1])].join(' → '):''
@@ -42,13 +42,14 @@
    const next=again?t('Следующий бросок','Next roll'):t('Передать ход','End turn')
    const canSkip=!rolling&&auto&&v.clip&&(u.host||shared)
    button=canSkip?'<button type="button" class="btn primary rp-action" data-go="finishBotClip:'+v.step+'">'+t('Продолжить','Continue')+icon('arrow')+'</button>':
-    mine?'<button type="button" class="btn primary rp-action" '+data({type:rolling?'roll':'next',step:v.step})+'>'+
-    (rolling?icon('dice')+roll:next+icon('arrow'))+'</button>':
-    '<div class="rp-wait">'+icon('clock')+t(rolling||again?'Ждём броска':'Ждём передачи хода',rolling||again?'Waiting for the roll':'Waiting for the turn to end')+'</div>'
+    '<button type="button" class="btn '+(mine?'primary rp-action" '+data({type:rolling?'roll':'next',step:v.step}):'rp-wait" disabled')+'>'+
+    (rolling?icon('dice')+roll:next+icon('arrow'))+'</button>'
   }
   if(v.done)button='<button type="button" class="btn primary rp-action" data-rp-open aria-haspopup="dialog" aria-controls="rp-results">'+icon('flag')+t('Итоги партии','Game results')+'</button>'
   const details=message+(v.hostOnly?'<small>'+t('Только у ведущего','Host device only')+'</small>':'')+(v.hasClips?RouteClips.controls(v.clip,u):'')
-  return '<section class="panel rp-turn" aria-live="polite" aria-atomic="true"><div class="rp-who" style="--pawn:'+colors[players.indexOf(p)]+'">'+pawn+'<div><small>'+moment+'</small><h2><bdi>'+name(v.turn)+'</bdi></h2></div><b>'+count+'</b></div>'+
+  return '<section class="panel rp-turn" aria-live="polite" aria-atomic="true">'+
+   (v.done?'':'<span class="turn-announce">'+t('Ходит ','To play · ')+name(v.turn)+'</span>')+
+   '<div class="rp-who" style="--pawn:'+colors[players.indexOf(p)]+'">'+pawn+'<small>'+moment+'</small><b>'+count+'</b></div>'+
    (details?'<div class="rp-details">'+details+'</div>':'')+button+'</section>'
  }
  function results({v,players,id},ui,actions,shared,state,prize,heading,title){
@@ -85,7 +86,7 @@
    const status=[position,scored?v.scores[p.id]+t(' очк.',' pts'):'',v.skips[p.id]?t('Пропуск','Skip'):''].filter(Boolean).join(' · ')
    if(!groups.has(at))groups.set(at,[])
    groups.get(at).push('<span class="rp-piece'+(active?' is-active':'')+'" data-piece="'+i+'" '+style+' title="'+name+'">'+pawn+'<bdi>'+name+'</bdi></span>')
-   return '<button type="button" class="rp-seat'+(active?' is-active':'')+'" data-seat="'+i+'" '+style+' title="'+t('Показать фишку','Find piece')+' · '+name+'">'+pawn+'<span><bdi>'+name+'</bdi><small>'+status+'</small></span></button>'
+   return '<button type="button" class="rp-seat'+(active&&!v.done?' is-active turn-current" aria-current="true':'')+'" data-seat="'+i+'" '+style+' title="'+t('Показать фишку','Find piece')+' · '+name+'">'+pawn+'<span><bdi>'+name+'</bdi><small>'+status+'</small></span></button>'
   }).join('')
   const tokens=Array.from(groups,([at,pieces])=>'<div class="rp-group" data-space="'+at+'" style="--cols:'+Math.ceil(pieces.length/4)+';--wide:'+(pieces.length===4?2:Math.min(3,pieces.length))+'">'+pieces.join('')+'</div>').join('')
   const line=points.map(({x,y})=>1000*x+','+1000*y).join(' ')

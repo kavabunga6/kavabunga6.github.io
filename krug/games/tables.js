@@ -8,11 +8,14 @@
      if(n.rules==='thousand'){min=Math.max(min,3);max=Math.min(max,3);continue}
      const mafia=n.rules==='mafia'
      min=Math.max(min,mafia?Math.max(4,(n.mafiaCount==='auto'?1:n.mafiaCount??1)*2+1):2)
-     max=Math.min(max,mafia?12:['war','marriage','backgammon'].includes(n.rules)?2:6)
+     max=Math.min(max,mafia?12:n.rules==='rummy'?4:['war','marriage','backgammon'].includes(n.rules)?2:6)
    }
    return {min,max}
  }
  const choices=t=>({
+  rummyAce:[t('Туз в ряду','Ace in runs'),{high:t('Только старший','High only'),either:t('A–2 или K–A','Low or high')},'high'],
+  rummyJokers:[t('Джокеры','Jokers'),{one:t('Один на группу','One per meld'),natural:t('Только для сброса','Discard only')},'one'],
+  rummyBuy:[t('При покупке сброса','When buying a discard'),{1:t('+1 карта из колоды','+1 stock card'),2:t('+2 карты из колоды','+2 stock cards')},1],
   firstLimit:[t('Первый заход','First bout limit'),{5:t('5 карт','5 cards'),6:t('6 карт','6 cards')},5],
   throwIn:[t('Кто подкидывает','Who may throw in'),{all:t('Все игроки','Everyone'),neighbours:t('Только соседи','Neighbours only')},'all'],
   opening:[t('Первый ход','Opening lead'),{trump:t('Младший козырь','Lowest trump'),left:t('Слева от дилера','Left of dealer')},'trump'],
@@ -29,6 +32,7 @@
   nightVote:[t('Выбор мафии','Mafia decision'),{unanimous:t('Единогласно','Unanimous'),majority:t('Большинством','Most votes')},'majority']
  })
  const standardOptions={
+  rummy:{rummyAce:'high',rummyJokers:'one',rummyBuy:1},
   thousand:{redeal:0,golden:0,bidCap:1},marriage:{goOut:'auto'},
   durak:{firstLimit:5,throwIn:'all',opening:'trump'},war:{endRule:'all',warTie:'open',warGoal:'collect'},ochko:{banker:'yes'},eights:{drawRule:'choice'},poker:{betting:'fixed'},
   mafia:{mafiaCount:'auto',firstNight:'peaceful',doctorRepeat:'no',nightVote:'unanimous'}
@@ -41,6 +45,7 @@
     case 'backgammon':return window.Backgammon.valid(n)
     case 'thousand':return window.Thousand.valid(n)
     case 'marriage':return num(n.matchPoints,1,11)&&[undefined,'auto','declare'].includes(n.goOut)
+    case 'rummy':return window.ContractRummy.valid(n)
     case 'poker':return num(n.drawLimit,0,3)&&[undefined,'off','fixed'].includes(n.betting)
     case 'war':return num(n.limit,10,500)&&[undefined,'open','down'].includes(n.warTie)&&[undefined,'collect','shed'].includes(n.warGoal)&&[undefined,'all','limit'].includes(n.endRule)
     case 'mafia':return (n.mafiaCount==='auto'||num(n.mafiaCount,1,3))&&[undefined,'peaceful','active'].includes(n.firstNight)&&
@@ -53,7 +58,7 @@
  }
  // The graph author can expose individual fields for the host to set before play.
  const optionKeys=kind=>kind==='thousand'?Object.keys(Thousand.options):({
-  backgammon:['variant','first'],marriage:['matchPoints','goOut'],poker:['drawLimit','betting'],durak:['handSize','deckSize','firstLimit','throwIn','opening'],war:['endRule','limit','warTie','warGoal'],
+  rummy:['rummyAce','rummyJokers','rummyBuy'],backgammon:['variant','first'],marriage:['matchPoints','goOut'],poker:['drawLimit','betting'],durak:['handSize','deckSize','firstLimit','throwIn','opening'],war:['endRule','limit','warTie','warGoal'],
   ochko:['threshold','banker'],eights:['wild','drawRule'],mafia:['mafiaCount','tie','reveal','firstNight','doctorRepeat','nightVote']
  })[kind]||[]
  function publicRules(pack,game='flow',lobby=false){
@@ -101,7 +106,7 @@
     return Games.town.render({...v,labels:{shadow:t('Мафия','Mafia'),scout:t('Комиссар','Detective'),doctor:t('Доктор','Doctor'),citizen:t('Мирный житель','Citizen')}},u)
    }
  }
- const engine=kind=>kind==='backgammon'?window.Backgammon:kind==='thousand'?window.Thousand:kind==='marriage'?window.Marriage:kind==='poker'?window.DrawPoker:kind==='mafia'?mafia:kind==='durak'?window.Durak:window.Classics
+ const engine=kind=>kind==='rummy'?window.ContractRummy:kind==='backgammon'?window.Backgammon:kind==='thousand'?window.Thousand:kind==='marriage'?window.Marriage:kind==='poker'?window.DrawPoker:kind==='mafia'?mafia:kind==='durak'?window.Durak:window.Classics
  const renderRegular=Games.flow.render
  Games.flow.limits=limits
  Games.flow.render=(v,u)=>{

@@ -52,7 +52,7 @@
    const text=esc(p.name),label=text+(me?t(' · вы',' · you'):'')
    const choice=seatChoice?.(p.id),tag=choice?'button':'div'
    const action=choice?' type="button" '+choice.action+' aria-label="'+esc(choice.verb)+' · '+label+'"':''
-   return '<'+tag+action+' data-chair="'+esc(p.id)+'" class="pt-person'+(me?' pt-me':'')+(row.badge?' pt-tagged':'')+(active?' pt-active':'')+'"'+(active?' aria-current="true"':'')+'>'+
+   return '<'+tag+action+' data-chair="'+esc(p.id)+'" class="pt-person'+(me?' pt-me':'')+(row.badge?' pt-tagged':'')+(active?' pt-active':'')+(row.prompted?' pt-prompted':'')+'"'+(active?' aria-current="true"':'')+'>'+
     cards+avatar(p)+'<span class="pt-label"><span class="pt-name" title="'+text+'">'+label+'</span>'+
     (row.detail?'<span class="pt-detail'+(row.badge?' pt-badge':'')+'">'+row.detail+'</span>':'')+'</span>'+tally+
     (choice?icon('arrow'):'')+'</'+tag+'>'
@@ -175,6 +175,7 @@
   if(game==='route')return body+window.routeResults(snapshot,ui,actions,shared,state,emblem(state),heading,title)
   if(team)return Games.town.outcome(snapshot,ui,body,actions,shared,state,heading,winners)
   const detail=pid=>{
+   if(kind==='rummy')return t('Штрафы · ','Penalties · ')+x.total[pid]
    if(poker){
     const {label,note}=poker.details[pid]
     return esc(label)+(note?'<span class="pk-break">'+esc(note)+'</span>':'')
@@ -195,7 +196,7 @@
    return Number.isInteger(counts)?t('Карт · ','Cards · ')+counts:''
   }
   const rows=state==='end'||series?'':players.slice().sort((a,b)=>Number(winners.includes(b.id))-Number(winners.includes(a.id))||
-    (poker?poker.order.indexOf(a.id)-poker.order.indexOf(b.id):kind==='thousand'?x.total[b.id]-x.total[a.id]:0)).map(p=>{
+    (poker?poker.order.indexOf(a.id)-poker.order.indexOf(b.id):kind==='rummy'?x.total[a.id]-x.total[b.id]:kind==='thousand'?x.total[b.id]-x.total[a.id]:0)).map(p=>{
    const top=winners.includes(p.id),sub=detail(p.id)
    const status=bust?t('Перебор','Bust'):draw&&(top||!winners.length)?t('Ничья','Tie'):
     top?t('Победа','Winner'):t('Поражение','Loss')
@@ -272,11 +273,13 @@ PlaySurface.cardMotion=(()=>{
   }
   const game=snapshot.v?.table?.value
   const chair=id=>root.querySelector('[data-chair="'+CSS.escape(id)+'"]')
-  const faces=el=>new Map(Array.from(el?.querySelectorAll('svg.pt-face[data-card-key]')||[],f=>[f.dataset.cardKey,f]))
+  // Two decks can have identical faces. Follow physical copies without
+  // changing their face keys, which are also used by personal card skins.
+  const faces=el=>new Map(Array.from(el?.querySelectorAll('svg.pt-face[data-card-key], [data-piece] svg.rm-joker')||[],f=>[f.closest('[data-piece]')?.dataset.piece??f.dataset.cardKey,f]))
   const cards=faces(hand),middle=faces(table.querySelector('.pt-content'))
   const key=[snapshot.session||session,snapshot.id,snapshot.game,snapshot.v?.node?.id,game?.number,game?.redeals].join('/')
   const before=last
-  last={key,rev:snapshot.rev,cards:new Set(cards.keys()),middle:new Set(middle.keys()),positions:new Map(Array.from(cards,([k,f])=>[k,center(f)])),turn:game?.turn,recipient:game?.recipient,phase:game?.phase}
+  last={key,rev:snapshot.rev,cards:new Set(cards.keys()),middle:new Set(middle.keys()),upcard:game?.contract&&center(table.querySelector('.rm-pile [data-piece]')),positions:new Map(Array.from(cards,([k,f])=>[k,center(f)])),turn:game?.turn,recipient:game?.recipient,phase:game?.phase}
   const first=!before||before.key!==key||snapshot.rev<before.rev
   if(first)clear()
   else if(before.rev===snapshot.rev)return
@@ -300,12 +303,14 @@ PlaySurface.cardMotion=(()=>{
   }
   if(incoming.length>0&&incoming.length<=3&&before.cards.size){
    const stock=center(table.querySelector('.cl-back,.du-back,.mr-stack,.kc-back'))||area()
-   incoming.forEach(([,face],i)=>fly(face,stock,center(face),null,85*i))
+   incoming.forEach(([k,face],i)=>fly(face,before.middle.has(k)&&before.upcard||stock,center(face),null,85*i))
   }
   const entered=Array.from(middle).filter(([k])=>!before.middle.has(k))
   if(entered.length===1){
    const [key,face]=entered[0]
    const from=before.cards.has(key)
+   // Taking the top discard uncovers a stationary card underneath it.
+   if(face.closest('.rm-pile')&&before.phase!=='play')return
    const start=from?before.positions?.get(key):center(chair(before.turn))
    if(start)fly(face,start,center(face))
   }

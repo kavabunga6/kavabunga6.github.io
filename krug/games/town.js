@@ -232,7 +232,7 @@
     const choose=target=>data({type:'choose',target})
     const verb=night?t('Выбрать','Choose'):t('Голосовать против','Vote against')
     const table=!v.done&&u.table?.({
-      turn:null,compact:true,
+      turn:talk?(u.hostId??'p0'):null,compact:true,
       // Only this viewer's legal actions. Never mark votes, allies or living roles.
       seatChoice:id=>v.options.includes(id)?{action:choose(id),verb}:null,
       seats:players.map(({id})=>({id,badge:!v.live.includes(id),detail:v.live.includes(id)?'':'<span class="tc-out">'+(v.publicReveal&&v.revealed[id]?title(v.revealed[id]):t('Вне игры','Out'))+'</span>'})),
@@ -253,7 +253,7 @@
     if(!v.done){
       const help=!alive?t('Вы выбыли. Наблюдайте за партией, сохраняя известные вам роли в тайне.','You’re out. Watch the rest of the game and keep roles secret.'):
         v.skipped?t('Этот ход пропущен. В следующей фазе вы снова сможете играть.','This turn was skipped. You can play again next phase.'):
-        v.waiting?t('Ход принят. Дождитесь окончания фазы.','Your turn is complete. Wait for the phase to end.'):
+        v.waiting?t('Решение принято. Изменить его нельзя.','Your decision is final.'):
         talk?(v.role==='scout'?t('Сверьте свои проверки с итогами голосований. Решите, чем поделиться с городом.','Compare your findings with the votes and decide what to share.'):
           v.role==='doctor'?t('Если ночью все выжили, это ещё не доказывает невиновность того, кого вы защищали. Сверьтесь с голосованиями.','An uneventful night does not prove the person you protected is innocent. Compare the votes.'):
           t('Сравните версии участников с журналом. Ночные действия других игроков остаются в тайне.','Compare the discussion with the log. Other players’ night moves are private.')):
@@ -269,12 +269,12 @@
         const prompt=finish?t('Вы выбыли. Можно сразу узнать исход или продолжить наблюдать за ботами.','You’re out. See the outcome now or watch the bots play.'):
           solo?t('Боты комментируют открытые события. Переписки с ними нет, можно голосовать.','Bots comment on public events. There is no live chat with bots. You can start the vote.'):
           alive?t('Обсудите, кого вы подозреваете и почему.','Discuss who you suspect and why.'):t('Вы выбыли. Остальные игроки обсуждают подозрения.','You’re out. The remaining players discuss their suspicions.')
-        const next=solo?'':u.host?t(' Затем откройте голосование.',' Then open the vote.'):t(' Ведущий откроет голосование.',' The host opens the vote.')
+        const next=!solo&&u.host?t(' Затем откройте голосование.',' Then open the vote.'):''
         html+='<div class="panel stack tc-talk">'+(finish?'':discussion(v,u,who,marker))+'<p>'+prompt+next+'</p>'+
           (finish?'<button class="btn primary" data-go="watchOutcome">'+icon('play')+t('Посмотреть исход','See outcome')+'</button>':'')+
           (u.host?'<button class="btn'+(finish?'':' primary')+'" '+data({type:'discuss'})+'>'+t('Открыть голосование','Open voting')+'</button>':'')+'</div>'
       }
-      else if(v.skipped)html+='<p class="tc-wait">'+icon('clock')+t('Ваш ход пропущен. Ждём остальных.','Your turn was skipped. Waiting for the others.')+'</p>'
+      else if(v.skipped)html+='<p class="tc-wait" role="status">'+icon('clock')+t('Ход пропущен.','Turn skipped.')+'</p>'
       else if(v.opening&&v.options[0]==='rest')html+='<div class="tc-talk"><button class="btn primary" '+data({type:'choose',target:'rest'})+'>'+icon('check')+t('Я готов','Ready')+'</button></div>'
       else if(v.options[0]==='rest')html+='<div class="panel stack tc-talk"><p>'+t('Ночью вы отдыхаете. Утром узнайте, что случилось в городе.','Rest through the night. At dawn you’ll learn what happened in town.')+'</p><button class="btn primary" '+data({type:'choose',target:'rest'})+'>'+icon('moon')+t('Уснуть до утра','Rest until dawn')+'</button></div>'
       else if(v.options.length){
@@ -282,7 +282,7 @@
         const prompt=night?({doctor:mafia?t('Кого вылечите этой ночью?','Who will you heal tonight?'):t('Кого защитите до утра?','Who will you protect tonight?'),scout:t('Кого проверите этой ночью?','Who will you investigate tonight?'),shadow:t('Кого выберете этой ночью?','Who will you target tonight?')})[v.role]:t('Против кого голосуете?','Who do you vote out?')
         const hint=table?'<small>'+t('Нажмите на имя в списке или за столом. Изменить выбор нельзя.','Choose a name here or at the table. Your choice is final.')+'</small>':''
         html+='<div class="stack tc-action"><h3>'+prompt+'</h3><div class="pick-grid">'+v.options.map(i=>'<button class="btn" '+choose(i)+'>'+marker(i)+'<span>'+who(i)+(i===id?t(' · вы',' · you'):'')+'</span>'+icon('arrow')+'</button>').join('')+'</div>'+hint+'</div>'
-      }else html+='<p class="tc-wait" role="status">'+icon(alive?'check':'users')+(alive?(night?t('Вы сделали ход. Ждём остальных.','You’ve played. Waiting for the others.'):t('Ваш голос учтён. Ждём остальных.','Your vote is in. Waiting for the others.')):t('Вы выбыли и наблюдаете за игрой.','You’re out. You can still watch the game.'))+'</p>'
+      }else html+='<p class="tc-wait" role="status">'+icon(alive?'check':'users')+(alive?(night?t('Решение принято.','Decision recorded.'):t('Ваш голос учтён.','Your vote is in.')):t('Вы выбыли и наблюдаете за игрой.','You’re out. You can still watch the game.'))+'</p>'
       if(!table)html+=ready
     }
     if(!table)html+='<div class="tc-roster">'+players.map(p=>'<span class="tag '+(v.live.includes(p.id)?'':'out')+'">'+marker(p.id)+'<span>'+who(p.id)+((v.done||v.publicReveal&&!v.live.includes(p.id))&&v.revealed[p.id]?' · '+title(v.revealed[p.id]):'')+'</span></span>').join('')+'</div>'

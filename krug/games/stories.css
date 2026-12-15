@@ -132,7 +132,7 @@
 .st-health>span {text-align:center;min-width:10ch}
 .st-wrap .st-health .btn {width:var(--st-button);padding:4px}
 .st-member {padding:var(--st-unit);border-radius:14px;background:var(--soft)}
-.st-member.st-active {box-shadow:inset 0 0 0 2px var(--accent)}
+.st-member.st-active {background:var(--tint)}
 .st-member .st-micro {flex:1 1 11rem}
 .st-result {font-variant-numeric:tabular-nums}
 .st-wrap .st-stats .btn {
@@ -228,8 +228,13 @@
 .st-wrap.st-rpg .st-character .st-stats .btn{min-height:60px;padding:7px 5px;gap:3px}
 .st-wrap.st-rpg .st-character .st-stats strong{font-size:1.13rem}
 .st-wrap.st-rpg .st-character .st-evidence,.st-wrap.st-rpg .st-objective{padding:9px 13px;gap:4px}
-.st-wrap.st-rpg .st-turn{gap:6px 12px}
-.st-wrap.st-rpg .st-turn .btn{min-height:44px}
+.st-wrap.st-rpg .st-turn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:10px}
+.st-wrap.st-rpg .st-turn .btn{min-height:44px;max-width:10rem;padding:6px 10px}
+.st-actor{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:12px;background:var(--tint);line-height:1.2}
+.st-actor .pt-avatar,.st-wrap .st-actor>.ico{flex:none;width:30px;height:30px}
+.st-actor small,.st-actor strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-actor small{font-size:.82rem;color:var(--accent);font-weight:650;font-variant-numeric:tabular-nums}
+.st-wrap.st-rpg .st-focus h2{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .st-wrap.st-rpg .st-initiative .pt.pt-compact,.st-wrap.st-reader .pt.pt-compact{
  --pt-h:clamp(190px,29dvh,355px);--pt-gutter:6px;--pt-scale:clamp(32px,4.6dvh,46px)
 }
@@ -304,7 +309,8 @@
  .st-wrap.st-rpg .st-initiative{gap:9px;--st-unit:8px}
  .st-wrap.st-rpg .st-initiative .panel{padding:9px}
  .st-wrap.st-rpg .st-initiative .st-entry summary{font-size:.875rem}
- .st-wrap.st-rpg .st-turn .btn{width:100%}
+ .st-wrap.st-rpg .st-turn{grid-template-columns:minmax(0,1fr) minmax(0,44%)}
+ .st-wrap.st-rpg .st-turn .btn{width:100%;font-size:.88rem}
 }
 @container(min-width:13.9em) and (max-width:16.5em){
  .st-wrap.st-rpg .st-character .st-stats .btn{padding-inline:5px;font-size:.82rem;gap:3px}

@@ -25,7 +25,7 @@ window.addEventListener('error',e=>{
  remember(category(e.error)+source+(e.lineno?' L'+e.lineno+(e.colno?'.'+e.colno:''):''))
 })
 window.addEventListener('unhandledrejection',e=>remember('Promise · '+category(e.reason)))
-const engines=['town','match','draughts','story','rpg','cards','flow','route','backgammon','durak','marriage','thousand','eights','poker','ochko','war','mafia']
+const engines=['town','match','draughts','story','rpg','cards','flow','route','backgammon','durak','marriage','thousand','eights','rummy','poker','ochko','war','mafia']
 function device(native){
  const ua=navigator.userAgent
  const apple=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)

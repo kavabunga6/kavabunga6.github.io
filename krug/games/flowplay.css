@@ -9,7 +9,9 @@
 .park-tools button,.park-roster header button {display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;gap:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:5px 10px;font-weight:700;font-variant-numeric:tabular-nums}
 .park-tools .ico,.park-roster .ico {flex:none;width:19px;height:19px}
 .park-tools [data-park=current] {justify-content:start;padding-inline:6px 12px;color:var(--accent);background:var(--tint);border-color:var(--accent)}
-.park-tools [data-park=current] span,.park-card-teams summary span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.park-tools [data-park=current] span,.park-speaker span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.park-speaker {display:flex;align-items:center;gap:7px;min-width:0;padding:4px 10px 4px 6px;border-radius:12px}
+.park-speaker .pt-avatar {flex:none;width:28px;height:28px}
 .park-tools .pt-avatar {flex:none;width:32px;height:32px}
 .park-tools b {margin-left:auto;font-size:1.08rem}
 .park-tools button:hover:not(:disabled),.park-roster .party-team:hover {border-color:var(--accent)}
@@ -146,7 +148,7 @@
   background:radial-gradient(#ffffff16 1px,transparent 1px) 0 0/16px 16px,
     radial-gradient(ellipse at 100% 0%,#7652da 0%,transparent 72%),linear-gradient(140deg,#2c226a,#5135a0);
 }
-.party-counts,.party-line,.party-wait {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;font-weight:650}
+.party-counts,.party-line {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;font-weight:650}
 .party-counts {font-size:.875rem;overflow-wrap:anywhere}
 .party-counts b {color:#ffdc91}
 .party-paper {
@@ -190,9 +192,8 @@ party-clock[urgent] {background:#ae2345}
 .party-scene h2 {font-size:clamp(1.5rem,5.6cqw,2.25rem);line-height:1.12;text-wrap:balance;margin:0}
 .party-scene p {font-size:1rem;text-wrap:pretty;line-height:1.5;color:#f5f2ff;margin:0}
 .party-scene .fp-art {display:block;width:clamp(70px,12dvh,116px);height:auto}
-.party-options .btn,.party-wait {min-height:54px;padding-inline:12px}
+.party-options .btn {min-height:54px;padding-inline:12px}
 .party-options .btn:not(.primary):hover {border-color:var(--accent)}
-.party-wait {border-radius:14px;background:var(--surface);text-align:center;overflow-wrap:anywhere}
 @container (max-width:520px) {
   .party-play>.party-options:not(.party-judge) {grid-template-columns:1fr}
   .party-options.party-judge {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -220,7 +221,7 @@ party-clock[urgent] {background:#ae2345}
   .park-die {width:2.4em;height:2.4em;padding:.35em;gap:.22em;border-radius:.58em}
 }
 @media(min-width:1200px){
-  .party-play :is(.party-options .btn,.party-wait) {font-size:clamp(1.1rem,1.2vw,1.85rem);min-height:clamp(58px,6.6dvh,88px)}
+  .party-play .party-options .btn {font-size:clamp(1.1rem,1.2vw,1.85rem);min-height:clamp(58px,6.6dvh,88px)}
   .party-play .party-options .ico {width:1.25em;height:1.25em}
   .party-play .party-options {gap:clamp(12px,1vw,22px)}
   .party-play .party-counts,.party-key {font-size:clamp(1rem,1.05vw,1.6rem)}
@@ -284,7 +285,7 @@ party-clock[urgent] {background:#ae2345}
   gap:10px;
   padding:var(--fp-space);
 }
-.fp-hero b,.fp-status {
+.fp-hero b,.fp-limit {
   display:flex;
   align-items:center;
   gap:8px;
@@ -315,7 +316,7 @@ party-clock[urgent] {background:#ae2345}
 .fp-hero .stack {text-shadow:0 2px 6px #21174791}
 .fp-play .fp-focus .fp-art {width:clamp(68px,min(22cqw,17svh),148px)}
 .fp-table,.fp-sheet.stack,.fp-body.stack {display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,1.35vw,22px)}
-.fp-person {display:flex;align-items:center;gap:8px}
+.fp-person {display:flex;align-items:center;gap:8px;border-radius:10px;padding:4px 6px}
 .fp-person .pt-avatar {width:34px}
 .fp-play .fp-body.panel {padding:var(--fp-space)}
 .fp-play .fp-scene.panel,.fp-play .fp-body.panel {box-shadow:var(--shadow)}
@@ -360,7 +361,8 @@ party-clock[urgent] {background:#ae2345}
 .fp-play .fp-roll,.fp-play .fp-stats>div {font-variant-numeric:tabular-nums}
 .fp-play .fp-options .btn {min-height:clamp(50px,6.6svh,78px)}
 .fp-play .fp-options:has(>.btn:nth-child(2)) {grid-auto-rows:1fr}
-.fp-play .fp-status {font-size:1rem}
+.fp-play .fp-limit {font-size:1rem}
+.fp-play .fp-inactive {visibility:hidden}
 .fp-table .tc-emblem {width:clamp(58px,min(18cqw,13svh),138px)}
 .fp-body {padding:var(--fp-space)}
 .fp-prose {white-space:pre-wrap;line-height:1.55}
@@ -526,12 +528,15 @@ button.fp-cell::before {background:var(--accent)}
 button.fp-cell:hover::before,button.fp-cell:focus-visible::before {background:var(--gold);inset:8%}
 button.fp-cell:hover,button.fp-cell:focus-visible {color:var(--surface)}
 .fp-play .fp-key {gap:6px 12px}
-.fp-key span {
+.fp-key .fp-key-seat {
   display:inline-flex;
   gap:6px;
   align-items:center;
+  padding:4px 8px 4px 14px;
+  border-radius:10px;
   font-size:.88rem;
 }
+.fp-key-seat .pt-avatar {width:24px;flex:none}
 .fp-key i {width:12px;height:12px;flex-shrink:0;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
 .fp-move {
   display:grid;
@@ -674,7 +679,7 @@ button.fp-cell:hover,button.fp-cell:focus-visible {color:var(--surface)}
 /* Keep the scene beside a playable hand on a short, wide phone. The
    journal remains below both, and the original reading order is retained. */
 @media(min-width:660px) and (max-width:919px) and (max-height:520px){
- .fp-live .fp-scene.dk-round.fp-table:has(.dk-hand>button){
+ .fp-live .fp-scene.dk-round.fp-table{
   grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center
  }
  .fp-live .dk-round.fp-table .fp-focus :is(.fp-art,.tc-emblem){display:none}

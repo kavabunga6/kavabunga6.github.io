@@ -281,9 +281,9 @@
   const seats=players.map(p=>{
    const k=p.id,now=!v.done&&v.turn===k
    const home=v.board.reduce((sum,n,i)=>sum+(n*sign(k)>0&&point(v.variant,k,i)>=18?Math.abs(n):0),0)
-   return '<div class="bg-seat'+(now?' bg-now" aria-current="true':'')+'">'+
+   return '<div class="bg-seat'+(now?' bg-now turn-current" aria-current="true':'')+'">'+
     (u.avatar?.(p)||'')+'<div class="bg-person"><strong title="'+name(k)+'">'+name(k)+(id===k?t(' · вы',' · you'):'')+'</strong>'+
-    '<small>'+disc(k)+'<span class="bg-color">'+color(k)+'</span>'+(now?'<b>'+t('Ходят','To move')+'</b>':'')+'</small></div>'+
+    '<small>'+disc(k)+'<span class="bg-color">'+color(k)+'</span></small></div>'+
     '<div class="bg-count"><small>'+t('В доме','Home')+'</small><b>'+home+'</b></div>'+
     '<div class="bg-count" data-bg-off="'+k+'"><small>'+t('Снято','Off')+'</small><b>'+Number(v.off[k])+'/15</b></div></div>'
   }).join('')
@@ -339,14 +339,12 @@
   if(v.done){
    status=(outcome(v.points,t)||t('Победитель','Winner'))+' · '+name(v.winners[0])
   }
-  else if(!active)status=t('Ходит · ','To play · ')+name(v.turn)
-  else if(!v.rolled.length){
-   status=t('Ваш ход','Your turn')
+  else if(active&&!v.rolled.length){
    buttons=cmd({kind:'roll'},icon('dice')+t('Бросить кости','Roll dice'),'primary bg-roll')
-  }else if(!v.moves.length){
+  }else if(active&&!v.moves.length){
    status=t('Нет доступных ходов','No legal moves')
    buttons=cmd({kind:'pass'},t('Пропустить ход','Pass turn'),'primary bg-pass')
-  }else{
+  }else if(active){
    const off=actions.filter(m=>m.to===OFF)
    status=onBar?t('Верните шашку с бара','Enter a checker from the bar'):
     selected===undefined?t('Выберите шашку','Choose a checker'):
@@ -385,7 +383,9 @@
    '<div class="bg-buttons bg-undo-pending"><button type="button" class="btn" disabled>'+icon('undo')+t('Отмена','Undo')+'</button></div>':''
   return '<section class="bg-game" aria-label="'+title+'"><div class="bg-seats">'+seats+'</div>'+
    '<div class="bg-board">'+row(false)+center+row(true)+'</div>'+
-   '<div class="bg-actions"><div role="status"><small>'+summary+'</small><strong>'+status+'</strong>'+
+   '<div class="bg-actions"><div role="status">'+
+   (v.done?'':'<span class="turn-announce">'+t('Ходит ','To play · ')+name(v.turn)+'</span>')+
+   '<small>'+summary+'</small>'+(status?'<strong>'+status+'</strong>':'')+
    (info?'<small>'+info+'</small>':'')+'</div>'+controls+'</div>'+picker+
    (!v.done?'<small class="bg-rotate">'+icon('device')+t('Поверните телефон — доска шире','Rotate your phone for a wider board')+'</small>':'')+
    '<details class="panel" data-draft="bg-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary>'+

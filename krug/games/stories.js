@@ -364,17 +364,18 @@
           const skipped=!v.tie&&v.chosen===null
           const status=v.tie?t('Голоса разделились поровну','The vote is tied'):
             solo?t('Что будете делать?','What will you do?'):t('Готовы','Ready')+' · '+v.votes+' / '+players.length
-          const prompt=skipped?t('Ваш ход пропущен. Ждём остальных.','Your turn was skipped. Waiting for the others.'):
-            v.tie?(host?t('Вы ведущий. Выберите один из вариантов','You’re the host. Break the tie'):t('Последнее слово за ведущим','The host breaks the tie')):
+          const prompt=skipped?t('Голос пропущен','Vote skipped'):
+            v.tie?(host?t('Выберите один из вариантов','Choose an option'):''):
             solo?status:Number.isInteger(v.chosen)?t('Ваш голос учтён','Your vote is in'):t('За какой вариант голосуете?','Which option gets your vote?')
           const table=!solo&&ui.table?.({compact:true,turn:v.tie?(ui.hostId??'p0'):null,seats:players.map(({id})=>({id,detail:''})),
             center:'<div class="st-focus">'+icon(v.tie?'clock':'users')+'<b>'+t('Тайное голосование','Secret ballot')+'</b><h2>'+status+'</h2></div>'})
-          body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo?proofs:'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+(solo&&v.choices.length===1?'':cap(prompt))+(!table&&!solo?note(status):'')+
+          body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo?proofs:'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+(!prompt||solo&&v.choices.length===1?'':cap(prompt))+(!table&&!solo?note(status):'')+
             (table?'<small class="st-vote-count">'+status+'</small>':'')+
-            (skipped||v.tie&&!host?'':v.choices.map(c=>{
+            v.choices.map(c=>{
+              if(skipped||v.tie&&!host)return '<button type="button" class="btn" disabled><span>'+tr(ui,c.title)+'</span>'+icon('arrow')+'</button>'
               const picked=!v.tie&&v.chosen===c.index
               return choiceButton(ui,{type:v.tie?'decide':'vote',scene:n.id,index:c.index},'<span>'+tr(ui,c.title)+'</span>'+icon(picked?'check':'arrow'),picked||solo&&v.choices.length===1?'primary':'')
-            }).join(''))+(!skipped&&!v.tie&&!solo?note(t('Выбор можно изменить, пока голосуют остальные.','You can change your vote until everyone has voted.')):'')+'</div></aside>'
+            }).join('')+(!skipped&&!v.tie&&!solo?note(t('Выбор можно изменить, пока голосуют остальные.','You can change your vote until everyone has voted.')):'')+'</div></aside>'
         }
       }
       if(tab==='log')body='<div class="st-layout-grid st-index">'+body+'</div>'
@@ -537,14 +538,15 @@
     const now=v.order[v.cursor]
     if(!now)return null
     const hero=v.roster.find(p=>p.id===now.id)
-    const npc=!ui.players.some(p=>p.id===now.id)
-    const player=npc?(ui.hostId??'p0'):now.id
-    const who=npc?ui.t('Ход ведущего · ','GM’s turn · '):player===ui.id?ui.t('Ваш ход · ','Your turn · '):ui.t('Ходит ','Playing · ')
-    return {player,npc,caption:who+ui.esc(hero.name),hp:ui.t('ОЗ ','HP ')+hero.hp+'/'+hero.max}
+    const participant=ui.players.find(p=>p.id===now.id)
+    const player=participant?.id??ui.hostId??'p0'
+    const avatar=participant&&ui.avatar?ui.avatar(participant):ui.icon('shield')
+    return {player,avatar,name:ui.esc(hero.name)}
   }
   function nextTurn(v,ui){
-    return ui.host||v.order[v.cursor]?.id===ui.id?
-      choiceButton(ui,{type:'next',round:v.round,cursor:v.cursor},ui.t('Передать ход','Next turn'),'primary'):''
+    const can=ui.host||v.order[v.cursor]?.id===ui.id
+    const action=can?ui.data({type:'next',round:v.round,cursor:v.cursor}):'disabled'
+    return '<button type="button" class="btn primary" '+action+'>'+ui.t('Передать ход','Next turn')+'</button>'
   }
   function checkPanel(ui){
     const {t}=ui
@@ -566,7 +568,9 @@
     const subtitle=(hero.calling||'').trim()?ui.esc(hero.calling)+' · '+t('Уровень ','Level ')+hero.level:t('Уровень ','Level ')+hero.level
     const active=actingHero(v,ui)
     const top='<div class="tc-picture st-hero-art"><div><h2 class="st-title">'+ui.esc(hero.name)+'</h2>'+note(subtitle)+'</div>'+(window.art?.('rpg')||'')+'</div>'+
-      (active?'<div class="st-layout-row st-turn">'+cap(icon('users')+t('Раунд ','Round ')+v.round+' · '+active.caption)+nextTurn(v,ui)+'</div>':'')+
+      (active?'<div class="st-turn"><div class="st-actor turn-current" aria-current="true" role="status">'+active.avatar+
+        '<div><small>'+t('Раунд ','Round ')+v.round+'</small><strong title="'+active.name+'"><span class="turn-announce">'+t('Ходит ','Playing now · ')+'</span>'+active.name+'</strong></div></div>'+
+        nextTurn(v,ui)+'</div>':'')+
       '<div class="st-hp-line"><div class="st-hp-cap">'+icon('heart')+t('Здоровье','Health')+'</div>'+hpControls({id:ui.id,...hero},ui)+'</div>'+
       '<progress class="st-hp" aria-label="'+t('Здоровье','Health')+'" value="'+hero.hp+'" max="'+hero.max+'"></progress>'
     const stats='<div class="st-stats">'+keys.map(key=>choiceButton(ui,{type:'check',ability:key},
@@ -598,8 +602,8 @@
     const cards=ordered.map((p,i)=>{
       const participant=players.find(player=>player.id===p.id)
       const details=participant?[participant.name!==p.name?esc(participant.name):'',esc(p.calling),t('Уровень ','Level ')+p.level].filter(Boolean).join(' · '):t('Персонаж ведущего','GM character')
-      return '<div class="st-layout-row st-member'+(now&&i===v.cursor?' st-active':'')+'"><div class="st-person">'+(participant&&ui.avatar?ui.avatar(participant):'<span class="tc-seal">'+icon('shield')+'</span>')+'<div class="st-micro">'+
-        (now?cap((i===v.cursor?t('Ходит сейчас · ','Up now · '):'')+t('Инициатива ','Initiative ')+v.order[i].roll.total):'')+
+      return '<div class="st-layout-row st-member'+(now&&i===v.cursor?' st-active turn-current" aria-current="true':'')+'"><div class="st-person">'+(participant&&ui.avatar?ui.avatar(participant):'<span class="tc-seal">'+icon('shield')+'</span>')+'<div class="st-micro">'+
+        (now?cap(t('Инициатива ','Initiative ')+v.order[i].roll.total):'')+
         '<strong>'+esc(p.name)+'</strong>'+note(details)+'</div></div><div class="st-layout-grid">'+hpControls(p,ui)+
         (!participant&&host&&!now?choiceButton(ui,{type:'remove',target:p.id},t('Убрать','Remove')):'')+'</div></div>'
     }).join('')
@@ -623,13 +627,12 @@
     }
     const active=actingHero(v,ui)
     const round=now?t('Раунд ','Round ')+v.round:t('Отряд','Party')
-    const focus=active?active.caption:t('Инициатива','Initiative')
+    const focus=t('Инициатива','Initiative')+(now?' · '+now.roll.total:'')
     const table=ui.table?.({compact:true,turn:active?.player||null,
       seats:players.map(({id})=>{
         const p=v.roster.find(p=>p.id===id)
-        if(id===active?.player)return {id,badge:true,detail:active.npc?t('Ведущий','GM'):id===ui.id?t('Ваш ход','Your turn'):t('Ходит','Playing')}
         return {id,detail:t('ОЗ ','HP ')+p.hp+'/'+p.max}
-      }),center:'<div class="st-focus">'+icon('dice')+'<b>'+round+'</b><h2>'+focus+'</h2>'+(active?'<b>'+active.hp+'</b>':'')+'</div>'})
+      }),center:'<div class="st-focus">'+icon('dice')+'<b>'+round+'</b><h2>'+focus+'</h2></div>'})
     return '<div class="st-spread st-layout-grid st-initiative"><div class="st-layout-grid">'+(table||'')+
       (toolbar||!table?'<div class="panel st-layout-grid">'+(table?'':cap(icon('users')+round)+'<h2 class="st-title">'+focus+'</h2>')+toolbar+'</div>':'')+extras+'</div>'+
       '<div class="panel st-layout-grid st-company">'+cap(icon('users')+(now?t('Порядок ходов','Turn order'):t('Участники','Participants')))+cards+'</div></div>'

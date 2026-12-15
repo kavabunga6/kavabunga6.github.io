@@ -1,7 +1,7 @@
 'use strict'
 // Public facts only. Never copy a move, a private hand, or a full state into the journal.
 ;(()=>{
- const supported=new Set(['thousand','durak','marriage','war','eights','poker','ochko','backgammon','cards','match','draughts','mafia','town'])
+ const supported=new Set(['thousand','durak','marriage','war','eights','rummy','poker','ochko','backgammon','cards','match','draughts','mafia','town'])
  const limit=60
  const ruleOf=(game,pack,s)=>game==='flow'&&s.table?pack.nodes.find(n=>n.id===s.node)?.rules:game
  const active=(game,state)=>game==='flow'?state.table:state

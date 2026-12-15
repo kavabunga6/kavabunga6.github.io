@@ -346,11 +346,8 @@
     let table='',rules='',actions='',note='',hand=''
     const last=v.last
     const choosing=v.type==='eights'&&(v.picking??(last?.move==='play'&&rank(v.card)===v.wild&&!v.done))
-    const picked=v.can?t('Ваш ход','Your turn'):name(v.turn)+(choosing?t(' выбирает масть',' is choosing a suit'):
-      war?t(' открывает карту',' is turning over a card'):t(' ходит',' is playing'))
     const win=v.winners.length>1?(v.banker?t('Обыграли банкира · ','Beat the banker · ')+v.winners.length:t('Ничья','Tie')):
       v.winners.length?t('Победитель · ','Winner · ')+name(v.winners[0]):t('Все перебрали','Everyone went over')
-    let status=v.done?win:picked
     const deck=()=>{
       const pile=tile()+'<span>'+t('Колода · ','Deck · ')+v.deck+'</span>'
       if(!v.can||v.done||!(ochko?v.hit:v.draw==='draw'))return '<div class="cl-pile">'+pile+'</div>'
@@ -403,7 +400,6 @@
     }else{
       table='<div class="cl-spread">'+deck()+'<div class="cl-pile">'+tile(v.card)+'<span>'+(choosing?t('Выбор масти','Suit pending'):labels[v.suit]+' '+mark[v.suit])+'</span></div></div>'
       if(v.choosing){
-        status=t('Выберите масть','Choose a suit')
         actions=row(suits.map(s=>btn('suit','<i class="cl-suit'+color(s)+'">'+mark[s]+'</i><span>'+labels[s]+'</span>','',{suit:s},'',labels[s])).join(''))
       }else if(v.can&&(v.draw||!hints)){
         const label=!hints&&!v.deck?t('Взять или пропустить','Draw or pass'):
@@ -437,15 +433,13 @@
       else if(p.won!==undefined)detail=p.won?t('Победа','Won'):t('Проигрыш','Lost')
       else if(p.stood)detail=t('Хватит','Stood')
       else if(v.type==='eights'&&p.count===1&&!(choosing&&p.id===v.turn))detail=t('Последняя','Last card')
-      else if(p.id===v.turn)detail=war?t('Открывает','Flipping'):ochko?t('Решает','Deciding'):
-        choosing?t('Выбор масти','Choosing suit'):t('Ходит','Playing')
       return {id:p.id,count:v.done&&ochko?null:p.count,detail,badge:!!detail&&!v.done}
     })
     const meta=war?'<span>'+t('Раунд ','Round ')+(v.round+(v.face.length===2?0:1))+(v.limit?' / '+v.limit:'')+'</span><span class="cl-stake">'+t('На кону ','In play ')+v.pot+'</span>':
-      ochko?'':choosing?t('Выберите масть','Choose a suit'):v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
+      ochko?'':v.choosing?'<span role="status">'+t('Выберите масть','Choose a suit')+'</span>':choosing?t('Выбор масти','Suit selection'):v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
     const center='<div class="cl-center">'+table+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const board=ui.table?ui.table({turn:v.done?null:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>'
-    return '<section class="cl-game cl-classic"><div class="cl-head"><strong role="status">'+status+'</strong>'+actions+'</div>'+board+hand+
+    return '<section class="cl-game cl-classic"><div class="cl-head">'+(v.done?'<strong role="status">'+win+'</strong>':actions)+'</div>'+board+hand+
       '<details class="panel" data-draft="classic-rules"><summary>'+icon('book')+t('Правила стола','Table rules')+'</summary><p>'+rules+'</p></details></section>'
   }
   window.Classics={init,act,can,view,bot,render,penalty,points,aces,pictures,showdown}

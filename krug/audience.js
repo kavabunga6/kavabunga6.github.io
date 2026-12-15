@@ -48,6 +48,13 @@
     v.faces=[text(s.discards.at(-1))];v.suit=s.choosing?null:'CDSH'.indexOf(s.suit);v.stock=s.deck.length
     if(s.done)v.penalties=players.map(p=>Classics.penalty(s,p.id))
     break
+   case 'rummy':
+    // Only the upcard, laid melds and aggregate penalties are public.
+    Object.assign(v,{phase:s.phase,turn:s.active,round:s.round,contract:s.contract.map(text),stock:s.stock.length,
+     discard:s.discard.length,faces:s.discard.slice(-1).map(number),penalties:values(s.total),
+     melds:s.melds.map(m=>({id:text(m.id),cards:m.cards.map(number)}))})
+    if(s.result){v.turn=null;v.out=text(s.result.winner);v.delta=values(s.result.delta)}
+    break
    case 'ochko':
     v.stock=s.deck.length;v.target=s.threshold;v.stood=s.stood.map(text)
     if(s.banker)v.banker=s.banker
@@ -150,9 +157,10 @@
   if(!/^(?:[2-9]|10|[JQKA])$/.test(value)||!suits[k])return ''
   return '<span class="au-card" role="img" aria-label="'+value+suits[k]+'">'+PlaySurface.face(value,k)+'</span>'
  }
- function table(v,{t,esc:e,icon}){
+ function table(v,{t,esc:e,icon},name){
   const meta=[]
   if(v.round)meta.push(t('Раунд ','Round ')+v.round)
+  if(v.kind==='rummy')meta.push(e(ContractRummy.label(v.contract,t)))
   if(v.deal)meta.push(t('Раздача ','Deal ')+v.deal)
   if(Number.isInteger(v.trump))meta.push(t('Козырь ','Trump ')+suits[v.trump])
   if(Number.isInteger(v.suit))meta.push(t('Масть ','Suit ')+suits[v.suit])
@@ -165,15 +173,19 @@
   const span=s=>'<span>'+s+'</span>'
   const labels=v.labels?.filter(Boolean).map(e).join(' · ')
   const count=v.pairs?.length||v.faces.length
+  const mark=c=>e(ContractRummy.accessible(c,t))
   const pile=v.pairs?.map(([a,b])=>'<div class="au-pair">'+card(a,v.kind)+(b===null?'':card(b,v.kind))+'</div>').join('')||
-    v.faces.map(c=>card(c,v.kind)).join('')
+    v.faces.map(c=>v.kind==='rummy'?'<span class="au-card" role="img" aria-label="'+mark(c)+'">'+ContractRummy.face(c)+'</span>':card(c,v.kind)).join('')
+  const melds=v.melds?.map(m=>span(name(m.id)+' · '+m.cards.map(mark).join(' '))).join('')
   let empty=t('Ждём первую карту','Waiting for the first card')
+  if(v.kind==='rummy')empty=t('Сброс пуст','Discard pile empty')
   if(v.kind==='poker')empty=v.betting?t('Торги · ','Betting · ')+v.betting+' / 2':t('Обмен карт','Card exchange')
   if(v.kind==='ochko')empty=t('Карты закрыты','Cards are face down')
   if(v.kind==='thousand')empty=({ready:t('Ждём начала торгов','Waiting to start'),bid:t('Торги','Bidding'),pass:t('Снос карт','Passing cards'),contract:t('Объявление заказа','Setting the contract')})[v.phase]||empty
   const content=pile?'<div class="au-cards'+(v.pairs?' au-pairs':'')+(count>10?' au-many':'')+'" style="--n:'+count+'">'+pile+'</div>':
    '<div class="au-deck">'+(icon('cards'))+'<strong>'+(v.done?t('Партия завершена','Game over'):empty)+'</strong></div>'
   return '<div class="au-felt"><div class="au-meta">'+meta.map(span).join('')+'</div>'+content+
+   (melds?'<div class="au-meta">'+melds+'</div>':'')+
    (v.prior?'<p>'+t('Последняя взятка','Last trick')+'</p>':'')+(labels?'<p>'+labels+'</p>':'')+'</div>'
  }
  function draughts(v,t){
@@ -204,27 +216,28 @@
   if(v.kind==='backgammon')return Backgammon.render({...v,moves:[]},{...ui,players,id:null,avatar:PlaySurface.avatar})
   const label=x=>e(typeof x==='string'?x:t(x?.ru,x?.en))
   const name=id=>'<bdi>'+e(players.find(p=>p.id===id)?.name)+'</bdi>'
-  const who=name(v.turn),social=v.kind==='town'||v.kind==='mafia'
+  const social=v.kind==='town'||v.kind==='mafia'
+  const hero=v.kind==='rpg'?v.order[v.cursor]:null
+  const current=v.done||v.total!=null?null:hero?.id??v.turn
+  const announce=current&&v.kind!=='route'?'<span class="turn-announce" role="status">'+t('Ходит ','To play · ')+
+    (hero?e(v.heroes.find(h=>h.id===hero.id)?.name):name(current))+'</span>':''
   const win=v.winners||[]
   const progress=(n,total)=>'<div class="au-progress"><strong>'+t('Готовы','Ready')+' · '+n+' / '+total+'</strong><progress value="'+n+'" max="'+total+'"></progress></div>'
-  const lead=t('Ходит ','To play · ')
-  const bar=(message,sub='')=>'<div class="au-announcement'+(v.done?' au-final':'')+'" role="status">'+
-    icon(v.done?'flag':'clock')+'<strong>'+message+'</strong>'+(sub?'<span>'+sub+'</span>':'')+'</div>'
+  const bar=(message,sub='')=>!message&&!sub?'':'<div class="au-announcement'+(v.done?' au-final':'')+'" role="status">'+
+    icon(v.done?'flag':'clock')+'<strong>'+(message||sub)+'</strong>'+(message&&sub?'<span>'+sub+'</span>':'')+'</div>'
   let headline='',info='',content=''
   if(v.kind==='route'){
    content=window.renderRoute(v,{...ui,players,id:null,shared:false})
    if(v.done)content=PlaySurface.result(snapshot,ui,content,'',true)
   }else if(v.kind==='draughts'){
-   headline=lead+who;info=t('Ход ','Move ')+(1+Math.floor(v.plies/2));content=draughts(v,t)
+   headline=t('Ход ','Move ')+(1+Math.floor(v.plies/2));content=draughts(v,t)
   }else if(v.kind==='rpg'){
-   const active=v.order[v.cursor]
-   headline=active?lead+e(v.heroes.find(h=>h.id===active.id)?.name):t('Ролевая кампания','Roleplaying campaign')
    if(v.round)info=t('Раунд ','Round ')+v.round
    content='<div class="au-scene"><div class="au-banner">'+art('rpg')+'<h2>'+t('Отряд','Party')+'</h2></div><div class="au-body">'+
     (v.goal?'<p>'+e(v.goal)+'</p>':'')+(v.order.length?'<h3>'+t('Инициатива','Initiative')+'</h3>':'')+
     (v.order.length?v.order:v.heroes).map((p,i)=>{
       const h=v.heroes.find(h=>h.id===p.id)
-      return h?'<div class="au-hero'+(active&&i===v.cursor?' au-now':'')+'"><strong>'+e(h.name)+'</strong><span>'+h.hp+' / '+h.max+' HP</span>'+(p.roll!=null?'<b>'+icon('dice')+p.roll+'</b>':'')+'</div>':''
+      return h?'<div class="au-hero'+(current===p.id?' au-now turn-current" aria-current="true':'')+'"><strong>'+e(h.name)+'</strong><span>'+h.hp+' / '+h.max+' HP</span>'+(p.roll!=null?'<b>'+icon('dice')+p.roll+'</b>':'')+'</div>':''
     }).join('')+'</div></div>'
   }else if(social||v.kind==='flow'||v.kind==='story'){
    let body='',title=''
@@ -241,22 +254,18 @@
     if(v.phase==='talk'&&!v.done)body+='<p>'+t('Когда все выскажутся, хозяин откроет голосование.','The host opens the vote after everyone has spoken.')+'</p>'
     if(v.results.length)body+='<h3>'+t('Итоги голосования','Voting results')+'</h3><div class="au-results">'+v.results.map(([id,n])=>'<b>'+name(id)+' · '+n+'</b>').join('')+'</div>'
    }else if(v.kind==='flow'&&v.prompt){
-    headline=t('Сейчас объясняет · ','Giving clues · ')+who
     info=t('Раунд ','Round ')+v.round
     title=label(v.title)
     const waiting=v.prompt.seconds&&!Number.isFinite(v.prompt.remaining)
     body='<h3 data-expiry="'+t('Время вышло. Ждём результат.','Time is up. Waiting for the result.')+'">'+
-      (waiting?who+t(' читает задание. Дождитесь сигнала.',' is reading the prompt. Wait for the signal.'):
-      t('Угадывайте вслух. Ответ отметит ','Guess aloud. The result will be marked by ')+who+'.')+'</h3>'
+      (waiting?t('Дождитесь сигнала.','Wait for the signal.'):t('Угадывайте вслух.','Guess aloud.'))+'</h3>'
    }else if(v.kind==='flow'&&v.party&&!v.done){
     title=label(v.title)
-    headline=t('Сейчас ходит · ','Playing · ')+who
     info=t('Раунд ','Round ')+v.round
-    body='<h3>'+who+(v.phase==='roll'?t(' готовится бросить кубик.',' is about to roll the die.'):t(' выбирает действие.',' is choosing an action.'))+'</h3>'+
-      '<p>'+t('Вы наблюдаете. Когда начнётся отсчёт, угадывайте вслух.','You are watching. Guess aloud once the timer starts.')+'</p>'
+    body='<p>'+t('Вы наблюдаете. Когда начнётся отсчёт, угадывайте вслух.','You are watching. Guess aloud once the timer starts.')+'</p>'
    }else{
     title=label(v.title)
-    headline=v.chapter?t('Глава ','Chapter ')+v.chapter:v.total!=null?t('Голосование','Voting'):lead+who
+    headline=v.chapter?t('Глава ','Chapter ')+v.chapter:v.total!=null?t('Голосование','Voting'):''
     info=v.round?t('Раунд ','Round ')+v.round:''
     if(v.text)body+='<p>'+label(v.text)+'</p>'
     if(v.expr)body+='<h3>'+icon('dice')+e(v.expr)+'</h3>'
@@ -268,9 +277,9 @@
     '</small><h2>'+title+'</h2></div>'+promptClock(v.prompt,t)+'</div>':'<h2>'+title+'</h2>'
    content='<div class="au-scene"><div class="au-banner">'+art(cover||v.kind)+caption+'</div>'+(body?'<div class="au-body">'+body+'</div>':'')+'</div>'
   }else if(v.faces){
-   headline=(v.kind==='durak'?(v.phase==='defend'?t('Отбивается · ','Defending · '):v.phase==='extra'?t('Подкидывает · ','Adding cards · '):lead):lead)+who
+   if(v.kind==='rummy'&&v.phase==='result')headline=v.out?t('Без штрафа · ','Went out · ')+name(v.out):t('Пересдача без штрафов','Redeal without penalties')
    if(v.bid)info=t('Старшая ставка · ','High bid · ')+name(v.bidder)
-   content=table(v,ui)
+   content=table(v,ui,name)
   }
   if(v.done&&v.kind!=='route'){
    headline=t('Партия завершена','Game over');info=''
@@ -282,7 +291,7 @@
    else if(['match','draughts'].includes(v.kind))headline=t('Ничья','Draw')
   }
   const seats=players.map((p,i)=>{
-   const detail=[],active=!v.done&&v.turn===p.id&&v.total==null
+   const detail=[],active=current===p.id
    if(social)detail.push(v.live.includes(p.id)?t('В игре','In play'):t('Выбыл','Out'))
    if(v.kind==='durak'&&!v.done&&v.guard===p.id)detail.push(v.taking?t('Забирает','Taking'):t('Отбивается','Defending'))
    if(v.kind==='draughts')detail.push((i?t('Чёрные','Black'):t('Белые','White'))+' · '+v.board.filter((c,k)=>(i?c<0:c>0)&&!v.taken.includes(k)).length)
@@ -290,6 +299,7 @@
    if(v.stood?.includes(p.id)&&!v.done)detail.push(t('Хватит','Stood'))
    if(v.points)detail.push(t('Всего ','Total ')+v.points[i])
    if(v.penalties)detail.push(t('Штраф · ','Penalty · ')+v.penalties[i])
+   if(v.delta)detail.push(t('За раунд +','Round +')+v.delta[i])
    if(v.banker===p.id)detail.push(t('Банкир','Banker'))
    else if(v.special?.[i])detail.push(v.special[i]==='aces'?t('Два туза','Two aces'):t('Пять фигур','Five pictures'))
    else if(v.score)detail.push(v.score[i]+t(' очк.',' pts'))
@@ -298,14 +308,14 @@
    if(v.kind==='rpg')detail.push(e(v.heroes[i].name))
    if(snapshot.offline?.includes(p.id))detail.push(t('Нет связи','Offline'))
    const count=v.counts?'<strong aria-label="'+t('Карт','Cards')+' '+v.counts[i]+'">'+icon('cards')+v.counts[i]+'</strong>':''
-   return '<div class="au-seat'+(active?' au-now':'')+'">'+PlaySurface.avatar(p)+'<div>'+name(p.id)+
+   return '<div class="au-seat'+(active?' au-now turn-current" aria-current="true':'')+'">'+PlaySurface.avatar(p)+'<div>'+name(p.id)+
     (detail.length?'<small>'+detail.join(' · ')+'</small>':'')+'</div>'+count+'</div>'
   }).join('')
   const events=log?.length?'<aside class="au-log">'+log.slice(-3).reverse().map(l=>'<span>'+icon(l.dice?'dice':'plus')+name(l.id)+
    (l.dice?' · '+l.dice.slice(0,5).join(' + ')+(l.dice.length>5?'…':'')+' = '+l.total:' · '+(l.delta>0?'+':'')+l.delta+' = '+l.score)+'</span>').join('')+'</aside>':''
   const stage=v.kind==='route'?content:'<div class="au-layout"><section class="au-stage">'+bar(headline,info)+content+'</section>'+
    '<section class="au-side"><h3>'+icon('users')+t('Игроки','Players')+' · '+players.length+'</h3><div class="au-roster">'+seats+'</div></section></div>'
-  return '<div class="au-view'+(social?' au-social':'')+'">'+stage+events+'</div>'
+  return '<div class="au-view'+(social?' au-social':'')+'">'+announce+stage+events+'</div>'
  }
  window.Audience={snapshot,render}
 })()

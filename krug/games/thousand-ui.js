@@ -212,8 +212,6 @@
       return '<'+tag+attr+(got?' data-from="'+e(v.declarer)+'"':'')+' class="cl-card'+color+'" aria-label="'+title+'">'+
         (window.PlaySurface?.face(ranks[r],k)||ranks[r]+suits[k])+'</'+tag+'>'
     }
-    const role=ready?t('Ведущий','Host'):bid?t('Торгуется','Bidding'):pickup?t('Берёт прикуп','Taking kitty'):give?t('Передаёт','Passing'):order?t('Заказывает','Deciding'):
-      lead?t('Ходит','Leading'):t('Отвечает','Responding')
     const contract=play||result?v.contract:v.bid
     const bidder=v.declarer||v.bidder
     const seats=players.map(({id:k})=>{
@@ -226,13 +224,12 @@
       }
       const call=!ready&&bidder===k
       const detail=call?'<span class="ts-call"><span>'+(play?t('Заказ','Contract'):t('Ставка','Bid'))+
-        '</span><b>'+e(number(contract))+'</b></span>':k===v.turn?role:(bid||pickup)&&v.passed.includes(k)?t('Пас','Passed'):
+        '</span><b>'+e(number(contract))+'</b></span>':(bid||pickup)&&v.passed.includes(k)?t('Пас','Passed'):
         give&&v.recipient===k?t('Получает','Receiving'):''
       return {id:k,count:v.counts[k],detail:detail||'<span class="ts-seat-rest">'+t('Очки ','Points ')+e(number(v.score[k]))+'</span>',badge:!!detail&&!call}
     })
-    let status=mine?(bid?t('Ваша ставка','Your bid'):give?t('Выберите карту для передачи','Choose a card to pass'):
-      order?t('Ваш заказ','Set your contract'):lead?t('Ваш ход','Your lead'):t('Ваш ответ','Your reply')):role+' · '+name(v.turn)
-    if(ready)status=mine?t('Посмотрите карты и начните торги','Check your hand and start bidding'):t('Ждём начала торгов','Waiting for the host to start')
+    let status=mine&&give?t('Выберите карту для передачи','Choose a card to pass'):''
+    if(ready&&mine)status=t('Посмотрите карты и начните торги','Check your hand and start bidding')
     if(pickup&&mine)status=v.first===id&&v.bid===100?
       t('Ставка 100 — автоматически. Оба соперника спасовали.','Automatic bid of 100. Both opponents passed.'):
       t('Оба соперника спасовали. Прикуп ваш.','Both opponents passed. The kitty is yours.')
@@ -311,7 +308,7 @@
         actionClass=' ts-take'
         actions=button({kind:'pickup'},t('Забрать прикуп','Take kitty'),true)
         note=status
-      }else note=t('Забирает прикуп · ','Taking the kitty · ')+you(v.declarer)
+      }else note=t('Прикуп','Kitty')
     }else if(give){
       if(mine||!v.talon.length){
         const recipient=players.find(p=>p.id===v.recipient)

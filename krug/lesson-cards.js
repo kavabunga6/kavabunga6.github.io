@@ -15,6 +15,51 @@ window.lessonCards=function({kind,o={},t,named,pages}){
   return {...choice(label,reply,correct),card:code}
  }
  switch(kind){
+  case 'rummy':{
+   const extra=Number(o.rummyBuy)===2?2:1
+   ask(1,t('Какой картой вы завершите вторую тройку?','Which card completes your second set?'),
+    ['7C','7H','7S','QD','QS'],t('Раунд 1. В руке уже есть три семёрки и две дамы.','Round 1. You have three sevens and two queens.'),
+    ['7C','7H','7S','QD','QS','QH'],t('Три семёрки и три дамы. Контракт собран!','Three sevens and three queens. Contract complete!'),
+    [card('7D',t('Семёрок уже три. Четвёртая не поможет собрать трёх дам.','You already have three sevens. A fourth won’t complete the queens.')),
+     card('QH',t('У всех трёх дам одна буква Q. Теперь можно выложить обе тройки вместе.','All three queens share the letter Q. You can now lay down both sets together.'),true),
+     card('KD',t('Король совпадает с дамой по масти, но нам нужна ещё одна дама.','The king matches a queen’s suit. Look for another queen.'))])
+   ask(2,t('Что сбросить, чтобы сохранить тройку?','What can you discard and keep your set?'),
+    ['7C','7S','KS','7D'],t('Раунд 2. Вот часть руки. Вы только что взяли 7♦ из сброса.','Round 2. Here’s part of your hand. You just took 7♦ from the discard pile.'),
+    ['7C','7S','7D'],t('Король ушёл в сброс. В руке остались все три семёрки.','The king goes on the discard pile. You keep all three sevens.'),
+    [card('7C',t('Без 7♣ у вас останется только пара семёрок.','Without 7♣ you’ll only have a pair of sevens.')),
+     card('7S',t('Эта семёрка нужна для тройки. Найдите карту другого достоинства.','You need this seven for the set. Look for a different rank.')),
+     card('KS',t('Вы сохранили тройку и закончили ход. Соперник сможет взять K♠.','You kept the set and ended your turn. The next player can take K♠.'),true),
+     card('7D',t('Эту карту вы только что взяли из сброса. Сразу вернуть её нельзя.','You just took that discard. You can’t put it straight back.'))])
+   ask(3,t('Какой карты не хватает в ряду?','Which card fills the gap in the run?'),
+    ['5H','6H','8H'],t('Три семёрки готовы. Соберите ещё ряд из четырёх червей.','Your set of sevens is ready. Make a four-card run of hearts.'),
+    ['5H','6H','7H','8H'],t('Теперь червы идут подряд от пятёрки до восьмёрки.','The hearts now run from five through eight.'),
+    [card('7D',t('Число подходит, но все карты ряда должны быть червами.','The number fits, but this run needs hearts throughout.')),
+     card('9H',t('Девятка продолжит ряд справа. Между 6♥ и 8♥ останется пропуск.','The nine fits after the eight but leaves a gap between 6♥ and 8♥.')),
+     card('7H',t('7♥ встаёт между 6♥ и 8♥. Можно выложить одновременно тройку и ряд.','7♥ fits between 6♥ and 8♥. Lay down the set and run together.'),true)])
+   ask(4,t('Сколько карт вы получите за покупку?','How many cards do you get for buying?'),
+    ['9D'],t('Играют трое. Соперник выбрал колоду. Вам предложили 9♦.','Three players. A rival chose the stock. You are offered 9♦.'),
+    ['9D',...Array(extra).fill('back')],extra===2?
+     t('Вы получили 9♦ и две закрытые карты. Ход у соперника.','You get 9♦ and two face-down cards. It is still your rival’s turn.'):
+     t('Вы получили 9♦ и одну закрытую карту. Ход у соперника.','You get 9♦ and one face-down card. It is still your rival’s turn.'),
+    [choice('1',t('При покупке к сбросу добавляют карты из колоды.','A purchase includes cards from the stock too.')),
+     choice('2',extra===1?t('Оставьте обе карты. Сейчас ничего сбрасывать не нужно.','Keep both cards. You don’t discard now.'):
+      t('К девятке добавляют две карты. Посчитайте и саму девятку.','This table adds two cards from the stock. Count the nine as well.'),extra===1),
+     choice('3',extra===2?t('Девятка плюс две карты из колоды. Сбрасывать будете в свой ход.','The nine plus two cards from the stock. You’ll discard on your turn.'):
+      t('Обычный добор получит соперник. Вам достанутся 9♦ и одна карта из колоды.','Your rival gets the regular draw. You get the nine and one extra card.'),extra===2)])
+   ask(5,t('Какую карту можно доложить к этому ряду?','Which card can you add to this run?'),
+    ['4S','5S','6S','7S'],t('Ваш контракт на столе. У соседа выложен ряд пик.','Your contract is down. A rival has this run of spades.'),
+    ['3S','4S','5S','6S','7S'],t('Теперь ряд соседа начинается с 3♠. У вас осталось две карты.','The run now starts with 3♠. You have two cards left.'),
+    [card('3S',t('3♠ подходит слева. Если больше нечего доложить, сбросьте одну из двух оставшихся карт.','The three fits on the left. If you can’t add anything else, discard one of your two remaining cards.'),true),
+     card('5S',t('Пятёрка уже есть в ряду. Две одинаковые карты подряд нарушат порядок.','The run already has a five. Repeating a rank breaks the sequence.')),
+     card('8C',t('Справа нужна восьмёрка пик. Эта восьмёрка трефовая. Проверьте другой конец ряда.','You need the eight of spades on the right. This is a club. Try the other end.'))])
+   ask(6,t('Сколько штрафных очков вы получите?','How many penalty points will you get?'),
+    ['AS','7D','JC'],t('Соперник вышел. У вас на руках туз, семёрка и валет.','A rival went out. You still hold an ace, a seven and a jack.'),
+    ['JC','AS','7D'],t('Валет 10 + туз 11 + семёрка 7 = 28 очков.','Jack 10 + ace 11 + seven 7 = 28 points.'),
+    [choice('18',t('За туза всегда начисляют 11 очков. Сложите 11, 7 и 10.','An ace always costs 11 points. Add 11, 7 and 10.')),
+     choice('27',t('Валет стоит 10, а туз на одно очко дороже.','A jack costs 10. An ace costs one point more.')),
+     choice('28',t('К вашему счёту прибавится 28. Соперник закончил раунд без карт и получает ноль.','Add 28 to your total. Your rival finished with an empty hand and scores zero.'),true)])
+   break
+  }
   case 'durak':
    ask(1,t('С чего зайти, чтобы сохранить оба козыря?','Which lead saves both trumps?'),
     ['10D','JS','QD'],t('Козырь ♦. Ваша очередь начинать.','Diamonds are trump. You lead.'),

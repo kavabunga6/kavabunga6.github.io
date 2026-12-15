@@ -416,6 +416,42 @@
 .fp-play .fp-entry {border-color:var(--accent);margin-block:2px}
 .fp-play .fp-entry p {margin-top:5px}
 .fp-play .fp-cell:not(button) {color:var(--ink)}
+/* Durak: keep the defender badge beside the avatar and the cards below a
+   single, stable action row while the decision moves around the table. */
+#app .shell.play .du-table .du-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#app .shell.play .du-table .du-line .du-state{display:grid;min-width:0;overflow-wrap:anywhere}
+#app .shell.play .du-table .du-line .du-state span{grid-row:1}
+.du-hand[data-fan]:empty::before{content:'';height:calc(var(--fan-w) * 1.4)}
+#app .shell.play .du-table .pt-many .pt-person.pt-tagged{display:flex;padding-inline:5px}
+#app .shell.play .du-table .pt-many .pt-tagged .pt-label{display:grid;gap:2px;min-width:0}
+#app .shell.play .du-table .pt-many .pt-tagged .pt-badge{grid-area:auto;max-width:100%;font-size:12px;padding:2px 4px;line-height:1.15}
+@container(max-width:780px){
+ #app .shell.play .du-table .pt-many .pt-person{min-height:40px;padding-block:1px}
+ #app .shell.play .du-table .pt-many .pt-name{font-size:min(.88rem,14px)}
+}
+@media(min-height:521px) and (max-height:780px){
+ #app .shell.play .du-table:has([data-fan]) .pt-many{--pt-gutter:5px}
+ #app .shell.play .du-table .pt-many .pt-person{padding-block:2px;gap:5px;min-height:43px}
+ #app .shell.play .du-table .pt-many .pt-center{padding-block:2px}
+}
+@media(max-height:520px) and (min-width:560px){
+ #app .shell.play .du-table:has([data-fan])>.pt-wrap{align-self:start}
+ #app .shell.play .du-table .du-line{min-height:52px;padding-block:0;gap:6px}
+ #app .shell.play .du-table .du-line .btn{min-height:44px;min-width:0;padding-inline:7px;font-size:min(.9rem,4.7cqw)}
+ #app .shell.play .du-table .du-line .du-state span{font-size:min(.89rem,4.7cqw);line-height:1.2}
+ #app .shell.play .du-table .pt-many .pt-center{padding-block:0;gap:4px}
+ #app .shell.play .du-table .pt-many .pt-person{min-height:36px}
+ #app .shell.play .du-table .pt-many .pt-name{font-size:12px}
+ #app .shell.play .du-table .pt-many .du-felt{--du-w:clamp(30px,9svh,44px);min-height:calc(var(--du-w) * 1.86)}
+ #app .shell.play .du-table .pt-many .du-stack{font-size:11px;gap:3px}
+}
+@media(max-height:360px) and (min-width:560px){
+ /* Include the pair lane's scroll gutters in the same footprint as the piles. */
+ #app .shell.play .du-table .pt-many .du-pairs{--pair-min:30px;--du-cap:30px}
+ #app .shell.play .du-table .pt-many .du-felt{min-height:67px}
+ #app .shell.play .du-table .pt-many .du-origin{gap:4px;font-size:12px}
+ #app .shell.play .du-table .du-line .btn{white-space:nowrap}
+}
 @media(forced-colors:active){
  .tc-picture,.kc-cards .kc-felt,.kd-head.kd-turn,.fp-play .fp-hero {background:Canvas;color:CanvasText}
  .tc-picture .art {display:none}

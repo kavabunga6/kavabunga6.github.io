@@ -264,6 +264,7 @@
   // Symbols and numbers are drawn as shapes so the deck looks identical offline.
   const glyphs={
     A:'M-24 30L-7-30H7L26 30H12L9 18H-8L-11 30ZM-5 7H6L0-15Z',
+    0:'M-24 0Q-24-31 0-31Q24-31 24 0Q24 31 0 31Q-24 31-24 0ZM-10 0Q-10 19 0 19Q10 19 10 0Q10-19 0-19Q-10-19-10 0Z',
     1:'M-20-18L-4-30H8V18H20V30H-18V18H-6V-12L-14-6Z',
     2:'M-22-12Q-19-31 1-31Q22-31 22-13Q22-3 9 7L-3 18H22V30H-22V20L2-3Q9-9 9-13Q9-20 1-20Q-7-20-10-10Z',
     6:'M18-25L11-15Q7-20 0-20Q-9-20-10-5Q-4-11 4-10C31-10 30 31 0 31Q-24 31-24 2Q-24-31 0-31Q12-31 18-25ZM-10 9A10 10 0 1 0 10 9A10 10 0 1 0-10 9Z',
@@ -338,6 +339,29 @@
       stars([[49,77,.61],[145,160,.93],[345,105,.77],[355,41,.65],[394,198,.65]])
   }
 
+
+  function rummy(grad){
+    const sheet=stock(grad)
+    const red=grad('red',['#ff633f','#e61744','#9b1249'],'d')
+    const navy=grad('navy',['#3b4281','#21193e'])
+    const gold=grad('gold',['#fff5a9','#ffc149','#d96b34'],'d')
+    const velvet=grad('velvet',['#211956','#633397','#36216f'],'h')
+    const ten=(suit,ink)=>sheet+
+      stroke('M-51-53V66Q-51 77-39 77H28M51 53V-66Q51-77 39-77H-28','#dc945e',1.7)+
+      at(-43,-68,pip(suit,ink),.35)+at(43,68,pip(suit,ink),.35,180)+
+      at(-20,-24,glyph('1',ink),.8)+at(18,-24,glyph('0',ink),.8)+at(0,29,pip(suit,ink),.79)
+    const flourish=stroke('M-4 158C71 159 99 57 61 57C30 57 29 120 102 111Q170 103 187 35','#ffc870',2)+
+      stroke('M-4 165C78 165 111 51 61 51M55 108Q131 150 196 54','#ee986b',1.3)+
+      at(61,74,pip('diamond',gold),.36)+at(84,150,pip('diamond',gold),.43,18)+star(51,125,.85)
+    const seal=path('M-20 1L-36 32L-23 29L-17 42L0 8L17 42L23 29L36 32L20 1Z',red)+
+      dot(0,3,26,'#73143b')+dot(0,0,26,gold)+dot(0,0,22,red)+dot(0,0,17,'#ac163f')+
+      stroke('M-9 0L-3 7L10-8','#ffed8e',5)
+    return bg(velvet)+oval(240,110,211,154,grad('haze',['#fc8c61','#c75498/.76','#8c44db/0'],'r'))+
+      dust(56,224,'#fff6b38c')+flourish+group('translate(480 0) scale(-1 1)',flourish)+
+      at(161,117,ten('diamond',red),.81,-18)+at(319,117,ten('heart',red),.81,18)+
+      at(240,100,ten('spade',navy),.91)+at(240,174,seal,.93)+
+      stars([[24,82,.58],[97,43,1.05],[125,185,.67],[177,21,.78],[218,161,.67],[315,188,.55],[386,65,.89],[431,181,1.04]])
+  }
 
   function mafia(grad){
     const sky=grad('noir',['#371330','#b02b47','#f57255'])
@@ -666,7 +690,7 @@
       many(4,i=>use('coin',342,182-7*i))+use('coin',316,184)+use('coin',154,181)+
       stars([[24,34,.95],[62,84,.58],[430,42,.83],[462,70,.5],[179,79,.75],[223,94,1.34],[267,130,.85],[322,152,.72],[124,162,.78]])
   }
-  const scenes={backgammon,market,marriage,poker,whale,town,match,draughts,story,rpg,cards,durak,war,ochko,eights,mafia,vault,spire,council,flow}
+  const scenes={backgammon,market,marriage,poker,whale,town,match,draughts,story,rpg,cards,durak,war,ochko,eights,rummy,mafia,vault,spire,council,flow}
   const cache=Object.create(null)
   let serial=0
   window.coverArt=k=>{

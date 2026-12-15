@@ -295,7 +295,6 @@
           (won?icon('crown'):'')+summary.details[p.id].label+'</b>'+(p.hand?row(p.hand):'')+'</div>'
       }).join('')+'</div>'
     }else{
-      const header=betting?(active?t('Ваш ход','Your turn'):name(v.turn)):active?t('Ваш ход','Your turn'):name(v.turn)+(v.drawLimit?t(' решает, что обменять',' is deciding what to draw'):t(' подтверждает карты',' is confirming the hand'))
       if(active&&betting){
         const owed=b.target-b.paid[id],canRaise=b.target<5*b.round
         const action=(kind,title,primary=false)=>'<button type="button" class="btn'+(primary?' primary':'')+'" '+data({kind})+'>'+title+'</button>'
@@ -305,7 +304,7 @@
       }else if(active)control='<button type="button" class="btn'+(hints?' primary':'')+'" '+data({kind:'draw'})+'>'+
         (count?t('Обменять ','Exchange ')+count+t(count===1?' карту':' карты',count===1?' card':' cards'):t('Оставить все карты','Keep all cards'))+'</button>'
       const seats=v.seats.map(p=>{
-        const detail=p.folded?t('Пас','Folded'):betting?(b.paid[p.id]?t('Внесено · ','In · ')+b.paid[p.id]:p.id===v.turn?t('Ходит','Acting'):''):p.id===v.turn?(v.drawLimit?t('На обмене','Drawing'):t('Ходит','Playing')):
+        const detail=p.folded?t('Пас','Folded'):betting?(b.paid[p.id]?t('Внесено · ','In · ')+b.paid[p.id]:''):
           p.exchanged===undefined?'':p.exchanged?t('Обмен · ','Drew · ')+p.exchanged:t('Без обмена','Kept all')
         return {id:p.id,count:p.folded?0:5,detail,badge:!!detail}
       })
@@ -317,7 +316,7 @@
         pile(t('Сброс · ','Discard · ')+exchanged,!exchanged)+'</div></div>'
       const meta=betting?t('Торги · ','Betting · ')+b.round+' / 2'+(b.deal>1?t(' · Сдача ',' · Deal ')+b.deal:''):v.drawLimit===0?t('Без обмена','No draw'):v.drawLimit===1?t('Обмен одной карты','One-card draw'):
         t('Обмен до ','Draw up to ')+v.drawLimit+t(' карт',' cards')
-      board='<div class="cl-head"><strong role="status">'+header+'</strong>'+control+'</div>'+
+      board='<div class="cl-head">'+control+'</div>'+
         (ui.table?ui.table({turn:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>')
       hand='<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+(hints?'<span class="pk-combo">'+combination(v.hand)+'</span>':'')+'</h3>'+
         row(v.hand,active&&!betting&&(v.drawLimit>0||!hints))+'</div>'

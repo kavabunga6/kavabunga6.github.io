@@ -36,6 +36,7 @@ window.saveInfo=(save,t)=>{
   case 'durak':
    parts.push(round(v.round),({lead:t('Первый ход','Opening play'),defend:t('Ответный ход','Defending'),extra:t('Подкидывание','Adding cards')})[v.phase])
    break
+  case 'rummy':parts.push(round(v.round)+' / 10',t('Штрафы','Penalties'));scores=v.total;break
   case 'poker':parts.push(v.done?t('Итоги','Results'):v.bet?.round?t('Торги · ','Betting · ')+v.bet.round:t('Обмен карт','Card exchange'));break
   case 'war':parts.push(round(v.round+(v.done?0:1))+(v.limit?' / '+v.limit:''));break
   case 'ochko':parts.push(target(v.threshold),!v.done&&t('Набор карт','Drawing cards'));break
