@@ -1,3 +1,15 @@
+.bar .btn.play-rules {color:var(--accent);background:var(--tint)}
+.bar .btn.play-rules:hover {border-color:var(--accent)}
+@media(min-width:760px) {
+  #app[data-page=play]>.bar .btn.round.play-rules {
+    width:auto;
+    padding-inline:1rem;
+    border-radius:.85rem;
+  }
+}
+@media(max-width:759.98px) {
+  .bar .play-rules span {display:none}
+}
 /* On a desktop the menu column can be taller than a screen. Keep the
    title and rules in view while the player scrolls through its actions. */
 @media(min-width:980px) {

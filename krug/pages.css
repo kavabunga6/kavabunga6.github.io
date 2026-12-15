@@ -1,0 +1,164 @@
+/* Header and body always use the same measure. Keep related fields within
+   reading distance and let pages with multiple panels grow with text size. */
+#app:is([data-page=join],[data-page=gather],[data-page=configure],[data-page=rooms],[data-page=menu],
+ [data-page=saves],.lobby-view,[data-page=about],[data-page=tools],[data-page=help],[data-page=config],
+ [data-page=features],[data-page=evenings],[data-page=catalog]){
+ --page-width:100%;
+ --page-inset:clamp(14px,1.35rem,36px);
+ --page-step:clamp(10px,.8rem,22px)
+}
+#app:is([data-page=join],[data-page=gather]){--page-width:44rem}
+#app[data-page=join]:has(#joiningBT){--page-width:82rem}
+#app:is([data-page=help],[data-page=rooms]){--page-width:55rem}
+#app:is([data-page=tools],[data-page=about]){--page-width:71rem}
+#app[data-page=menu]{--page-width:65rem}
+#app[data-page=configure]{--page-width:51rem}
+#app[data-page=config]{--page-width:92rem}
+#app[data-page=saves]{--page-width:88rem}
+#app[data-page=saves]:not(:has(.save-entry+.save-entry)){--page-width:55rem}
+#app[data-page=catalog]:has(.cat-detail){--page-width:calc(66rem + var(--gutter)*2)}
+#app:is([data-page=join],[data-page=gather],[data-page=configure],[data-page=rooms],[data-page=menu],
+ [data-page=saves],.lobby-view,[data-page=about],[data-page=tools],[data-page=help],[data-page=config],
+ [data-page=features],[data-page=evenings],[data-page=catalog]):has(>.shell)>:is(.shell,.shell.thin,.bar){
+ max-width:var(--page-width);width:100%;margin-inline:auto
+}
+#app:is([data-page=join],[data-page=gather],[data-page=configure],[data-page=rooms],[data-page=menu],
+ [data-page=saves],.lobby-view,[data-page=about],[data-page=tools],[data-page=help],[data-page=config],
+ [data-page=evenings],[data-page=catalog])>.shell{padding-top:0;gap:var(--ui-gap);align-content:start}
+#app:is([data-page=gather],[data-page=join],[data-page=tools],[data-page=about],[data-page=configure])>.shell>.panel.stack{
+ padding:var(--page-inset);gap:var(--ui-gap)
+}
+#app:is([data-page=gather],[data-page=join],[data-page=tools],[data-page=about],[data-page=configure],
+ [data-page=config],.lobby-view,[data-page=menu],[data-page=rooms],[data-page=saves])>.shell> :is(.panel,.hero,.club){
+ border-radius:var(--radius)
+}
+#app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .art,
+#catalog-body .cat-picture .art{filter:saturate(.8)}
+#app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .game-guide-button{
+ padding-inline:.75rem;min-height:var(--ui-control);font-size:.92rem
+}
+#app:is([data-page=join],[data-page=gather],[data-page=tools],[data-page=configure],[data-page=config],
+ [data-page=group],[data-page=addPerson],[data-page=archive],[data-page=roomAuth],[data-page=renameSave]) .shell
+ :is(.field input,.field select,button[type=submit],.actions .btn,.actions input,.archive-actions .btn,.switcher .btn){
+ min-height:var(--ui-control)
+}
+#app:is([data-page=gather],[data-page=join]) .gc-avatars>div{max-width:none;gap:clamp(2px,1vw,.65rem)}
+#app:is([data-page=gather],[data-page=join]) .gc-avatars .pt-avatar{max-width:3.25rem}
+#app[data-page=join] #joining .join-help{line-height:1.5;color:var(--muted)}
+#joining:has([name=guest]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#joining:has([name=guest])>*{grid-column:1/-1}
+@container (min-width:31rem){
+ #joining:has([name=guest])>.field:has([name=role],[name=guest]){grid-column:auto;grid-row:span 2;grid-template-rows:subgrid}
+}
+#app[data-page=config]>.shell{align-items:start}
+#app[data-page=config] .hero{min-height:0}
+#app[data-page=config] .hero>.stack{gap:.65rem}
+#app:is([data-page=configure],[data-page=config]) .rule-settings .fields{column-gap:var(--ui-gap);row-gap:var(--page-step)}
+#app[data-page=config] .sample-controls{gap:var(--page-step);align-items:stretch}
+#app[data-page=config] .sample-controls .btn{min-height:var(--ui-control);border-color:transparent;background:var(--soft)}
+#app[data-page=config] .sample-controls .btn:hover{background:var(--tint)}
+#app[data-page=config] .setup-box{gap:var(--ui-gap)}
+#app[data-page=config] .setup-box .mode{align-items:stretch}
+#app[data-page=config] .setup-box .mode .btn{line-height:1.2}
+#app[data-page=gather]>.shell>.hero.mini .stack{padding:1.15rem}
+@media(min-width:950px){
+ #app[data-page=config]>.shell{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+ #app[data-page=config] .hero>.stack{width:77%;padding:var(--page-inset)}
+ #app[data-page=config] #setup{padding:var(--page-inset);gap:var(--page-step)}
+}
+@media(min-width:1190px){
+ #app[data-page=configure]>.shell:has(.rule-settings){grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);align-items:start}
+ #app[data-page=configure]:has(.rule-settings){--page-width:88rem}
+ #app[data-page=configure] .hero.mini>.stack{width:78%;padding:var(--page-inset)}
+}
+@media(max-width:440px){
+ #app[data-page=configure]>.shell>#setup{padding-inline:10px}
+ #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero>.stack{width:82%;padding:14px}
+ #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero .art{mask-image:linear-gradient(90deg,transparent 0%,#0002 38%,#000 85%)}
+ #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero .game-guide-button{font-size:min(.94rem,4.7vw);padding-inline:.6rem;gap:6px}
+}
+#app[data-page=saves]>.shell:not(:has(.save-entry+.save-entry)){grid-template-columns:minmax(0,1fr)}
+#app[data-page=saves]>.shell:has(.save-entry+.save-entry){grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))}
+#app[data-page=saves] .save-entry{gap:var(--page-step);padding:var(--page-inset)}
+#app[data-page=saves] .save-entry>.row{align-items:stretch}
+@container(min-width:26rem){
+ #app[data-page=saves] .save-entry>.row .btn.round{width:var(--ui-control);min-width:var(--ui-control)}
+}
+@media(min-width:920px){
+ #app.lobby-view .gc-layout:has(.gc-invites),#app.lobby-view .gc-layout>.stack{gap:var(--ui-gap)}
+}
+#app[data-page=rooms] .my-rooms{gap:calc(1.5*var(--ui-gap))}
+#app[data-page=rooms] .my-rooms section{gap:var(--page-step)}
+#app[data-page=rooms] .my-rooms .btn{min-height:var(--ui-control)}
+#app[data-page=rooms] .my-rooms .btn.round{min-width:var(--ui-control);padding:0}
+@media(min-width:1150px){
+ #app[data-page=rooms]:has(.my-game){--page-width:84rem}
+ #app[data-page=rooms] .my-rooms:has(.my-game){grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
+ #app[data-page=rooms] .my-rooms-heading{min-height:var(--ui-control)}
+}
+#app[data-page=help]>.shell{grid-template-columns:minmax(0,1fr);gap:var(--page-step)}
+#app[data-page=help]>.shell>.guide{padding:clamp(8px,.65rem,16px) var(--page-inset)}
+#app[data-page=help]>.shell>.guide summary{min-height:var(--ui-control)}
+#app[data-page=help]>.shell>.guide p{line-height:1.58;padding-bottom:.5rem}
+#app[data-page=about]>.shell>.panel>.split{flex-wrap:nowrap;gap:var(--page-step)}
+#app[data-page=about] [data-go=mail]{letter-spacing:-.02em;font-size:min(1rem,4.7vw);padding-inline:6px}
+#app[data-page=about]>.shell>.about-club{min-height:0;display:grid;align-content:center}
+#app[data-page=about] .club-content{gap:.6rem}
+#app[data-page=about] .club-content>span{font-size:.9rem;color:#efeaff}
+@media(min-width:950px){
+ #app[data-page=about]>.shell{grid-template-columns:1.7fr repeat(2,minmax(0,1fr));align-items:stretch}
+ #app[data-page=about]>.shell>.about-club{grid-row:1/span 2;grid-column:1;padding:var(--page-inset)}
+ #app[data-page=about]>.shell>.panel{grid-column:2/-1}
+ #app[data-page=about]>.shell>.btn{padding-inline:8px;line-height:1.3}
+ #app[data-page=tools]>.shell{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+ #app[data-page=tools] #roll{grid-row:1/span 2}
+ #app[data-page=tools]>.shell>.stack:not(form){grid-column:2;grid-row:2}
+ #app[data-page=tools]>.shell{grid-template-rows:auto minmax(min-content,1fr)}
+}
+#app[data-page=tools] .actions{align-items:stretch}
+#app[data-page=tools] .dice-types{align-items:stretch}
+#app[data-page=tools] .dice-types .btn{min-height:var(--ui-control)}
+/* One short game header leaves room for the actions, even on a tablet. */
+#app[data-page=menu]>.shell{grid-template-columns:minmax(0,1fr);container:pause-shell / inline-size}
+#app[data-page=menu] .hero.mini{position:relative;inset:auto;min-height:0;align-items:center}
+#app[data-page=menu] .hero.mini>.stack{width:80%;padding:1rem 1.25rem;gap:.7rem;align-items:center}
+#app[data-page=menu] .hero.mini .art{
+ inset:0 0 0 auto;width:38%;height:100%;
+ mask-image:linear-gradient(90deg,transparent 0%,#0002 40%,#000 95%)
+}
+#app[data-page=menu] .hero.mini h2{font-size:clamp(1.35rem,2.4vw,1.75rem);text-shadow:none}
+#app[data-page=menu] .pause-actions{padding:var(--page-inset);gap:var(--page-step);container:pause / inline-size}
+#app[data-page=menu] .pause-actions>.btn{min-height:var(--ui-control);padding:.65rem .85rem;gap:.55rem;text-align:left}
+#app[data-page=menu] .pause-actions>.btn:not(.primary,.danger){background:var(--soft);border-color:transparent}
+#app[data-page=menu] .pause-actions>.btn:not(.primary,.danger):hover{background:var(--tint)}
+#app[data-page=menu] .pause-actions>.btn:is(.primary,.danger){justify-content:center;grid-column:1/-1}
+#app[data-page=menu] .pause-actions>.btn:not(.primary,.danger):after{display:none}
+#app[data-page=menu] .pause-actions>.room-navigation{gap:var(--page-step)}
+#app[data-page=menu] .pause-actions>.room-navigation .btn{padding:.75rem}
+@container pause-shell (min-width:21rem){
+ #app[data-page=menu] .hero.mini>.stack{display:flex;flex-wrap:wrap;gap:1.15rem}
+ #app[data-page=menu] .pause-actions{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ #app[data-page=menu] .pause-actions>:not(.btn){grid-column:1/-1}
+}
+@container pause-shell (min-width:21rem) and (max-width:38rem){
+ #app[data-page=menu] .pause-actions{padding:12px;gap:8px}
+ #app[data-page=menu] .pause-actions>.btn:not(.primary,.danger){font-size:.875rem;line-height:1.24;gap:6px;padding:.5rem .55rem;overflow-wrap:normal}
+ #app[data-page=menu] .pause-actions>.ex-bot-pace{display:flex;flex-wrap:nowrap;gap:.45rem;padding:.45rem .6rem}
+ #app[data-page=menu] .pause-actions>.ex-bot-pace select{width:auto;min-width:7rem}
+ #app[data-page=menu] .hero.mini>.stack{width:100%;gap:.6rem;padding:12px}
+ #app[data-page=menu] .hero.mini .art{opacity:.42}
+ #app[data-page=menu] .hero.mini .game-guide-button{font-size:.87rem}
+}
+@container pause (min-width:43rem){
+ #app[data-page=menu] .pause-actions>.pt-pref:has(+.ex-bot-pace),
+ #app[data-page=menu] .pause-actions>.pt-pref+.ex-bot-pace{grid-column:auto}
+ #app[data-page=menu] .pause-actions>.pt-pref:has(+.ex-bot-pace){background:var(--soft);border-radius:14px;padding:.65rem .85rem}
+}
+@container pause-shell (max-width:20.999rem){
+ #app[data-page=menu] .hero.mini>.stack{padding:14px}
+ #app[data-page=menu] .pause-actions{gap:10px}
+}
+@media(max-width:360px){
+ #app[data-page=menu] .pause-actions{padding:14px}
+ #app[data-page=about]>.shell>.panel.stack{padding-inline:14px}
+}

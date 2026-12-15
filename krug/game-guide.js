@@ -141,8 +141,9 @@ window.GameGuide=(()=>{
         }
       }else{
         if(info.example==='market'){
-          add(t('Первый ход','First turn'),t('Продайте находку с руки, затем выберите прилавок. Его цена вычитается из вашего запаса монет. После оплаты у вас больше десяти монет? Тогда потеряете пять.','Sell a find, then choose a stall. Its fee comes out of your coins. If you have more than ten left after paying, lose five.'))
-          add(goal,t('Через три круга сравните монеты. Побеждает тот, у кого их больше. При равенстве победа общая.','Most coins after three rounds wins. Tied traders share victory.'))
+          add(t('Первый ход','First turn'),t('Вы начинаете без монет. Продайте находку за 2, 3, 5 или 6 монет. Затем выберите прилавок и заплатите за аренду 1, 2 или 3 монеты. Обе карты заменятся автоматически.','You start with no coins. Sell one find for 2, 3, 5 or 6 coins. Then choose a stall and pay 1, 2 or 3 coins. Both cards are replaced automatically.'))
+          add(t('Перебор','Going over'),t('Если после оплаты у вас больше 10 монет, вы теряете 5. Например, у вас было 8 монет, вы получили 5 и заплатили 2. Из оставшихся 11 вычтут 5. У вас будет 6 монет.','If you have more than 10 coins after paying, you lose 5. For example, start with 8, earn 5 and pay 2. That leaves 11, or 6 after the penalty.'))
+          add(goal,t('После трёх кругов выигрывает тот, у кого больше монет. При равенстве победа общая. Набирать ровно 10 не обязательно.','Most coins after three rounds wins. Tied traders share victory. You don’t need exactly 10 coins.'))
           break
         }
         if(info.example==='council'){

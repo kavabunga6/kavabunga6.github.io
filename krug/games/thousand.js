@@ -115,6 +115,12 @@
   }
   return leads
  }
+ // Base credit before bolts, golden multipliers and adjustments to the running total.
+ // Use this same step when explaining an existing deal from a public snapshot.
+ function dealCredit(s,id,{made,writeOff}){
+  if(id===s.declarer)return made?s.contract:-s.contract
+  return writeOff?s.contract/2:5*Math.round(s.score[id]/5)
+ }
  function settle(s,writeOff=false){
   const made=!writeOff&&s.score[s.declarer]>=s.contract,old={...s.total}
   const goal=s.target-1,ledge=goal-120
@@ -128,7 +134,7 @@
   // In a tie the declarer has priority, then the seats in play order.
   for(const id of [s.declarer,next(s.declarer),next(next(s.declarer))]){
    const own=id===s.declarer
-   let delta=own?(made?s.contract:-s.contract):writeOff?s.contract/2:5*Math.round(s.score[id]/5)
+   let delta=dealCredit(s,id,result)
    if(!writeOff&&s.rules.bolts&&!s.tricks[id]&&(!legacy||!own)){
     ;(result.bolt??=[]).push(id)
     s.bolts[id]+=multiplier
@@ -419,5 +425,5 @@
   }
   return null
  }
- window.Thousand={init,prepare,inPair,valid,options,act,view,bot,can,displayTarget,displayScores}
+ window.Thousand={init,prepare,inPair,pairs,dealCredit,valid,options,act,view,bot,can,displayTarget,displayScores}
 })()

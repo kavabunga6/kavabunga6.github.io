@@ -8,7 +8,7 @@ body:has(#sources-dialog[open]){overflow:hidden}
 #sources-dialog::backdrop{background:#08091d99}
 #sources-dialog header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:var(--src-pad) var(--src-pad) 0}
 #sources-dialog header h2{font-size:clamp(1.2rem,4vw,1.52rem);text-wrap:balance;overflow-wrap:normal}
-#sources-dialog .src-body{padding:18px var(--src-pad) var(--src-pad);gap:18px}
+#sources-dialog .src-body{padding:var(--dlg-gap) var(--src-pad) var(--src-pad);gap:var(--dlg-gap)}
 #sources-dialog .src-body[aria-busy=true]{cursor:progress;pointer-events:none}
 #sources-dialog input{font-size:max(16px,1rem);background:var(--bg)}
 #sources-dialog input[aria-invalid=true]{border-color:var(--danger)}
@@ -19,6 +19,7 @@ body:has(#sources-dialog[open]){overflow:hidden}
 .src-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .src-card .src-actions{margin-block:7px}
 .src-actions .btn,.src-game .btn{padding-inline:10px}
+.src-actions .btn,.src-game .btn,#sources-dialog .src-join>*{min-height:var(--dlg-control);border-radius:12px}
 .src-label,.src-ok{display:flex;align-items:center;gap:8px;color:var(--accent)}
 .src-label h3{color:var(--ink)}
 .src-game{border-top:1px solid var(--line);padding-top:12px;align-items:center;grid-template-columns:minmax(0,1fr) 10.5rem}
@@ -41,4 +42,21 @@ body:has(#sources-dialog[open]){overflow:hidden}
 @media(max-width:22em){
  #sources-dialog header h2{font-size:1.1rem}
  #sources-dialog .src-join .btn,.src-actions .btn,.src-game .btn{font-size:.88rem}
+}
+
+/* These authoring and import pages can open without the graph editor bundle. */
+#app[data-page=mcp]:has(>.shell.thin)>:is(.shell.thin,.bar){
+ max-width:calc(78rem + 2 * var(--gutter))
+}
+#app[data-page=editor]:has(>.shell.thin)>:is(.shell.thin,.bar){max-width:calc(66rem + 2 * var(--gutter))}
+#app:is([data-page=mcp],[data-page=editor])>.shell{gap:var(--ui-gap);container-type:inline-size}
+#app[data-page=mcp] .mcp-panel {gap:var(--ui-gap);padding:clamp(16px,1.35rem,36px)}
+.mcp-panel .mcp-row .round{border-radius:12px;width:var(--ui-control);height:var(--ui-control)}
+#editor>p{color:var(--muted)}
+#editor :is(input,textarea,select){border-radius:12px}
+@media(min-width:1040px){
+ #app[data-page=mcp]>.shell.thin{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(min-width:58rem){
+ #editor>.fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

@@ -104,11 +104,11 @@ dialog.host-dialog::backdrop{background:#0b0b1bcc}
  .seat-invite[open] .ticket .qr{max-width:clamp(128px,22dvh,154px)}
 }
 @media(min-width:980px){
- [data-page=lobby] .ticket+.rule-settings{grid-row:1;align-self:stretch;align-content:center}
- [data-page=lobby] .ticket+.rule-settings+.panel{grid-area:2/2;align-self:start}
+ .lobby-view .ticket+.rule-settings{grid-row:1;align-self:stretch;align-content:center}
+ .lobby-view .ticket+.rule-settings+.panel{grid-area:2/2;align-self:start}
 }
 @media(min-width:31.01rem) and (max-width:979px){
- [data-page=lobby] .ticket :is(.invite-actions,.invite-key){justify-content:start}
+ .lobby-view .ticket :is(.invite-actions,.invite-key){justify-content:start}
 }
 @media(max-height:510px) and (min-width:450px){
  .seat-invite[open] .ticket :is(.invite-actions,.invite-key){justify-content:start}

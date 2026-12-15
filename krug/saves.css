@@ -63,8 +63,6 @@
 [data-theme=dark] .save-receipt strong{color:#7ee5c1}
 .save-receipt[role=alert] strong{color:var(--danger)}
 .save-receipt small,.resume-recap small{font-variant-numeric:tabular-nums}
-.room-exit:has(.save-receipt) .room-exit-actions{border-top:1px solid var(--line);padding-top:16px}
-.room-exit:has(.save-receipt) .btn{min-height:48px;min-width:0}
 .resume-recap{container-type:inline-size}
 .resume-recap>.split{gap:4px 12px}
 .resume-recap ol{margin:0;padding:0;display:grid;list-style:none;gap:5px;color:var(--muted);font-size:.92rem}

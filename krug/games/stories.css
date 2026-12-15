@@ -196,7 +196,11 @@
   .st-wrap .st-person .pt-avatar,.st-wrap .st-person .tc-seal {width:32px;height:32px}
 }
 @container (max-width:15em) {
-  .st-tabs, .st-attributes, .st-stats {grid-template-columns:minmax(0,1fr)}
+  .st-attributes {grid-template-columns:minmax(0,1fr)}
+  .st-wrap .st-tabs button {font-size:.875rem}
+}
+@container (max-width:13em) {
+  .st-tabs, .st-stats {grid-template-columns:minmax(0,1fr)}
 }
 .st-reader .btn.st-proof-toggle,.st-vote-count {display:none}
 @media(max-width:600px),(max-height:520px) and (max-width:940px){
@@ -301,7 +305,10 @@
  .st-wrap.st-rpg .st-initiative .st-entry summary{font-size:.875rem}
  .st-wrap.st-rpg .st-turn .btn{width:100%}
 }
-@container(min-width:16.5em) and (max-width:19em){
+@container(min-width:13.9em) and (max-width:16.5em){
+ .st-wrap.st-rpg .st-character .st-stats .btn{padding-inline:5px;font-size:.82rem;gap:3px}
+}
+@container(min-width:13.9em) and (max-width:19em){
  .st-wrap.st-rpg .st-character .st-inline{grid-template-columns:minmax(0,1fr) max-content}
  .st-wrap.st-rpg .st-character .st-inline .st-field{grid-row:1/3}
  .st-wrap.st-rpg .st-character .st-inline .btn{grid-column:2;grid-row:2}

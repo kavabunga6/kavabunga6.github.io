@@ -66,6 +66,9 @@
  .bar-title>.moves ol{position:absolute;inset:100% 10px auto;max-height:calc(100dvh - 90px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px #110c3438;z-index:16}
 }
 
+@media(max-width:343px) {
+ .bar-title>.moves summary .ico:first-child{display:none}
+}
 /* A separate track for the live scores leaves the rest of the sidebar for history. */
 @media(min-width:1100px){
  .with-moves:has(.moves:where([open])){grid-template-columns:clamp(194px,calc(clamp(222px,19%,282px) * var(--logScale,1)),30%) minmax(0,1fr)}

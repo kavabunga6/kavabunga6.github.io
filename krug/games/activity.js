@@ -180,7 +180,13 @@
   tiny.addEventListener?.('change',dock)
   wide.addEventListener?.('change',()=>{
    const pane=document.querySelector('.moves')
-   if(pane){pane.open=wide.matches;pane.dataset.draft='moves-'+(wide.matches?'wide':'small')}
+   if(pane){
+    pane.open=wide.matches
+    pane.dataset.draft='moves-'+(wide.matches?'wide':'small')
+    // A wide window can jump straight to a tall phone without crossing
+    // either compact media query. Move the scores back under the hand.
+    dock()
+   }
   })
   document.addEventListener('toggle',e=>{
    const pane=e.target

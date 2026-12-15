@@ -10,8 +10,10 @@ body:has(#simulator-dialog[open]){overflow:hidden}
 #simulator-dialog header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:var(--sim-pad) var(--sim-pad) 0}
 #simulator-dialog header small{display:block;margin-top:3px}
 #simulator-dialog h2{font-size:clamp(1.16rem,3vw,1.52rem)}
-#simulator-dialog .sim-body{padding:18px var(--sim-pad) var(--sim-pad);gap:12px}
-#simulator-dialog .sim-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(10rem,1.4fr) auto;gap:10px;align-items:end}
+#simulator-dialog .sim-body{padding:var(--dlg-gap) var(--sim-pad) var(--sim-pad);gap:var(--dlg-gap)}
+#simulator-dialog .sim-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(10rem,1.4fr) auto;gap:7px 10px;align-items:stretch}
+#simulator-dialog .sim-form>.field{grid-template-rows:subgrid;grid-row:span 2;align-content:stretch}
+#simulator-dialog .sim-form>button{grid-row:2}
 #simulator-dialog input,#simulator-dialog select{background-color:var(--bg);height:max(46px,2.9rem);font-size:max(16px,1rem)}
 #simulator-dialog input[aria-invalid=true]{border-color:var(--danger)}
 #simulator-dialog button[type=submit]{height:max(46px,2.9rem)}
@@ -32,7 +34,7 @@ body:has(#simulator-dialog[open]){overflow:hidden}
 #simulator-dialog .sim-pages{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:14px}
 @media(max-width:50em){
  #simulator-dialog .sim-form{grid-template-columns:repeat(2,minmax(0,1fr))}
- #simulator-dialog .sim-form button{grid-column:1/-1}
+ #simulator-dialog .sim-form button{grid-column:1/-1;grid-row:auto}
 }
 @media(max-width:35em){
  #simulator-dialog .sim-timeline li{grid-template-columns:2.4rem minmax(0,1fr);padding-block:10px;gap:0 6px}
@@ -50,6 +52,6 @@ body:has(#simulator-dialog[open]){overflow:hidden}
 }
 @media(max-width:25em){
  #simulator-dialog .sim-stats{grid-template-columns:1fr}
- #simulator-dialog .sim-stats div{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+ #simulator-dialog .sim-stats div{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;gap:8px}
  #simulator-dialog .sim-form input{padding-inline:8px}
 }

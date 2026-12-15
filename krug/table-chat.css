@@ -25,7 +25,7 @@ body:has(#room-chat[open]){overflow:hidden}
 #room-chat .chat-quick button{padding:0;min-width:0;min-height:44px;font-size:21px}
 @media(max-width:530px){
  #app[data-page=play] .inline:has(.chat-button) [data-go=tools]{display:none}
- #app .bar:has(.chat-button) .bar-title :is(small,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app[data-page=play] .bar:has(.chat-button) .bar-title :is(small,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-height:500px){
  #room-chat[open]{gap:6px;padding:8px 12px}

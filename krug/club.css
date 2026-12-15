@@ -35,13 +35,6 @@
 .club .btn.primary{background:#ffcf77;color:#34213a;border-color:transparent;box-shadow:0 3px 10px #22114825}
 .club .btn:hover:not(:disabled){background:#ffffff24;border-color:#ffffffe0}
 .club .btn.primary:hover:not(:disabled){background:#ffdb91;border-color:transparent}
-/* Keep the leftmost chip clear of the second button when room links wrap. */
-@media(min-width:646px){
- [data-page=home] .club .table-art{max-width:47%}
-}
-@media(min-width:646px) and (max-width:790px){
- [data-page=home] .club .table-art{max-width:39%}
-}
 .shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .cover{border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;box-shadow:var(--shadow),inset 0 0 0 1px var(--line);transition:transform .18s,box-shadow .18s}
 .jacket{width:100%;aspect-ratio:2.05;display:block;position:relative;overflow:hidden}
@@ -58,12 +51,6 @@
 .cover-meta{gap:6px 14px;font-size:.855rem;color:var(--muted);font-weight:530;line-height:1.2}
 .cover-meta .ico{width:17px;height:17px}
 .cover-meta .game-bots{color:var(--accent)}
-.home-bottom{display:flex;align-items:stretch;justify-content:center;gap:8px;margin-top:22px}
-.home-bottom .btn{color:var(--muted)}
-@media(hover:hover){
- .cover:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 8px 24px #211b4f1c,inset 0 0 0 1px var(--line);filter:none}
- .cover:hover .art{transform:scale(1.045)}
-}
 @media(max-width:1059px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.club{min-height:176px}}
 @media(max-width:790px){
  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -72,9 +59,6 @@
  .table-art{right:-2%;width:48%}
 }
 @media(max-width:645px){
- .club-bar .build-link span{display:none}
- .club-bar .build-link{padding:0;width:44px;min-width:44px;margin-right:0}
- .club-bar .help-link{display:none}
  .bar .inline{gap:6px}
  .bar{gap:8px}
  .club-bar .brand{gap:7px;font-size:1.5rem}.brand img{width:36px}
@@ -117,12 +101,12 @@
 }
 
 /* Shared game setup, invitation, settings and secondary navigation. */
-#app:not(:is([data-page=home],[data-page=features],[data-page=studio],[data-page=forge],[data-page=play],[data-page=cast],[data-page=settings]))>.bar,.shell.thin{max-width:49rem}
+#app:not(:is([data-page=home],[data-page=features],[data-page=studio],[data-page=forge],[data-page=play],[data-page=cast],[data-page=settings],.lobby-view))>.bar,.shell.thin{max-width:49rem}
 :is([data-page=play],[data-page=cast])>.bar{max-width:1060px}
 .shell.thin{gap:16px;padding-top:3px}
 /* The header and content share the same gutters. Let multi-panel pages
    use the available width, but keep a single form within reading distance. */
-#app:is([data-page=config],[data-page=help],[data-page=tools],[data-page=about],[data-page=lobby],
+#app:is([data-page=config],[data-page=help],[data-page=tools],[data-page=about],.lobby-view,
  [data-page=saves],[data-page=studio],[data-page=features],[data-page=catalog],[data-page=evenings],
  [data-page=menu],[data-page=play],[data-page=cast]):has(>.shell)>:is(.shell,.bar){
  max-width:none;width:100%
@@ -152,21 +136,29 @@
  #app:is([data-page=tools],[data-page=about],[data-page=help])>.shell{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  #app[data-page=help]>.shell>.btn,#app[data-page=tools]>.shell>.stack:not(form){grid-column:1/-1}
  #app[data-page=about]>.shell>.club{height:100%;min-height:18rem}
- #app[data-page=lobby] .gc-top,#app[data-page=lobby] .gc-layout{max-width:none}
- #app[data-page=lobby] .gc-layout:not(:has(.gc-invites))>.stack{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
- #app[data-page=lobby] .gc-layout:not(:has(.gc-invites))>.stack>*{grid-column:1}
- #app[data-page=lobby] .gc-layout:not(:has(.gc-invites))>.stack>:has(>.gc-occupancy){grid-column:2;grid-row:1/span 5}
+ #app.lobby-view .gc-layout:not(:has(.gc-invites))>.stack{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
+ /* During voting the game grid needs more room than the player list. */
+ #app.lobby-view .gc-layout:not(:has(.gc-invites))>.stack:has(>.gc-ballot){
+   grid-template-columns:minmax(0,2fr) minmax(min(23rem,42%),1fr)
+ }
+ #app.lobby-view .gc-layout:not(:has(.gc-invites))>.stack>*{grid-column:1}
+ #app.lobby-view .gc-layout:not(:has(.gc-invites))>.stack>:has(>.gc-occupancy){grid-column:2;grid-row:1/span 5}
+ #app.lobby-view .gc-layout:not(:has(.gc-invites)):has(.gc-ballot){container:ballot-layout / inline-size}
+ @container ballot-layout (max-width:56rem){
+   #app.lobby-view .gc-layout:not(:has(.gc-invites))>.stack:has(>.gc-ballot){grid-template-columns:minmax(0,1fr)}
+   #app.lobby-view .gc-layout:not(:has(.gc-invites))>.stack>:has(>.gc-occupancy){grid-column:1;grid-row:auto}
+ }
  #app[data-page=join]:has(>.shell.thin)>:is(.shell.thin,.bar){max-width:calc(46rem + var(--gutter) * 2)}
  #app[data-page=join]:has(#joiningBT)>:is(.shell.thin,.bar){max-width:none}
  #app[data-page=join]>.shell:has(#joiningBT){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  #app[data-page=saves]>.shell:not(:has(.save-entry+.save-entry)){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 }
 @media(min-width:1536px){
- #app>.shell.thin:not(.route-edit-shell) .btn:not(.round),#app>.shell.thin :is(input,select):not([type=checkbox],[type=range],[type=radio]),#app[data-page=lobby] .btn:not(.round){min-height:2.9rem}
- #app>.shell.thin .ico,#app[data-page=lobby] .gc-layout .ico{width:1.2em;height:1.2em}
- #app>.shell.thin .panel,#app[data-page=lobby] .gc-layout .panel{border-radius:1.15rem}
- #app:is([data-page=help],[data-page=tools],[data-page=saves],[data-page=about],[data-page=lobby],[data-page=menu]) .shell{gap:1.1rem}
- #app[data-page=lobby] .gc-layout,#app[data-page=lobby] .gc-layout>.stack{gap:1rem}
+ #app>.shell.thin:not(.route-edit-shell) .btn:not(.round),#app>.shell.thin :is(input,select):not([type=checkbox],[type=range],[type=radio]),#app.lobby-view .gc-layout .btn:not(.round){min-height:2.9rem}
+ #app>.shell.thin .ico,#app.lobby-view .gc-layout .ico{width:1.2em;height:1.2em}
+ #app>.shell.thin .panel,#app.lobby-view .gc-layout .panel{border-radius:1.15rem}
+ #app:is([data-page=help],[data-page=tools],[data-page=saves],[data-page=about],.lobby-view,[data-page=menu]) .shell{gap:1.1rem}
+ #app.lobby-view .gc-layout,#app.lobby-view .gc-layout>.stack{gap:1rem}
 }
 @media(max-width:949px){
  #app:is([data-page=config],[data-page=menu],[data-page=tools],[data-page=about],[data-page=help],[data-page=saves])>.shell{width:100%}
@@ -233,10 +225,10 @@
 .roster-cover .btn.round{background:#1b143aad}
 .seat-0{background:#6241cb;color:white}
 .roster-head h3 span,.seat-status.self{background:var(--tint)}
-[data-page=lobby] .roster .people{background:var(--bg)}
-[data-page=lobby] .ticket{display:grid;grid-template-columns:10.5rem minmax(0,1fr);gap:9px 24px;align-content:center;align-items:center;justify-items:start;text-align:start}
+.lobby-view .roster .people{background:var(--bg)}
+.lobby-view .ticket{display:grid;grid-template-columns:10.5rem minmax(0,1fr);gap:9px 24px;align-content:center;align-items:center;justify-items:start;text-align:start}
 .ticket .qr{box-shadow:0 0 0 1px var(--line);border-radius:13px}
-[data-page=lobby] .ticket .qr{max-width:100%;grid-row:1/span 4}
+.lobby-view .ticket .qr{max-width:100%;grid-row:1/span 4}
 .ticket .code{font-weight:750;font-size:1.74rem;line-height:1.2;color:var(--accent)}
 .ticket>span{font-size:.95rem;font-weight:550;user-select:all}
 #joining [name=room]{font-variant-numeric:tabular-nums;letter-spacing:.18em}
@@ -270,8 +262,8 @@
  .dice-types{grid-template-columns:repeat(4,minmax(0,1fr))}
  .switcher .btn{font-size:.85rem;padding-inline:5px}
  .sample-controls .btn{font-size:.9rem;padding-inline:10px}
- [data-page=lobby] .ticket{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;gap:10px}
- [data-page=lobby] .ticket .qr{grid-row:auto;max-width:155px}
+ .lobby-view .ticket{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;gap:10px}
+ .lobby-view .ticket .qr{grid-row:auto;max-width:155px}
 }
 @media(max-width:24rem){
  .hero:not(.mini)>.stack{width:100%;padding:16px;gap:7px}
@@ -296,8 +288,6 @@
 }
 
 
-@media(min-width:345px) and (max-width:375px){.club-bar:not(:has(.build-link)) .brand img{display:block}}
-
 /* Keep the search and actions aligned, including the native search clear button. */
 [data-page=home]{--content:100%;--library-control:max(42px,2.625rem);container:library / inline-size}
 /* Library controls share one height. The popovers sit over the tiles, so
@@ -309,7 +299,6 @@
 }
 .library-title{display:flex;align-items:center;gap:.75em}
 .btn.library-random{background:var(--tint);color:var(--accent);border-color:transparent;white-space:nowrap;gap:.5em;flex:none}
-.library-title .library-random{height:var(--control);min-height:var(--control);font-size:.94em;padding:.45em 1em;border-radius:.84em}
 @media(max-width:26rem){
  .bar .library-random{padding-inline:10px;font-size:.88rem}
 }
@@ -317,7 +306,6 @@
  .bar .library-random{width:46px;padding:0}
  .bar .library-random span{display:none}
 }
-.library-head h2{font-size:clamp(1.35rem,1.64em,3.8rem);line-height:1.2;letter-spacing:-.04em}
 .library-search{position:relative;display:flex;align-items:center;min-width:0;width:min(100%,29em);justify-self:end}
 .library-search>.ico{position:absolute;inset-inline-start:.85em;pointer-events:none;color:var(--muted)}
 .library-search input{font-size:1em;padding:6px .85em 6px 2.55em;line-height:1.25}
@@ -344,41 +332,6 @@
 .library-menu .btn:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--tint);color:var(--accent);border-color:transparent}
 .library-categories .library-menu .ico{margin-inline-start:auto}
 .library-menu [aria-pressed=false] .ico{visibility:hidden}
-.library-tools .library-favorites[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint)}
-@container library (max-width:58rem){
- .library-head{grid-template-columns:1fr auto;gap:.6em}
- .library-search{grid-row:2;grid-column:1/-1;width:100%}
-}
-@container library (max-width:64rem){
- .library-title .library-random{padding:0;width:var(--control);font-size:1em}
- .library-title .library-random span{display:none}
-}
-@container library (min-width:24rem) and (max-width:32rem){
- .library-title .library-random{width:auto;padding-inline:.6em;gap:.32em;font-size:.84em}
- .library-title .library-random>span{display:inline}
-}
-@container library (max-width:44rem){
- .library-files>summary.btn,.library-tools>.library-favorites{padding:0;width:var(--control);font-size:1em}
- .library-files>summary:after,.library-files>summary span,.library-favorites span{display:none}
-}
-@container library (max-width:32rem){
- .library-head{grid-template-columns:minmax(0,1fr) auto var(--control) var(--control);gap:8px;margin:.8em 0}
- .library-title{grid-column:1/3;justify-content:space-between;gap:8px}
- .library-head h2{font-size:min(1.64em,6.1cqw)}
- .library-tools{display:contents}
- .library-favorites{grid-column:3;grid-row:1}
- .library-files{grid-column:4;grid-row:1}
- .library-search{grid-column:1;grid-row:2}
- .library-search input{padding-inline:2.1em .45em}
- .library-search>.ico{inset-inline-start:.62em;width:1em}
- .library-categories{grid-column:2/-1;grid-row:2}
- .library-categories summary.btn{min-width:9.6em;font-size:min(.9em,4.2vw);padding-inline:.7em}
-}
-@container library (max-width:18rem){
- .library-search>.ico{display:none}
- .library-search input{padding-inline:.55em}
-}
-
 #library-feedback{justify-items:center;gap:1em;padding:clamp(20px,3vw,2.4em);text-align:center}
 #library-feedback #library-empty{padding:0}
 .shelf:not([hidden])+#library-feedback{margin-top:1.05em}
@@ -393,103 +346,20 @@
  .cover-owner .ico{display:none}
  .library-options .btn .ico{display:none}
 }
-.cover .caption>b{flex:1}
-@media(min-width:646px){
- .home-bottom{display:none}
-}
-@media(min-width:1060px){
- [data-page=home] .shelf{grid-template-columns:repeat(auto-fill,minmax(max(226px,13.4rem),1fr))}
-}
-
-/* The full desktop library expands as one composition. Row heights share the space
-   below the navigation, including when a recent game adds another line. */
-@media(min-width:1060px){
- #app[data-page=home]{display:flex;flex-direction:column;min-height:min(100dvh,69vw)}
- [data-page=home]>.bar,[data-page=home]>.shell{margin:0 auto;width:100%}
-}
-@container library (min-width:80rem){
- [data-page=home]>.bar,[data-page=home]>.shell{
-  --gutter:2.1vw;--library-control:max(42px,min(2.7vw,4.55dvh));
-  font-size:clamp(.875rem,min(1.04vw,1.7dvh),3rem)
- }
- [data-page=home]>.bar{padding-block:.95em}
- .club-bar .brand{font-size:1.72em;gap:.36em}
- .club-bar .brand .full{font-size:.84em}
- .club-bar .brand img{width:1.52em}
- .club-bar .inline{gap:.55em}
- .club-bar .btn,.club-bar .gc-nav .btn{min-height:max(44px,2.8em);border-radius:.84em;padding:.5em 1em;gap:.5em}
- .club-bar .btn.round{width:max(44px,2.8em);padding:.5em}
- .club-bar .round .ico{width:1.26em;height:1.26em}
- [data-page=home] .shell{grid-template-columns:minmax(0,1fr);align-content:start;padding-block:0 1em}
- [data-page=home] .shell>*{grid-column:1/-1}
- [data-page=home] .club{border-radius:1.55em;padding:1.15em 2.5em;min-height:10.1em}
- [data-page=home] .club-content{gap:1em}
- [data-page=home] .club h1{font-size:2.9em}
- [data-page=home] .club-last{font-size:.9em;margin-bottom:-.8em}
- [data-page=home] .club-last+h1{font-size:2.35em}
- [data-page=home] .club .row{gap:.75em}
- [data-page=home] .club .btn{min-height:max(44px,2.9em);padding:.6em 1.24em;border-radius:.83em;gap:.5em}
- [data-page=home] .shelf{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:var(--shelf-row,auto);gap:1.05em}
- [data-page=home] .cover{border-radius:1.1em;grid-template-rows:var(--cover-rows,auto 1fr)}
- [data-page=home] .jacket{aspect-ratio:var(--jacket-ratio,2.05);min-height:var(--jacket-min,0px)}
- [data-page=home] .cover .caption{padding:.75em .93em .8em;gap:.42em}
- [data-page=home] .caption>b{font-size:1.08em}
- [data-page=home] .cover-meta{font-size:.86em;gap:.4em .95em}
- [data-page=home] .cover-meta>span{gap:.36em}
- [data-page=home] .cover-meta .ico{width:1.23em;height:1.23em}
- /* Stretch only an unfiltered three-row shelf. Longer libraries scroll naturally. */
- [data-page=home] .shell:has(.shelf>.library-tile:nth-child(13)):not(:has(.library-tile:nth-child(19),.cover[hidden],.shelf[hidden])){
-  flex:1;grid-template-rows:auto auto 1fr;--shelf-row:minmax(min-content,1fr);
-  --cover-rows:1fr auto;--jacket-ratio:auto;--jacket-min:5.5vw
- }
- /* Leave room for three rows of captions even when a fourth row follows. */
- [data-page=home] .shelf:has(>.library-tile:nth-child(19)) .jacket{height:clamp(5.5vw,13dvh,7.4vw)}
-}
-
-/* Tablet libraries follow the available width, including split view. */
-@media(min-width:590px){
- :root[data-mobile=tablet] #app[data-page=home] .shelf{
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));
-  grid-auto-rows:auto;gap:clamp(12px,1.65vw,22px)
- }
- :root[data-mobile=tablet] [data-page=home] .shelf .jacket{height:auto;aspect-ratio:2}
-}
 :root[data-mobile] :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){font-size:max(16px,1rem)}
 :root[data-mobile] .bar .round{min-width:44px}
-@container library (max-width:27rem){
- [data-page=home] .club-bar{padding-block:10px}
- [data-page=home] .heading.club{padding:12px 14px;min-height:0}
- [data-page=home] .heading.club .club-content{gap:12px}
- [data-page=home] .heading.club .club-last{margin-bottom:-5px}
- [data-page=home] .heading.club .ex-start+h1{max-width:100%}
-}
-@container library (max-width:23rem){
- [data-page=home] .heading.club .club-last+h1{font-size:1.28rem}
- [data-page=home] .heading.club .row .btn{flex-basis:max-content;padding-inline:6px}
- [data-page=home] .heading.club .row .btn .ico{display:none}
-}
-@container library (max-width:18rem){
- [data-page=home] .heading.club{padding-inline:10px}
- [data-page=home] .heading.club .row .btn{font-size:.81rem;padding-inline:5px}
-}
-
-
 /* Keep the table invitation visible while players join. */
 @media(min-width:980px){
- #app:is([data-page=lobby],[data-page=saves]):has(>.shell.thin)>.bar{max-width:49rem}
- #app[data-page=lobby]:has(.ticket)>:is(.shell.thin,.bar){max-width:1260px}
- [data-page=lobby] .shell:has(.ticket){
-  grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto 1fr;align-content:start
- }
- [data-page=lobby] .ticket{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;align-self:start}
- [data-page=lobby] .ticket .qr{width:clamp(154px,23dvh,212px);grid-row:auto}
- [data-page=lobby] .ticket+.panel{grid-row:1/3;grid-column:2;align-self:start}
- [data-page=lobby] .people{max-height:max(16rem,calc(100dvh - 365px));overflow:auto;overscroll-behavior:contain}
+ #app[data-page=saves]:has(>.shell.thin)>.bar{max-width:49rem}
+ .lobby-view .ticket{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;align-self:start}
+ .lobby-view .ticket .qr{width:clamp(154px,23dvh,212px);grid-row:auto}
+ .lobby-view .ticket+.panel{grid-row:1/3;grid-column:2;align-self:start}
+ .lobby-view .people{max-height:max(16rem,calc(100dvh - 365px));overflow:auto;overscroll-behavior:contain}
  @container(min-width:32rem){
-  [data-page=lobby] .people:has(.person:nth-child(7)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  [data-page=lobby] .people:has(.person:nth-child(7)) .person{gap:10px;padding-inline:12px}
-  [data-page=lobby] .people:has(.person:nth-child(7)) .person:nth-child(2){border-top:0}
-  [data-page=lobby] .people:has(.person:nth-child(7)) .person:nth-child(even){border-left:1px solid var(--line)}
+  .lobby-view .people:has(.person:nth-child(7)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lobby-view .people:has(.person:nth-child(7)) .person{gap:10px;padding-inline:12px}
+  .lobby-view .people:has(.person:nth-child(7)) .person:nth-child(2){border-top:0}
+  .lobby-view .people:has(.person:nth-child(7)) .person:nth-child(even){border-left:1px solid var(--line)}
  }
  #app[data-page=saves]:has(.save-entry+.save-entry)>:is(.shell.thin,.bar){max-width:1400px}
  [data-page=saves] .shell:has(.save-entry+.save-entry){grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));align-content:start}
@@ -508,7 +378,7 @@
  #app:is([data-page=menu],[data-page=join])>.bar{padding-top:clamp(18px,calc((100dvh - 540px)*.25),140px)}
 }
 @media(min-width:980px) and (max-height:760px){
- #app:is([data-page=home],[data-page=lobby],[data-page=saves])>.bar{padding-block:11px}
+ #app:is([data-page=home],.lobby-view,[data-page=saves])>.bar{padding-block:11px}
  @container library (width < 80rem){
   [data-page=home] .club{min-height:144px;padding:20px 30px}
   [data-page=home] .club-content{gap:15px}
@@ -519,12 +389,12 @@
   [data-page=home] .club{min-height:9.6em;padding-block:.85em}
   [data-page=home] .club-content{gap:.9em}
  }
- [data-page=lobby] .hero.mini{min-height:88px}
- [data-page=lobby] .hero.mini>.stack{padding:14px 20px}
- [data-page=lobby] .shell>.panel,[data-page=saves] .shell>.save-entry{padding:16px}
- [data-page=lobby] .shell>.panel.stack:not(.compact){gap:11px}
- [data-page=lobby] .person{padding-block:6px}
- [data-page=lobby] .people{max-height:max(14rem,calc(100dvh - 282px))}
+ .lobby-view .hero.mini{min-height:88px}
+ .lobby-view .hero.mini>.stack{padding:14px 20px}
+ .lobby-view .shell>.panel,[data-page=saves] .shell>.save-entry{padding:16px}
+ .lobby-view .shell>.panel.stack:not(.compact){gap:11px}
+ .lobby-view .person{padding-block:6px}
+ .lobby-view .people{max-height:max(14rem,calc(100dvh - 282px))}
 }
 /* Keep the public live count alongside the name without moving the navigation. */
 .club-bar .brand-title{display:grid;align-content:center;justify-items:start;gap:3px;min-width:0}
@@ -535,10 +405,6 @@
 #online-count[data-empty=true]:not([hidden]){color:var(--muted)}
 @media(max-width:58rem){.club-bar:has(#online-count:not([hidden])) .brand{margin-inline-end:auto}}
 @media(max-width:30rem){#online-count:not([hidden]){font-size:clamp(11px,3.3vw,.79rem)}}
-@media(min-width:58.01rem) and (max-width:70rem){
- .club-bar:has(#online-count:not([hidden])) .build-link span{display:none}
- .club-bar:has(#online-count:not([hidden])) .build-link{padding:0;width:46px;min-width:46px;margin-right:0}
-}
 /* The overview has one independently scrollable line per collection.
    Search and the expanded category use the regular wrapping grid. */
 #app[data-page=home] .shelf.rows {display:flex;flex-direction:column;gap:clamp(20px,1.8em,42px);min-width:0}
@@ -574,27 +440,3 @@
 .strip-empty {padding:.95em 1.15em;border:1px dashed var(--line);border-radius:16px;background:var(--surface);font-size:.94em;color:var(--muted)}
 .library-head {scroll-margin-top:12px}
 .library-categories summary.btn {max-width:16em}
-@container library (min-width:80rem){.game-strip {--columns:6}}
-@container library (max-width:64rem){.game-strip {--columns:4}}
-@container library (max-width:52rem){.game-strip {--columns:3}}
-@container library (max-width:38rem){
- .game-strip {--columns:2.25;--space:12px}
- .game-strip .cover .jacket {aspect-ratio:1.55}
- .game-row>header {gap:6px}
- .game-row-name {flex-direction:column}
- .game-row-name h3 {font-size:clamp(1rem,4.9cqw,1.28rem)}
- .game-row-name small {font-size:.78rem}
- .strip-actions .row-more {font-size:.85rem;padding-inline:.15em}
- .strip-actions .strip-arrow {display:none}
- .library-categories summary.btn {max-width:10.4em}
-}
-@container library (max-width:24rem){
- .game-strip {--columns:1.78}
- .game-row-name h3 {font-size:1rem}
- .strip-actions .row-more {font-size:.8rem}
-}
-@container library (max-width:18rem){
- .game-strip {--columns:1.35}
- .game-row>header {flex-wrap:wrap}
- .strip-actions .row-more {padding-inline:0}
-}

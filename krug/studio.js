@@ -277,7 +277,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    return '<label class="field">'+esc(label)+control+'</label>'
  }
  const pair=s=>'<div class="st-pair">'+s+'</div>'
- const group=(title,desc,inside)=>'<section class="stack panel"><div class="st-resource-heading">'+icon(sections()[tab][1])+'<h3>'+esc(title)+'</h3></div>'+hint(desc)+inside+'</section>'
+ const group=(title,desc,inside)=>'<section class="stack panel"><div class="st-resource-heading">'+icon(sections()[tab][1])+'<h3>'+esc(title)+'</h3></div>'+
+   hint(desc)+(tab==='game'?'<div class="stack st-resource-body">'+inside+'</div>':inside)+'</section>'
  const trash=(k,i)=>tool('drop:'+k+':'+i,t('Удалить','Remove'),'trash')
  const countLabel=()=>t('Количество','Count')
  const cap={roles:12,stats:8,items:20,abilities:10}

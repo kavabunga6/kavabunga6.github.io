@@ -19,7 +19,7 @@
  padding:4px 2px;border-radius:0;position:relative
 }
 .ts-amount input::-webkit-inner-spin-button,.ts-amount input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.ts-amount input:focus{z-index:1}
+.ts-amount input:focus{z-index:1;outline-offset:-3px}
 .ts-amount .btn[data-ts-step]{padding-inline:0;border-radius:12px 0 0 12px;border-inline-end:0}
 .ts-amount input+.btn[data-ts-step]{border-radius:0 12px 12px 0;border-inline-end:1px solid var(--line);border-inline-start:0}
 .ts-amount .btn[type=submit]{margin-inline-start:8px}
@@ -35,6 +35,12 @@
 .ts-call span{max-width:14ch}
 .ts-call b,.ts-contract .ico{color:#ffdc89}
 .ts-contract{font-weight:730;font-size:1.3rem;text-align:center;padding-block:12px}
+.ts-example{display:grid;align-content:center;justify-items:center;gap:5px;text-align:center;font-size:clamp(12px,min(1rem,5.3cqw),20px);line-height:1.15}
+.ts-example strong{color:#ffdc89;font-size:1.25em;font-variant-numeric:tabular-nums}
+.ts-example b{display:inline-block;background:#fff2d6;color:#241940;padding:.18em .5em;border-radius:.45em}
+@media(max-height:630px){
+ .ts-example{font-size:13px;gap:3px}
+}
 .ts-suit.red{color:#c12b40}
 .ts-suit{font:normal 1.12em/1 Georgia,serif;color:#241940;background:#fff2d6;display:inline-grid;place-items:center;min-width:1.3em;padding:3px;border-radius:6px}
 .ts-call b{font-size:1.2em}
@@ -311,7 +317,12 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
 .ts-breakdown>div{overflow:auto;margin-block-start:12px}
 .ts-breakdown .pt-score{zoom:var(--scoreScale,1)}
 .ts-breakdown .pt-self{color:var(--accent)}
+.ts-reasons{display:grid;margin:10px 0 0;line-height:1.35;font-size:.92rem;font-variant-numeric:tabular-nums}
+.ts-reasons>div{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,3fr);border-top:1px solid var(--line);padding-block:10px;overflow-wrap:anywhere}
+.ts-reasons dt{font-weight:650}
+.ts-reasons dd{color:var(--muted);margin:0}
 @container(max-width:34rem){
+ .ts-reasons>div{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:8px}
  .ts-breakdown .pt-score{font-size:clamp(12px,3.8cqw,15px)}
  .ts-breakdown .pt-score :is(th,td){padding:6px 3px}
  .ts-breakdown .pt-score thead th:first-child{font-size:0}

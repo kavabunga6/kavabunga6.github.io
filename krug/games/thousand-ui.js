@@ -122,6 +122,45 @@
   }
 
   window.Thousand.rulesText=rules
+  // This is a worked example against the winning bid, never a suggested order.
+  // Only cards from the acting player's hand may identify a possible marriage.
+  function contractExample(v,t,e){
+    const price=k=>k==='aces'?200:bonuses[k]
+    const [meld]=Thousand.pairs(v.hand,v.rules||{}).sort((a,b)=>price(b)-price(a))
+    const bonus=meld==null?25:price(meld)
+    const cards=meld==='aces'?t('Четыре туза','Four aces'):meld==null?'A + 10 + K':'K'+suits[meld]+' Q'+suits[meld]
+    const caption=meld==null?t('Пример взятки','Sample trick'):v.rules?.firstMeld?
+      t('Если объявить марьяж','If you declare a marriage'):t('Марьяж после взятки','Marriage after winning a trick')
+    const remaining=v.bid-bonus
+    const goal=remaining>0?t('До '+v.bid+' ещё '+remaining+' во взятках',remaining+' more in tricks to reach '+v.bid):
+      t('Бонус покроет ставку '+v.bid,'The bonus covers the bid of '+v.bid)
+    return '<div class="ts-example"><span>'+caption+'</span><strong><b>'+cards+'</b> '+(meld==null?'= ':'+')+bonus+
+      '</strong><span>'+e(goal)+'</span></div>'
+  }
+  function explainScore(v,k,t,number,signed){
+    const r=v.result,base=Thousand.dealCredit(v,k,r),score=v.score[k],own=v.declarer===k
+    const reasons=[]
+    if(r.writeOff){
+      reasons.push(own?t('Роспись, списан заказ ','Write-off, contract deducted ')+signed(base):
+        t('Половина заказа ','Half the contract ')+number(v.contract)+' ÷ 2 = '+number(base))
+    }else if(own){
+      reasons.push(r.made?t('Начислен заказ ','Contract credited ')+signed(base):
+        t('Не хватило '+number(v.contract-score)+', списан весь заказ ','Short by '+number(v.contract-score)+', full contract deducted ')+signed(base))
+    }else if(score!==base)reasons.push(t('Округление до кратного 5 · ','Rounded to nearest five · ')+number(score)+' → '+number(base))
+    else if(!r.bolt?.includes(k))reasons.push(v.tricks[k]?t('Без округления ','No rounding needed ')+signed(base):t('Нет взяток','No tricks'))
+    const penalty=r.penalty?.includes(k)
+    if(penalty)reasons.push(t('Третий болт −120','Third bolt −120'))
+    else if(r.bolt?.includes(k))reasons.push(t('Без взяток, получен болт','No tricks, bolt recorded'))
+    if(v.golden)reasons.push(t('Золотой кон ×2','Golden round ×2'))
+    if(r.goldenReset)reasons.push(t('Три неудачи, общий сброс','Three misses, all scores reset'))
+    else if(r.reset555?.includes(k))reasons.push(t('Самосвал, счёт обнулён','Score reset at ±555'))
+    else if(r.delta[k]!==(base-(penalty?120:0))*(v.golden?2:1)){
+      if(v.winners?.includes(k))reasons.push(t('Достигнута цель','Target reached'))
+      else if(v.barrel[k])reasons.push(t('Бочка, счёт зафиксирован','Score held on the barrel'))
+      else if(v.rules?.barrelDeals&&r.delta[k]<0)reasons.push(t('Потеря бочки','Off the barrel'))
+    }
+    return reasons.join(' · ')
+  }
   window.Thousand.render=function(v,ui){
     if(v.done)v={...v,...Thousand.displayScores(v)}
     const {id,t,esc:e,icon,players,data}=ui
@@ -286,7 +325,7 @@
         note=t('Карту получает ','Receiving · ')+you(v.recipient)
       }
     }else if(order){
-      lane='<div class="ts-contract">'+icon('crown')+t('Торги выиграны','Bidding complete')+'</div>'
+      lane=mine&&hints?contractExample(v,t,e):'<div class="ts-contract">'+icon('crown')+t('Торги выиграны','Bidding complete')+'</div>'
       note=mine?t('Заказ от '+v.bid+' · шаг '+step,'Contract from '+v.bid+' · step '+step):''
     }else if(play){
       const last=!v.trick.length&&v.last&&v.pending==null
@@ -332,9 +371,11 @@
       (play?'<span class="ts-hand-score">'+t('Очки ','Points ')+number(v.score[id])+'</span>':'')+'</h3><div class="cl-hand"'+(!v.hand.length?' data-fan style="--fan-steps:1"':'')+' role="group" aria-label="'+t('Мои карты','My hand')+'">'+
       v.hand.map(c=>card(c,true)).join('')+'</div></div>':''
     const help=rules(t,v.target,v.rules)
-    const explanation=result?t('Заказчик получает или теряет сумму заказа. Очки соперников округляются до ближайших пяти.','The bidder gains or loses the contract. Opponents’ points are rounded to the nearest five.'):''
+    const explanation=result?'<dl class="ts-reasons">'+players.map(({id:k})=>
+      '<div><dt><bdi>'+name(k)+'</bdi></dt>'+
+      '<dd>'+e(explainScore(v,k,t,number,signed))+'</dd></div>').join('')+'</dl>':''
     const board=result?table+(actions?'<div class="ts-next">'+actions+'</div>':'')+
-      '<details class="panel ts-breakdown" data-draft="thousand-score-'+v.number+'"><summary>'+icon('cards')+t('Подсчёт очков','Score breakdown')+'</summary><div>'+scores+'<small>'+explanation+'</small></div></details>':
+      '<details class="panel ts-breakdown" data-draft="thousand-score-'+v.number+'"><summary>'+icon('cards')+t('Подсчёт очков','Score breakdown')+'</summary><div>'+scores+'</div>'+explanation+'</details>':
       '<div class="cl-head"><strong role="status">'+status+'</strong>'+((actions||write)?'<div class="ts-actions'+actionClass+'">'+actions+write+'</div>':'')+'</div>'+table+hand+scores
     return '<section class="cl-game ts-game'+(result?' ts-recap':'')+'" data-phase="'+v.phase+'">'+board+
       '<details class="panel ts-help" data-draft="thousand-rules"><summary>'+icon('book')+(result?t('Правила','Rules'):t('Правила и подсчёт очков','Rules and scoring'))+

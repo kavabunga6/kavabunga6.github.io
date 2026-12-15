@@ -37,6 +37,9 @@
 .cl-values>span{display:inline-flex;align-items:center;justify-content:center;min-width:2.1em;padding:.2em .3em;font-weight:720;line-height:1.2;color:#182333;background:#fff9e9;border:1px solid #ded5bb;border-radius:.32em}
 .cl-values>span.cl-red{color:#b72444}
 .cl-pile>span:last-child{font-size:.87rem;font-weight:650;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Keep the deck count and selected suit visually separate on compact tables. */
+#app .cl-classic .cl-center .cl-spread:has(.cl-pile+.cl-pile){column-gap:clamp(12px,8cqw,40px)}
+.cl-classic .cl-pile>span:last-child{font-size:clamp(12px,5.6cqw,.87rem)}
 .cl-card{
   display:flex;flex-direction:column;justify-content:space-between;align-items:center;box-sizing:border-box;
   width:clamp(54px,calc((100cqw - 80px)/7),104px);aspect-ratio:5/7;border-radius:10px;
@@ -121,6 +124,10 @@
 }
 @container(max-width:16rem){
  .cl-head .cl-rows:has(>:nth-child(n)){grid-template-columns:minmax(0,1fr)}
+}
+@container(min-width:250px) and (max-width:24rem){
+ .cl-classic .cl-head .cl-rows:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cl-classic .cl-head .cl-rows:has(>:nth-child(2):last-child) .btn{font-size:clamp(13px,4.6cqw,.94rem);padding-inline:6px}
 }
 @container(max-width:42rem){
  .cl-game .cl-head .cl-rows:has(.cl-suit){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}

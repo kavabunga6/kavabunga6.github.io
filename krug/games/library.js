@@ -88,7 +88,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
   end(9,6,2,t('Исчезновение','A vanishing act'),t('Пока осматривали белый плащ, гость в чёрном исчез с ключом. Похититель победил. Раскройте роли.','The guest in black slipped away. The thief wins. Reveal your roles.'))
  ]
  // Two independent supplies, two costs and a common score.
- const market=base('market',t('Ярмарка чудес','Wonder Market'),t('Продайте находку и оплатите место на ярмарке. Соберите ровно 10 монет за три круга, чтобы не потерять пять за перебор.','Trade a find and pay a stall fee. Aim for 10 coins in three rounds. Going over costs you five coins.'),2)
+ const market=base('market',t('Ярмарка чудес','Wonder Market'),t('За три круга соберите больше монет, чем соперники. Продавайте находки и выбирайте прилавки с умом, чтобы избежать штрафа за перебор.','Collect the most coins in three rounds. Sell finds and pick your stalls carefully to avoid the penalty for going over 10.'),2)
  market.stats[0].name=t('Монеты','Coins')
  const card=(name,value,count,symbol)=>({name,value,count,symbol})
  market.decks=[
@@ -101,7 +101,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
  const play=(id,col,title,text,deck,next)=>node(id,col,0,'card',title,{operation:'play',stat:0,deck,next},text)
  const draw=(id,col,title,deck,next)=>node(id,col,2,'effect',title,{action:'draw',audience:'turn',stat:0,key:'',amount:1,deck,next})
  market.nodes=[
-  play(1,0,t('Что продать?','What will you sell?'),t('Выберите находку. Затем заплатите за прилавок. Цель — 10 монет за три круга. Если после оплаты у вас больше 10, потеряете 5 монет.','Choose a find, then pay the stall fee. Aim for 10 coins in three rounds. More than 10 after paying costs you 5 coins.'),'d1','n2'),
+  play(1,0,t('Что продать?','What will you sell?'),t('Продайте находку. Если после аренды у вас больше 10 монет, вы потеряете 5.','Sell a find. If you have more than 10 coins left after paying the stall fee, lose 5.'),'d1','n2'),
   play(2,1,t('Аренда прилавка','Stall fee'),t('Выберите прилавок. Цена вычтется из вашего запаса монет.','Choose a stall. Its cost comes out of your coins.'),'d2','n3'),
   node(3,2,0,'check',t('Больше десяти?','Over ten?'),{source:'stat',stat:0,key:'',op:'ge',amount:11,next:'n4',otherwise:'n5'}),
   node(4,3,0,'effect',t('Сбор за перебор','Excess fee'),{action:'add',audience:'turn',stat:0,key:'',amount:-5,next:'n5'}),

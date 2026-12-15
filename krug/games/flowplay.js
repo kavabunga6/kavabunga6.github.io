@@ -223,6 +223,10 @@
   function playPartyCards(v,u,action){
     const {esc:e,icon,t,players}=u
     const n=v.node,draw=n.type==='card',roll=n.type==='roll'
+    // Older exported packs gave the shared-phone instruction even in a network room.
+    const instructions=()=>e((n.text||'').replace(
+      /Вдвоём займите одно место и меняйтесь ролями\.|Если играете вдвоём, займите одно место и меняйтесь ролями каждый ход\./,
+      'На одном телефоне передавайте ход друг другу. На двух телефонах займите два места. Зритель только угадывает.'))
     const hand=v.can&&draw?v.hand[0]:null
     const covered=!!hand&&u.oneDevice
     const current=players.find(p=>p.id===v.turn)
@@ -260,7 +264,7 @@
       const intro=roll?t('Кубик выбирает способ объяснения. ','The die picks how to explain. '):''
       return '<section class="party-play party-festival">'+field+
         '<div class="park-panel"><div class="festival-turn"><div class="festival-title"><h2>'+e(title)+'</h2>'+counts+'</div>'+
-        (result?.html||'')+'<p>'+intro+e(n.text)+'</p>'+controls+'</div>'+festivalKey(t)+'</div></section>'
+        (result?.html||'')+'<p>'+intro+instructions()+'</p>'+controls+'</div>'+festivalKey(t)+'</div></section>'
     }
     const glyph=['person','palette','audio','spark','help','video'][(result?.face||0)-1]||'cards'
     const word=covered?'<div class="party-secret"><h2 aria-live="polite" hidden></h2>'+
@@ -274,7 +278,7 @@
       '<p data-expiry="'+(hand?t('Время вышло. Засчитайте только ответ, прозвучавший вовремя.','Time is up. Count only an answer given before time ran out.'):t('Время вышло. Ждём результат.','Time is up. Waiting for the result.'))+'">'+(hand?e(n.tip||n.text):n.awaitingStart?t('Дождитесь начала отсчёта.','Wait for the timer to start.'):
         t('Если вы в команде объясняющего, угадывайте вслух.','If you are on the clue giver’s team, guess out loud.'))+'</p></div></div>':
       '<div class="party-scene">'+picture(roll?'roll':n.options.length===3?'card':'scene')+
-      '<h2>'+e(n.title)+'</h2><p>'+e(n.text)+'</p></div>'
+      '<h2>'+e(n.title)+'</h2><p>'+instructions()+'</p></div>'
     const roster=n.track&&v.seats.length>2?'<details class="park-card-teams"><summary>'+icon('users')+
       '<span>'+e(current?.name)+'</span><b>'+v.seats.length+'</b></summary><div class="party-teams">'+teams+'</div></details>':
       '<div class="party-teams">'+teams+'</div>'
@@ -336,7 +340,8 @@
         const status=v.abstained?t('Голос пропущен','Vote skipped'):v.voted?t('Голос принят','Vote received'):t('Выберите вариант','Cast your vote')
         return '<div class="stack compact"><div class="split"><strong>'+status+'</strong><span>'+e(v.votes)+' / '+players.length+'</span></div><progress aria-label="'+t('Голоса','Votes')+'" max="'+players.length+'" value="'+e(v.votes)+'"></progress></div>'
       }
-      const mine=kind==='scene'?t('Ваш выбор','Your choice'):kind==='roll'?t('Ваш бросок','Your roll'):t('Ваш ход','Your turn')
+      const mine=kind==='scene'?t('Ваш выбор','Your choice'):kind==='roll'?t('Ваш бросок','Your roll'):
+        kind==='move'?t('Ваш ход · лимит шагов ','Your turn · max steps ')+e(n.steps):t('Ваш ход','Your turn')
       return '<div class="fp-status">'+icon(can?'play':'clock')+(can?mine:actionLabel+' · '+name(active))+'</div>'
     }
     const src=index=>Number.isInteger(index)&&index>=0&&Array.isArray(v.photos)?v.photos[index]:undefined
@@ -395,7 +400,8 @@
     function abilities(){
       if(!v.abilities?.length||!can||id!==v.turn)return ''
       const available=v.abilities.filter(a=>a.can).length
-      return '<details class="fp-powers" data-draft="fp-abilities-'+e(v.step)+'" '+(v.abilities.length<=2&&kind==='roll'?'open':'')+'><summary>'+icon('shield')+
+      const expand=available&&v.abilities.length<=2&&kind==='roll'&&window.matchMedia?.('(min-width:920px) and (min-height:830px)').matches
+      return '<details class="fp-powers" data-draft="fp-abilities-'+e(v.step)+'"'+(expand?' open':'')+'><summary>'+icon('shield')+
         t('Способности','Abilities')+' · '+available+' / '+v.abilities.length+'</summary><div class="stack compact"><small>'+
         t('До основного действия можно применить каждую способность один раз.','Use each ability once before your main action.')+'</small><div class="fp-abilities">'+
         v.abilities.map((a,index)=>{
@@ -422,10 +428,11 @@
       }).join('')
       const board='<div class="fp-board'+(hex?' fp-hex':'')+'" style="aspect-ratio:'+ratio+';max-width:'+e(width*90)+'px;--fp-cols:'+e(width)+'">'+places+'</div>'
       const positions='<div class="row fp-key">'+v.seats.map((s,i)=>'<span><i style="background:'+colours[i]+'"></i>'+name(s.id)+' · '+e(s.cell)+'</span>').join('')+'</div>'
-      const select=playable?'<form class="fp-move" '+action('move')+'><label class="field">'+t('Клетка назначения','Destination')+'<select name="cell" data-draft="fp-cell-'+e(v.step)+'">'+v.moves.map(c=>'<option value="'+e(c)+'">'+t('Клетка ','Cell ')+e(c)+'</option>').join('')+'</select></label><button class="btn primary" type="submit">'+t('Перейти','Move')+'</button></form>':''
+      const select=playable?'<form class="fp-move" '+action('move')+'><label class="field">'+t('Номер клетки','Cell number')+'<select name="cell" data-draft="fp-cell-'+e(v.step)+'">'+v.moves.map(c=>'<option value="'+e(c)+'">'+e(c)+'</option>').join('')+'</select></label><button class="btn primary" type="submit">'+t('Перейти','Move')+'</button></form>':''
       if(!turn)return board+positions+select
-      const hint=playable?'<p>'+t('Выберите подсвеченную клетку. Максимум шагов — ','Choose a highlighted cell. Maximum steps · ')+e(n.steps)+'.</p>':''
-      return '<div class="fp-position" style="--board-ratio:'+ratio+'">'+board+'<div class="stack">'+hint+positions+select+'</div></div>'
+      const hint=playable?'<p>'+t('Нажмите на подсвеченную клетку или выберите её номер.','Tap a highlighted cell or choose its number.')+'</p>':''
+      const compact=playable&&width<=3.5&&h<=4
+      return '<div class="fp-position'+(compact?' fp-small-map':'')+'" style="--board-ratio:'+ratio+'">'+board+'<div class="stack">'+hint+positions+select+'</div></div>'
     }
     function controls(){
       if(v.done||v.paused)return ''

@@ -131,23 +131,30 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
     (data.next?'<strong>'+esc(data.next)+'</strong>':'')+
     '<div class="resume-self"><span>'+t('Ваше место · ','Your seat · ')+'<bdi>'+esc(owner?.name)+'</bdi></span>'+seats+'</div></section>'
  }
- function lobby(s,room,local,selectedTitle,playtest=false){
+ function header({title,group,role,host,local,playtest,chat,invite}){
+   const badge=role?(role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating')):
+     host?t('Хозяин','Host'):t('Игрок','Player')
+   const caption=local?'':'<small>'+icon(role?'device':host?'crown':'person')+badge+'</small>'
+   const label=t('Пригласить','Invite')
+   const share=invite?cmd('showInvite','<span>'+label+'</span>','link','gc-invite','aria-label="'+label+'" title="'+label+'"'):''
+   const home=playtest?'':cmd('roomHome',t('На главную','Home'),'home')
+   const exit=cmd('exit',playtest?t('В редактор','Back to editor'):host?t('Закрыть комнату','Close room'):t('Выйти из комнаты','Leave room'),playtest?'nodes':'close',host&&!playtest?'gc-exit danger':'gc-exit')
+   return '<header class="bar gc-header">'+short('back',t('Назад','Back'),'back')+
+     '<div class="bar-title"><strong>'+(group?'<bdi>'+esc(group)+'</bdi>':title)+'</strong>'+caption+'</div>'+
+     chat+share+(local?'':'<div class="gc-room-links">'+home+exit+'</div>')+'</header>'
+ }
+ function lobby(s,room,local,selectedTitle){
    const selected=!!s.selected||s.restore,n=s.players.length,missing=s.offline.length
    const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!==(s.hostId||'p0')&&!s.ready.includes(p.id)).length:0
    const r=s.limits,enough=n>=r.min&&n<=r.max
    const cover=selected?'<div class="hero mini"><div class="stack"><div class="hero-count">'+icon('users')+(r.min===r.max?r.min:r.min+'–'+r.max)+'</div><h2>'+selectedTitle+'</h2>'+guideTrigger()+'</div>'+gameArt(s.game,s)+'</div>':''
-   const group=s.group?'<h2>'+esc(s.group)+'</h2>':''
-   const watching=s.role?'<strong class="gc-watching">'+icon('device')+(s.role==='tv'?t('Общий экран','Shared screen'):t('Вы наблюдаете','Spectating'))+'</strong>':''
-   const role=local||group||watching?'':'<strong>'+icon(room?'crown':'person')+(room?t('Хозяин','Host'):t('Игрок','Player'))+'</strong>'
-   const exit=local?'':cmd('exit',playtest?t('В редактор','Back to editor'):room?t('Закрыть комнату','Close room'):t('Выйти из комнаты','Leave room'),playtest?'nodes':'close',room&&!playtest?'gc-exit danger':'gc-exit')
-   const home=local||playtest?'':cmd('roomHome',t('На главную','Home'),'home')
-   const top=group||watching||exit?'<div class="gc-top">'+group+watching+role+(home?'<div class="gc-room-links">'+home+exit+'</div>':exit)+'</div>':''
+
    const action=room&&selected?'<section class="panel stack gc-start">'+
     (missing?'<small>'+(s.restore?t('Отправьте новое приглашение. Подтвердите прежнее место каждого игрока в заявке на вход.','Share the new invitation. Confirm each returning player’s seat in their join request.'):t('Подключите пропавших игроков или продолжите за одним экраном.','Reconnect the missing players or share a device.'))+'</small>'+cmd('offline',t('За одним экраном','Share one screen')):!enough?'<div class="gc-required"><small>'+t('Минимум игроков — ','Players required · ')+r.min+'</small>'+(room.botOK&&!s.restore&&n<r.min?cmd('addbot',t('Добавить бота','Add bot'),'bot'):'')+'</div>':wait?'<small>'+t('Ожидаем готовности · ','Waiting for ready · ')+wait+'</small>':'')+
     '<div class="gc-line">'+cmd('start',s.restore?t('Продолжить','Continue'):t('Начать игру','New game'),'play','primary',missing||!enough||wait?'disabled':'')+
     (!s.restore?cmd('configure',t('Настроить','Configure'),'settings')+(room.playtest?'':cmd('unpick',t('Сменить игру','Change game'),'library')):'')+'</div></section>':''
    const poll=ballot(s,room,local)
-   return top+'<div class="gc-layout"><div class="stack">'+requests(room)+cover+recap(s,room)+action+people(s,room,local)+
+   return '<div class="gc-layout"><div class="stack">'+requests(room)+cover+recap(s,room)+action+people(s,room,local)+
     (selected?rulesPanel(s.tableRules):'')+audience(s,room)+
     (!room&&selected?'<p>'+t('Ждём начала партии.','Waiting for the host.')+'</p>':'')+
     poll+'</div>'+
@@ -165,5 +172,5 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
    const controls=room&&!room.local?'<div class="stack compact gc-manage"><div>'+admission(room)+(handover?cmd('handover',t('Передать ведение','Transfer hosting'),'crown'):'')+'</div>'+accessNote(room)+'</div>':''
    return requests(room)+controls+(room&&bot?s.players.filter(p=>room.canStandIn(p.id)).map(p=>cmd('standIn:'+p.id,t('Временно заменить ботом · ','Temporary bot · ')+esc(p.name),'bot')).join(''):'')
  }
- return {lobby,setup,manage,audience,connection,presence,botFields,standInStatus}
+ return {header,lobby,setup,manage,audience,connection,presence,botFields,standInStatus}
 }

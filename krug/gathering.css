@@ -1,21 +1,40 @@
-/* A lobby stays in place across games. */
-#app[data-page=lobby] .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:16px;max-width:1260px}
-#app[data-page=lobby]:has(.gc-exit)>.shell{padding-top:0}
-#app[data-page=lobby]:has(.gc-exit):not(:has(.gc-invites))>.bar{max-width:min(1260px,calc(52rem + 2 * var(--gutter)))}
-.gc-top,.gc-top strong,.gc-line,.gc-player,.gc-game,.gc-game-label small{display:flex;align-items:center;gap:10px;min-width:0}
-.gc-top,.gc-line{flex-wrap:wrap}
-.gc-top{justify-content:space-between;max-width:52rem;width:100%;margin-inline:auto;overflow-wrap:anywhere}
-.gc-top strong{color:var(--accent);gap:6px}
-.gc-top .gc-exit{margin-inline-start:auto;flex:none;overflow-wrap:normal;max-width:100%}
-.gc-top .gc-exit.danger{border-color:color-mix(in srgb,var(--danger) 32%,var(--line))}
-.gc-line{align-items:stretch}
+/* The shared page frame supplies the same width and gutters to the bar and the table. */
+.gc-header{container:room-bar / inline-size;flex-wrap:wrap}
+.gc-header .bar-title{flex:1 1 0;overflow-wrap:anywhere}
+.gc-header .bar-title strong{display:block;font-weight:750;text-wrap:balance}
+.gc-header .bar-title small{display:flex;align-items:center;column-gap:.38rem;color:var(--accent);font-size:.82rem;font-weight:600}
+.gc-header .gc-invite{flex:none;color:var(--accent)}
+.gc-room-links{display:grid;grid-auto-flow:column;gap:inherit;min-width:0}
+.gc-room-links .gc-exit.danger{border-color:color-mix(in srgb,var(--danger) 32%,var(--line))}
+@container room-bar (max-width:53rem){
+ .gc-room-links{flex-basis:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gc-room-links>.btn:only-child{grid-column:1/-1}
+ .gc-room-links .btn{font-size:.92rem;padding-inline:.5rem;gap:.35rem}
+}
+@container room-bar (max-width:27rem){
+ .gc-header .bar-title{font-size:min(1.1rem,5.5cqi)}
+ .gc-header .bar-title small{font-size:min(.82rem,4.35cqi)}
+ .gc-header .gc-invite{padding-inline:.6rem}
+ .gc-header .bar-title:has(bdi)~.gc-invite span{display:none}
+ .gc-header .bar-title:has(bdi)~.gc-invite{width:var(--ui-control);padding:0}
+ .gc-room-links{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+ .gc-room-links .btn .ico{display:none}
+}
+@container room-bar (max-width:22rem){
+ .gc-header .gc-invite span{display:none}
+ .gc-header .gc-invite{width:var(--ui-control);padding:0}
+ .gc-room-links .btn{font-size:min(.92rem,4.65cqi);padding-inline:4px}
+}
+.gc-line,.gc-player,.gc-game,.gc-game-label small{display:flex;align-items:center;gap:10px;min-width:0}
+.gc-line{flex-wrap:wrap;align-items:stretch}
 .gc-line>.btn:not(.round){flex:1 0 max-content;max-width:100%}
 .gc-start>.gc-required{order:1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gc-required>.btn{color:var(--accent);flex:1 0 max-content;max-width:100%}
 .gc-layout,.gc-players,.gc-games{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-items:start}
-.gc-layout{width:100%;margin-inline:auto;max-width:52rem}
+.gc-layout{width:100%}
 .gc-layout>.stack,.gc-ballot{min-width:0}
 .gc-games{gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.gc-games:not(:has(.gc-pick)){grid-template-columns:repeat(auto-fit,minmax(min(100%,16.75rem),1fr))}
 .gc-players{margin:0;padding:0;list-style:none;gap:8px;container:roster / inline-size}
 .gc-player,.gc-game{background:var(--soft);border:1px solid transparent;border-radius:16px;padding:8px;align-self:stretch}
 .gc-player>div,.gc-player>b{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -109,8 +128,8 @@
 .gc-avatars .pt-avatar{width:100%;max-width:42px;height:auto}
 .gc-avatars label:has(:checked){background:var(--tint);border-color:var(--accent)}
 .gc-avatars label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-#app[data-page=lobby] .gc-invites>.ticket+.gc-ballot{grid-area:auto}
-#app[data-page=lobby] .gc-players>.gc-player{border:1px solid transparent;flex-wrap:nowrap}
+#app.lobby-view .gc-invites>.ticket+.gc-ballot{grid-area:auto}
+#app.lobby-view .gc-players>.gc-player{border:1px solid transparent;flex-wrap:nowrap}
 .gc-invites .ticket .invite-key,.gc-invites .ticket .invite-actions{justify-content:center}
 .gc-pause{max-width:38rem;width:100%;margin:8vh auto;text-align:center;justify-items:center}
 .gc-layout .panel,.gc-layout .hero,.gc-player,.gc-layout .stack{max-width:100%;overflow-wrap:anywhere}
@@ -121,27 +140,8 @@
 #seats .roster-body>.stack{margin-bottom:14px}
 #seats .roster-body>.stack+.btn{margin-top:0}
 #seats .roster-body>.btn+.roster{margin-top:14px}
-.gc-nav{display:flex;align-items:stretch;gap:8px;margin-right:auto}
-.gc-nav .btn{background:transparent;border-color:transparent;color:var(--accent)}
-.gc-nav .btn:hover{background:var(--tint)}
-.features-link span+span{display:none}
-@container library (max-width:66rem){
- .club-bar:has(.gc-nav){flex-wrap:wrap}
- .gc-nav{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- .gc-nav .btn{padding-inline:6px;background:var(--tint)}
-}
-@container library (max-width:31rem){
- .gc-nav .features-link span:first-of-type{display:none}
- .gc-nav .features-link span+span{display:inline}
- .gc-nav .btn{font-size:.92rem;gap:5px}
-}
-@container library (max-width:22rem){
- .gc-nav .ico{display:none}
- .gc-nav .btn{padding-inline:2px;font-size:.86rem}
-}
 @media(min-width:920px){
- .gc-top:has(+.gc-layout .gc-invites){max-width:none}
- .gc-layout:has(.gc-invites){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;max-width:none}
+ .gc-layout:has(.gc-invites){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px}
 }
 @media(max-width:919px){
  .gc-layout:has(.gc-invites),.gc-layout:has(.gc-invites)>.stack{display:contents}
@@ -149,11 +149,6 @@
  .gc-layout:has(.gc-invites) .gc-invites>.ticket{order:1}
 }
 @media(max-width:480px){
- .gc-top,.gc-top .gc-exit{gap:6px;font-size:.9rem}
- .gc-top .ico{width:18px;height:18px}
- .gc-top .gc-exit{padding-inline:8px}
- .gc-top:has(h2,.gc-watching) .gc-exit{width:100%}
- .gc-top strong{gap:4px}
  .gc-avatars>div{gap:2px}
  .gc-avatars label{padding:1px}
  .gc-layout .panel{padding:14px}
@@ -178,9 +173,8 @@
 .gc-layout .gc-cover-note{display:flex;flex-wrap:nowrap;align-items:flex-start;line-height:1.45;gap:8px;color:var(--muted);font-weight:550}
 .gc-layout .gc-cover-note>.ico{flex:none;color:var(--accent);margin-top:.14em}
 .gc-standin-active{color:var(--accent);font-weight:650}
-.gc-room-links,.room-navigation,.disconnect-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.gc-room-links{margin-inline-start:auto;grid-template-columns:repeat(2,auto)}
-.gc-room-links .btn,.gc-room-links .gc-exit{min-width:0;width:100%;margin:0;min-height:46px}
+.room-navigation,.disconnect-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
 .room-navigation>.btn{justify-content:start;padding:14px;gap:12px;line-height:1.3;text-align:start;min-width:0}
 .room-navigation>.btn:only-child{grid-column:1/-1}
 .room-navigation>.btn>.ico{color:var(--accent);width:1.4em;height:1.4em}
@@ -207,14 +201,12 @@ body:has(#skip-choice[open]){overflow:hidden}
  .roster .person.is-playing .seat-pass{flex-basis:100%}
 }
 @media(max-width:42rem){
- .gc-room-links{width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
- .gc-room-links .btn,.gc-room-links .gc-exit{font-size:.92em;padding-inline:8px;gap:6px}
+
  .room-navigation{grid-template-columns:minmax(0,1fr);gap:8px}
  .room-navigation>.btn{padding:12px}
 }
 @media(max-width:26rem){
  .disconnect-actions{grid-template-columns:minmax(0,1fr)}
- .gc-room-links .btn .ico{display:none}
 }
 
 .gc-tv{width:100%;max-width:34rem;text-align:start;padding-top:10px;border-top:1px solid var(--line);font-size:.92rem}
@@ -222,14 +214,13 @@ body:has(#skip-choice[open]){overflow:hidden}
 .gc-tv bdi{overflow-wrap:anywhere;user-select:text;color:var(--accent)}
 .gc-search input{min-height:46px}
 #gc-elapsed{font-feature-settings:"tnum";color:var(--accent);font-weight:750}
-.gc-invite{color:var(--accent)}
+
 @media(max-width:40rem){
- #app:is([data-page=gather],[data-page=configure],[data-page=lobby]) .hero.mini>.stack{width:100%;padding:16px}
- #app:is([data-page=gather],[data-page=configure],[data-page=lobby]) .hero.mini .art{opacity:.42;mask-image:linear-gradient(90deg,transparent 0%,#000 100%)}
- #app:is([data-page=gather],[data-page=configure],[data-page=lobby]) .hero.mini h2,.gc-top h2{font-size:clamp(1.13rem,5vw,1.35rem)}
+ #app:is([data-page=gather],[data-page=configure],.lobby-view) .hero.mini>.stack{width:100%;padding:16px}
+ #app:is([data-page=gather],[data-page=configure],.lobby-view) .hero.mini .art{opacity:.42;mask-image:linear-gradient(90deg,transparent 0%,#000 100%)}
+ #app:is([data-page=gather],[data-page=configure],.lobby-view) .hero.mini h2{font-size:clamp(1.13rem,5vw,1.35rem)}
  .gc-game .gc-pick>.ico{display:none}
  .gc-game-label small{flex-wrap:wrap;font-size:.75rem}
- .gc-invite{padding-inline:10px}
  .gc-layout .ticket .invite-key .btn{max-width:100%;padding-inline:9px}
 }
 .gc-game .gc-vote{align-self:stretch}
@@ -240,8 +231,6 @@ body:has(#skip-choice[open]){overflow:hidden}
 .gc-link .ticket>span{overflow-wrap:anywhere;user-select:text}
 .gc-link [role=status]:empty{display:none}
 @media(max-width:21rem){
- #app[data-page=lobby] .gc-invite{width:44px;min-height:44px}
- .gc-invite span{display:none}
  #app[data-page=configure] .rule-settings select{font-size:.92rem}
  #app[data-page=configure] .rule-settings>div{padding-inline:10px}
 }

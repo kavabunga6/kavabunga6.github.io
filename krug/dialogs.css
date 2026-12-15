@@ -1,0 +1,154 @@
+/* One frame for all modal windows. Layout-specific scrolling stays on the
+   existing content region so a long list cannot push its actions off screen. */
+body:has(dialog[open]){overflow:hidden}
+dialog{
+ --dlg-inset:clamp(10px,2vmin,24px);
+ --dlg-pad:clamp(14px,3.8vw,1.375rem);
+ --dlg-gap:clamp(12px,2.4vw,1rem);
+ --dlg-bar:clamp(9px,1.8vmin,14px);
+ --dlg-control:clamp(44px,2.75rem,52px);
+ --dlg-title:clamp(1.1rem,2.8vw,1.3rem);
+ --dlg-width:calc(100vw - 2 * var(--dlg-inset) - env(safe-area-inset-left) - env(safe-area-inset-right));
+ --dlg-height:calc(100dvh - 2 * var(--dlg-inset) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+/* The scale popover is anchored to the toolbar. Its backdrop deliberately
+   stays transparent so the table is readable while a slider is dragged. */
+:root dialog:not(#table-size,#library-drawer){
+ inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ margin:auto;max-width:var(--dlg-width);max-height:var(--dlg-height);
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+ box-shadow:0 18px 64px #08051f42;overscroll-behavior:contain;scrollbar-width:thin;
+}
+:root dialog:not(#table-size,#library-drawer)::backdrop{background:#0b08299e;backdrop-filter:blur(4px)}
+:root dialog:has(dialog[open])::backdrop{backdrop-filter:none;background:#0b082966}
+:root #story-finale{--room:min(90dvh,calc(var(--dlg-height) - 2px))}
+:root #game-guide{--guide-pad:var(--dlg-pad);width:40rem}
+:root #card-looks{--gutter:var(--dlg-pad);width:35rem}
+:root #seats{--inset:var(--dlg-pad);width:30rem}
+:root #workshop-dialog[open]{--wk-pad:var(--dlg-pad)}
+:root #simulator-dialog{--sim-pad:var(--dlg-pad)}
+:root #sources-dialog{--src-pad:var(--dlg-pad)}
+:root #table-size{--control:var(--dlg-control);width:min(23rem,var(--dlg-width))}
+:root dialog.park-roster{width:26rem}
+:root dialog.re-dialog{width:25rem}
+
+/* A single confirmation surface, including save recovery and room switches. */
+#room-exit{
+ width:31rem;container:exit / inline-size;padding:var(--dlg-pad);
+ overflow:auto;text-align:start;overflow-wrap:anywhere
+}
+#room-exit[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dlg-gap)}
+#room-exit header{display:flex;align-items:center;gap:.8rem}
+#room-exit .glyph{
+ width:var(--dlg-control);height:var(--dlg-control);
+ color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,var(--surface))
+}
+#room-exit .glyph .ico{width:1.35rem;height:1.35rem}
+#room-exit .exit-message{display:grid;gap:.55rem;color:var(--muted);line-height:1.5;text-wrap:pretty}
+#room-exit .exit-message h3{color:var(--ink);font-size:1rem}
+#room-exit .btn{min-height:var(--dlg-control);width:100%;margin:0;padding:.6rem .72rem;border-radius:.82rem;line-height:1.28}
+#room-exit .exit-home{justify-content:start;padding:.8rem 1rem;gap:.8rem;text-align:start;color:var(--accent);background:var(--tint);border-color:transparent}
+#room-exit .exit-home small{display:block;color:var(--ink);font-weight:450;margin-top:.17rem}
+#room-exit .exit-home>.ico{width:1.35rem;height:1.35rem}
+#room-exit .exit-error{color:var(--danger);font-size:.92rem}
+#room-exit .exit-error:empty{display:none}
+#room-exit[open]:has(.save-receipt){gap:clamp(8px,1.1dvh,var(--dlg-gap))}
+#room-exit .room-exit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+#room-exit .btn.danger{background:var(--danger);color:var(--surface);border-color:transparent}
+@container exit (max-width:22rem){
+ #room-exit .save-receipt{padding:.6rem;gap:4px}
+ #room-exit .save-receipt~.exit-home{padding:.55rem .72rem;gap:.55rem}
+ #room-exit .room-exit-actions{grid-template-columns:minmax(0,1fr);gap:8px}
+}
+@media(max-height:27rem){
+ #room-exit .exit-home{padding-block:.55rem}
+}
+
+/* Heading and dismissal. Photo tools have an extra reset action and a
+   compact landscape layout. Results keep their own illustrated headings. */
+:root dialog:is(#game-guide,#seats,#sources-dialog,#simulator-dialog,#card-looks,#workshop-dialog,.ex-dialog)>header,
+:root dialog:is(#passport-dialog,#problem-dialog,.park-roster)>div>header{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:12px;padding:var(--dlg-bar) var(--dlg-pad);
+ background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink)
+}
+:root dialog:is(#game-guide,#sources-dialog,#simulator-dialog,.ex-dialog)>header,
+:root dialog:is(#passport-dialog,#problem-dialog,.park-roster)>div>header{
+ position:sticky;top:0;z-index:3
+}
+:root dialog:is(#passport-dialog,#problem-dialog,.park-roster)>div{
+ padding:0 var(--dlg-pad) var(--dlg-pad)
+}
+:root dialog:is(#passport-dialog,#problem-dialog,.park-roster)>div>header{
+ margin-inline:calc(-1 * var(--dlg-pad))
+}
+:root dialog:is(#passport-dialog,#problem-dialog,.park-roster)>div>header h2,
+:root dialog:not(#dk-gallery) header :is(h2,#guide-heading),
+:root dialog:is(.host-dialog,.outage,.re-dialog,.wk-confirm,#ts-write-dialog,#profile-dialog,#pack-update) :is(h2,h3){
+ font-size:var(--dlg-title);font-weight:730;line-height:1.22;letter-spacing:-.025em;
+ overflow-wrap:anywhere;min-width:0;text-wrap:pretty
+}
+:root dialog:not(#rp-results,#library-drawer) header :is(.btn.round,[data-pe=close],[data-park=close],.wk-icon){
+ position:static;display:inline-grid;place-items:center;
+ width:var(--dlg-control);height:var(--dlg-control);min-width:var(--dlg-control);min-height:var(--dlg-control);
+ padding:0;border-radius:13px;border:1px solid transparent;
+ color:var(--ink);background:var(--soft);box-shadow:none
+}
+:root dialog:not(#rp-results,#library-drawer) header :is(.btn.round,[data-pe=close],[data-park=close],.wk-icon) .ico{
+ width:clamp(19px,1.2rem,24px);height:auto;aspect-ratio:1
+}
+:root dialog:not(#rp-results,#library-drawer) header :is(.btn.round,[data-pe=close],[data-park=close],.wk-icon):hover{
+ background:var(--tint);color:var(--accent);border-color:var(--line)
+}
+:root #seats .roster-cover{min-height:0}
+#seats .roster-cover .art{display:none}
+#seats .roster-cover>div{max-width:100%;color:var(--ink);text-shadow:none}
+#seats .roster-cover>div span{color:var(--muted);margin-bottom:3px}
+#seats .roster-body{padding-block:var(--dlg-gap)}
+#seats footer{padding:var(--dlg-bar) var(--inset);border-top:1px solid var(--line)}
+/* Align passing the device and skipping a turn in the same column.
+   The seat can have both actions, or neither when the player is a bot. */
+:root #seats .roster .people{display:block;gap:0;border:1px solid var(--line)}
+:root #seats .roster .people .person{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+ gap:8px;align-items:center;padding:12px;border:0;border-radius:0
+}
+#seats .roster .people{overflow:clip}
+:root #seats .roster .people .person+.person{border-top:1px solid var(--line)}
+#seats .person>.seat-status{grid-column:3}
+#seats .person>.seat-label:last-child{grid-column:2/-1}
+#seats .roster .person>.btn{grid-column:4;width:11.5rem;min-height:var(--dlg-control);padding-inline:6px;gap:6px}
+@container (max-width:26rem){
+ #seats .roster .person>.btn{grid-column:1/-1;width:100%}
+ #seats .roster .person>.seat-label:not(:has(+.seat-status)){grid-column:2/-1}
+}
+:root .ex-dialog .ex-content{padding:var(--dlg-gap) var(--dlg-pad) var(--dlg-pad)}
+:root #card-looks .look-body{padding-block:var(--dlg-gap)}
+:root #card-looks .look-bottom{padding-block:var(--dlg-bar)}
+:root #card-looks .look-preview .cl-card{width:min(21%,5.5rem,15dvh)}
+:root #card-looks :is(.look-upload .btn,footer .btn,select){min-height:var(--dlg-control)}
+:root #room-chat{padding:var(--dlg-pad);padding-top:var(--dlg-bar)}
+
+/* Confirmation prompts retain explicit cancel/return actions. */
+:root dialog:is(.host-dialog,.outage,.re-dialog,.wk-confirm,#ts-write-dialog,#profile-dialog,#pack-update){
+ padding:var(--dlg-pad);overflow:auto
+}
+:root dialog:is(.host-dialog,.outage,.re-dialog,#profile-dialog,#pack-update)>.stack,
+:root dialog:is(.wk-confirm,#ts-write-dialog)[open]{gap:var(--dlg-gap)}
+:root dialog:is(.host-dialog,.outage,.re-dialog,.wk-confirm,#ts-write-dialog,#profile-dialog,#pack-update) .btn{
+ min-height:max(46px,var(--dlg-control));padding-inline:10px;border-radius:13px;overflow-wrap:normal
+}
+:root dialog:is(.wk-confirm,.re-dialog,#ts-write-dialog,#skip-choice) :is(.wk-pair,.actions,.ts-confirm,.disconnect-actions){
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));
+ gap:10px;align-items:stretch
+}
+@media(max-height:710px){
+ :root #table-size{--dlg-control:44px}
+}
+@media(max-height:520px){
+ dialog{--dlg-inset:6px;--dlg-bar:6px;--dlg-gap:10px;--dlg-control:44px;--dlg-pad:14px}
+ :root #seats .roster .people .person{padding-block:5px}
+ :root dialog:is(#game-guide,#sources-dialog,#simulator-dialog,.ex-dialog)>header,
+ :root dialog:is(#passport-dialog,#problem-dialog,.park-roster)>div>header{position:static}
+}
+
