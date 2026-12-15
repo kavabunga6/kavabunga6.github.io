@@ -152,8 +152,12 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
      label(t('Название игры','Game title'),'<input type="text" autocomplete="off" maxlength="64" data-re-field="title" value="'+esc(p.title)+'">')+
      '<div class="re-fields">'+label(t('Кубиков','Dice'),select('count',p.count,[[1,'1'],[2,'2']]))+
        label(t('Граней','Sides'),select('dice',p.dice,dice))+'</div>'+
+     label(t('Финиш','Finish'),select('finishRule',p.finishRule??'reach',[
+       ['reach',t('Дойти или пройти дальше','Reach or pass')],['exact',t('Точный бросок','Exact roll')]]))+
+     small(p.finishRule==='exact'?t('При переборе фишка остаётся на месте. За один шаг до финиша бросают один кубик. Сдвиг до финиша даёт победу.','On an overshoot the token stays put. Roll one die for the last step. A move event to the finish also wins.'):
+       t('Побеждает тот, кто первым дойдёт до финиша или пройдёт дальше.','The first player to reach or pass the finish wins.'))+
      label(t('Описание','Description'),textarea('description',p.description,600,t('Правила и цель игры','Rules and objective')))+
-     small(t('Первая точка — старт, последняя — финиш. Побеждает тот, кто первым дойдёт до финиша или пройдёт дальше.','The first space is the start, the last is the finish. The first player to reach or pass it wins.'))+
+     small(t('Первая точка — старт, последняя — финиш.','The first space is the start, the last is the finish.'))+
      '<div class="re-line">'+small(p.board.image==='demo'?t('Фон из примера','Example board'):p.board.w+' × '+p.board.h+' px')+
        (pts().length?btn('clear',t('Очистить путь','Clear path'),'trash','danger'):'')+'</div>'
  }
@@ -654,7 +658,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    if(key==='clip')return v&&p.clips?.[v]&&setClip(p.clips[v])
    before(picker?'':field)
    switch(key){
-     case 'title':case 'description':p[key]=v;break
+     case 'title':case 'description':case 'finishRule':p[key]=v;break
      case 'playback':pts()[sel].playback=v;break
      case 'dice':case 'count':p[key]=Number(v);break
      case 'mode':{

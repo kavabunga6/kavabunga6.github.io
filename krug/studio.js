@@ -670,7 +670,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
  const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
  const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча','Thousand'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
- const numericSelects=new Set(['stat','variable','amount','value','deckSize','firstLimit','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','difficulty'])
+ const numericSelects=new Set(['stat','variable','amount','value','deckSize','firstLimit','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','bidCap','redeal','golden','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
    return ruleControls('',p,scenarioKeys,{
@@ -702,6 +702,9 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     target:[t('Формат партии','Game length'),{501:t('501 · Короткая','501 · Short'),1001:t('1000 · Полная','1000 · Full')},1001,
       t('Для победы нужно набрать '+(target-1)+' очков.','Reach '+(target-1)+' points to win.')],
     bidStep:[t('Шаг торгов','Bid increment'),{5:t('5 очков','5 points'),10:t('10 очков','10 points')},5],
+    bidCap:[t('Ограничение торгов','Bid limit'),{0:t('Без ограничений','No limit'),1:t('Без марьяжа ≤ 120','120 unless paired'),2:t('120 + марьяжи','120 + marriages')},1],
+    redeal:[t('Пересдача','Redeal'),{0:t('Выключена','Off'),1:t('По запросу','On request')},0],
+    golden:[t('Золотой кон','Golden round'),{0:t('Выключен','Off'),1:t('Первые 3 сдачи','First 3 deals')},0],
     barrelDeals:[t('Раздач на бочке','Deals on the barrel'),{0:t('Без бочки','No barrel'),3:t('3 раздачи','3 deals'),5:t('5 раздач','5 deals')},3],
     bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')},3,
       t('Каждый игрок без взяток получает болт, в том числе заказчик.','Anyone taking no tricks earns a bolt, including the declarer.')],
@@ -768,7 +771,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
       poker:t('Карт на обмен','Draw limit')+' · '+(n.drawLimit??3),
       eights:t('Смена масти','Wild card')+' · '+(n.wild??'8'),
       ochko:t('Цель','Target')+' · '+(n.threshold??21),
-      war:t('Лимит раундов','Round limit')+' · '+(n.limit??60),
+      war:n.endRule==='all'?(n.warGoal==='shed'?t('Избавиться от карт','Shed all cards'):t('Собрать все карты','Collect all cards')):t('Лимит раундов','Round limit')+' · '+(n.limit??60),
       mafia:t('Игроков за мафию','Mafia players')+' · '+(n.mafiaCount==='auto'?t('Авто','Auto'):n.mafiaCount??1)
     }
     return hint[n.rules]

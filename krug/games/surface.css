@@ -876,3 +876,8 @@
  #app .du-table .du-line{grid-template-columns:minmax(0,1fr) 6rem;min-height:4.7rem}
  #app .du-table .pt:not(.pt-many) .du-felt{min-height:calc(2rem + 66px)}
 }
+
+/* Moving cards never reserve space in the table or intercept a tap. */
+body .pt-flight{position:fixed;inset:0 auto auto 0;width:var(--flight-width);height:auto;aspect-ratio:5/7;display:block;pointer-events:none;z-index:90;overflow:hidden;padding:0;border-radius:calc(var(--flight-width)*.065);background:#fffaf0;box-shadow:0 6px 24px #04021966,0 0 0 2px #ffd576}
+body .pt-flight.cl-back{position:fixed;background:repeating-linear-gradient(45deg,#7954d8 0 3px,#5836a5 3px 7px)}
+@media(prefers-reduced-motion:reduce){.pt-flight{display:none!important}}

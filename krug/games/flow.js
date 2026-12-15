@@ -164,6 +164,12 @@
       if(p.presentation==='party'&&((n.seconds!==undefined&&!int(n.seconds,5,600))||
          (n.tip!==undefined&&!str(n.tip,400))))
         return at(n,'Проверьте время и подсказку карточки.','Check the card timer and hint.')
+      if(n.timeoutChoice!==undefined){
+        const scene=responseScene(n,p)
+        if(!n.seconds||!Array.isArray(scene?.options)||!int(n.timeoutChoice,0,scene.options.length-1)||
+            nodes.get(scene.options[n.timeoutChoice]?.next)?.type!=='turn')
+          return at(n,'Для таймера выберите ответ, который сразу передаёт ход.','Choose a timeout answer that passes the turn directly.')
+      }
       const amount=int(n.amount,-999,999)
       const missing=()=>at(n,'Выберите узел для каждого перехода.','Select a destination for every link.')
       if(n.deck!==undefined&&(n.type==='card'||n.type==='effect'&&n.action==='draw'||n.type==='check'&&n.source==='hand')&&
@@ -432,6 +438,16 @@
         // the same clock until a handoff, a new roll or the end of the game.
         if(n.type==='turn'||n.type==='roll'||n.type==='end')delete s.promptSince
         if(n.type==='card'&&n.seconds&&!responseScene(n,p))s.promptSince??=Date.now()
+        // A spoken answer may be judged just after the bell. If that answer
+        // would deal another prompt on the same expired clock, do not show it.
+        if(n.timeoutChoice!==undefined&&s.promptSince!=null&&Date.now()-s.promptSince>=n.seconds*1000){
+          const hand=s.seats[s.turn].hand
+          if(hand.length===1&&matches(p,n,hand[0])){
+            returnPrompt(s,hand)
+            next=responseScene(n,p).options[n.timeoutChoice].next
+            continue
+          }
+        }
       }
       if(n.type==='turn'){
         const idx=(players.findIndex(x=>x.id===s.turn)+1)%players.length
@@ -579,6 +595,11 @@
   function awaitingStart(s,n,p){
     return s.promptSince==null&&n.seconds&&responseScene(n,p)
   }
+  function returnPrompt(s,hand){
+    const ref=hand.pop()
+    const pile=s.decks?s.decks[ref[0]]:s
+    pile.draw.unshift(ref)
+  }
   // Find a single unambiguous handoff without running any skipped actions.
   // Never pick a story branch, resolve a table or decide for the whole group.
   function skipTarget(s,id,players,p){
@@ -621,9 +642,7 @@
       // An unjudged word must not appear in the public discard pile or log.
       const n=node(s,p),hand=s.seats[id].hand
       if(responseScene(n,p)&&hand.length===1&&matches(p,n,hand[0])){
-        const ref=hand.pop()
-        const pile=s.decks?s.decks[ref[0]]:s
-        pile.draw.unshift(ref)
+        returnPrompt(s,hand)
       }
       // Some packs end every turn by clearing an encore flag. Only carry out
       // a mandatory flag reset, never score, draw or apply a missed challenge.
@@ -807,7 +826,11 @@
       if(active&&transfer(s,n,players,p)?.blocked)shown.blocked=true
     }
     if(n.type==='card'||n.type==='roll')shown.stat=n.stat
-    if(n.type==='roll'){shown.expr=n.expr;shown.amount=n.amount+(p.difficulty??0)}
+    if(n.type==='roll'){
+      shown.expr=n.expr
+      shown.amount=n.amount+(p.difficulty??0)
+      shown.text=n.text.replaceAll('{{target}}',String(shown.amount))
+    }
     const seats=players.map(pl=>{
       const seat=s.seats[pl.id],r=role(s,p,pl.id)
       const out={id:pl.id,stats:seat.stats.slice(),cell:seat.cell,hand:seat.hand.length}

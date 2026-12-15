@@ -43,7 +43,9 @@
     }
     if(lowest===13)first=players[Math.floor(Math.random()*players.length)].id
     const firstLimit=n.firstLimit===6?6:5,throwIn=n.throwIn==='neighbours'?'neighbours':'all'
-    const s={trump,deckSize,handSize,firstLimit,throwIn,stock,hands,table:[],discard:[],winners:[],done:false,round:0,last:null}
+    const opening=n.opening==='left'?'left':'trump'
+    if(opening==='left')first=players[0].id
+    const s={trump,deckSize,handSize,firstLimit,throwIn,opening,stock,hands,table:[],discard:[],winners:[],done:false,round:0,last:null}
     if(!stock.length)s.shown=bottom
     startBout(s,first)
     return s
@@ -162,7 +164,7 @@
     const sort=c=>(suit(c)===s.trump?4:suit(c))*13+rank(c)
     return {
       lead:s.lead,guard:s.guard,turn:s.turn,phase:s.phase,round:s.round,limit:s.limit,
-      firstLimit:s.firstLimit??6,throwIn:s.throwIn??'all',shown:s.shown??null,
+      firstLimit:s.firstLimit??6,throwIn:s.throwIn??'all',opening:s.opening??'trump',shown:s.shown??null,
       stock:s.stock.length,bottom:s.stock[0]??null,trump:s.trump,discard:s.discard.length,
       counts:Object.fromEntries(Object.entries(s.hands).map(([k,v])=>[k,v.length])),
       table:s.table.map(p=>({...p})),taking:s.taking,handSize:s.handSize,deckSize:s.deckSize??36,
@@ -221,8 +223,11 @@
       (v.hand.length?'<div class="du-hand" role="group" aria-label="'+t('Ваши карты','Your hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div>':'')+
 
       '<details class="kc-info" data-draft="du-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary><p>'+
-      t('В колоде '+v.deckSize+' карт. Первым ходит владелец младшего козыря, при отсутствии козырей на руках решает жребий. Можно зайти с любой карты. Старшая карта той же масти бьёт младшую, козырь бьёт любую другую масть.',
-        'The deck has '+v.deckSize+' cards. The lowest trump holder leads, or a random player if nobody holds a trump. Lead any card. Cover with a higher card of the same suit or trump a plain suit.')+'</p><p>'+
+      t('В колоде '+v.deckSize+' карт. ','The deck has '+v.deckSize+' cards. ')+
+      (v.opening==='left'?t('Первым ходит сосед слева от сдающего. Сдающий занимает последнее место. ','The last seat deals. The player to the dealer’s left leads. '):
+        t('Первым ходит владелец младшего козыря, при отсутствии козырей на руках решает жребий. ','The lowest trump holder leads, or a random player if nobody holds a trump. '))+
+      t('Можно зайти с любой карты. Старшая карта той же масти бьёт младшую, козырь бьёт любую другую масть.',
+        'Lead any card. Cover with a higher card of the same suit or trump a plain suit.')+'</p><p>'+
       (v.throwIn==='neighbours'?t('Подкидывают только соседи отбивающегося. ','Only the two neighbours of the defender may throw in. '):t('Подкидывать могут все, кроме отбивающегося. ','Anyone except the defender may throw in. '))+
       t('Первым подкидывает тот, кто зашёл. Кладите по одной карте того достоинства, которое уже есть на столе, в том числе после решения взять. В первый заход до '+v.firstLimit+' карт вместе с первой, затем до 6. Предел также зависит от числа карт у отбивающегося в начале захода.',
         'The player who led has priority. Add one card at a time, matching any rank on the table, even after a pickup is announced. Including the lead, the first bout allows up to '+v.firstLimit+' cards and later bouts up to 6, always limited by the defender’s starting hand.')+'</p><p>'+

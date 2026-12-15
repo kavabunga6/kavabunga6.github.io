@@ -4,6 +4,7 @@
 // Older built-in games used the format ID in both titles. Do not edit the saved graph.
 window.thousandTitle=title=>title==='Тысяча · 1001'?'Тысяча':title==='Thousand · 1001'?'Thousand':title
 window.standardMatch=(()=>{
+ const warDescriptions=['Сравнивайте карты по старшинству. Шестёрка бьёт туза. При равенстве начинается спор.','Compare ranks. Six beats ace. A tie starts a war.']
  function signature(pack){
   const [first,...rest]=pack.nodes,opening={...first}
   for(const key of TableNode.optionKeys(first.rules))delete opening[key]
@@ -11,6 +12,11 @@ window.standardMatch=(()=>{
   const game={...pack,nodes:[opening,...rest]}
   if(opening.rules==='thousand'&&game.title===opening.title){
    game.title=opening.title=window.thousandTitle(game.title)
+  }
+  if(opening.rules==='war'&&game.description===opening.text){
+   const old=['Соберите все 36 карт. Шестёрка бьёт туза, при равенстве открывают ещё по карте.','Collect all 36 cards. Six beats ace. On a tie, turn up another card each.']
+   const index=old.indexOf(game.description)
+   if(index!==-1)game.description=opening.text=warDescriptions[index]
   }
   delete game.meta
   delete game.achievements
@@ -39,7 +45,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
    if(!legacy){
      options={...options,...window.TableNode?.standardOptions[key]}
      desc=({
-       war:t('Соберите все 36 карт. Шестёрка бьёт туза, при равенстве открывают ещё по карте.','Collect all 36 cards. Six beats ace. On a tie, turn up another card each.'),
+       war:t('Сравнивайте карты по старшинству. Шестёрка бьёт туза. При равенстве начинается спор.','Compare ranks. Six beats ace. A tie starts a war.'),
        ochko:t('Наберите 21 без перебора. Против банкира два туза или пять фигур сразу дают победу. При равном счёте выигрывает банкир.','Aim for 21 without going over. Against the banker, two aces or five face cards win outright. The banker wins ties.'),
        eights:t('Сбросьте все карты, играя в масть или по достоинству. Восьмёрка меняет масть. При доборе по выбору можно взять карту вместо хода.','Shed your hand by matching suit or rank. An eight changes the suit. Optional drawing lets you draw instead of playing.'),
        poker:t('Соберите лучшую пятёрку за один обмен. Играйте с двумя кругами торгов на фишки или без ставок.','Build the best five-card hand in one draw. Play two betting rounds with chips or skip betting.'),

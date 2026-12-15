@@ -55,15 +55,19 @@
   }
 
   const ranks=['9','J','Q','K','10','A'],suits=['♣','♦','♠','♥'],values=[0,2,3,4,10,11],bonuses=[60,80,40,100]
-  function rules(t,target,{bidStep=5,barrelDeals=3,bolts=0,writeOff,reset555,mustBeat=0,firstMeld=0,aceMeld=1}={}){
+  function rules(t,target,{bidStep=5,barrelDeals=3,bolts=0,writeOff,reset555,mustBeat=0,firstMeld=0,aceMeld=1,bidCap=0,redeal=0,golden=0}={}){
     const goal=target-1,barrel=goal-120
     return [
       t('Цель','Goal'),
       t('Наберите '+goal+' очков. '+(target===501?'В короткой партии победителю записывают 501. ':'')+'Играют трое. Каждому раздают по семь карт, ещё три кладут в прикуп.',
         'Reach '+goal+' points to win. '+(target===501?'A short game win is recorded as 501. ':'')+'Three players get seven cards each. The remaining three cards form the kitty.'),
       t('Торги','Bidding'),
-      t('Первый игрок автоматически ставит 100. В каждой раздаче первым становится следующий по кругу. Повышайте ставку с шагом '+bidStep+' или пасуйте до конца торгов. Сумму выбираете сами, карты в руке её не ограничивают.',
-        'The opening bid of 100 rotates each deal. Raise in steps of '+bidStep+' or pass for the rest of the auction. You choose the amount regardless of the cards in your hand.'),
+      t('Первый игрок автоматически ставит 100. В каждой раздаче первым становится следующий по кругу. Повышайте ставку с шагом '+bidStep+' или пасуйте до конца торгов.',
+        'The opening bid of 100 rotates each deal. Raise in steps of '+bidStep+' or pass for the rest of the auction.')+
+        (bidCap===2?t(' Потолок ставки — 120 плюс стоимость марьяжей на руках.',' The bid limit is 120 plus your marriages.'):
+         bidCap?t(' Без марьяжа ставка не может превышать 120.',' You need a marriage to bid above 120.'):t(' Можно торговаться без ограничений.',' There is no bid limit.'))+
+        (bidCap&&aceMeld?t(' Четыре туза считаются марьяжем.',' Four aces count as a marriage.'):'')+
+        t(' Ограничение не касается заказа после прикупа.',' The limit does not apply to the final contract.'),
       t('Прикуп и заказ','Kitty and contract'),
       t('После двух пасов победитель торгов забирает прикуп и отдаёт каждому сопернику по одной карте втайне от другого. Затем оставляет свою ставку или повышает её. Это заказ. Заказчик ходит первым. При ставке 100 прикуп виден только ему.',
         'After two players pass, the high bidder takes the kitty and gives one card privately to each opponent. They keep or raise their bid to set the contract and lead the first trick. On a bid of 100 only the winner sees the kitty.'),
@@ -90,7 +94,9 @@
       (barrelDeals?t('При результате от '+barrel+' до '+(goal-1)+' счёт фиксируется на '+barrel+'. Нужно выполнить заказ от 120 за '+barrelDeals+(barrelDeals===3?' раздачи.':' раздач.')+' Провал своего заказа сразу снимает с бочки с потерей суммы заказа. Если время вышло, снимают 120. Можно перескочить бочку и сразу набрать '+goal+'.',
         'A total from '+barrel+' to '+(goal-1)+' stays at '+barrel+'. You have '+barrelDeals+' deals to make a contract of at least 120. Failing your own contract immediately costs its value and takes you off the barrel. If time runs out you lose 120. Reaching '+goal+' directly skips the barrel.'):t('Играем без бочки.','No barrel rule.'))+
         (barrelDeals&&writeOff!==undefined?t(' На бочке одно место. Если его занимает другой игрок, прежний теряет 120 очков.','Only one player can hold the barrel. A new entrant displaces the previous holder at a cost of 120 points.'):'')+
-        (bolts?(writeOff===undefined?t(' Соперник заказчика без взяток получает болт.',' A defender with no tricks gets a bolt.'):t(' Каждый игрок без взяток получает болт, в том числе заказчик.',' Anyone taking no tricks receives a bolt, including the declarer.'))+t(' За каждые три болта снимают 120 очков.',' Every three bolts cost 120 points.'):t(' За отсутствие взяток штрафа нет.',' There is no penalty for taking no tricks.'))
+        (bolts?(writeOff===undefined?t(' Соперник заказчика без взяток получает болт.',' A defender with no tricks gets a bolt.'):t(' Каждый игрок без взяток получает болт, в том числе заказчик.',' Anyone taking no tricks receives a bolt, including the declarer.'))+t(' За каждые три болта снимают 120 очков.',' Every three bolts cost 120 points.'):t(' За отсутствие взяток штрафа нет.',' There is no penalty for taking no tricks.')),
+      ...(redeal?[t('Пересдача','Redeal'),t('При первом решении можно пересдать руку дешевле 13 очков, с тремя девятками или четырьмя валетами. До взятия прикупа можно пересдать прикуп дешевле 5 очков, с двумя девятками или тремя валетами. Счёт и очередь сохраняются.','On your first decision, redeal a hand worth under 13, with three nines or four jacks. Before pickup you may redeal a kitty worth under 5, with two nines or three jacks. Scores and opening seat stay the same.')]:[]),
+      ...(golden?[t('Золотой кон','Golden round'),t('В первых трёх раздачах каждый по очереди играет на 120 без торгов и росписи. Очки, штрафы и болты удваиваются. Если все три заказа сорваны, счёт и болты обнуляются.','In the first three deals each player takes a turn at 120 without bidding or write-offs. Scores, penalties and bolts count double. If all three contracts fail, scores and bolts reset.')]:[])
     ]
   }
 
@@ -151,6 +157,8 @@
         t('Нужно ответить в масть. Сыграйте ','Follow suit. Play ')+suitNames[Math.floor(first/6)]+'.':
         t('Нет масти. Сыграйте козырь ','Play a trump, ')+suits[v.trump]+'.'
     }
+    const incoming=Number.isInteger(v.received)&&v.hand.includes(v.received)?v.received:null
+    const receipt=incoming==null?'':t('Получено ','Received ')+ranks[incoming%6]+suits[Math.floor(incoming/6)]
     function card(c,owned=false){
       const k=Math.floor(c/6),r=c%6
       const choosing=owned&&mine&&(give||play)
@@ -159,9 +167,10 @@
       const tag=clickable?'button':'span'
       const attr=clickable?' type="button" data-tcard="'+c+'" '+(allowed?data({kind:give?'give':'play',card:c,...(declaring?{declare:true}:{})}):reject(badCard(c))):''
       const picked=owned&&give&&mine&&v.talon.includes(c)
-      const color=(picked?' ts-picked':'')+(k%2?' red':'')+(choosing&&hints?(allowed?' cl-play':' cl-blocked'):'')
-      const title=ranks[r]+' '+suitNames[k]+' · '+t('Очки','Points')+' '+values[r]+(picked?t(' · Из прикупа',' · From the kitty'):'')
-      return '<'+tag+attr+' class="cl-card'+color+'" aria-label="'+title+'">'+
+      const got=owned&&incoming===c
+      const color=(got?' ts-received':'')+(picked?' ts-picked':'')+(k%2?' red':'')+(choosing&&hints?(allowed?' cl-play':' cl-blocked'):'')
+      const title=(got?receipt+' · ':'')+ranks[r]+' '+suitNames[k]+' · '+t('Очки','Points')+' '+values[r]+(picked?t(' · Из прикупа',' · From the kitty'):'')
+      return '<'+tag+attr+(got?' data-from="'+e(v.declarer)+'"':'')+' class="cl-card'+color+'" aria-label="'+title+'">'+
         (window.PlaySurface?.face(ranks[r],k)||ranks[r]+suits[k])+'</'+tag+'>'
     }
     const role=ready?t('Ведущий','Host'):bid?t('Торгуется','Bidding'):pickup?t('Берёт прикуп','Taking kitty'):give?t('Передаёт','Passing'):order?t('Заказывает','Deciding'):
@@ -188,17 +197,19 @@
     if(pickup&&mine)status=v.first===id&&v.bid===100?
       t('Ставка 100 — автоматически. Оба соперника спасовали.','Automatic bid of 100. Both opponents passed.'):
       t('Оба соперника спасовали. Прикуп ваш.','Both opponents passed. The kitty is yours.')
+    if(v.golden&&(ready||pickup))status=t('Золотой кон · заказ 120, очки ×2','Golden round · 120 contract, points ×2')
     let actions=''
     if(mine&&(bid||order)){
       const kind=bid?'bid':'contract',min=v.bid+(bid?step:0)
       const adjust=dir=>'<button type="button" class="btn" data-ts-step="'+dir+'" aria-label="'+
         (dir>0?t('Увеличить на ','Increase by '):t('Уменьшить на ','Decrease by '))+step+'">'+icon(dir>0?'plus':'minus')+'</button>'
       const label=bid?t('Ставка','Bid'):t('Заказ','Contract')
-      actions='<form class="ts-amount" '+data({kind})+'>'+adjust(-1)+
-        '<input type="number" inputmode="numeric" name="value" required autocomplete="off" min="'+min+'" step="'+step+'" value="'+min+
+      const cap=bid&&Number.isInteger(v.maxBid)?v.maxBid:null
+      if(cap==null||min<=cap)actions='<form class="ts-amount" '+data({kind})+'>'+adjust(-1)+
+        '<input type="number" inputmode="numeric" name="value" required autocomplete="off" '+(cap==null?'':'max="'+cap+'" ')+'min="'+min+'" step="'+step+'" value="'+min+
         '" data-draft="ts-'+kind+'-'+v.number+'-'+min+'" aria-label="'+label+t(', минимум ',', minimum ')+min+t(', шаг ',', step ')+step+'">'+
         adjust(1)+'<button type="submit" class="btn primary ts-key">'+(bid?t('Ставлю','Bid'):t('Заказать','Confirm'))+'</button></form>'
-      if(bid)actions+=button({kind:'pass'},t('Пас','Pass'))
+      if(bid)actions+=button({kind:'pass'},t('Пас','Pass'),!actions)
     }
     if(mine&&lead&&v.pending==null&&v.pairs.length){
       const attrs='data-local="tsDeclare" data-value="'+(declaring?'':marker)+'"'
@@ -216,7 +227,7 @@
     if(result&&mine)actions=button({kind:'next'},t('Следующая сдача','Next deal')+icon('arrow'),true)
 
     const total=t('Итого','Total'),deal=t('Раздача ','Deal ')+v.number
-    const caption=bid?t('Торги','Bidding'):pickup?t('Торги выиграны','Auction won'):give?t('Прикуп взят','Kitty taken'):order?t('Заказ','Contract'):deal
+    const caption=v.golden?t('Золотой кон ×2','Golden round ×2'):bid?t('Торги','Bidding'):pickup?t('Торги выиграны','Auction won'):give?t('Прикуп взят','Kitty taken'):order?t('Заказ','Contract'):deal
     const ownContract=result&&v.declarer===id
     const call=ownContract?'<span class="ts-call">'+icon('crown')+'<span>'+t('Ваш заказ','Your contract')+'</span></span>':''
     const trump=v.trump==null?t('Без козыря','No trump'):t('Козырь ','Trump ')+suitMark(v.trump)
@@ -239,7 +250,7 @@
       if(result)values.push(signed(v.result.delta[k]))
       return {notes,values:[...values,number(v.total[k])]}
     },result)
-    const mayWrite=mine&&!declaring&&v.rules?.writeOff&&v.declarer===id&&(order||lead&&!v.last&&v.pending==null)
+    const mayWrite=!v.golden&&mine&&!declaring&&v.rules?.writeOff&&v.declarer===id&&(order||lead&&!v.last&&v.pending==null)
     const write=mayWrite?'<button type="button" class="btn ts-write" data-ts-write="'+contract+'" aria-haspopup="dialog" aria-controls="ts-write-dialog">'+t('Роспись','Write off')+'</button>':''
     const writeDialog=mayWrite?'<dialog id="ts-write-dialog" aria-labelledby="ts-write-title" aria-describedby="ts-write-desc">'+
       '<h2 id="ts-write-title">'+t('Расписать игру?','Write off this deal?')+'</h2>'+
@@ -263,14 +274,14 @@
         note=status
       }else note=t('Забирает прикуп · ','Taking the kitty · ')+you(v.declarer)
     }else if(give){
-      if(mine){
+      if(mine||!v.talon.length){
         const recipient=players.find(p=>p.id===v.recipient)
-        const step=v.hand.length===10?1:2
+        const step=v.counts[v.declarer]===10?1:2
         lane='<div class="ts-give"><span class="ts-give-step">'+step+' / 2</span>'+
           '<div class="ts-who">'+(window.PlaySurface?.avatar?.(recipient)||'')+
           '<span><small>'+t('Карту получает','Receiving a card')+'</small><bdi>'+name(v.recipient)+'</bdi></span></div></div>'
       }else{
-        lane=!v.talon.length?t('Закрытый прикуп','Private kitty'):'<div class="ts-history"><small>'+t('В прикупе были','Original kitty')+'</small><div>'+
+        lane='<div class="ts-history"><small>'+t('В прикупе были','Original kitty')+'</small><div>'+
           v.talon.map(c=>'<b>'+ranks[c%6]+suitMark(Math.floor(c/6))+'</b>').join('')+'</div></div>'
         note=t('Карту получает ','Receiving · ')+you(v.recipient)
       }
@@ -307,10 +318,16 @@
         '<div><span>'+t('За раздачу','This deal')+'</span><b class="'+(delta>0?'positive':delta<0?'negative':'')+'">'+change+'</b></div>'+
         '<div><span>'+total+'</span><b>'+balance+'</b></div></div><small>'+e(reason)+'</small></div>'
     }
+    if(bid&&mine&&Number.isInteger(v.maxBid))note=v.maxBid===120?
+      t('Без марьяжа можно ставить до 120','Without a marriage you may bid up to 120'):
+      t('Предел ставки · ','Bid limit · ')+v.maxBid
+    if(v.result?.goldenReset)note=t('Три неудачи · счёт обнулён','Three missed contracts · scores reset')
+    if(v.redeal&&mine)note=button({kind:'redeal'},v.redeal==='hand'?t('Пересдать руку','Redeal hand'):t('Пересдать прикуп','Redeal kitty'))
     const center='<div class="cl-center ts-center">'+lane+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const table=ui.table?ui.table({seats,turn:result?null:v.turn,meta,center}):'<div class="cl-mat">'+meta+center+'</div>'
     // Keep the seat's footprint until the other two players finish the last trick.
-    const hand=!result?'<div class="cl-pocket"><h3'+(!play&&!(give&&mine)?' class="pt-hand-label"':'')+'>'+icon('cards')+t('Мои карты','My hand')+
+    const hand=!result?'<div class="cl-pocket"><h3'+(!play&&!receipt&&!(give&&mine)?' class="pt-hand-label"':'')+'>'+icon('cards')+t('Мои карты','My hand')+
+      (receipt?'<span class="ts-receipt" role="status">'+receipt+'</span>':'')+
       (give&&mine?'<span class="ts-legend">'+t('Из прикупа','From the kitty')+'</span>':'')+
       (play?'<span class="ts-hand-score">'+t('Очки ','Points ')+number(v.score[id])+'</span>':'')+'</h3><div class="cl-hand"'+(!v.hand.length?' data-fan style="--fan-steps:1"':'')+' role="group" aria-label="'+t('Мои карты','My hand')+'">'+
       v.hand.map(c=>card(c,true)).join('')+'</div></div>':''
@@ -319,7 +336,7 @@
     const board=result?table+(actions?'<div class="ts-next">'+actions+'</div>':'')+
       '<details class="panel ts-breakdown" data-draft="thousand-score-'+v.number+'"><summary>'+icon('cards')+t('Подсчёт очков','Score breakdown')+'</summary><div>'+scores+'<small>'+explanation+'</small></div></details>':
       '<div class="cl-head"><strong role="status">'+status+'</strong>'+((actions||write)?'<div class="ts-actions'+actionClass+'">'+actions+write+'</div>':'')+'</div>'+table+hand+scores
-    return '<section class="cl-game ts-game'+(result?' ts-recap':'')+'">'+board+
+    return '<section class="cl-game ts-game'+(result?' ts-recap':'')+'" data-phase="'+v.phase+'">'+board+
       '<details class="panel ts-help" data-draft="thousand-rules"><summary>'+icon('book')+(result?t('Правила','Rules'):t('Правила и подсчёт очков','Rules and scoring'))+
       '</summary>'+help.map((line,i)=>(i%2?'<p>'+line+'</p>':'<h4>'+line+'</h4>')+
        (i===9?'<div class="ts-bonuses">'+suits.map((_,k)=>'<span>'+pair(k)+'</span>').join('')+(aces?'<span class="ts-aces">'+pair('aces')+'</span>':'')+'</div>':'')).join('')+'</details></section>'+writeDialog

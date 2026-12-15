@@ -51,6 +51,8 @@
     const s={type,ids,hands,deck,turn:ids[0],done:false,winners:[],last:null}
     if(type==='war'){
       Object.assign(s,{round:0,limit:n.endRule==='all'?0:n.limit??60,pot:[],face:[]})
+      s.warGoal=n.warGoal==='shed'?'shed':'collect'
+      s.warTie=n.warTie==='down'?'down':'open'
       if(!s.limit)s.cycle={key:warKey(s),distance:0,span:1}
     }
     if(type==='ochko'){
@@ -62,6 +64,7 @@
     if(type==='eights'){
       s.wild=n.wild??'8'
       s.freeDraw=n.drawRule==='choice'
+      s.untilDraw=n.drawRule==='until'
       const first=s.freeDraw?0:deck.findIndex(c=>rank(c)!==s.wild)
       s.discards=deck.splice(first,1)
       Object.assign(s,{suit:suit(top(s)),choosing:false,passes:0})
@@ -103,6 +106,13 @@
       if(s.hands[l].length!==s.hands[r].length)winner=s.hands[l].length?l:r
     }
     s.last={move:winner?'won':'tie',id:winner,count:s.pot.length}
+    // In a closed dispute both players stake a hidden card, preserving
+    // at least one card per seat for the next comparison.
+    if(!winner&&s.warTie==='down'&&s.hands[l].length>=2&&s.hands[r].length>=2){
+      s.pot.push(s.hands[l].shift(),s.hands[r].shift())
+      s.last.down=true
+      s.last.count=s.pot.length
+    }
     // In a full game the winner's card goes first. A fixed seat order
     // artificially favours one side and produces many more loops.
     if(winner&&!s.limit){
@@ -111,7 +121,7 @@
       s.pot=[]
     }else if(winner)s.hands[winner].push(...s.pot.splice(0))
     s.turn=l
-    if(s.ids.some(k=>!s.hands[k].length)||(s.limit&&s.round>=s.limit&&winner))results(s,k=>s.hands[k].length)
+    if(s.ids.some(k=>!s.hands[k].length)||(s.limit&&s.round>=s.limit&&winner))results(s,k=>(s.warGoal==='shed'?-1:1)*s.hands[k].length)
     else if(winner&&s.cycle)repeatWar(s)
     return true
   }
@@ -183,12 +193,19 @@
         if(++s.passes===s.ids.length)results(s,k=>-penalty(s,k))
       }else{
         if(a.move!=='draw'||(match&&!s.freeDraw))return false
-        if(!s.deck.length)s.deck=shuffle(s.discards.splice(0,s.discards.length-1))
-        hand.push(s.deck.pop())
+        // Draw to a match in one action. No intermediate positions need
+        // to expose the new cards to another seat or a shared display.
+        const before=hand.length
+        do{
+          if(!s.deck.length)s.deck=shuffle(s.discards.splice(0,s.discards.length-1))
+          hand.push(s.deck.pop())
+        }while(s.untilDraw&&!fits(s,hand.at(-1))&&mustDraw(s)==='draw')
         s.passes=0
-        if(!s.freeDraw&&legal(s,id).length){s.last={move:'again',id};return true}
+        const again=!s.freeDraw&&fits(s,hand.at(-1))
+        s.last={move:again?'again':'draw',id,count:hand.length-before}
+        if(again)return true
       }
-      s.last={move:a.move,id}
+      if(a.move==='pass')s.last={move:a.move,id}
     }
     s.turn=next(s)
     return true
@@ -243,7 +260,8 @@
     const play=can(s,id)
     const base={type:s.type,done:s.done,turn:s.turn,can:play,winners:s.winners.slice(),last:s.last&&{...s.last},
       seats:s.ids.map(k=>({id:k,count:s.hands[k].length}))}
-    if(s.type==='war')return {...base,round:s.round,limit:s.limit,face:s.face.slice(),pot:s.pot.length,repetition:!!s.repetition}
+    if(s.type==='war')return {...base,round:s.round,limit:s.limit,face:s.face.slice(),pot:s.pot.length,repetition:!!s.repetition,
+      warGoal:s.warGoal||'collect',warTie:s.warTie||'open'}
     const hand=s.hands[id].slice()
     if(s.type==='ochko'){
       if(base.last?.duel)base.last.duel={...base.last.duel}
@@ -270,7 +288,7 @@
     const allowed=play&&!s.choosing?legal(s,id):[]
     if(s.done)for(const row of base.seats)row.penalty=penalty(s,row.id)
     return {...base,wild:s.wild,card:top(s),suit:s.suit,deck:s.deck.length,hand,allowed,
-      choosing:play&&s.choosing,picking:!!s.choosing,freeDraw:!!s.freeDraw,
+      choosing:play&&s.choosing,picking:!!s.choosing,freeDraw:!!s.freeDraw,untilDraw:!!s.untilDraw,
       draw:play&&!s.choosing&&(!allowed.length||s.freeDraw&&mustDraw(s)==='draw')?mustDraw(s):null}
   }
 
@@ -325,22 +343,31 @@
     let status=v.done?win:picked
     const deck=()=>{
       const pile=tile()+'<span>'+t('Колода · ','Deck · ')+v.deck+'</span>'
-      if(!ochko||!v.can||!v.hit||v.done)return '<div class="cl-pile">'+pile+'</div>'
-      const label=t('Взять карту из колоды','Draw from the deck')
-      return '<button type="button" class="cl-pile cl-draw" aria-label="'+label+'" title="'+label+'" '+data({move:'hit'})+'>'+pile+'</button>'
+      if(!v.can||v.done||!(ochko?v.hit:v.draw==='draw'))return '<div class="cl-pile">'+pile+'</div>'
+      const label=v.untilDraw?t('Добрать до подходящей карты','Draw until playable'):t('Взять карту из колоды','Draw from the deck')
+      return '<button type="button" class="cl-pile cl-draw" aria-label="'+label+'" title="'+label+'" '+data({move:ochko?'hit':'draw'})+'>'+pile+'</button>'
     }
     const row=(body)=>'<div class="cl-rows">'+body+'</div>'
     if(war){
       table='<div class="cl-spread">'+v.seats.map((seat,i)=>'<div class="cl-pile">'+tile(v.face[i])+'<span>'+name(seat.id)+'</span></div>').join('')+'</div>'
       if(v.repetition)note=t('Порядок карт повторился. Ничья.','The same card order recurred. Draw.')
       else if(last?.move==='won')note=name(last.id)+t(' забирает карты · ',' collects · ')+last.count
-      else if(last?.move==='tie')note=v.done?t('Спор остался нерешённым','The pot is unresolved'):t('Спор! Карты остаются на кону.','Tie! The pot carries over.')
-      else if(hints)note=t('Шестёрка бьёт туза.','Six beats ace.')
+      else if(last?.move==='tie')note=v.done?t('Спор остался нерешённым','The pot is unresolved'):
+        last.down?t('Спор! По карте в закрытую. Откройте следующую.','Tie! One card each face down. Flip the next card.'):t('Спор! Карты остаются на кону.','Tie! The pot carries over.')
+      else if(hints)note=v.warGoal==='shed'?t('Цель — остаться без карт.','Try to empty your pile.'):t('Шестёрка бьёт туза.','Six beats ace.')
       if(v.can)actions=btn('flip',t('Открыть карту','Flip a card'),hints?'primary':'')
-      rules=t('По 18 карт каждому. Откройте верхние карты. Старшая забирает кон вниз стопки. Шестёрка бьёт только туза. При равенстве откройте ещё по карте. Если карты кончились в споре, побеждает тот, у кого остались карты. Если у обоих не осталось карт, это ничья.',
-        'Each starts with 18 cards. Flip the top cards. The higher card takes the pot to the bottom of its pile. A six beats only an ace. On a tie flip another pair. Running out during a tie loses the game. If both run out together it is a draw.')+
+      rules=t('По 18 карт каждому. Откройте верхние карты. Старшая забирает кон вниз стопки. Шестёрка бьёт только туза. ',
+        'Each starts with 18 cards. Flip the top cards. The higher card takes the pot to the bottom of its pile. A six beats only an ace. ')+
+        (v.warTie==='down'?t('При равенстве игра кладёт по одной карте в закрытую, затем откройте ещё по карте. Если у кого-то осталась одна карта, спор сразу идёт в открытую. ',
+          'On a tie, one card per player goes face down. Flip the next card each. If either player has just one card left, skip the face-down pair. '):
+          t('При равенстве откройте ещё по карте. ','On a tie, flip another pair. '))+
+        (v.warGoal==='shed'?t('Выигрывает тот, кто первым избавится от всех карт. При лимите раундов выигрывает меньшая стопка.',
+          'Win by losing all your cards first. At the round limit the smaller pile wins.'):
+          t('Выигрывает тот, кто соберёт все карты. При лимите раундов выигрывает большая стопка.',
+          'Win by collecting all the cards. At the round limit the larger pile wins.'))+
+        t(' При одновременном окончании карт — ничья.',' If both run out together it is a draw.')+
         (v.limit?t(' Лимит раундов — ',' Round limit is ')+v.limit+t('. Завершите начатый спор и сравните размеры стопок.','. Resolve a final tie before comparing pile sizes.'):
-          t(' Соберите все 36 карт. Если расклад зациклился, партия завершается вничью.',' Collect all 36 cards. A repeating cycle ends in a draw.'))
+          t(' Если расклад зациклился, партия завершается вничью.',' A repeating cycle ends in a draw.'))
     }else if(ochko){
       const bust=!mine.pair&&!mine.pictures&&mine.points>v.threshold
       table='<div class="cl-spread">'+deck()+'<div class="cl-total"><small>'+t('Ваши очки','Your score')+'</small><b>'+total(mine)+'</b></div></div>'
@@ -370,14 +397,16 @@
         actions=row(suits.map(s=>btn('suit','<i class="cl-suit'+color(s)+'">'+mark[s]+'</i><span>'+labels[s]+'</span>','',{suit:s},'',labels[s])).join(''))
       }else if(v.can&&(v.draw||!hints)){
         const label=!hints&&!v.deck?t('Взять или пропустить','Draw or pass'):
-          v.draw==='pass'?t('Пропустить ход','Pass'):t('Взять карту','Draw a card')
+          v.draw==='pass'?t('Пропустить ход','Pass'):v.untilDraw?t('Добрать до хода','Draw until playable'):t('Взять карту','Draw a card')
         actions=btn(v.draw,label,hints&&!v.allowed.length?'primary':'',{},v.draw?'':t('У вас есть ход. Брать карту нельзя.','You have a matching card. You cannot draw.'))
       }
-      if(hints&&v.can&&last?.move==='again')note=t('Новая карта подходит. Сыграйте её.','Your new card matches. Play it.')
+      if(hints&&v.can&&last?.move==='again')note=last.count>1?t('Взято карт · ','Cards drawn · ')+last.count+t('. Сыграйте подходящую.','. Play the match.'):t('Новая карта подходит. Сыграйте её.','Your new card matches. Play it.')
       rules=t('Колода из 52 карт. Вдвоём получите по 7 карт, иначе по 5. Первым избавьтесь от всех карт. Совместите масть или достоинство. Особая карта ',
         'Use 52 cards. Deal 7 each for two players or 5 each otherwise. Empty your hand first. Match the suit or rank. The wild rank ')+e(v.wild)+
         t(' подходит всегда и позволяет назвать масть.',' can always be played to name a suit.')+
-        (v.freeDraw?t(' Если раздача началась с особой карты, масть выбирает сдающий. Вместо хода можно взять одну карту. Ход перейдёт дальше.',
+        (v.untilDraw?t(' Если нечем ходить, доберите до первой подходящей карты и сыграйте её. Если карт больше нет, ход переходит дальше.',
+          ' When stuck, draw until you find a playable card and play it. If no cards are left to draw, pass.'):
+        v.freeDraw?t(' Если раздача началась с особой карты, масть выбирает сдающий. Вместо хода можно взять одну карту. Ход перейдёт дальше.',
           ' If the opening card is wild, the dealer names a suit. You may draw one card instead of playing. This ends your turn.'):
           t(' Нет хода — возьмите одну карту. Если она подходит, сыграйте её, иначе ход перейдёт дальше.',' If stuck, draw one and play it if possible, otherwise the turn passes.'))+
         t(' Последняя карта отмечается автоматически. В пустую колоду вернутся перемешанные сбросы, кроме верхней карты. Если ходов и добора нет у всех, выигрывает наименьший штраф. Особая карта стоит 50, фигуры 10, туз 1, остальные по номиналу.',

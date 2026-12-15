@@ -432,8 +432,23 @@
       }
       case 'check': {
         if(!keys.includes(a.ability))return false
-        const roll=window.rollDice('d20'+signed(modifier(hero[a.ability])))
-        addEntry(s,{id,roll,ability:a.ability,kind:'check'})
+        const mode=a.mode===undefined?'normal':a.mode
+        const bonus=a.bonus===undefined?0:asNum(a.bonus,-99,99)
+        const dc=a.dc===undefined||a.dc===''?undefined:asNum(a.dc,1,99)
+        if(!['normal','advantage','disadvantage'].includes(mode)||bonus===null||dc===null)return false
+        const mod=modifier(hero[a.ability])+bonus
+        const roll=window.rollDice('d20'+signed(mod))
+        const event={id,roll,ability:a.ability,kind:'check'}
+        if(mode!=='normal'){
+          const other=window.rollDice('d20').total
+          event.mode=mode
+          event.attempts=[roll.dice[0],other]
+          roll.dice[0]=(mode==='advantage'?Math.max:Math.min)(...event.attempts)
+          roll.total=roll.dice[0]+mod
+        }
+        if(dc!==undefined)event.dc=dc
+        if(bonus)event.bonus=bonus
+        addEntry(s,event)
         return true
       }
       case 'roll': {
@@ -531,6 +546,21 @@
     return ui.host||v.order[v.cursor]?.id===ui.id?
       choiceButton(ui,{type:'next',round:v.round,cursor:v.cursor},ui.t('Передать ход','Next turn'),'primary'):''
   }
+  function checkPanel(ui){
+    const {t}=ui
+    const select=(key,label,options)=>'<label class="st-field"><span>'+label+'</span>'+
+      '<select name="'+key+'" data-draft="rpg-check-'+key+'">'+options.map(([value,name])=>
+       '<option value="'+value+'">'+name+'</option>').join('')+'</select></label>'
+    const fields=select('ability',t('Характеристика','Ability'),keys.map(key=>[key,tr(ui,abilities[key])]))+
+      select('mode',t('Бросок','Roll'),[['normal',t('Обычный','Normal')],['advantage',t('Преимущество','Advantage')],['disadvantage',t('Помеха','Disadvantage')]])+
+      input(ui,'bonus',t('Бонус или штраф','Bonus or penalty'),0,number(-99,99),'rpg-check')+
+      input(ui,'dc',t('Сложность','Difficulty'),'',number(1,99).replace(' required','')+' placeholder="—"','rpg-check')
+    return '<details class="st-entry st-check" data-draft="rpg-advanced"><summary>'+t('Проверка с условиями','Advanced ability check')+
+      '</summary>'+form(ui,{type:'check'},'<div class="st-fields">'+fields+'</div>'+
+        note(t('При преимуществе берём больший из двух d20, при помехе — меньший. Если есть оба, выберите обычный бросок. Модификатор характеристики уже учтён. Сложность можно оставить пустой.',
+          'Advantage keeps the higher d20, disadvantage the lower. If both apply, choose Normal. The ability modifier is included. Difficulty is optional.'))+
+        submit(t('Проверить','Roll check'),true))+'</details>'
+  }
   function heroPanel(v,ui) {
     const {hero}=v,{t,icon}=ui
     const subtitle=(hero.calling||'').trim()?ui.esc(hero.calling)+' · '+t('Уровень ','Level ')+hero.level:t('Уровень ','Level ')+hero.level
@@ -556,7 +586,7 @@
       form(ui,{type:'roll'},'<div class="st-inline">'+
         input(ui,'expr',t('Свой бросок','Custom roll'),'2d6+3','maxlength="24" required placeholder="2d6+3"')+
         submit(t('Бросить','Roll'),true)+'</div>')+
-      (log?'<div class="st-evidence" aria-live="polite">'+feedEntry(log,v,ui)+'</div>':'')+editor+'</article>'+
+      (log?'<div class="st-evidence" aria-live="polite">'+feedEntry(log,v,ui)+'</div>':'')+checkPanel(ui)+editor+'</article>'+
       '<article class="panel st-layout-grid st-notebook">'+cap(icon('lock')+t('Видно только вам','Private to you'))+
         form(ui,{type:'personal'},area(ui,'bag',t('Инвентарь','Inventory'),hero.bag,1800)+
         area(ui,'memo',t('История и заметки','Backstory and notes'),hero.memo,3600,4)+submit(t('Сохранить заметки','Save notes')))+'</article>'
@@ -610,6 +640,15 @@
     const title=e.to?icon('lock')+human(e.id)+' → '+human(e.to):human(e.id)
     if(e.roll) {
       const {mod,dice,total,sides}=e.roll
+      if(e.kind==='check'&&(e.attempts||e.dc!==undefined||e.bonus)){
+        const name=tr(ui,abilities[e.ability])
+        const mode=e.attempts?(e.mode==='advantage'?t('Преимущество','Advantage'):t('Помеха','Disadvantage')):'d20'
+        const kept=e.attempts?e.attempts.join(' / ')+' → '+dice[0]:dice[0]
+        const sum=kept+' '+signed(mod-(e.bonus||0))+(e.bonus?' '+signed(e.bonus):'')+' = '+total
+        const verdict=e.dc===undefined?t('Итог ','Total ')+total:
+          (total>=e.dc?t('Успех','Success'):t('Неудача','Failure'))+' · '+t('Сложность ','DC ')+e.dc
+        return cap(title+' · '+name+' · '+mode)+'<div class="st-result"><span>'+esc(sum)+'</span><strong>'+esc(verdict)+'</strong></div>'
+      }
       const roll=(e.ability?tr(ui,abilities[e.ability])+' · ':'')+dice.length+'d'+sides+(mod?signed(mod):'')
       return cap(title+' · '+roll)+'<div class="st-result"><span>'+dice.join(' + ')+(mod?' '+signed(mod):'')+'</span><strong>'+t('Итог ','Total ')+total+'</strong></div>'
     }

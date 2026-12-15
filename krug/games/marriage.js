@@ -8,6 +8,7 @@
  const beats=(c,l,trump)=>suit(c)===suit(l)?rank(c)>rank(l):suit(c)===trump
  const open=s=>!s.closed&&s.stock.length>0
  const leading=s=>s.lead===null&&!s.offer&&!s.result
+ const canGoOut=(s,id)=>s.goOut==='declare'&&can(s,id)&&leading(s)&&s.outWindow===id
  const bonus=(s,k)=>s.trump===k?40:20
  function deal(s,leader){
   const stock=Array.from({length:24},(_,i)=>i)
@@ -19,14 +20,15 @@
   for(let i=0;i<6;i++)for(const id of [leader,other(leader)])hands[id].push(stock.pop())
   Object.assign(s,{number:s.number+1,first:leader,turn:leader,stock,hands,trump:suit(stock[0]),
    lead:null,last:null,closed:null,offer:false,swap:null,pending:null,result:null,
-   drawing:false,played:0,voids:{p0:0,p1:0},claim:null,
+   outWindow:null,drawing:false,played:0,voids:{p0:0,p1:0},claim:null,
    tricks:{p0:0,p1:0},score:{p0:0,p1:0},melds:{p0:[],p1:[]}})
  }
  function init(players,n={}){
   if(players.length!==2||players[0].id!=='p0'||players[1].id!=='p1')throw Error('Two seats required')
   const target=n.matchPoints??7
   if(!Number.isInteger(target)||target<1||target>11)throw Error('Invalid match length')
-  const s={target,number:0,match:{p0:0,p1:0},done:false,winners:[]}
+  if(![undefined,'auto','declare'].includes(n.goOut))throw Error('Invalid finish mode')
+  const s={target,goOut:n.goOut??'auto',number:0,match:{p0:0,p1:0},done:false,winners:[]}
   deal(s,'p0')
   return s
  }
@@ -103,6 +105,7 @@
    if(first===null||!act(next,id,{kind:'play',card:first}))return false
    const reply=legal(next,foe).sort((a,b)=>value(a)-value(b)||a-b)[0]
    if(!act(next,foe,{kind:'play',card:reply})||next.last.winner!==id)return false
+   if(canGoOut(next,id)&&next.score[id]>=66)act(next,id,{kind:'out'})
    first=guaranteedLead(next,id)
   }
   next.claim={id,count:next.tricks[id]-s.tricks[id],points:next.score[id]-s.score[id]}
@@ -113,7 +116,7 @@
   let award=0
   if(winner){
    const loser=other(winner)
-   award=reason==='failed'?s.closed.penalty:s.closed&&s.closed.id!==winner?2:
+   award=reason==='early'?2:reason==='failed'?s.closed.penalty:s.closed&&s.closed.id!==winner?2:
     !s.tricks[loser]?3:s.score[loser]<33?2:1
    s.match[winner]+=award
    if(s.match[winner]>=s.target){s.done=true;s.winners=[winner]}
@@ -129,9 +132,16 @@
    return true
   }
   const foe=other(id),hand=s.hands[id]
+  if(a.kind==='out'){
+   if(!canGoOut(s,id))return false
+   if(s.score[id]<66)finish(s,foe,'early')
+   else finish(s,id,s.pending!==null?'meld':'out')
+   return true
+  }
   if(a.kind==='claim')return claim(s,id)
   if(a.kind==='draw'){
    if(!s.drawing||!open(s)||!leading(s))return false
+   s.outWindow=null
    hand.push(s.stock.pop())
    s.hands[foe].push(s.stock.pop())
    s.drawing=false
@@ -139,6 +149,7 @@
   }
   if(a.kind==='swap'){
    if(!canSwap(s,id))return false
+   s.outWindow=null
    const i=hand.indexOf(s.trump*6)
    ;[hand[i],s.stock[0]]=[s.stock[0],hand[i]]
    s.swap={id,card:hand[i]}
@@ -155,18 +166,21 @@
    s.melds[id].push(a.suit)
    s.pending=a.suit
    if(s.tricks[id])s.score[id]+=bonus(s,a.suit)
-   if(s.score[id]>=66)finish(s,id,'meld')
+   if(s.goOut==='declare')s.outWindow=id
+   else if(s.score[id]>=66)finish(s,id,'meld')
    return true
   }
   if(a.kind==='close'){
    if(!leading(s)||!open(s))return false
    s.drawing=false
+   s.outWindow=null
    s.closed={id,penalty:s.tricks[foe]?2:3,face:s.stock[0]}
    // Give both possible hands the same prompt so the closer cannot infer the nine.
    if(rank(s.stock[0])!==0){s.offer=true;s.turn=foe}
    return true
   }
   if(a.kind!=='play'||!legal(s,id).includes(a.card))return false
+  s.outWindow=null
   const c=a.card
   hand.splice(hand.indexOf(c),1)
   if(s.lead===null){
@@ -189,7 +203,8 @@
   s.tricks[winner]++
   if(s.tricks[winner]===1)for(const k of s.melds[winner])s.score[winner]+=bonus(s,k)
   s.lead=null;s.turn=winner
-  if(s.score[winner]>=66)finish(s,winner,'out')
+  if(s.goOut==='declare'&&hand.length)s.outWindow=winner
+  if(s.score[winner]>=66&&(s.goOut!=='declare'||!hand.length))finish(s,winner,'out')
   else if(!hand.length){
    if(s.closed)finish(s,other(s.closed.id),'failed')
    else finish(s,s.score.p0===s.score.p1?null:s.score.p0>s.score.p1?'p0':'p1','last')
@@ -198,7 +213,7 @@
  }
  function view(s,id){
   return {turn:s.turn,number:s.number,target:s.target,trump:s.trump,lead:s.lead,last:s.lead===null?s.last:null,
-   drawing:!!s.drawing,claimCount:guaranteedLead(s,id)!==null?s.hands[id].length:0,
+   goOut:s.goOut??'auto',canGoOut:canGoOut(s,id),drawing:!!s.drawing,claimCount:guaranteedLead(s,id)!==null?s.hands[id].length:0,
    face:s.stock.length?s.stock[0]:null,stockCount:s.stock.length,closed:s.closed?.id||null,
    canClose:can(s,id)&&leading(s)&&open(s),canSwap:canSwap(s,id),pairs:pairs(s,id),
    hand:s.hands[id].slice().sort((a,b)=>a-b),legal:legal(s,id),pending:s.pending,
@@ -207,6 +222,7 @@
  function bot(s,id,players=[]){
   if(!can(s,id))return null
   if(s.result)return {kind:'deal'}
+  if(canGoOut(s,id)&&s.score[id]>=66)return {kind:'out'}
   if(s.drawing){
    const hard=players.find(p=>p.id===id)?.botLevel==='hard'
    if(hard&&s.stock.length===2){
@@ -261,13 +277,14 @@
   return {kind:'play',card:cheapest(cards)}
  }
 
- function rulesText(t,target){
+ function rulesText(t,target,mode){
   return [
    t('Наберите 66 за раздачу. В колоде 24 карты. От старшей к младшей — A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Козырь сильнее любой другой масти. Из двух разных некозырных мастей выигрывает первая карта.','Reach 66 in a deal. The 24 cards rank A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Trumps beat other suits. With two different non-trumps the lead wins.'),
    t('Пока колода открыта, отвечайте любой картой. Победитель взятки может закрыть колоду до добора или добрать первым и ходить снова. Перед ходом после взятки можно обменять козырную девятку на открытый козырь.','While the stock is open, play any card. The trick winner may close before drawing or draw first and lead again. After winning a trick, exchange the trump nine for the exposed trump before leading.'),
    t('До первого хода во взятке объявите короля и даму одной масти и сыграйте одного из них. Козырный марьяж даёт 40, другой — 20. Без взяток премия ждёт первой взятки. Объявления доступны только при открытой колоде.','Before leading with an open stock, declare the king and queen of one suit and play one. A trump pair scores 40, others score 20. These bonuses count only once you take a trick.'),
    t('Если колода закрыта или закончилась, отвечайте в масть, по возможности старшей картой. Нет масти — играйте козырь, нет и его — любую карту. За последнюю взятку при пустой колоде даётся ещё 10.','If the stock is closed or empty, follow suit and beat the lead when possible. Otherwise trump if void, or play any card if you cannot. The last trick with an empty stock scores 10 extra.'),
    t('Перед ходом можно закрыть колоду. Соперник ещё может обменять девятку. Если закрывший не достигнет 66, сопернику достанется 2 очка или 3, если при закрытии у него не было взяток. Если он сам первым набрал 66, получает 2.','Close before leading. Your opponent may still exchange the nine. Failing to reach 66 gives the opponent 2 match points, or 3 if they had no tricks at closing. If they reach 66 first, they get 2.'),
+   mode==='declare'?t('После взятки или марьяжа нажмите «Объявить 66» до следующего действия. Преждевременный выход даёт сопернику 2 очка матча. При сборе всех оставшихся взяток выход автоматический.','Immediately after winning a trick or declaring a marriage, call 66 before taking another action. An early call gives your opponent 2 match points. Claiming all remaining tricks includes the call.'):
    t('Когда колода закрыта или закончилась и все оставшиеся взятки гарантированы, их можно забрать одной кнопкой или сыграть вручную. Раздача завершится автоматически при 66 очках.','With a closed or empty stock, claim all guaranteed remaining tricks or continue manually. The deal ends automatically at 66 points.'),
    t('Победа в раздаче приносит 1 очко матча. Если у соперника меньше 33, получите 2, если нет взяток — 3. Следующую раздачу начинает проигравший. При ничьей первым ходит тот же игрок. Цель матча — ','A won deal earns 1 match point, 2 if the opponent has under 33, or 3 if they took no tricks. The loser leads the next deal. After a draw, the same player leads. Match target · ')+target+'.'
   ]
@@ -313,6 +330,7 @@
    '<span>'+(v.lead===null?t('Первая карта','Lead card'):t('На столе','In play'))+'</span></div>'
   const final=v.result&&(v.done?t('Победитель матча','Match winner'):v.result.winner?t('Раздача выиграна','Deal won'):t('Новая сдача','Deal tied'))
   const reason=v.result&&({
+   early:t('До 66 не хватило очков. Сопернику начислено 2 очка матча.','Early call below 66. The opponent gains 2 match points.'),
    failed:t('Закрывший колоду не набрал 66.','The closer fell short of 66.'),
    out:v.last?.lastBonus?t('Последняя взятка принесла ещё 10 очков.','The last trick added 10 points.'):t('Набрано 66 очков или больше.','Reached at least 66 points.'),
    last:t('Последняя взятка принесла ещё 10 очков.','The last trick added 10 points.'),
@@ -355,7 +373,7 @@
     else if(v.hand.some(c=>suit(c)===v.trump))status+=t(' · Сыграйте козырь',' · Play a trump')
    }
    if(hints)buttons=v.pairs.map(k=>cmd({kind:'meld',suit:k},t('Объявить ','Declare ')+suits[k]+' · +'+bonus(v,k),'primary')).join('')
-   else if(v.canClose&&v.pending===null){
+   else if(v.canClose&&v.pending===null&&v.pairs.length){
     declare='<details name="mr-option" class="mr-declare panel"><summary>'+icon('crown')+t('Объявить марьяж','Declare a marriage')+'</summary><div class="cl-rows">'+
       suits.map((symbol,k)=>cmd({kind:'meld',suit:k},'<i class="cl-suit'+(k%2?' red':'')+'">'+symbol+'</i> +'+bonus(v,k),'',
         v.pairs.includes(k)?'':t('Для марьяжа нужны король и дама этой масти.','A marriage requires the king and queen of this suit.'))).join('')+'</div></details>'
@@ -370,7 +388,8 @@
   const close=v.canClose&&!v.drawing?'<details name="mr-option" class="mr-close panel"><summary>'+icon('lock')+t('Закрыть колоду','Close stock')+'</summary><div class="stack"><p>'+
    t('Больше брать карты нельзя. Если не наберёте 66, соперник получит ','No more draws. If you fall short of 66 your opponent scores ')+(v.tricks[other(id)]?2:3)+t(' очка.',' points.')+'</p>'+
    cmd({kind:'close'},t('Подтвердить закрытие','Confirm close'),'primary')+'</div></details>':''
-  const rules=rulesText(t,v.target)
+  if(v.canGoOut)buttons+=cmd({kind:'out'},t('Объявить 66','Call 66'),v.score[id]>=66?'primary':'')
+  const rules=rulesText(t,v.target,v.goOut)
   const label=!buttons&&!declare&&hand?'<h3 class="pt-hand-label">'+icon('cards')+t('Мои карты','My hand')+'</h3>':''
   const actions=label+buttons+declare+close
   return '<section class="mr-game cl-game">'+mat+'<div class="cl-head"><strong role="status">'+status+'</strong>'+

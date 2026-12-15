@@ -2,7 +2,7 @@
 // Three-seat Thousand. Only the host sees the undealt talon and all three hands.
 ;(()=>{
  const ids=['p0','p1','p2'],suits=[0,1,2,3],prices={0:60,1:80,2:40,3:100,aces:200}
- const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[3,0],writeOff:[1,0],reset555:[1,0],mustBeat:[0,1],firstMeld:[0,1],aceMeld:[1,0]}
+ const options={target:[1001,501],bidStep:[5,10],barrelDeals:[3,5,0],bolts:[3,0],writeOff:[1,0],reset555:[1,0],mustBeat:[0,1],firstMeld:[0,1],aceMeld:[1,0],redeal:[0,1],golden:[0,1],bidCap:[1,0,2]}
  const valid=n=>Object.entries(options).every(([key,values])=>n[key]===undefined||values.includes(n[key]))
  const next=id=>ids[(ids.indexOf(id)+1)%3]
  const map=fn=>Object.fromEntries(ids.map(id=>[id,fn(id)]))
@@ -18,16 +18,40 @@
  const beats=(c,best,trump)=>suit(c)===suit(best)?rank(c)>rank(best):suit(c)===trump
  const highest=s=>s.trick.reduce((a,b)=>beats(b.card,a.card,s.trump)?b:a)
 
- function deal(s,first){
+ // This restriction is for the auction only. A contract after the kitty is a separate choice.
+ function auctionMax(s,id){
+  if(!s.rules.bidCap)return null
+  const melds=pairs(s.hands[id],s.rules)
+  if(!melds.length)return 120
+  return s.rules.bidCap===2?120+melds.reduce((sum,k)=>sum+prices[k],0):null
+ }
+ function weak(cards,kitty){
+  const count=r=>cards.filter(c=>rank(c)===r).length
+  return cards.reduce((sum,c)=>sum+value(c),0)<(kitty?5:13)||count(0)>=(kitty?2:3)||count(1)>=(kitty?3:4)
+ }
+ function redealReason(s,id){
+  if(!s.rules.redeal||s.turn!==id||s.done)return null
+  // The forced opening bidder may not get a turn before the opponents pass.
+  if((s.phase==='bid'||s.phase==='pickup'&&id===s.first&&s.bid===100)&&
+     !s.raised?.includes(id)&&weak(s.hands[id],false))return 'hand'
+  return s.phase==='pickup'&&weak(s.talon,true)?'kitty':null
+ }
+ function deal(s,first,repeat=false){
   const cards=Array.from({length:24},(_,i)=>i)
   for(let i=23;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
    ;[cards[i],cards[j]]=[cards[j],cards[i]]
   }
   const hands=map(()=>cards.splice(0,7).sort(byCard))
-  Object.assign(s,{number:s.number+1,phase:'bid',first,turn:next(first),bidder:first,bid:100,
+  Object.assign(s,{number:s.number+(repeat?0:1),redeals:repeat?(s.redeals||0)+1:0,raised:[],received:{},phase:'bid',first,turn:next(first),bidder:first,bid:100,
    passed:[],declarer:null,contract:null,hands,talon:cards,revealedTalon:[],recipient:null,trump:null,
    pending:null,trick:[],played:[],last:null,tricks:zero(),score:zero(),melds:map(()=>[]),result:null})
+  s.golden=!!s.rules.golden&&s.number<=ids.length
+  if(s.golden){
+   s.bid=s.contract=120
+   s.declarer=s.turn=first
+   s.phase='pickup'
+  }
  }
  function init(players,n={}){
   if(players.length!==3||players.some((p,i)=>p.id!==ids[i]))throw Error('Three seats required')
@@ -39,7 +63,7 @@
  }
  // The interactive table pauses after dealing. A new host can start after a handover.
  function prepare(s,hostId){
-  if(s.phase==='bid'&&s.number===1&&!s.passed.length&&s.bid===100){
+  if((s.phase==='bid'&&s.bid===100||s.golden&&s.phase==='pickup')&&s.number===1&&!s.passed.length&&!s.redeals){
    s.phase='ready'
    s.turn=hostId
   }
@@ -97,6 +121,8 @@
   // Saved games without the two new switches keep defender-only bolts and shared barrels.
   const legacy=s.rules.writeOff===undefined&&s.rules.reset555===undefined
   const result={made}
+  const multiplier=s.golden?2:1
+  if(s.golden&&made)s.goldenMade=true
   if(writeOff)result.writeOff=true
   let entrant=null
   // In a tie the declarer has priority, then the seats in play order.
@@ -105,12 +131,14 @@
    let delta=own?(made?s.contract:-s.contract):writeOff?s.contract/2:5*Math.round(s.score[id]/5)
    if(!writeOff&&s.rules.bolts&&!s.tricks[id]&&(!legacy||!own)){
     ;(result.bolt??=[]).push(id)
-    if(++s.bolts[id]===s.rules.bolts){
-     s.bolts[id]=0
+    s.bolts[id]+=multiplier
+    if(s.bolts[id]>=s.rules.bolts){
+     s.bolts[id]-=s.rules.bolts
      delta-=120
      ;(result.penalty??=[]).push(id)
     }
    }
+   delta*=multiplier
    if(s.barrel[id]){
     if(delta<0)s.barrel[id]=0
     else if(own&&made&&s.contract>=120)s.barrel[id]=0
@@ -140,6 +168,10 @@
     s.total[id]-=120
    }
   }
+  if(s.golden&&s.number===ids.length&&!s.goldenMade){
+   s.total=zero();s.bolts=zero();s.barrel=zero();s.winners=[]
+   result.goldenReset=true
+  }
   s.result={...result,delta:map(id=>s.total[id]-old[id])}
   s.done=!!s.winners.length
   s.phase='result'
@@ -168,8 +200,13 @@
  function act(s,id,a,players,node,hostId){
   if(!can(s,id,hostId)||!a||typeof a!=='object'||Array.isArray(a))return false
   const bidOK=()=>Number.isSafeInteger(a.value)&&a.value%s.rules.bidStep===0
+  if(a.kind==='redeal'){
+   if(!redealReason(s,id))return false
+   deal(s,s.first,true)
+   return true
+  }
   if(a.kind==='writeOff'){
-   if(!s.rules.writeOff||id!==s.declarer)return false
+   if(s.golden||!s.rules.writeOff||id!==s.declarer)return false
    if(s.phase==='contract'){
     if(a.value!==undefined&&(!bidOK()||a.value<s.bid))return false
     s.contract=a.value??s.bid
@@ -181,12 +218,15 @@
   switch(s.phase){
    case 'ready':
     if(a.kind!=='start')return false
-    s.turn=next(s.first)
-    s.phase='bid'
+    s.turn=s.golden?s.first:next(s.first)
+    s.phase=s.golden?'pickup':'bid'
     return true
    case 'bid':
     if(a.kind==='pass')s.passed.push(id)
     else if(a.kind==='bid'&&bidOK()&&a.value>s.bid){
+     const max=auctionMax(s,id)
+     if(max!==null&&a.value>max)return false
+     if(s.rules.redeal&&!(s.raised??=[]).includes(id))s.raised.push(id)
      s.bidder=id
      s.bid=a.value
     }else return false
@@ -210,13 +250,15 @@
    case 'pass':
     if(a.kind!=='give'||!s.hands[id].includes(a.card))return false
     s.hands[id].splice(s.hands[id].indexOf(a.card),1)
+    s.received??={}
+    s.received[s.recipient]=a.card
     s.hands[s.recipient].push(a.card)
     s.hands[s.recipient].sort(byCard)
     s.recipient=next(s.recipient)
     if(s.recipient===id){
      s.recipient=null
      s.talon=[];s.revealedTalon=[]
-     s.phase='contract'
+     s.phase=s.golden?'play':'contract'
     }
     return true
    case 'contract':
@@ -270,7 +312,10 @@
    trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result}=s
   return {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
    trick,last,score,tricks,melds,total,barrel,bolts,rules:{aceMeld:1,...rules},target,done,winners,result,
-   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:bid===100&&id!==declarer?[]:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
+   golden:!!s.golden,redeals:s.redeals||0,redeal:redealReason(s,id),
+   maxBid:phase==='bid'&&turn===id?auctionMax(s,id):null,
+   received:s.hands[id].includes(s.received?.[id])?s.received[id]:null,
+   hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:(bid===100||s.golden)&&id!==declarer?[]:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
    legal:legal(s,id),pairs:available(s,id),claim:sweep(s,id)?.length||0}
  }
 
@@ -313,7 +358,7 @@
   }
   switch(v.phase){
    case 'bid':{
-    const ceiling=goal()+(v.barrel[id]?12:0)
+    const ceiling=Math.min(v.maxBid??Infinity,goal()+(v.barrel[id]?12:0))
     return v.bid+step<=ceiling?{kind:'bid',value:v.bid+step}:{kind:'pass'}
    }
    case 'pickup':return {kind:'pickup'}

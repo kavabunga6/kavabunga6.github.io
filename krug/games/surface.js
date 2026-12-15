@@ -50,7 +50,7 @@
     Array.from({length:Math.min(count,5)},(_,i)=>'<i style="--pt-i:'+(i-(Math.min(count,5)-1)/2)+'"></i>').join('')+'</span>':''
    const tally=count===null?'':'<span class="pt-tally" aria-label="'+t('Карт','Cards')+' '+count+'">'+icon('cards')+count+'</span>'
    const text=esc(p.name)
-   return '<div class="pt-person'+(me?' pt-me':'')+(row.badge?' pt-tagged':'')+(active?' pt-active':'')+'"'+(active?' aria-current="true"':'')+'>'+
+   return '<div data-chair="'+esc(p.id)+'" class="pt-person'+(me?' pt-me':'')+(row.badge?' pt-tagged':'')+(active?' pt-active':'')+'"'+(active?' aria-current="true"':'')+'>'+
     cards+avatar(p)+'<div class="pt-label"><span class="pt-name" title="'+text+'">'+text+(me?t(' · вы',' · you'):'')+'</span>'+
     (row.detail?'<span class="pt-detail'+(row.badge?' pt-badge':'')+'">'+row.detail+'</span>':'')+'</div>'+tally+'</div>'
   }
@@ -230,3 +230,81 @@ PlaySurface.layoutHands=function(root,scrolls){
   if(scrolls[index])hand.scrollLeft=scrolls[index]
  })
 }
+
+// Compare only the visible side of the table. Private hand data never enters a spectator's animation.
+PlaySurface.cardMotion=(()=>{
+ let last=null
+ const active=new Set(),shown=new Set()
+ const clear=()=>{for(const el of active)el.remove();active.clear()}
+ const center=el=>{
+  const r=el?.getBoundingClientRect()
+  return r?.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}:null
+ }
+ function fly(face,from,to,focus,delay=0){
+  if(!from||!to||!face&&!focus)return
+  const large=focus&&face
+  const width=large?Math.min(155,innerWidth*.275,innerHeight*.19):Math.min(100,to.w,innerWidth*.2)
+  const el=document.createElement('span')
+  el.className='pt-flight'+(face?'':' cl-card cl-back')
+  if(large)el.dataset.delivery=''
+  el.setAttribute('aria-hidden','true')
+  el.style.setProperty('--flight-width',width+'px')
+  if(face)el.append(face.cloneNode(true))
+  document.body.append(el)
+  active.add(el)
+  const at=(p,scale,angle,offset,opacity=1)=>({offset,opacity,
+   transform:'translate3d('+p.x+'px,'+p.y+'px,0) translate(-50%,-50%) rotate('+angle+'deg) scale('+scale+')'})
+  const stop=large?{x:focus.x,y:Math.max(width*.76,Math.min(innerHeight-width*.76,focus.y))}:null
+  const frames=[at(from,.45,-12,0,.4)]
+  if(large)frames.push(at(stop,1,0,.22),at(stop,1,0,.68))
+  frames.push(at(to,Math.min(1,to.w/width),0,.92),at(to,Math.min(1,to.w/width),0,1,0))
+  const a=el.animate(frames,{duration:large?1680:face?420:650,delay,easing:'ease-in-out',fill:'both'})
+  a.onfinish=a.oncancel=()=>{el.remove();active.delete(el)}
+ }
+ return (root,snapshot,unlocked=false,session='')=>{
+  const hand=snapshot&&root.querySelector('[data-fan]')
+  const table=snapshot&&root.querySelector('.pt')
+  if(!table||!Element.prototype.animate||document.documentElement.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches){
+   last=null;clear();return
+  }
+  const game=snapshot.v?.table?.value
+  const chair=id=>root.querySelector('[data-chair="'+CSS.escape(id)+'"]')
+  const faces=el=>new Map(Array.from(el?.querySelectorAll('svg.pt-face[data-card-key]')||[],f=>[f.dataset.cardKey,f]))
+  const cards=faces(hand),middle=faces(table.querySelector('.pt-content'))
+  const key=[snapshot.session||session,snapshot.id,snapshot.game,snapshot.v?.node?.id,game?.number,game?.redeals].join('/')
+  const before=last
+  last={key,rev:snapshot.rev,cards:new Set(cards.keys()),middle:new Set(middle.keys()),positions:new Map(Array.from(cards,([k,f])=>[k,center(f)])),turn:game?.turn,recipient:game?.recipient,phase:game?.phase}
+  const first=!before||before.key!==key||snapshot.rev<before.rev
+  if(first)clear()
+  else if(before.rev===snapshot.rev)return
+  const area=()=>center(table.querySelector('.pt-content'))||center(table)
+  // On a shared phone the recipient sees their first private frame only after unlocking.
+  if(first&&!unlocked)return
+  const incoming=Array.from(cards).filter(([k])=>first||!before.cards.has(k))
+  const got=incoming.find(([,face])=>face.closest('.ts-received'))
+  if(got&&!shown.has(key)){
+   if(shown.size>=48)shown.delete(shown.values().next().value)
+   shown.add(key)
+   const face=got[1],sender=face.closest('.ts-received').dataset.from
+   fly(face,center(chair(sender))||area(),center(face),area())
+   return
+  }
+  if(first)return
+  // Other seats see a back travelling between the players, never the received face.
+  if(before.phase==='pass'&&before.recipient&&before.recipient!==snapshot.id&&before.recipient!==game?.recipient){
+   fly(null,center(chair(before.turn)),center(chair(before.recipient)),true)
+   return
+  }
+  if(incoming.length>0&&incoming.length<=3&&before.cards.size){
+   const stock=center(table.querySelector('.cl-back,.du-back,.mr-stack,.kc-back'))||area()
+   incoming.forEach(([,face],i)=>fly(face,stock,center(face),null,85*i))
+  }
+  const entered=Array.from(middle).filter(([k])=>!before.middle.has(k))
+  if(entered.length===1){
+   const [key,face]=entered[0]
+   const from=before.cards.has(key)
+   const start=from?before.positions?.get(key):center(chair(before.turn))
+   if(start)fly(face,start,center(face))
+  }
+ }
+})()

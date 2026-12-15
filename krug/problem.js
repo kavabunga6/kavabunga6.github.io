@@ -20,7 +20,7 @@ window.addEventListener('error',e=>{
  if(!(e instanceof ErrorEvent))return
  // Only a bundled script gets a filename. Standalone HTML may have a private name.
  const script=e.filename&&Array.from(document.scripts).find(el=>el.src===e.filename)
- const file=script?.getAttribute('src')
+ const file=script?.getAttribute?.('src')
  const source=/^(?:games\/)?[a-z-]+\.js$/.test(file)?' '+file:''
  remember(category(e.error)+source+(e.lineno?' L'+e.lineno+(e.colno?'.'+e.colno:''):''))
 })

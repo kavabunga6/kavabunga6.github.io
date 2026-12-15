@@ -60,12 +60,13 @@
     case 'eights':
      if(move.move==='play')played('play',standard(after.discards.at(-1)))
      else if(move.move==='suit')log('suit',{suit:'CDSH'.indexOf(after.suit)})
-     else if(move.move==='draw')log('draw')
+     else if(move.move==='draw')log('draw',after.last.count>1?{count:after.last.count}:{})
      else if(move.move==='pass')log('pass')
      break
     case 'war':
      if(move.move==='flip'){
-       played(after.last.move==='tie'?'tie':'flip',standard(after.face.at(-1)))
+       if(after.last.down)log('closedTie',{card:standard(after.face.at(-1))})
+       else played(after.last.move==='tie'?'tie':'flip',standard(after.face.at(-1)))
        if(after.last.move==='won')log('collect',{count:after.last.count},after.last.id)
      }
      break
@@ -107,9 +108,12 @@
      }
      break
     case 'draughts':
+     if(move.type==='acceptDraw')log('acceptDraw')
+     else if(before.offer===1-before.turn&&after.offer!==before.offer)log('declineDraw')
      if(move.type==='move'){
        const [from,to]=after.last.slice(-2)
        log('square',{from,to,capture:pieces(before)>pieces(after),king:Math.abs(after.board[to])>Math.abs(before.board[from])})
+       if(after.offer===before.turn)log('offerDraw')
      }
    }
  }
@@ -138,11 +142,12 @@
      case 'card.bet':return t('Ставит · ','Bets · ')+e.count
      case 'card.redeal':return t('Пересдача · банк ','Redeal · pot ')+e.count
      case 'card.exchange':return e.count?t('Меняет карты · ','Exchanges cards · ')+e.count:t('Без обмена','Stands pat')
-     case 'card.draw':return t('Берёт карту из колоды','Draws a card')
+     case 'card.draw':return e.count>1?t('Добирает карты · ','Draws cards · ')+e.count:t('Берёт карту из колоды','Draws a card')
      case 'card.stand':return t('Останавливается','Stands')
      case 'card.suit':return t('Выбирает масть ','Chooses ')+suits[e.suit]
      case 'card.flip':return t('Открывает ','Flips ')+face(e.card)
      case 'card.tie':return t('Открывает ','Flips ')+face(e.card)+t(' · спор',' · tie')
+     case 'card.closedTie':return t('Открывает ','Flips ')+face(e.card)+t(' · спор, по одной в закрытую',' · tie, one face down each')
      case 'card.take':return t('Берёт со стола ','Takes from the table · ')+face(e.card)
      case 'card.sweep':return t('Убирает со стола ','Clears from the table · ')+face(e.card)
      case 'card.give':return t('Передаёт карту · ','Gives a card to ')+target()
@@ -162,6 +167,9 @@
      case 'card.roll':return t('Бросок · ','Rolls ')+e.one+' + '+e.two
      case 'card.undo':return t('Отменяет последний ход','Undoes the last move')
      case 'card.step':return (e.from===-1?t('Бар','Bar'):e.from)+' → '+(e.to||t('Снято','Off'))+' · '+e.die+(e.hit?t(' · бьёт шашку',' · hit'):'')
+     case 'card.offerDraw':return t('Предлагает ничью','Offers a draw')
+     case 'card.acceptDraw':return t('Принимает ничью','Accepts the draw')
+     case 'card.declineDraw':return t('Отклоняет ничью','Declines the draw')
      case 'card.square':return square(e.from)+(e.capture?' × ':' → ')+square(e.to)+(e.king?t(' · дамка',' · king'):'')
      default:return ''
    }

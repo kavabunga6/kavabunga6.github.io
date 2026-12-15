@@ -17,15 +17,20 @@
   const mine=(shared||id===v.turn)&&!auto,rolling=v.phase==='roll',last=v.last
   const moment=v.done?t('Финиш','Finish'):rolling?(mine&&!shared?t('Ваш ход','Your turn'):t('Сейчас ходит','Current turn')):t('Результат хода','Roll result')
   const count=v.count+'d'+v.dice,total=last?.dice.reduce((a,b)=>a+b,0)
-  const path=last?[last.from+1,last.landed+1,...(last.landed===last.to?[]:[last.to+1])].join(' → '):''
+  const path=last?.over?t('Перебор · клетка ','Overshot · space ')+(last.from+1):
+   last?[last.from+1,last.landed+1,...(last.landed===last.to?[]:[last.to+1])].join(' → '):''
   let message='',button=''
   if(rolling){
+   const left=v.board.points.length-1-v.positions[v.turn]
+   if(v.finishRule==='exact'&&left<=v.count*v.dice)message+='<p class="rp-note">'+
+    t('До финиша нужно ровно ','Exact roll needed · ')+left+'</p>'
    if(v.skipped.length)message+='<p class="rp-note">'+t('Пропуск хода · ','Skipped · ')+v.skipped.map(name).join(', ')+'</p>'
    if(last)message+='<p class="rp-note">'+t('Прошлый ход · ','Last turn · ')+name(last.id)+'<br>'+t('Выпало ','Roll ')+total+' · '+path+'</p>'
   }else if(last){
    const event=last.event
-   message='<div class="rp-roll"><div class="rp-dice" aria-hidden="true">'+last.dice.map(x=>die(x,v.dice)).join('')+'</div><div><strong>'+t('Выпало ','Roll ')+total+'</strong><span>'+t('Клетки ','Spaces ')+path+'</span></div></div>'
-   if(event){
+   message='<div class="rp-roll"><div class="rp-dice" aria-hidden="true">'+last.dice.map(x=>die(x,v.dice)).join('')+'</div><div><strong>'+t('Выпало ','Roll ')+total+'</strong><span>'+(last.over?'':t('Клетки ','Spaces '))+path+'</span></div></div>'
+   if(last.over)message+='<p class="rp-note">'+t('Фишка остаётся на месте. Нужно ровно ','Stay in place. Exact roll needed · ')+(v.board.points.length-1-last.from)+'.</p>'
+   else if(event){
     const summary={skip:t('Пропуск следующего хода','Skip the next turn'),again:t('Ещё один бросок','Roll again'),score:t('Очки · ','Points · ')+plus(event.amount),
      move:t('Перемещение · ','Move · ')+plus(last.to-last.landed),text:t('Клетка ','Space ')+(last.landed+1)}
     message+='<div class="rp-event"><strong>'+summary[event.kind]+'</strong>'+(event.text?'<p>'+e(event.text)+'</p>':'')+'</div>'
@@ -142,7 +147,7 @@
  }
  window.routeBotDelay=s=>{
    if(s.state.phase!=='landed')return 850
-   const last=s.state.last,key=s.pack.board.points[last.landed].clip
+   const last=s.state.last,key=!last.over&&s.pack.board.points[last.landed].clip
    const c=key&&s.pack.clips?.[key]
    return c?Math.max(2400,travel(last).delay+1000*RouteClips.duration(c)+250):2400
  }
@@ -159,7 +164,7 @@
   const same=lastView&&lastView.session===session&&lastView.image===board.image&&lastView.points===pointsKey&&v.step>=lastView.step
   const changed=same&&v.step>lastView.step
   const landed=changed&&last&&v.phase!=='roll'
-  const moving=landed&&!reduce()&&[last.from,last.landed,last.to].every(i=>Number.isInteger(i)&&i>=0&&i<board.points.length)
+  const moving=landed&&!last.over&&!reduce()&&[last.from,last.landed,last.to].every(i=>Number.isInteger(i)&&i>=0&&i<board.points.length)
   const view={session,zoom:same?lastView.zoom:1,hide:same&&lastView.hide,compact:same&&lastView.compact,step:v.step,image:board.image,points:pointsKey}
   if(changed&&v.phase==='roll'&&lastView.revealed)game.scrollIntoView({block:'start',behavior:'instant'})
   // Bind playback to a single actual roll, never initial load, restore or repaint.

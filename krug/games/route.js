@@ -139,10 +139,36 @@
     if(e.kind==='move'||e.kind==='score')return int(e.amount,-99,99)&&e.amount!==0
     return e.amount===0&&(e.kind==='skip'||e.kind==='again'||(e.kind==='text'&&!!e.text.trim()))
   }
+  // With two dice a total of one is impossible. At the final step of an
+  // exact race use just one die, including on two-space custom boards.
+  const diceCount=(p,from)=>p.finishRule==='exact'&&from===p.board.points.length-2?1:p.count
+  const shift=(space,event,finish)=>event?.kind==='move'?Math.max(0,Math.min(finish,space+event.amount)):space
+  // Follow every possible die sum and event once. A return loop may trap a
+  // token even if the start has another, winning route. Ignore self-loops.
+  function trappedSpace(p){
+    const points=p.board.points,finish=points.length-1
+    const incoming=points.map(()=>new Set()),reachable=new Set([0])
+    for(const from of reachable){
+      const count=diceCount(p,from)
+      for(let d=count;d<=count*p.dice&&from+d<=finish;d++){
+        const space=from+d,events=points[space].events
+        for(const e of space<finish&&events.length?events:[null]){
+          const to=shift(space,e,finish)
+          incoming[to].add(from)
+          reachable.add(to)
+        }
+      }
+    }
+    const canFinish=new Set([finish])
+    for(const to of canFinish)for(const from of incoming[to])canFinish.add(from)
+    for(const from of reachable)if(!canFinish.has(from))return from
+    return -1
+  }
   function problem(p,t=ru=>ru){
     if(!record(p)||p.game!=='route'||p.version!==1)return t('Неизвестный формат игры.','Unknown game format.')
     if(!label(p.title,64)||!str(p.description,600))return t('Дайте игре название до 64 знаков и описание до 600 знаков.','Give the game a title of up to 64 characters and a description of up to 600.')
     if(!int(p.count,1,2)||!int(p.dice,2,20))return t('Выберите один или два кубика с числом граней от 2 до 20.','Choose one or two dice with 2 to 20 sides.')
+    if(![undefined,'reach','exact'].includes(p.finishRule))return t('Проверьте правило финиша.','Check the finish rule.')
     if(p.clips!==undefined&&!validClips(p.clips))
       return t('Проверьте звук и видео. Допустимо до 24 клипов и 1 760 000 знаков данных на игру.','Check audio and video. Use up to 24 clips and 1,760,000 encoded characters per game.')
     const b=p.board
@@ -161,6 +187,11 @@
       for(const [k,e] of point.events.entries())if(!validEvent(e))
         return where+t('Проверьте текст и значение события ','Check the text and value of event ')+(k+1)+'.'
     }
+    if(p.finishRule==='exact'){
+      const blocked=trappedSpace(p)
+      if(blocked!==-1)return t('Финиш недостижим с клетки ','The finish cannot be reached from space ')+(blocked+1)+
+        t('. Проверьте сдвиги и кубики.','. Check the movement events and dice.')
+    }
     return ''
   }
   const validate=p=>!problem(p)
@@ -173,17 +204,18 @@
   const eventInfo=({kind,text,amount})=>({kind,text,amount})
   function roll(s,id,p){
     const {points}=p.board,finish=points.length-1
-    const {dice,total}=rollDice(p.count+'d'+p.dice)
-    const from=s.positions[id],landed=Math.min(finish,from+total)
+    const from=s.positions[id],{dice,total}=rollDice(diceCount(p,from)+'d'+p.dice)
+    const over=p.finishRule==='exact'&&from+total>finish
+    const landed=over?from:Math.min(finish,from+total)
     let to=landed,event=null
     const choices=points[landed].events
     // Effects only fire on the original landing. A move can win the race,
     // but does not draw another event, even on a cyclic path.
-    if(landed<finish&&choices.length){
+    if(!over&&landed<finish&&choices.length){
       const index=choices.length===1?0:Math.floor(Math.random()*choices.length)
       event=eventInfo(choices[index])
       switch(event.kind){
-        case 'move':to=Math.max(0,Math.min(finish,landed+event.amount));break
+        case 'move':to=shift(landed,event,finish);break
         case 'score':s.scores[id]+=event.amount;break
         case 'skip':s.skips[id]=1;break
       }
@@ -192,7 +224,7 @@
     // recorded per-seat counts, so leave the statistic absent for those games.
     if(s.rolls)s.rolls[id]++
     s.positions[id]=to
-    s.last={id,from,dice,landed,to,event}
+    s.last={id,from,dice,landed,to,event,...(over?{over:true}:{})}
     s.skipped=[]
     s.done=to===finish
     s.phase=s.done?'done':'landed'
@@ -251,17 +283,18 @@
     // effect never reveals the destination's clip or causes a second cue.
     // A TV connected as an audience member is a guest.
     const allowed=pt=>pt.clip&&(pt.playback!=='host'||id===(s.hostId??'p0')||onSharedDevice===true&&id!==null)
-    const key=(phase==='landed'||phase==='done')&&int(last?.landed,1,points.length-1)&&allowed(points[last.landed])&&points[last.landed].clip
+    const key=(phase==='landed'||phase==='done')&&!last?.over&&int(last?.landed,1,points.length-1)&&allowed(points[last.landed])&&points[last.landed].clip
     const visible=values=>map(players,key=>values[key])
     return {turn,step,phase,done,positions:visible(s.positions),scores:visible(s.scores),skips:visible(s.skips),
       ...(s.rolls?{rolls:visible(s.rolls)}:{}),
-      skipped:s.skipped.slice(),winners:s.winners.slice(),dice:p.dice,count:p.count,
+      skipped:s.skipped.slice(),winners:s.winners.slice(),dice:p.dice,count:phase==='roll'?diceCount(p,s.positions[turn]):last?.dice.length??p.count,
+      ...(p.finishRule==='exact'?{finishRule:'exact'}:{}),
       ...(phase==='landed'?{nextTurn:successor(s,players).turn}:{}),
       board:{image,w,h,points:points.map(({x,y})=>({x,y}))},
       ...(p.clips&&points.some(allowed)?{hasClips:true}:{}),
       ...(key?{clip:{...p.clips[key]},...(points[last.landed].playback==='host'?{hostOnly:true}:{})}:{}),
       last:last&&{id:last.id,from:last.from,dice:last.dice.slice(),landed:last.landed,to:last.to,
-        event:last.event&&eventInfo(last.event)}}
+        event:last.event&&eventInfo(last.event),...(last.over?{over:true}:{})}}
   }
   window.Games.route={min:1,max:12,bots:true,validate,validClip,validClips,clipFormat,framePixels,problem,init,act,view,bot,canSkip,skip,render:(v,u)=>window.renderRoute(v,u)}
 })()

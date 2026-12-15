@@ -15,16 +15,22 @@
  const choices=t=>({
   firstLimit:[t('Первый заход','First bout limit'),{5:t('5 карт','5 cards'),6:t('6 карт','6 cards')},5],
   throwIn:[t('Кто подкидывает','Who may throw in'),{all:t('Все игроки','Everyone'),neighbours:t('Только соседи','Neighbours only')},'all'],
+  opening:[t('Первый ход','Opening lead'),{trump:t('Младший козырь','Lowest trump'),left:t('Слева от дилера','Left of dealer')},'trump'],
+  warTie:[t('При споре','On a tie'),{open:t('В открытую','Face up'),down:t('С закладом','Stake a card')},'open'],
+  warGoal:[t('Цель','Goal'),{collect:t('Собрать всё','Collect all'),shed:t('Сбросить всё','Shed all')},'collect'],
+  goOut:[t('При 66 очках','At 66 points'),{auto:t('Автовыход','Automatic'),declare:t('Объявить вручную','Declare manually')},'auto'],
+  finishRule:[t('Финиш','Finish'),{reach:t('Можно с запасом','Overshoot allowed'),exact:t('Точный бросок','Exact roll')},'reach'],
   endRule:[t('Конец партии','Game ends'),{all:t('Вся колода','One pile takes all'),limit:t('Лимит раундов','Round limit')},'limit'],
   banker:[t('Соперники','Opponents'),{yes:t('Против банкира','Vs. banker'),no:t('Каждый за себя','Free for all')},'no'],
-  drawRule:[t('Добор карт','Drawing cards'),{choice:t('По желанию','Optional'),forced:t('Нет хода','Only if blocked')},'forced'],
+  drawRule:[t('Добор карт','Drawing cards'),{choice:t('По желанию','Optional'),forced:t('Нет хода','Only if blocked'),until:t('До подходящей','Until playable')},'forced'],
   betting:[t('Торги','Betting'),{fixed:t('На фишки','Play chips'),off:t('Без ставок','No betting')},'off'],
   firstNight:[t('Первая ночь','First night'),{peaceful:t('Знакомство','Introductions'),active:t('С выбыванием','Full night')},'active'],
   doctorRepeat:[t('Лечить одного игрока две ночи подряд','Protect the same player twice in a row'),{no:t('Нельзя','No'),yes:t('Можно','Yes')},'yes'],
   nightVote:[t('Выбор мафии','Mafia decision'),{unanimous:t('Единогласно','Unanimous'),majority:t('Большинством','Most votes')},'majority']
  })
  const standardOptions={
-  durak:{firstLimit:5,throwIn:'all'},war:{endRule:'all'},ochko:{banker:'yes'},eights:{drawRule:'choice'},poker:{betting:'fixed'},
+  thousand:{redeal:0,golden:0,bidCap:1},marriage:{goOut:'auto'},
+  durak:{firstLimit:5,throwIn:'all',opening:'trump'},war:{endRule:'all',warTie:'open',warGoal:'collect'},ochko:{banker:'yes'},eights:{drawRule:'choice'},poker:{betting:'fixed'},
   mafia:{mafiaCount:'auto',firstNight:'peaceful',doctorRepeat:'no',nightVote:'unanimous'}
  }
  function valid(n){
@@ -34,27 +40,27 @@
    switch(n.rules){
     case 'backgammon':return window.Backgammon.valid(n)
     case 'thousand':return window.Thousand.valid(n)
-    case 'marriage':return num(n.matchPoints,1,11)
+    case 'marriage':return num(n.matchPoints,1,11)&&[undefined,'auto','declare'].includes(n.goOut)
     case 'poker':return num(n.drawLimit,0,3)&&[undefined,'off','fixed'].includes(n.betting)
-    case 'war':return num(n.limit,10,500)&&[undefined,'all','limit'].includes(n.endRule)
+    case 'war':return num(n.limit,10,500)&&[undefined,'open','down'].includes(n.warTie)&&[undefined,'collect','shed'].includes(n.warGoal)&&[undefined,'all','limit'].includes(n.endRule)
     case 'mafia':return (n.mafiaCount==='auto'||num(n.mafiaCount,1,3))&&[undefined,'peaceful','active'].includes(n.firstNight)&&
       [undefined,'yes','no'].includes(n.doctorRepeat)&&[undefined,'unanimous','majority'].includes(n.nightVote)&&(n.tie===undefined||['again','skip'].includes(n.tie))&&(n.reveal===undefined||['yes','no'].includes(n.reveal))
-    case 'durak':return num(n.handSize,4,8)&&[undefined,5,6].includes(n.firstLimit)&&[undefined,'all','neighbours'].includes(n.throwIn)&&[undefined,24,32,36,52].includes(n.deckSize)
+    case 'durak':return num(n.handSize,4,8)&&[undefined,'trump','left'].includes(n.opening)&&[undefined,5,6].includes(n.firstLimit)&&[undefined,'all','neighbours'].includes(n.throwIn)&&[undefined,24,32,36,52].includes(n.deckSize)
     case 'ochko':return num(n.threshold,15,25)&&[undefined,'yes','no'].includes(n.banker)
-    case 'eights':return [undefined,'choice','forced'].includes(n.drawRule)&&(n.wild===undefined||['2','3','4','5','6','7','8','9','10','J','Q','K','A'].includes(n.wild))
+    case 'eights':return [undefined,'choice','forced','until'].includes(n.drawRule)&&(n.wild===undefined||['2','3','4','5','6','7','8','9','10','J','Q','K','A'].includes(n.wild))
    }
    return false
  }
  // The graph author can expose individual fields for the host to set before play.
  const optionKeys=kind=>kind==='thousand'?Object.keys(Thousand.options):({
-  backgammon:['variant','first'],marriage:['matchPoints'],poker:['drawLimit','betting'],durak:['handSize','deckSize','firstLimit','throwIn'],war:['endRule','limit'],
+  backgammon:['variant','first'],marriage:['matchPoints','goOut'],poker:['drawLimit','betting'],durak:['handSize','deckSize','firstLimit','throwIn','opening'],war:['endRule','limit','warTie','warGoal'],
   ochko:['threshold','banker'],eights:['wild','drawRule'],mafia:['mafiaCount','tie','reveal','firstNight','doctorRepeat','nightVote']
  })[kind]||[]
  function publicRules(pack,game='flow',lobby=false){
   if(game!=='flow'){
    const source={
-    route:['count','dice'],draughts:['quietLimit'],story:['storyTie'],rpg:['startHp'],
-    ...(lobby?{cards:['deck','cards'],match:['deck','cards'],town:['shadows','tie','reveal']}:{})
+    route:['count','dice','finishRule'],draughts:['quietLimit'],story:['storyTie'],rpg:['startHp'],
+    ...(lobby?{cards:['deck','cards'],match:['deck','cards'],town:['shadows','tie','reveal','firstNight','doctorRepeat','nightVote']}:{})
    }
    if(!Object.hasOwn(source,game))return []
    const keys=source[game],values={}

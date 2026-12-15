@@ -239,6 +239,11 @@
 .kc-boardwrap .kd-hint { flex-basis:100%;padding:0; }
 .kd-last { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .kd-last bdi { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 700; }
+.kc-boardwrap .kd-offer { flex: 1 0 100%; }
+.kc-boardwrap .kd-offer[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--soft); }
+.kc-boardwrap .kd-draw { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex-basis:100%; width:100%; }
+.kc-boardwrap .kd-draw .btn { min-width:0; padding-inline:4px; font-size:min(.92rem,16px); }
+.kc-boardwrap .kd-offer { font-size:min(.92rem,17px); padding-inline:6px; }
 /* Give the square board the space left by the two players and the turn.
    In portrait, both seats share a row. A short landscape window uses a rail. */
 @media(max-width:429px) {

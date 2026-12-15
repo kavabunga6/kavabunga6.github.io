@@ -7,7 +7,7 @@
  const active=(game,state)=>game==='flow'?state.table:state
  function opening(s){
   const events=[{id:'',kind:'deal',n:s.number}]
-  if(s.phase!=='ready')events.push({id:s.first,kind:'auto'})
+  if(s.phase!=='ready')events.push({id:s.first,kind:s.golden?'golden':'auto'})
   return events
  }
  function history(rule,s){
@@ -24,9 +24,14 @@
   return list
  }
  function thousand(before,after,id,move,push){
+  if(move.kind==='redeal'){
+   push({id,kind:'redeal'})
+   opening(after).forEach(push)
+   return
+  }
   if(move.kind==='writeOff')push({id,kind:'writeOff',n:after.contract})
   else switch(before.phase){
-   case 'ready':push({id:after.first,kind:'auto'});break
+   case 'ready':push({id:after.first,kind:after.golden?'golden':'auto'});break
    case 'bid':
     push(move.kind==='pass'?{id,kind:'pass'}:{id,kind:'bid',n:after.bid})
     if(after.phase==='pickup')push({id:after.declarer,kind:'won',n:after.bid})
@@ -75,6 +80,8 @@
    case 'start':return t('Партия началась','Game started')
    case 'abstain':return t('Ход пропущен ведущим','Turn skipped by host')
    case 'deal':return t('Раздача ','Deal ')+e.n+t(' · по 7 карт',' · 7 cards each')
+   case 'golden':return t('Золотой кон · заказ 120, очки ×2','Golden round · 120 contract, double points')
+   case 'redeal':return t('Пересдача без штрафа','Redeal without penalty')
    case 'auto':return t('Ставка 100 · автоматически','Opening bid 100 · automatic')
    case 'bid':return t('Ставка ','Bids ')+e.n
    case 'pass':return t('Пас','Passes')

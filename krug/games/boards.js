@@ -202,19 +202,38 @@
     const best=Math.max(...scores);
     return randomItem(moves.filter((_,i)=>scores[i]===best));
   }
+  // The offer is delivered with the completed move (including every jump).
+  // A pass-and-play player can therefore make the offer before handing over.
+  const mayOffer=(s,players)=>s.plies>=39&&s.lastOffer!==s.turn&&!players[1-s.turn]?.bot;
   const draughts={
     min:2,max:2,bots:true,init:initialBoard,
     act(s,id,a,players) {
-      if(!isTurn(s,id,players) || a?.type!=='move') return false;
+      if(!isTurn(s,id,players))return false;
+      if(a?.type==='acceptDraw'||a?.type==='declineDraw'){
+        if(s.offer!==1-s.turn||a.ply!==s.plies||s.chain!==null)return false;
+        delete s.offer;
+        if(a.type==='acceptDraw'){s.result=-1;s.done=true;}
+        return true;
+      }
+      if(a?.type!=='move'||a.offer!==undefined&&(a.offer!==true||!mayOffer(s,players)))return false;
       const legal=boardMoves(s).find(m=>m.from===a.from && m.to===a.to);
       if(!legal) return false;
+      const by=s.turn,offer=a.offer||s.offerOnCompletion;
+      delete s.offer;
+      delete s.offerOnCompletion;
       pushMove(s,legal);
+      if(offer&&!s.done){
+        if(s.chain===null)s.lastOffer=s.offer=by;
+        else s.offerOnCompletion=true;
+      }
       return true;
     },
     view(s,id,players) {
       const {board,turn,chain,taken,last,plies,result,done}=s;
       const moves=isTurn(s,id,players)?boardMoves(s):[];
-      return {board:[...board],quietLimit:s.quietLimit??15,turn,chain,taken:[...taken],last:[...last],plies,result,done,moves};
+      return {board:[...board],quietLimit:s.quietLimit??15,turn,chain,taken:[...taken],last:[...last],plies,result,done,moves,
+        ...(s.offer===1-turn?{offer:s.offer}:{}),
+        ...(moves.length&&mayOffer(s,players)?{canOffer:true,queued:!!s.offerOnCompletion}:{})};
     },
     bot(s,id,players) {
       if(!isTurn(s,id,players)) return null;
@@ -387,6 +406,12 @@
     const playableFrom=new Set(v.moves.map(m=>m.from));
     const active=playableFrom.has(selected);
     const moving=isTurn(v,id,players);
+    const accepting=moving&&v.offer===1-v.turn;
+    const proposing=v.canOffer&&Number(local.kdOffer)===v.plies;
+    const draw=accepting?'<div class="kd-draw">'+control(data({type:'acceptDraw',ply:v.plies}),t('Принять','Accept'),true)+
+        control(data({type:'declineDraw',ply:v.plies}),t('Отклонить','Decline'))+'</div>':
+      v.canOffer&&!v.queued?'<button type="button" class="btn kd-offer" aria-pressed="'+proposing+'" '+
+        choose('kdOffer',proposing?-1:v.plies)+'>'+(proposing?t('Отменить предложение','Cancel offer'):t('Предложить ничью','Offer draw'))+'</button>':'';
     const seat=k=>{
       const count=v.board.filter((p,i)=>color(k)*p>0&&!v.taken.includes(i)).length;
       const label=k===0?t('Белые','White'):t('Чёрные','Black');
@@ -414,7 +439,7 @@
       const target=v.moves.find(m=>m.from===selected&&m.to===i);
       const focus=active&&i===selected;
       const canMove=playableFrom.has(i);
-      const attrs=target?data({type:'move',from:selected,to:i}):canMove && v.chain===null
+      const attrs=target?data({type:'move',from:selected,to:i,...(proposing?{offer:true}:{})}):canMove && v.chain===null
         ?choose('kdSource',focus?-1:i):invalidSquare(dark,val);
       const piece=val===0?'':(val>0?t('белая','white'):t('чёрная','black'))+
         (Math.abs(val)===2?t(' дамка',' king'):t(' шашка',' man'));
@@ -429,7 +454,10 @@
     const side=v.turn===0?t('белыми','White'):t('чёрными','Black');
     const info=v.done?resultText(v,ui):moving?t('Вы ходите ','Your move as ')+side:
       esc(players[v.turn].name)+t(' ходит ',' to move as ')+side;
-    const hint=v.done||!hints?'':
+    const hint=accepting?t('Соперник предлагает ничью.','Your opponent offers a draw.'):
+      v.offer===1-v.turn?t('Вы предложили ничью.','You offered a draw.'):
+      proposing||v.queued?t('Предложим ничью после хода.','Draw offer queued for this move.'):
+      v.done||!hints?'':
       !moving?t('Дождитесь хода соперника.','Wait for the other player.'):
       v.chain!==null?t('Бейте дальше той же шашкой.','Continue jumping with the same piece.'):
       active?t('Выберите отмеченную клетку.','Pick a marked square.'):
@@ -438,15 +466,17 @@
     const last=v.last.map(coord).join(v.last.some((i,j)=>j&&Math.abs(i%8-v.last[j-1]%8)>1)?' → ':' – ');
     return '<section class="kc-boardwrap"><div class="kd-head kd-turn" aria-live="polite"><strong>'+(ui.icon?.(v.done?'flag':'clock')||'')+info+'</strong>'+
       '<span class="kc-note">'+t('Ход ','Move ')+(Math.floor(Math.max(0,v.plies-Number(v.done))/2)+1)+'</span>'+
-      (hint?'<span class="kd-hint">'+hint+'</span>':'')+'</div>'+
+      (hint?'<span class="kd-hint">'+hint+'</span>':'')+(accepting?draw:'')+'</div>'+
       seat(1-self)+'<div class="kd-board" role="group" aria-label="'+t('Доска для русских шашек','Russian draughts board')+'">'+
       cells.join('')+'</div>'+seat(self)+
-      (last?'<div class="kc-note kd-last">'+(v.chain===null?t('Последний ход','Last move'):t('Текущий ход','Current move'))+' <bdi>'+last+'</bdi></div>':'')+
+      (last?'<div class="kc-note kd-last">'+(v.chain===null?t('Последний ход','Last move'):t('Текущий ход','Current move'))+' <bdi>'+last+'</bdi>'+(accepting?'':draw)+'</div>':'')+
       '<details class="kc-info"><summary>'+(ui.icon?.('book')||'')+t('Правила шашек','Draughts rules')+'</summary><p>'+
       t('Белые начинают. Простая шашка ходит на одну клетку по диагонали вперёд, а бьёт и назад. Дамка ходит на любое расстояние по диагонали. На последнем ряду шашка сразу становится дамкой, даже в процессе боя.',
         'White starts. Men step diagonally forward and jump either way. Kings slide along diagonals. Reaching the last rank crowns a man immediately, even during a capture.')+
       '</p><p>'+t('Бить обязательно. Направление боя выбираете вы, независимо от числа взятых шашек. Продолжайте бой той же шашкой, пока возможно. Взятые шашки остаются на доске до конца хода. Через одну шашку нельзя прыгнуть дважды.',
         'You must capture. Choose any capture direction, regardless of how many pieces it takes. Continue with the same piece until no further capture is possible. Captured pieces stay in place until the end of the move and cannot be jumped twice.')+
+      '</p><p>'+t('Когда оба игрока сделают по 20 ходов, можно предложить ничью. Отметьте предложение перед ходом. Оно отправится по завершении хода. Ответный ход означает отказ. Повторно предложить ничью можно только после предложения соперника. Эта возможность доступна в партии двух людей.',
+        'In a game between two people, either may offer a draw once both have played 20 moves. Select the option before moving to send the offer at the end of the move. A reply move declines it. Only the opponent may make the next offer.')+
       '</p><p>'+t('Если сопернику нечем ходить, вы победили. Третье повторение позиции с той же очередью хода даёт ничью. ',
         'Win by leaving the opponent with no legal move. Three occurrences of the same position with the same side to move draw the game. ')+
       (v.quietLimit?t('Лимит ходов только дамками без взятий для каждой стороны — '+v.quietLimit+'.',

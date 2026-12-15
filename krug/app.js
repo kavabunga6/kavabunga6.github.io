@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.28.0'
+const version='0.29.0'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -1016,6 +1016,9 @@ function ruleFields(group){
   mustBeat:[t('Перебивать старшей','Play a higher card'),{0:t('По желанию','Optional'),1:t('Обязательно','Required')}],
   firstMeld:[t('Марьяж первым ходом','Marriage on first lead'),{0:t('Запрещён','Not allowed'),1:t('Разрешён','Allowed')}],
   aceMeld:[t('Четыре туза · +200','Four aces · +200'),{0:t('Выключено','Off'),1:t('Включено','On')}],
+  bidCap:[t('Ограничение торгов','Bid limit'),{0:t('Без ограничений','No limit'),1:t('Без марьяжа ≤ 120','120 unless paired'),2:t('120 + марьяжи','120 + marriages')}],
+  redeal:[t('Пересдача','Redeal'),{0:t('Выключена','Off'),1:t('По запросу','On request')}],
+  golden:[t('Золотой кон','Golden round'),{0:t('Выключен','Off'),1:t('Первые 3 сдачи','First 3 deals')}],
   variant:[t('Вид нард','Variant'),{long:t('Длинные','Long Narde'),short:t('Короткие','Backgammon')},['long','short'],'long'],
   first:[t('Первый ход','First move'),{roll:t('По броску костей','Opening roll'),white:t('Белые','White'),black:t('Чёрные','Black')},['roll','white','black'],'roll'],
   matchPoints:[t('Очков для победы в матче','Match points to win'),null,range(1,11),7],
@@ -1043,7 +1046,7 @@ function ruleFields(group){
  return group.keys.filter(k=>Object.hasOwn(labels,k)).map(key=>{
    const [label,variants,range,initial]=labels[key]
    const options=range||Thousand.options[key]
-   const value=group.values[key]??(group.rules==='town'?{tie:'skip',reveal:'no'}[key]:undefined)??initial??options[0]
+   const value=group.values[key]??(group.rules==='town'?{tie:'skip',reveal:'no',firstNight:'active',doctorRepeat:'yes',nightVote:'majority'}[key]:undefined)??initial??options[0]
    const choices=options.includes(value)?options:[...options,value].sort((a,b)=>a-b)
    return {key,label,value,choices,text:x=>variants?.[x]??String(x)}
  })
@@ -1057,10 +1060,13 @@ function ruleSummary(fields){
    if(f.key==='writeOff'||f.key==='reset555')info.push(f.label)
    if(f.key==='mustBeat')info.push(t('Перебивать обязательно','Must beat'))
    if(f.key==='firstMeld')info.push(t('Марьяж с первого хода','First-lead marriage'))
+   if(f.key==='bidCap')info.push(f.text(f.value))
+   if(f.key==='redeal'||f.key==='golden')info.push(f.label)
    if(f.key==='aceMeld')info.push(t('Четыре туза +200','Four aces +200'))
   }
   return info.join(' · ')
  }
+ if(fields.some(f=>f.key==='endRule'&&f.value==='all'))fields=fields.filter(f=>f.key!=='limit')
  return fields.slice(0,2).map(f=>f.label+' · '+f.text(f.value)).join('  ·  ')
 }
 function rulesPanel(groups,edit=false){
@@ -1072,10 +1078,10 @@ function rulesPanel(groups,edit=false){
    '<label class="field">'+esc(label)+'<select data-rule="'+key+'" data-node="'+group.index+'"'+(group.deckIndex==null?'':' data-deal="'+group.deckIndex+'"')+'>'+choices.map(x=>
      '<option value="'+esc(x)+'"'+(x===value?' selected':'')+'>'+esc(text(x))+'</option>').join('')+'</select></label>':
    '<div class="stack compact"><small>'+esc(label)+'</small><b>'+esc(text(value))+'</b></div>').join('')
-  const note=group.rules==='route'?t('Первая точка — старт, последняя — финиш. Достаточно дойти до финиша или пройти дальше. Событие срабатывает один раз после броска.','Start on the first point. Reach or pass the last point to win. Landing events fire once per roll.'):
+  const note=group.rules==='route'?t('При точном финише перебор оставляет фишку на месте. За один шаг до цели бросают один кубик.','With exact finish, overshooting leaves you in place. Roll one die when one step remains.'):
    group.rules==='backgammon'?t('В длинных обе стороны идут в одном направлении, бить нельзя. В коротких шашки движутся навстречу, одиночную шашку можно сбить.','In Long Narde both sides move in the same direction without hitting. In backgammon they move in opposite directions and can hit a lone checker.'):
-   group.rules==='thousand'?t('Наберите 1000 или 500 очков. Если включены болты, их получают все игроки без взяток.',
-     'Reach 1000 or 500 points. When enabled, every player taking no tricks gets a bolt.'):
+   group.rules==='thousand'?t('Предел ставки действует только на торгах. После прикупа можно поднять заказ независимо от карт в руке.',
+     'The bid limit applies only during the auction. After the kitty you may raise the contract regardless of your hand.'):
    group.rules==='war'?t('Лимит раундов действует только в короткой партии.','The round limit applies only to the short game.'):
    group.rules==='mafia'?t('Автоматически в мафии один игрок, с семи — двое, с девяти — трое. В ночь знакомства действует только комиссар. При единогласном выборе разногласие означает промах.','Auto assigns one mafia player, two from seven and three from nine. Only the detective acts during introductions. Under unanimity a split vote misses.'):
    group.rules==='poker'?t('Торги идут до и после обмена. Каждый вносит одну фишку. Фишки действуют только в этой раздаче.','Bet before and after the draw. Each player antes one play chip. Chips are for this hand only.'):
@@ -1643,7 +1649,7 @@ function config(){
  (pack.nodes?.some(n=>n.type==='table'&&n.rules==='thousand')?autoMeldField():'')+
  (guidedGame(game)||pack.nodes?.some(n=>n.type==='table'&&guidedGame(n.rules))?guideField():'')+
  submit(onlineTrial?t('Создать тестовую комнату','Create test room'):multi?t('Создать комнату','Create room'):t('Начать игру','New game'))+
- (game==='town'?'<small>'+t('Город побеждает, когда вычислит всех Теней. Тени выигрывают при равенстве сил. При разных ночных целях выбор решает жребий.','The town wins by finding all shadows. Shadows win at parity. A split night decision is settled at random.')+'</small>':'')+'</form>'+
+ (game==='town'?'<small>'+t('Город побеждает, когда вычислит всех Теней. Тени выигрывают при равенстве сил. В настройках можно выбрать порядок первой ночи и голосования.','The town wins by finding all shadows. Shadows win at parity. Choose how the first night and night votes work in settings.')+'</small>':'')+'</form>'+
  '</div>'+(onlineTrial?'':localGames.rating(configId,pack))+
  (sampleKey==='@file'?embeddedControls():sampleKey&&sampleKey!=='@mcp'&&canEdit?'<div class="sample-controls">'+cmd('remix',t('Открыть схему','Open graph'),'nodes')+cmd('source',t('Скачать JSON','Download JSON'),'down')+'</div>':'')+
  (custom?'<div class="actions">'+(canEdit?cmd('export',t('Экспорт','Export'),'save')+(['town','flow','route'].includes(game)?cmd('customize',t('Изменить','Edit'),'edit'):''):'')+cmd('forget',canEdit?t('Убрать','Remove'):t('Убрать из библиотеки','Remove from library'),'trash','danger')+'</div>':'')
@@ -2149,6 +2155,7 @@ function configureRoom(id){
 }
 function saveRules(form){
  readSetup(form)
+ if(game==='route'){const issue=Games.route.problem(pack,t);if(issue)return show(issue)}
  const {min,max}=rulesFor(game,pack)
  if(room.members.length>max||min>max||min>room.seatLimit||!canBot(game,pack)&&room.members.some(p=>p.bot))return invalid()
  room.selected=configureSource.choice
@@ -2697,6 +2704,7 @@ function paint(){
    }
  }
  if(page==='play'){TableActivity.restore(movesState);outfit.faces();PlaySurface.layoutHands(root,scrolls);sizeControl();choiceShortcut()}
+ PlaySurface.cardMotion(root,page==='play'?snapshot:null,current==='gate',room?.party?.uid)
  experience.after(page,snapshot,mode!=='local')
 }
 
@@ -3185,6 +3193,7 @@ function readSetup(form){
 function playerName(i){return t('Бот ','Bot ')+i}
 function create(){
  if(!setupName)return invalid()
+ if(game==='route'){const issue=Games.route.problem(pack,t);if(issue)return show(issue)}
  if(mode==='online'&&!onlineSetup($('#setup')))return
  const r=rulesFor(game,pack)
  seatLimit=mode==='local'?12:Math.max(r.min,Math.min(seatLimit,r.max))
@@ -3540,7 +3549,7 @@ root.addEventListener('submit',e=>{
      if(!canEdit)return
      try{
        const {title,intro,shadow,doctor,scout,citizen,tie,shadows}=values
-       saveAuthored({game:'town',title:title.trim(),intro,roles:{shadow,doctor,scout,citizen},tie,shadows,reveal:values.reveal||'no'})
+       saveAuthored({game:'town',title:title.trim(),intro,roles:{shadow,doctor,scout,citizen},tie,shadows,reveal:values.reveal||'no',firstNight:values.firstNight,doctorRepeat:values.doctorRepeat,nightVote:values.nightVote})
      }catch{invalid()}
  }
 })

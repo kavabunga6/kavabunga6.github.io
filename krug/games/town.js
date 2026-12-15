@@ -13,6 +13,8 @@
       (!p.intro||typeof p.intro==='string'&&p.intro.length<=300)&&
       (!p.roles||typeof p.roles==='object'&&Object.entries(p.roles).every(([k,s])=>Object.hasOwn(roles,k)&&typeof s==='string'&&s.trim().length>0&&s.length<40))&&
       (!p.tie||['skip','again'].includes(p.tie))&&(!p.reveal||['yes','no'].includes(p.reveal))&&
+      [undefined,'active','peaceful'].includes(p.firstNight)&&[undefined,'yes','no'].includes(p.doctorRepeat)&&
+      [undefined,'majority','unanimous'].includes(p.nightVote)&&
       (!p.shadows||['1','2','auto'].includes(p.shadows))
   }
   function init(players,p){
@@ -193,11 +195,17 @@
         return '<div>'+marker(p.id)+'<p><b>'+who(p.id)+'</b> '+text+'</p></div>'
       }).join('')+'</div>'
   }
-  function setup({pack:p,t}){
-    return '<div class="fields">'+[
-      ['shadows',t('Число Теней','Shadows'),[['auto',t('Авто · 2 от 7 игроков','Auto · 2 from 7 players')],['1','1'],['2',t('2 от 5 игроков','2 from 5 players')]]],
-      ['tie',t('При ничьей','Tied vote'),[['skip',t('Никто не выбывает','Nobody leaves')],['again',t('Ещё одно голосование','One runoff')]]]
+  function setup({pack:p,t,icon}){
+    const fields='<div class="fields">'+[
+      ['shadows',t('Число Теней','Shadows'),[['auto',t('Авто · 2 от 7','Auto · 2 from 7')],['1','1'],['2',t('2 от 5 игроков','2 from 5 players')]]],
+      ['tie',t('При ничьей','Tied vote'),[['skip',t('Никто не выбывает','Nobody leaves')],['again',t('Повторный тур','One runoff')]]],
+      ['firstNight',t('Первая ночь','First night'),[['active',t('Все действуют','All roles act')],['peaceful',t('Только проверка','Investigation only')]]],
+      ['nightVote',t('Выбор Теней','Night target'),[['majority',t('По числу голосов','Most votes')],['unanimous',t('Единогласно','Unanimous only')]]],
+      ['doctorRepeat',t('Повторная защита','Protect twice in a row'),[['yes',t('Разрешена','Allowed')],['no',t('Сменить цель','Switch targets')]]]
     ].map(([k,l,opts])=>'<label class="field">'+l+'<select name="'+k+'">'+opts.map(([v,label])=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label>').join('')+'</div><label class="row"><input type="checkbox" name="reveal" value="yes" '+(p.reveal==='yes'?'checked':'')+'>'+t('Открывать роли выбывших','Reveal eliminated roles')+'</label>'
+    return '<details class="rule-settings tc-settings" data-draft="tc-settings"><summary>'+(icon?.('settings')||'')+
+      '<span><strong>'+t('Правила партии','Game rules')+'</strong><small>'+
+      t('Роли, ночь и голосование','Roles, night and voting')+'</small></span></summary><div class="stack">'+fields+'</div></details>'
   }
   function render(v,u){
     const {t,esc:e,id,data,icon,players}=u
@@ -207,7 +215,7 @@
     const night=v.phase==='night',talk=v.phase==='talk',alive=v.live.includes(id)
     const mafia=v.labels.shadow===t('Мафия','Mafia')
     const label=v.done?(v.winner==='city'?t('Город победил','The town wins'):mafia?t('Мафия победила','Mafia wins'):v.labels.shadow?t('Победа команды «','Winning team · “')+title('shadow')+t('»','”'):t('Победили Тени','The shadows win')):night?t('Ночь','Night'):talk?t('Обсуждение','Discussion'):v.runoff?t('Второй тур','Runoff'):t('Голосование','Vote')
-    const intro=v.opening?'<p>'+t('Ночь знакомства. Комиссар проверяет одного игрока. До утра никто не выбывает.','Introductions. The detective checks one player. Everyone survives until morning.')+'</p>':v.turn===1&&night&&v.intro?'<p>'+e(v.intro)+'</p>':''
+    const intro=v.opening?'<p>'+t('Ночь знакомства. ','Introductions. ')+title('scout')+t(' проверяет одного игрока. До утра никто не выбывает.',' checks one player. Everyone survives until morning.')+'</p>':v.turn===1&&night&&v.intro?'<p>'+e(v.intro)+'</p>':''
     const news=v.news.phase==='tie'?t('Голоса разделились поровну. Во втором туре выбираем только среди лидеров.','Tied vote. Only the leading candidates go to the runoff.'):
       v.news.out?(v.news.phase==='night'?t('Ночью из игры выбывает ','Out overnight · '):t('По решению города выбывает ','Voted out · '))+who(v.news.out)+'.':
       v.news.phase==='night'?t('Наступило утро. Все остались в игре.','Morning comes. Everyone is still in the game.'):

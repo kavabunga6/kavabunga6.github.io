@@ -106,19 +106,21 @@
   }
   return best
  }
- function legal(s){
+ function legal(s,feedback){
   if(s.done||!s.dice.length)return []
   if(s.dice.length>4||!s.dice.every(x=>Number.isInteger(x)&&x>=1&&x<=6))throw Error('Invalid dice')
-  let best=0,steps=[]
+  let best=0,steps=[],possible=0
   for(const branch of branches(s)){
+   possible++
    const size=1+longest(branch.next)
    if(size>best){best=size;steps=[]}
    if(size===best)steps.push(branch)
   }
   if(best===1&&steps.length){
    const high=Math.max(...steps.map(b=>b.move.die))
+   if(feedback&&steps.some(b=>b.move.die!==high))feedback.higher=high
    steps=steps.filter(b=>b.move.die===high)
-  }
+  }else if(feedback&&steps.length<possible)feedback.required=best
   return steps
  }
  function advance(s){
@@ -232,11 +234,12 @@
   return 2
  }
  function view(s,id){
-  const mine=can(s,id)
+  const mine=can(s,id),feedback={}
+  const moves=mine?legal(s,feedback).map(x=>x.move):[]
   return {kind:'backgammon',variant:s.variant,turn:s.turn,board:s.board.slice(),bar:counts(s.bar),off:counts(s.off),
    round:s.round,rev:s.rev,rolled:s.rolled.slice(),dice:s.dice.slice(),opening:s.drawn&&s.round===1,
    last:s.last?.pass?{skipped:true}:s.last?{from:s.last.from,to:s.last.to,die:s.last.die}:null,
-   ...(id==null?{}:{moves:mine?legal(s).map(x=>x.move):[],undo:mine&&s.history.length>0,
+   ...(id==null?{}:{moves,...feedback,undo:mine&&s.history.length>0,
     headUsed:mine&&s.variant==='long'&&s.heads>=headLimit(s)}),done:s.done,winners:s.winners.slice(),
    ...(s.done&&s.winners.length?{points:gamePoints(s)}:{})}
  }
@@ -352,7 +355,10 @@
    buttons+=off.map(m=>cmd(m,t('Снять · ','Bear off · ')+Number(m.die),'primary bg-off')).join('')
   }
   const summary=title+' · '+t('Ход ','Turn ')+Number(v.round)
-  const info=v.opening?[t('Жребий','Opening roll'),color(white)+' '+Number(v.rolled[0]),color(black)+' '+Number(v.rolled[1])].join(' · '):''
+  const constraint=v.higher?t('Обязательна старшая кость · ','Play the higher die · ')+v.higher:
+    v.required?t('Обязательных шагов · ','Required moves · ')+v.required:''
+  const info=v.opening?[t('Жребий','Opening roll'),color(white)+' '+Number(v.rolled[0]),color(black)+' '+Number(v.rolled[1])].join(' · '):
+   active&&hints?constraint:''
   const rules=rulesText(t,short)
   // The number pad and the board dispatch the same move, including a bar entry.
   // Without hints, keep all 24 points equally available for a manual choice.

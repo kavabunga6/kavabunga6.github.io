@@ -70,7 +70,7 @@ details[open]>summary:after{transform:rotate(225deg)}
 details[open]>summary{margin-bottom:14px}
 details.panel{padding-block:10px}
 details[open].panel{padding-bottom:18px}
-#setup .rule-settings{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+#setup .rule-settings{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px;container-type:inline-size}
 #setup .rule-settings[open]{padding-bottom:14px}
 .rule-settings summary>span{display:grid;min-width:0;gap:2px}
 .rule-settings summary small{font-weight:500}
@@ -78,6 +78,15 @@ details[open].panel{padding-bottom:18px}
 .rule-settings .fields>:only-child{grid-column:1/-1}
 .rule-settings select{min-height:46px}
 @media (max-width:39em){.rule-settings .fields{grid-template-columns:minmax(0,1fr)}}
+/* A landscape tablet may show the form beside the cover. Let the actual
+   rule panel decide when both labels and the select arrows fit in two columns. */
+@container (max-width:31rem){
+ #setup .rule-settings .fields{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:360px){
+ #setup.panel{padding-inline:10px}
+ #setup .rule-settings{padding-inline:8px}
+}
 .bar{margin:auto;max-width:1120px;padding:16px var(--pad);justify-content:space-between}
 .brand{font:bold 1.65rem/1 var(--serif);display:flex;align-items:center;gap:10px;letter-spacing:-.05em}
 .brand img{width:42px}

@@ -230,6 +230,11 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
  #app .ts-game>.pt-ledger thead th:nth-child(2){width:23%}
  #app .ts-game>.pt-ledger thead th:last-child{width:20%}
 }
+@media(max-width:350px){
+ #app .shell.play .ts-game:not(.ts-recap) .pt .pt-top .pt-person{gap:3px;padding-inline:4px}
+ #app .shell.play .ts-game:not(.ts-recap) .pt .pt-top .pt-avatar{width:24px}
+ #app .ts-game:not(.ts-recap) .pt-top .pt-tally{min-width:1.55em}
+}
 @media(max-height:520px) and (min-width:560px){
  /* New scoring notes grow downwards instead of resizing the hand track. */
  #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger){
@@ -349,3 +354,16 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
  .with-moves:has(.ts-recap) aside .moves summary .moves-latest{display:none}
  .with-moves:has(.ts-recap) aside .moves summary b{display:block}
 }
+
+#app .ts-game .cl-hand .ts-received{box-shadow:0 0 0 3px #ffd66d,0 0 16px #fbc645bb}
+#app .ts-game .cl-hand .ts-received:after{content:'';position:absolute;left:5%;top:33%;width:13%;aspect-ratio:1;border-radius:50%;background:#ffbf31;box-shadow:0 0 0 1px #97500b,0 0 0 2px #fff}
+#app .ts-game .cl-pocket>h3:has(.ts-receipt){display:flex;flex-wrap:nowrap;gap:6px;min-width:0;font-size:min(.94rem,4cqw)}
+.ts-receipt{color:var(--gold);white-space:nowrap;font-weight:700}
+.ts-game .cl-note>.btn{min-height:44px;background:#ffe19b;color:#362251;border:0}
+@media(max-width:460px){
+ #app .ts-game .cl-pocket>h3:has(.ts-receipt){font-size:min(.87rem,3.8vw);padding-inline:0}
+ #app .ts-game .cl-pocket>h3:has(.ts-receipt)>.ico{display:none}
+}
+/* Keep the table geometry while the recipient reads the card. The next
+   pass, contract or golden round may already have arrived from the host. */
+body:has(.pt-flight[data-delivery]) .ts-game:is([data-phase=pass],[data-phase=contract],[data-phase=play]) .ts-center{visibility:hidden}
