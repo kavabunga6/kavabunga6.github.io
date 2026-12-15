@@ -69,8 +69,8 @@
         (bidCap&&aceMeld?t(' Четыре туза считаются марьяжем.',' Four aces count as a marriage.'):'')+
         t(' Ограничение не касается заказа после прикупа.',' The limit does not apply to the final contract.'),
       t('Прикуп и заказ','Kitty and contract'),
-      t('После двух пасов победитель торгов забирает прикуп и отдаёт каждому сопернику по одной карте втайне от другого. Затем оставляет свою ставку или повышает её. Это заказ. Заказчик ходит первым. При ставке 100 прикуп виден только ему.',
-        'After two players pass, the high bidder takes the kitty and gives one card privately to each opponent. They keep or raise their bid to set the contract and lead the first trick. On a bid of 100 only the winner sees the kitty.'),
+      t('После двух пасов победитель торгов забирает прикуп и отдаёт каждому сопернику по одной карте втайне от другого. Затем оставляет свою ставку или повышает её. Это заказ. Заказчик ходит первым. При ставке 100 и на золотом кону прикуп видит только заказчик. Если в торгах ставку подняли выше 100, прикуп показывают всем.',
+        'After two players pass, the high bidder takes the kitty and gives one card privately to each opponent. They keep or raise their bid to set the contract and lead the first trick. Only the declarer sees the kitty at 100 or in a golden round. A raise above 100 during bidding reveals it to everyone.'),
       t('Взятки','Tricks'),
       t('От старшей карты к младшей — A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Отвечайте в масть. Нет масти — кладите козырь. Если нет и его, можно любую карту. Взятку забирает старший козырь, а без козырей — старшая карта первой масти. Победитель ходит снова.',
         'Cards rank A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Follow suit if you can. Otherwise play a trump if you have one, or any card if you don’t. The highest trump wins, or the highest card of the suit led. The winner leads next.')+
@@ -304,11 +304,13 @@
       note=id===v.first&&v.bid===100?t('Ваша стартовая ставка 100 выставлена автоматически','Your opening bid of 100 was automatic'):t('Прикуп','Kitty')
     }else if(pickup){
       lane=row(v.talon.length?v.talon.map(c=>card(c)):[pile,pile,pile])
+      note=v.golden?t('Золотой кон · прикуп видит только заказчик','Golden round · only the declarer sees the kitty'):
+        v.bid===100?t('Ставка 100 · прикуп видит только заказчик','Bid of 100 · only the declarer sees the kitty'):
+        t('Ставка выше 100 · прикуп видят все','Bid above 100 · everyone sees the kitty')
       if(mine){
         actionClass=' ts-take'
         actions=button({kind:'pickup'},t('Забрать прикуп','Take kitty'),true)
-        note=status
-      }else note=t('Прикуп','Kitty')
+      }
     }else if(give){
       if(mine||!v.talon.length){
         const recipient=players.find(p=>p.id===v.recipient)
@@ -358,7 +360,11 @@
       t('Без марьяжа можно ставить до 120','Without a marriage you may bid up to 120'):
       t('Предел ставки · ','Bid limit · ')+v.maxBid
     if(v.result?.goldenReset)note=t('Три неудачи · счёт обнулён','Three missed contracts · scores reset')
-    if(v.redeal&&mine)note=button({kind:'redeal'},v.redeal==='hand'?t('Пересдать руку','Redeal hand'):t('Пересдать прикуп','Redeal kitty'))
+    if(v.redeal&&mine){
+      const label=v.redeal==='hand'?t('Пересдать руку','Redeal hand'):t('Пересдать прикуп','Redeal kitty')
+      actions+='<button type="button" class="btn ts-redeal" '+data({kind:'redeal'})+' title="'+label+'" aria-label="'+label+'">'+
+        icon('shuffle')+'<span>'+t('Пересдать','Redeal')+'</span></button>'
+    }
     const center='<div class="cl-center ts-center">'+lane+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const table=ui.table?ui.table({seats,turn:result?null:v.turn,meta,center}):'<div class="cl-mat">'+meta+center+'</div>'
     // Keep the seat's footprint until the other two players finish the last trick.
@@ -373,7 +379,7 @@
       '<dd>'+e(explainScore(v,k,t,number,signed))+'</dd></div>').join('')+'</dl>':''
     const board=result?table+(actions?'<div class="ts-next">'+actions+'</div>':'')+
       '<details class="panel ts-breakdown" data-draft="thousand-score-'+v.number+'"><summary>'+icon('cards')+t('Подсчёт очков','Score breakdown')+'</summary><div>'+scores+'</div>'+explanation+'</details>':
-      '<div class="cl-head"><strong role="status">'+status+'</strong>'+((actions||write)?'<div class="ts-actions'+actionClass+'">'+actions+write+'</div>':'')+'</div>'+table+hand+scores
+      table+'<div class="cl-head"><strong role="status">'+status+'</strong>'+((actions||write)?'<div class="ts-actions'+actionClass+'">'+actions+write+'</div>':'')+'</div>'+hand+scores
     return '<section class="cl-game ts-game'+(result?' ts-recap':'')+'" data-phase="'+v.phase+'">'+board+
       '<details class="panel ts-help" data-draft="thousand-rules"><summary>'+icon('book')+(result?t('Правила','Rules'):t('Правила и подсчёт очков','Rules and scoring'))+
       '</summary>'+help.map((line,i)=>(i%2?'<p>'+line+'</p>':'<h4>'+line+'</h4>')+

@@ -435,12 +435,13 @@ window.TableRoom=class TableRoom{
     if(this.acked.get(id)>=m.seq)return
     this.acked.set(id,m.seq)
     const s=this.party
-    const same=m.rev===s.rev||(s.game==='town'&&m.round===s.state.turn&&m.phase===s.state.phase&&m.runoff===!!s.state.runoff.length)||
+    // Independent RPG actions are revalidated on the current sheet, even if a different player just moved.
+    const same=m.rev===s.rev||(s.game==='rpg'&&Number.isSafeInteger(m.rev)&&m.rev<s.rev&&['hp','check','personal','roll','log'].includes(m.a?.type))||(s.game==='town'&&m.round===s.state.turn&&m.phase===s.state.phase&&m.runoff===!!s.state.runoff.length)||
       (s.game==='flow'&&Games.flow.sameVote(s.state,m.a,s.pack))||
       (s.game==='story'&&['vote','decide'].includes(m.a?.type))
     let ok=false
     try{if(this.running&&!this.paused()&&!this.controlled(p)&&same&&m.session===s.uid)ok=Table.apply(s,p,m.a)}catch{}
-    this.send(id,{kind:'ack',seq:m.seq,ok})
+    this.send(id,{kind:'ack',seq:m.seq,ok,rev:s.rev})
     if(ok){this.returnedSeats.delete(p);this.commit()}
     else this.send(id,this.snapshot(p))
   }
@@ -450,7 +451,7 @@ window.TableRoom=class TableRoom{
 // button: the set of available controls must not reveal a hand or night role.
 const TurnSkip={
   needed({state:s,game,players,pack},id){
-    if(s.done||s.table?.done||s.paused)return false
+    if(s.ledger||s.done||s.table?.done||s.paused)return false
     if(game==='flow'){
       const n=pack.nodes.find(n=>n.id===s.node)
       if(s.table)return TableNode.can(s.table,id,n,s.hostId)

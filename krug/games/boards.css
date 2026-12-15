@@ -230,7 +230,7 @@
 .kc-boardwrap .kd-hint { flex-basis:100%;padding:0;line-height:1.3;min-height:2lh;display:grid;align-items:center }
 .kd-last { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .kd-last bdi { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 700; }
-.kc-boardwrap .kd-offer { flex: 1 0 100%; }
+.kc-boardwrap .kd-offer { flex: 1 0 100%; grid-column:1/-1; width:100%; }
 .kc-boardwrap .kd-offer[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--soft); }
 .kc-boardwrap .kd-draw { display:grid; grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex-basis:100%; width:100%; }
 .kc-boardwrap .kd-draw .btn { min-width:0; padding-inline:4px; font-size:min(.92rem,16px); }
@@ -415,6 +415,11 @@
 .kc-room .kc-hand-title>.kc-actions,.kc-room .kc-transfer>.kc-actions {grid-template-columns:repeat(auto-fit,minmax(min(100%,max(124px,6.1rem)),1fr))}
 .kc-room .kc-hand-title>.kc-actions:not(:has(.btn + .btn)){grid-template-columns:minmax(0,1fr);flex:0 1 auto}
 .kc-room .kc-hand-title>.kc-actions .btn {padding:8px 9px}
+.kc-room .kc-hand-title>.kc-actions:has(>.btn:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@container(min-width:54rem){
+ .kc-room .kc-hand-title>.kc-actions:has(>.btn:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#app .kc-room .kc-transfer>.kc-actions .btn {min-height:44px}
 .kc-room .kc-hand-title strong {font-weight:730}
 #app .kc-room.kc-cards .kd-turn .kc-prompt {min-width:0;grid-column:1/-1;line-height:1.3;text-align:start}
 /* A crowded table stacks its seats above the cards. Leave the fan room

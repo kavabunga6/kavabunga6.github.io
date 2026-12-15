@@ -4,7 +4,30 @@
 #room-chat{width:min(28rem,calc(100vw - 20px));max-width:none;height:min(37rem,calc(100vh - 26px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:clamp(12px,3vw,20px);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:auto;overscroll-behavior:contain}
 #room-chat[open]{display:flex;flex-direction:column;gap:12px}
 #room-chat::backdrop{background:#08071c99;backdrop-filter:blur(4px)}
-body:has(#room-chat[open]){overflow:hidden}
+body:has(#room-chat[open]:not(.chat-turn)){overflow:hidden}
+body:has(#room-chat.chat-turn[open]):not(:has(dialog:modal)){overflow:auto}
+:root #room-chat.chat-turn{position:fixed;z-index:45;inset:auto max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto;margin:0;box-shadow:0 12px 40px #170f4433}
+.chat-prompt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--tint);color:var(--accent)}
+.chat-prompt strong{min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.chat-prompt time{font-weight:750;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat-prompt time[urgent]{color:var(--danger)}
+@media(min-width:1100px){
+ body:has(#room-chat.chat-turn[open]){--chat-aside:min(26rem,31vw)}
+ body:has(#room-chat.chat-turn[open]){padding-inline-end:calc(var(--chat-aside) + env(safe-area-inset-right))}
+ #room-chat.chat-turn{width:calc(var(--chat-aside) - 12px);height:calc(100dvh - 24px)}
+}
+@media(max-width:1099.98px){
+ :root #room-chat.chat-turn{height:min(32rem,75dvh);padding:12px}
+ #room-chat.chat-turn[open]{gap:8px}
+ #room-chat.chat-turn header+div+small{font-size:.82rem}
+ #room-chat.chat-turn:has(.chat-prompt:not([hidden])) header+div+small{display:none}
+ .chat-turn .chat-prompt{position:sticky;top:0;z-index:1}
+ .chat-turn .chat-log{min-height:60px}
+}
+@media(max-height:500px){
+ #room-chat.chat-turn{height:calc(100dvh - 24px)}
+ #room-chat.chat-turn .chat-quick{display:none}
+}
 #room-chat header,#room-chat form{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #room-chat h2{font-size:1.2rem}
 #room-chat input,#room-chat form button{height:48px;min-height:48px}

@@ -50,6 +50,7 @@ body:has(.ex-dialog[open]){overflow:hidden}
 #earned-toast .ico{color:#673707;background:linear-gradient(145deg,#fff1a3,#ffb33f);width:41px;height:41px;padding:9px;border-radius:50%;flex:none}
 #earned-toast>div{display:grid;gap:2px;overflow-wrap:anywhere}
 #earned-toast small{font-size:.82rem;color:#ffe0a2;font-weight:600}
+.fp-live #earned-toast:not([hidden]){position:static;z-index:auto;max-width:100%;margin:0;gap:10px;padding:10px 12px;border-radius:14px}
 .fp-resources{gap:9px}
 .fp-resources .fp-score span{overflow-wrap:anywhere}
 @media(max-width:480px){

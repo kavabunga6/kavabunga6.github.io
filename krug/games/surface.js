@@ -39,14 +39,14 @@
     '<path d="M32 45Q28 50 26 46M32 45Q36 50 38 46" fill="none" stroke="#382136" stroke-width="1.5" stroke-linecap="round"/>')+
    (p?.bot?'':path('M22 14L20 6L27 10L32 3L37 10L44 6L42 15Q32 12 22 15Z','#ffe489')+circle(32,10,2,'#d96637'))+'</svg>'
  }
- function table(ui,{seats,turn,center,meta='',compact=false,backPhoto,seatChoice}){
+ function table(ui,{seats,turn,center,meta='',compact=false,backPhoto,seatChoice,publicSeats=false}){
   const {players,t,esc,id,icon}=ui
   function spot(row){
    const p=players.find(p=>p.id===row.id)
    if(!p)return ''
-   const me=p.id===id,active=row.active??(turn===p.id)
+   const me=!publicSeats&&p.id===id,active=row.active??(turn===p.id)
    const count=Number.isInteger(row.count)?row.count:null
-   const cards=count>0&&!me?'<span class="pt-fan" aria-hidden="true">'+
+   const cards=count>0&&!me&&!row.faceUp?'<span class="pt-fan" aria-hidden="true">'+
     Array.from({length:Math.min(count,5)},(_,i)=>'<i style="--pt-i:'+(i-(Math.min(count,5)-1)/2)+'"></i>').join('')+'</span>':''
    const tally=count===null?'':'<span class="pt-tally" aria-label="'+t('Карт','Cards')+' '+count+'">'+icon('cards')+count+'</span>'
    const text=esc(p.name),label=text+(me?t(' · вы',' · you'):'')
@@ -57,7 +57,7 @@
     (row.detail?'<span class="pt-detail'+(row.badge?' pt-badge':'')+'">'+row.detail+'</span>':'')+'</span>'+tally+
     (choice?icon('arrow'):'')+'</'+tag+'>'
   }
-  const i=seats.findIndex(s=>s.id===id)
+  const i=publicSeats?0:seats.findIndex(s=>s.id===id)
   const order=i<0?seats:[...seats.slice(i+1),...seats.slice(0,i)]
   const sides=order.length<3?0:Math.floor((order.length-1)/2)
   const wide=order.length>4&&order.length%2!==0
@@ -232,7 +232,38 @@ PlaySurface.layoutHands=function(root,scrolls){
    card.style.setProperty('--fan-angle',(x*spread*7).toFixed(2)+'deg')
   }
   if(scrolls[index])hand.scrollLeft=scrolls[index]
+  if(hand.classList.contains('du-hand'))Durak.bindPreview(hand)
+  const picked=hand.querySelector('.kc-card.picked')
+  if(picked){
+   // Keep the entire selection inside the scrollable fan, including its outline.
+   const card=picked.getBoundingClientRect(),area=hand.getBoundingClientRect()
+   const left=card.left-area.left-6,right=card.right-area.right+6
+   hand.scrollLeft+=Math.min(0,left)+Math.max(0,right)
+  }
  })
+}
+
+// Show the guest's choice immediately. The next host view replaces this
+// pending face, including when a stale move is refused or the room pauses.
+PlaySurface.pendingMatch=function(root){
+ const top=root.querySelector('.kc-center.match .kc-tablecards .kc-card')
+ const selected=root.querySelector('.kc-hand .kc-card.picked')
+ if(!top||!selected)return
+ top.setAttribute('aria-busy','true')
+ top.setAttribute('aria-label',selected.getAttribute('aria-label'))
+ top.replaceChildren(selected.firstElementChild.cloneNode(true))
+ for(const button of selected.parentElement.children)button.disabled=true
+ const pending=top.closest('.kc-center').dataset.sending
+ const zone=top.closest('.kc-room')
+ selected.style.visibility='hidden'
+ for(const el of zone.querySelectorAll('.pt-me .pt-tally,.pt-meta,.kc-hand-title strong')){
+  el.setAttribute('aria-busy','true')
+  el.setAttribute('aria-label',pending)
+  el.textContent='…'
+ }
+ for(const button of zone.querySelectorAll('.kc-actions button'))button.disabled=true
+ const prompt=root.querySelector('.kc-room .kc-prompt')
+ if(prompt)prompt.textContent=top.closest('.kc-center').dataset.sending
 }
 
 // Compare only the visible side of the table. Private hand data never enters a spectator's animation.

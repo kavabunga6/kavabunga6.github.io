@@ -37,6 +37,11 @@ window.Table={
   },
   snapshot(s,id,onSharedDevice=false){
     if(!s.players.some(p=>p.id===id))throw Error('player')
+    if(s.state.ledger){
+      if(s.mode!=='local'||!s.sharedTV||s.curtain||!window.PlayModes?.valid(s.state.ledger,s.players))throw Error('Invalid shared score sheet')
+      return {game:s.game,hostId:s.state.hostId,players:s.players.map(({id,name,avatar})=>({id,name,avatar})),id,rev:s.rev,
+        v:{ledger:s.state.ledger},done:!!s.state.done,log:s.log.filter(e=>!e.only),score:s.rolls[id]||0,cover:s.pack.cover,title:s.pack.title}
+    }
     return {game:s.game,hostId:s.state.hostId??'p0',players:s.players.map(({id,name,bot,avatar})=>({id,name,bot,...(avatar===undefined?{}:{avatar})})),id,rev:s.rev,
       v:Games[s.game].view(s.state,id,s.players,s.pack,onSharedDevice),done:!!s.state.done,
       ...(window.TableActivity?{activity:TableActivity.view(s,id)}:{}),
@@ -61,6 +66,7 @@ window.Table={
       if(a.private==='yes'&&e.result)e.only=id
       s.log.push(e);s.log=s.log.slice(-100)
     } else {
+      if(s.state.ledger)return false
       const copy=JSON.parse(JSON.stringify(s.state))
       if(Games[s.game].act(copy,id,a,actors,s.pack)!==true)return false
       window.TableActivity?.record(s,copy,id,a,!seat.bot&&actors!==s.players&&actors.some(p=>p.id===id&&p.bot))
@@ -73,7 +79,7 @@ window.Table={
     try{
       if(!(s&&s.version===1&&Games[s.game]&&s.players.length>=Games[s.game].min&&s.players.length<=Games[s.game].max&&s.players.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&Number.isSafeInteger(s.rev)))return false
       if(s.pack?.tutorial!==undefined&&!window.validTutorial(s.pack.tutorial))return false
-      if(s.game==='flow'){
+      if(s.game==='flow'&&!s.state.ledger){
         const node=s.pack.nodes.find(n=>n.id===s.state.node)
         if(node?.rules==='rummy'&&!ContractRummy.validState(s.state.table,s.players,node))return false
       }

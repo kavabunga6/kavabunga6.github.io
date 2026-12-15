@@ -81,12 +81,12 @@ window.gameExamples=function gameExamples(t,legacy=false){
  council.roles.forEach((r,i)=>r.team=i?guests:thief)
  const vote=(i,c,r,title,text,options)=>node(i,c,r,'scene',title,{mode:'vote',options},text)
  const clue=(i,c,r,title,key)=>node(i,c,r,'effect',title,{action:'note',audience:'all',key,stat:0,amount:1,next:'n4'})
- const end=(i,c,r,title,text)=>node(i,c,r,'end',title,{victory:'team:'+(i===8?guests:thief)},text)
+ const end=(i,c,r,title,text)=>node(i,c,r,'end',title,{victory:'team:'+(i===8?guests:thief),winStat:0},text)
  council.nodes=[
   vote(1,0,1,t('Пропажа ключа','The missing key'),t('Откройте свои роли. Ключ исчез во время танца. До полуночи вы успеете проверить одну улику.','Check your role. The key vanished during a dance. You have time for one clue.'),[option(t('Открыть шкатулку','Open the box'),2),option(t('Проверить перчатки','Inspect the gloves'),3)]),
   clue(2,1,0,t('Шкатулка','The box'),t('Серебряная пыль со шкатулки липнет к ткани.','Silver dust from the box sticks to fabric.')),
   clue(3,1,2,t('Перчатки','The gloves'),t('У гостя в белом обе перчатки чисты.','The guest in white has spotless gloves.')),
-  node(4,2,1,'scene',t('Круг показаний','Testimony'),{mode:'turn',options:[option(t('Слово следующему','Pass the floor'),5)]},t('Прочитайте улику в журнале. Представьте свою версию вслух. Можно блефовать.','Read the journal. Make a case aloud. Bluffing is allowed.')),
+  node(4,2,1,'scene',t('Круг показаний','Testimony'),{mode:'turn',options:[option(t('Слово следующему','Pass the floor'),5)]},t('Прочитайте открытую улику. Представьте свою версию вслух. Можно блефовать.','Read the clue. Make a case aloud. Bluffing is allowed.')),
   node(5,3,1,'turn',t('Передать ход','Next speaker'),{next:'n6'}),
   node(6,4,1,'check',t('Все высказались?','Everyone spoke?'),{source:'round',stat:0,op:'ge',key:'',amount:2,next:'n7',otherwise:'n4'}),
   vote(7,5,1,t('Последний танец','Last dance'),t('Кто унёс ключ? Голоса скрыты до решения.','Who took the key? Vote privately.'),[option(t('Гость в чёрном','Guest in black'),8),option(t('Гость в белом','Guest in white'),9)]),
@@ -110,7 +110,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
   play(1,0,t('Что продать?','What will you sell?'),t('Продайте находку. Если после аренды у вас больше 10 монет, вы потеряете 5.','Sell a find. If you have more than 10 coins left after paying the stall fee, lose 5.'),'d1','n2'),
   play(2,1,t('Аренда прилавка','Stall fee'),t('Выберите прилавок. Цена вычтется из вашего запаса монет.','Choose a stall. Its cost comes out of your coins.'),'d2','n3'),
   node(3,2,0,'check',t('Больше десяти?','Over ten?'),{source:'stat',stat:0,key:'',op:'ge',amount:11,next:'n4',otherwise:'n5'}),
-  node(4,3,0,'effect',t('Сбор за перебор','Excess fee'),{action:'add',audience:'turn',stat:0,key:'',amount:-5,next:'n5'}),
+  node(4,3,0,'effect',t('Штраф за перебор свыше 10 монет','Penalty for exceeding 10 coins'),{action:'add',audience:'turn',stat:0,key:'',amount:-5,next:'n5',announce:true}),
   draw(5,3,t('Ещё находка','Another find'),'d1','n6'),
   draw(6,2,t('Ещё прилавок','Another stall'),'d2','n7'),
   node(7,1,2,'turn',t('Следующий торговец','Next trader'),{next:'n8'}),

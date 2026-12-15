@@ -57,6 +57,83 @@
   // A turn may span several draws. Keep one local deadline per server view
   // so repainting the same card never restarts its clock.
   const deadlines=new WeakMap()
+  function setupWords({multi,sharedTV,t}){
+    const tip=multi?
+      t('Зрители угадывают вслух. Для игры на расстоянии нужен звонок. Догадки в чате видят все игроки.',
+        'Spectators guess aloud. Arrange a call for remote play. All players can read chat guesses.'):
+      sharedTV?t('На первом экране выберите, кто объясняет. Перед каждым показом слова угадывающим придётся отвернуться от телевизора. Чтобы вести общий счёт, объедините участников в команды.',
+        'Choose who gives clues on the first screen. Guessers must turn away from the TV before every reveal. Group players into teams to share scores.'):
+      t('Укажите имена игроков или названия команд. Передавайте телефон объясняющему и держите экран подальше от угадывающих. Вдвоём можно делить одно место.',
+        'Enter player or team names. Pass the phone to the clue giver and keep the screen away from guessers. Two people can share one seat.')
+    return '<small class="party-seats">'+tip+'</small>'
+  }
+  function wordOptions(v,u){
+    const {t,esc:e,players}=u
+    if(!v.node.wordSetup)return ''
+    if(!v.can)return '<small class="party-seats">'+t('Ведущий выбирает команды. Для устной игры нужен звонок, для жестов и рисунков — видео. Догадки в чате видят все игроки.',
+      'The host is setting up teams. Arrange a call to play aloud and video for gestures and sketches. All players can read chat guesses.')+'</small>'
+    const modes=u.sharedTV?'<fieldset class="word-modes"><legend>'+t('Один телевизор','One TV')+'</legend>'+
+      '<label><input type="radio" name="word-mode" value="direct" data-draft="words-direct" checked><span><b>'+t('Прямая игра','Classic')+'</b>'+
+      t('Один объясняет, остальные отворачиваются от ТВ.','One gives clues. Everyone else looks away.')+'</span></label>'+
+      '<label><input type="radio" name="word-mode" value="reverse" data-draft="words-reverse"><span><b>'+t('Обратная игра','Reverse')+'</b>'+
+      t('Один угадывает спиной к ТВ, остальные объясняют вместе.','One guesses facing away from the TV. Everyone else gives clues.')+'</span></label></fieldset>':''
+    const teams=players.length<2?'':'<details class="word-teams" data-draft="word-teams"><summary>'+u.icon('users')+
+      t('Команды и составы','Teams and members')+'</summary><p>'+
+      t('Впишите одинаковое название у напарников. У них будет общий счёт, а роли будут меняться каждый раунд. Оставьте поле пустым для отдельного счёта.',
+        'Give teammates the same team name. They share a score and rotate roles each round. Leave a field blank for a separate score.')+
+      '</p><div>'+players.map((p,i)=>'<label class="field"><bdi>'+e(p.name)+'</bdi><input type="text" data-word-team data-draft="word-team-'+i+
+        '" maxlength="24" autocomplete="off" placeholder="'+t('Название команды','Team name')+'"></label>').join('')+'</div></details>'
+    return modes||teams?'<div class="word-setup">'+modes+teams+'</div>':''
+  }
+  function wordMove(button,move){
+    if(move.type!=='choice'||move.step!==0)return move
+    const settings=button.closest('.party-play')?.querySelector('.word-setup')
+    if(!settings)return move
+    const names=Array.from(settings.querySelectorAll('[data-word-team]'),el=>el.value.trim())
+    if(names.some(Boolean))move.wordTeams=names
+    if(settings.querySelector('[name="word-mode"]:checked')?.value==='reverse')move.reverseWords=true
+    return move
+  }
+  // Keep the secret out of the DOM until a deliberate local reveal. The
+  // timer, tab switch and page hide must also erase the text, not just hide it.
+  let coverTimer
+  function hideWord(panel){
+    const secret=panel?.querySelector('.party-secret')
+    if(!secret)return
+    const word=secret.querySelector('h2'),button=secret.querySelector('button')
+    word.hidden=true
+    word.textContent=''
+    secret.querySelector('span').hidden=false
+    button.setAttribute('aria-pressed','false')
+    button.lastElementChild.textContent=button.dataset.show
+  }
+  function cover(root,v,reveal,t){
+    clearTimeout(coverTimer)
+    const panel=root.querySelector('.party-play')
+    const secret=panel?.querySelector('.party-secret')
+    if(!secret)return
+    if(!reveal||!v?.can||!v.hand?.length||Date.now()>=deadlines.get(v.node))return hideWord(panel)
+    const word=secret.querySelector('h2'),button=secret.querySelector('button')
+    word.hidden=false
+    word.textContent=v.hand[0].name
+    secret.querySelector('span').hidden=true
+    button.setAttribute('aria-pressed','true')
+    button.lastElementChild.textContent=t('Скрыть слово','Hide word')
+    for(const action of panel.querySelectorAll('[data-needs-word]'))action.disabled=false
+    if(!v.node.awaitingStart&&!secret.hasAttribute('data-reverse'))coverTimer=setTimeout(()=>hideWord(panel),4000)
+  }
+  window.PartyWords={setup:setupWords,move:wordMove,cover}
+  function expireWord(panel){
+    if(!panel)return
+    hideWord(panel)
+    const secret=panel.querySelector('.party-secret')
+    if(secret)secret.hidden=true
+    const answer=panel.querySelector('[data-prompt-word]')
+    if(answer)answer.textContent=''
+    for(const line of panel.querySelectorAll('[data-expiry]'))line.textContent=line.dataset.expiry
+    for(const pass of panel.querySelectorAll('[data-before-bell]'))pass.disabled=true
+    for(const finish of panel.querySelectorAll('[data-after-bell]'))finish.disabled=false
+  }
   if(globalThis.customElements&&!customElements.get('party-clock')){
     customElements.define('party-clock',class extends HTMLElement{
       connectedCallback(){
@@ -67,8 +144,7 @@
           this.style.setProperty('--time',left/Number(this.dataset.seconds))
           if(!left){
             clearInterval(this.timer)
-            const panel=this.closest('.party-play,.au-scene')
-            for(const line of panel?.querySelectorAll('[data-expiry]')||[])line.textContent=line.dataset.expiry
+            expireWord(this.closest('.party-play,.au-scene'))
           }
         }
         this.timer=setInterval(tick,250)
@@ -220,18 +296,35 @@
 
   const seatClass=(base,active)=>'class="'+base+(active?' turn-current" aria-current="true"':'"')
   const announce=(t,name)=>'<span class="turn-announce" role="status">'+t('Ходит ','Playing now · ')+name+'</span>'
-  const startTimer=(action,icon,t,covered)=>'<button type="button" class="btn primary" '+(covered?'disabled ':'')+action('startPrompt')+'>'+
+  const startTimer=(action,icon,t,covered)=>'<button type="button" class="btn primary" '+(covered?'disabled data-needs-word ':'')+action('startPrompt')+'>'+
     icon('play')+t('Начать таймер','Start timer')+'</button>'
   function playPartyCards(v,u,action){
-    const {esc:e,icon,t,players}=u
+    const {esc:e,icon,t}=u
     const n=v.node,draw=n.type==='card',roll=n.type==='roll'
-    // Older exported packs gave the shared-phone instruction even in a network room.
-    const instructions=()=>e((n.text||'').replace(
-      /Вдвоём займите одно место и меняйтесь ролями\.|Если играете вдвоём, займите одно место и меняйтесь ролями каждый ход\./,
-      'На одном телефоне передавайте ход друг другу. На двух телефонах займите два места. Зритель только угадывает.'))
-    const hand=v.can&&draw?v.hand[0]:null
-    const covered=!!hand&&u.oneDevice
+    const reverse=!!u.sharedTV&&n.reverseWords
     const active=n.mode==='host'?(u.hostId??'p0'):v.turn
+    const actor=u.players.find(player=>player.id===active)
+    const team=n.wordTeams?.find(group=>group.ids.includes(active))
+    const member=team?.ids.includes(u.id)
+    const players=n.wordTeams?n.wordTeams.map(group=>{
+      const id=group.ids.includes(active)?active:group.ids[0]
+      return {...u.players.find(player=>player.id===id),name:group.name}
+    }):u.players
+    if(n.wordTeams)v={...v,seats:players.map(player=>v.seats.find(s=>s.id===player.id))}
+    const actorName=e(actor?.name)
+    const warning=reverse?
+      t('Угадывает ','Guessing · ')+actorName+t('. Отвернитесь от ТВ. Остальные объясняют вместе.','. Face away from the TV. Everyone else gives clues.'):
+      t('Объясняет ','Giving clues · ')+actorName+t('. Все угадывающие, отвернитесь от ТВ.','. All guessers, look away from the TV.')
+    // Older exports hard-coded the instructions for a shared phone.
+    const forMode=text=>reverse?text.replace(/Команда задаёт вопросы(?:, а вы отвечаете|\. Отвечайте) только «да» или «нет»/,t('Угадывающий задаёт вопросы. Остальные отвечают только «да» или «нет»','The guesser asks questions. Everyone else answers only yes or no'))
+      .replace('Команда должна назвать','Угадывающий должен назвать')
+      .replace('Команда угадывает источник звука','Угадывающий называет источник звука')
+      .replace('если команда назвала','если угадывающий назвал'):text
+    const instructions=()=>(n.wordSetup&&!u.oneDevice?t('На двух телефонах займите два места. ','Take two seats for two phones. '):'')+e(forMode(n.text||'')
+      .replace(/Одно место за столом — одна команда\. |На одном телефоне передавайте ход друг другу\. На двух телефонах займите два места\. Зритель только угадывает\.|Вдвоём займите одно место и меняйтесь ролями\.|Если играете вдвоём, займите одно место и меняйтесь ролями каждый ход\./g,'')
+      .replace(/Экран (?:с ответом )?видит только объясняющий\.(?: Подготовьтесь и откройте задание\.)?/,u.sharedTV?'':t('Слово увидит только объясняющий.','Only the clue giver sees the word.')))
+    const hand=v.can&&draw?v.hand[0]:null
+    const covered=!!hand&&(u.oneDevice||u.sharedTV)
     const current=players.find(p=>p.id===active)
     // A public setup choice belongs to the host, who may not be the first team.
     const boardView=active===v.turn?v:{...v,turn:active,node:{...n,from:undefined}}
@@ -247,45 +340,58 @@
     if(draw&&n.awaitingStart){
       clock='<span class="party-duration">'+icon('clock')+e(n.seconds)+t(' с',' s')+'</span>'
     }else if(draw&&n.seconds){
-      if(!deadlines.has(v))deadlines.set(v,Date.now()+n.remaining)
-      clock='<party-clock role="timer" data-until="'+deadlines.get(v)+'" data-seconds="'+n.seconds+'"></party-clock>'
+      if(!deadlines.has(n))deadlines.set(n,Date.now()+n.remaining)
+      clock='<party-clock role="timer" data-until="'+deadlines.get(n)+'" data-seconds="'+n.seconds+'"></party-clock>'
     }
     const speaker=v.done?'':announce(t,e(current?.name))
     const choices=roll?[t('Бросить кубик','Roll the die')]:draw?n.answers:n.options
     // Prompt answers are only sent to the clue giver. Only mirror public choices.
     const controls=v.done||draw&&!v.can?'':n.awaitingStart?'<div class="party-options party-ready">'+startTimer(action,icon,t,covered)+'</div>':
+      wordOptions(v,u)+
       '<div class="party-options'+(draw?' party-judge':'')+'">'+choices.map((label,i)=>{
       const attrs=!v.can?'disabled':roll?action('roll'):draw?action('card',{index:0,answer:i}):action('choice',{index:i})
-      return '<button type="button" class="btn'+(!i&&(draw||choices.length===1)?' primary':'')+'" '+attrs+'>'+
+      const guard=!draw?'':n.timeoutChoice===i?' data-after-bell disabled':
+        (covered&&n.seconds&&!n.firstPrompt?' data-needs-word disabled':'')+(i&&n.timeoutChoice!==undefined?' data-before-bell':'')
+      return '<button type="button" class="btn'+(!i&&(draw||choices.length===1)?' primary':'')+'" '+attrs+guard+'>'+
         (roll?icon('dice'):draw?icon(['check','close','clock'][i]||'play'):'')+e(label)+'</button>'
     }).join('')+'</div>'
     const deck=hand?v.decks?.findIndex(d=>d.id===hand.deck):-1
     const counts='<div class="party-counts"><span>'+t('Раунд','Round')+' <b>'+e(v.round)+'</b></span>'+counters+'</div>'
-    const field=n.track?'<div class="festival-field">'+festivalBoard(boardView,u,result)+'</div>':''
+    const field=n.track?'<div class="festival-field">'+festivalBoard(boardView,{...u,players},result)+'</div>':''
+    // Only completed awards. Never reveal prompts or private notes here.
+    const turns=(v.logs||[]).filter(x=>x.type==='discard'&&Number.isFinite(x.award)).reverse()
+    const history=turns.length?'<details class="word-roster party-history" data-draft="party-history"><summary>'+icon('clock')+t('Журнал ходов','Turn history')+'</summary>'+
+      turns.map(x=>'<p>'+t('Раунд ','Round ')+e(x.round)+' · '+e(u.players.find(p=>p.id===x.id)?.name)+' <b>'+e(x.award>0?'+'+x.award:x.award)+'</b></p>').join('')+'</details>':''
+    const rosterInfo=history+(n.wordTeams?'<details class="word-roster"><summary>'+icon('users')+t('Составы команд','Team members')+'</summary>'+
+      n.wordTeams.map(group=>'<p><b>'+e(group.name)+'</b> · '+group.ids.map(id=>e(u.players.find(p=>p.id===id)?.name)).join(', ')+'</p>').join('')+'</details>':'')
+    const who=v.done?'':team||u.sharedTV?'<div class="word-speaker">'+
+      (team?'<b>'+e(team.name)+'</b> · ':'')+(reverse?t('Угадывает ','Guessing · '):t('Объясняет ','Giving clues · '))+actorName+'</div>':''
     if(n.track&&!draw){
       const title=result&&n.title.startsWith(result.face+' · ')?n.title.slice(4):n.title
       const intro=roll?t('Кубик выбирает способ объяснения. ','The die picks how to explain. '):''
       return '<section class="party-play party-festival">'+speaker+field+
         '<div class="park-panel"><div class="festival-turn"><div class="festival-title"><h2>'+e(title)+'</h2>'+counts+'</div>'+
-        (result?.html||'')+'<p>'+intro+instructions()+'</p>'+controls+'</div>'+festivalKey(t)+'</div></section>'
+        (result?.html||'')+(v.step?who:'')+'<p>'+intro+instructions()+'</p>'+controls+'</div>'+rosterInfo+festivalKey(t)+'</div></section>'
     }
     const glyph=['person','palette','audio','spark','help','video'][(result?.face||0)-1]||'cards'
-    const word=covered?'<div class="party-secret"><h2 aria-live="polite" hidden></h2>'+
-      '<span>'+t('Только для объясняющего. Отверните экран от остальных.','For the clue giver only. Turn the screen away from the others.')+'</span>'+
-      '<button class="btn" type="button" data-go="peekWord" aria-pressed="false">'+icon('lock')+t('Показать слово','Show word')+'</button></div>':
-      '<h2>'+(hand?e(hand.name):icon('lock')+' '+t('Задание скрыто','Secret prompt'))+'</h2>'
+    const confirm=u.sharedTV?t('Отвернулись · показать слово','Looking away · show word'):t('Показать слово','Show word')
+    const word=covered?'<div class="party-secret"'+(reverse?' data-reverse':'')+'><h2 aria-live="polite" hidden></h2>'+
+      '<span>'+(u.sharedTV?warning:t('Только для объясняющего. Отверните экран от остальных.','For the clue giver only. Turn the screen away from the others.'))+'</span>'+
+      '<button class="btn" type="button" data-go="peekWord" data-show="'+confirm+'" aria-pressed="false">'+icon('lock')+'<b>'+confirm+'</b></button></div>':
+      (hand?'<h2 data-prompt-word>'+e(hand.name)+'</h2>':'<h2>'+icon('lock')+' '+t('Задание скрыто','Secret prompt')+'</h2>')
     const content=draw?'<div class="party-paper" data-tone="'+(deck??-1)+'">'+
       '<div class="party-line"><div class="party-category">'+icon(glyph)+'<div><span>'+t('Категория','Category')+
       '</span><strong>'+e(n.title)+'</strong></div></div>'+clock+'</div>'+
       '<div class="party-challenge">'+word+
-      '<p data-expiry="'+(hand?t('Время вышло. Засчитайте только ответ, прозвучавший вовремя.','Time is up. Count only an answer given before time ran out.'):t('Время вышло. Ждём результат.','Time is up. Waiting for the result.'))+'">'+(hand?e(n.tip||n.text):n.awaitingStart?t('Дождитесь начала отсчёта.','Wait for the timer to start.'):
+      '<p data-expiry="'+(hand?t('Время вышло. Засчитайте только ответ, прозвучавший вовремя.','Time is up. Count only an answer given before time ran out.'):t('Время вышло. Ждём результат.','Time is up. Waiting for the result.'))+'">'+(hand?e(forMode(n.tip||n.text)):n.awaitingStart?t('Дождитесь начала отсчёта.','Wait for the timer to start.'):
+        team?(member?t('Ваш напарник объясняет. Угадывайте вслух.','Your teammate gives clues. Guess out loud.'):t('Ход другой команды.','Another team is playing.')):
         t('Если вы в команде объясняющего, угадывайте вслух.','If you are on the clue giver’s team, guess out loud.'))+'</p></div></div>':
       '<div class="party-scene">'+picture(roll?'roll':n.options.length===3?'card':'scene')+
       '<h2>'+e(n.title)+'</h2><p>'+instructions()+'</p></div>'
     const roster=n.track&&v.seats.length>2?'<details class="park-card-teams"><summary><span class="park-speaker turn-current" aria-current="true">'+(u.avatar?.(current)||icon('users'))+
       '<span>'+e(current?.name)+'</span></span><b>'+v.seats.length+'</b></summary><div class="party-teams">'+teams+'</div></details>':
       '<div class="party-teams">'+teams+'</div>'
-    const stage='<div class="party-stage">'+counts+content+'</div>'+controls
+    const stage='<div class="party-stage">'+counts+(v.step&&(!draw||!u.sharedTV)?who:'')+content+'</div>'+controls+rosterInfo
     if(n.track)return '<section class="party-play party-festival park-task">'+speaker+field+
       '<div class="park-question">'+roster+(result?.html||'')+stage+'</div></section>'
     return '<section class="party-play">'+speaker+roster+stage+'</section>'
@@ -294,9 +400,11 @@
   function render(v,u){
     const {t,esc:e,id,data,icon,players}=u
     const n=v.node,me=v.seats.find(s=>s.id===id)
+    const tv=!!(u.sharedTV||v.sharedTV)
+    const publicOnly=tv||u.shared&&v.done
     const name=pid=>e(players.find(p=>p.id===pid)?.name)
     const action=(type,more)=>data({step:v.step,type,...more})
-    const vote=n.type==='scene'&&n.mode==='vote'
+    const vote=n.type==='scene'&&n.mode==='vote'&&!n.common
     const kind=v.done?'end':vote?'vote':n.type
     const can=v.can&&!v.done&&!v.paused
     const active=v.done||v.paused||vote?null:n.mode==='host'?(u.hostId??'p0'):v.turn
@@ -334,9 +442,11 @@
 
       if(v.done)return ''
       if(v.paused)return '<div class="stack compact"><p>'+t('Пауза после серии ходов ботов. Игру может продолжить ведущий.','Paused after a run of bot turns. The host can resume play.')+'</p>'+(u.host?'<button class="btn primary" '+action('resume')+'>'+icon('play')+t('Продолжить','Resume')+'</button>':'')+'</div>'
+      if(n.common)return '<strong>'+t('Выберите один вариант за всю команду.','Choose one option for the group.')+'</strong>'
       if(vote){
         const status=v.abstained?t('Голос пропущен','Vote skipped'):v.voted?t('Голос принят','Vote received'):t('Выберите вариант','Cast your vote')
-        return '<div class="stack compact"><div class="split"><strong>'+status+'</strong><span>'+e(v.votes)+' / '+players.length+'</span></div><progress aria-label="'+t('Голоса','Votes')+'" max="'+players.length+'" value="'+e(v.votes)+'"></progress></div>'
+        const rule=n.tieBreak==='host'?t('При равенстве решает голос ведущего, если его вариант среди лидеров. Иначе решит жребий.','Ties follow the host’s vote if it is among the leaders. Otherwise a random tied option wins.'):t('При равенстве голосов решает жребий.','A tie is decided at random.')
+        return '<div class="stack compact"><div class="split"><strong>'+status+'</strong><span>'+e(v.votes)+' / '+players.length+'</span></div><progress aria-label="'+t('Голоса','Votes')+'" max="'+players.length+'" value="'+e(v.votes)+'"></progress>'+(players.length>1?'<small>'+rule+'</small>':'')+'</div>'
       }
       return kind==='move'?'<div class="fp-limit">'+icon('grid')+t('Лимит шагов · ','Max steps · ')+e(n.steps)+'</div>':''
     }
@@ -362,7 +472,7 @@
         if(!hand.length)return playable?'<button class="btn" '+action('card',{index:-1})+'>'+t('Нет подходящих карт · пропустить','No matching cards · skip')+'</button>':'<small>'+t('В руке нет карт.','Your hand is empty.')+'</small>'
         const tag=playable?'button':'div'
         const preview=market&&!playable
-        const hint=preview?'<small>'+t('Только просмотр. Для розыгрыша выберите карту под заданием.','Preview only. Play a card from the choices below the task.')+'</small>':''
+        const hint=preview&&can?'<small>'+t('Только просмотр. Для розыгрыша выберите карту под заданием.','Preview only. Play a card from the choices below the task.')+'</small>':''
         return hint+'<div class="dk-hand '+(preview?'dk-preview':market?'fp-hand dk-market':'fp-hand')+'">'+hand.map(c=>{
           const deck=deckById(c.deck)
           const photo=src(c.photo)
@@ -376,7 +486,7 @@
       ).join('')+'</div>'
     }
     function cardAction(){
-      if(!can)return ''
+      if(!can||publicOnly)return ''
       if(n.awaitingStart)return cards(false)+startTimer(action,icon,t)
       if(n.blocked)return '<button class="btn" '+action('card',{index:-1})+'>'+t('У соседа полная рука · пропустить','Next hand full · skip')+'</button>'
       if(noPartner)return '<button class="btn" '+action('card',{index:-1})+'>'+t('Нет партнёра · пропустить','No partner · skip')+'</button>'
@@ -404,7 +514,7 @@
       const available=v.abilities.filter(a=>a.can).length
       const expand=v.abilities.some(a=>a.remaining)&&v.abilities.length<=2&&kind==='roll'&&window.matchMedia?.('(min-width:920px) and (min-height:830px)').matches
       return '<details class="fp-powers" data-draft="fp-abilities-'+e(v.step)+'"'+(expand?' open':'')+'><summary>'+icon('shield')+
-        t('Способности','Abilities')+' · '+available+' / '+v.abilities.length+'</summary><div class="stack compact"><small>'+
+        t('Способности','Abilities')+' · '+(!can||id!==v.turn?t('В свой ход','On your turn'):available+' / '+v.abilities.length)+'</summary><div class="stack compact"><small>'+
         t('До основного действия можно применить каждую способность один раз.','Use each ability once before your main action.')+'</small><div class="fp-abilities">'+
         v.abilities.map((a,index)=>{
           const hint=!a.remaining?t('Заряды исчерпаны','No uses left'):a.can||!can||id!==v.turn?t('Осталось · ','Uses left · ')+e(a.remaining):t('Уже применено','Used this step')
@@ -453,49 +563,63 @@
         case 'card':return cardAction()
         case 'roll':{
           const mod=n.stat>=0?' + '+stat(n.stat)+' ('+e(signed(v.seats.find(s=>s.id===v.turn).stats[n.stat]))+')':''
-          return '<div class="fp-roll"><b>'+e(n.expr)+mod+'</b><strong>≥ '+e(n.amount)+'</strong></div><button class="btn primary" '+(can?action('roll'):'disabled')+'>'+icon('dice')+t('Бросить кубики','Roll dice')+'</button>'
+          const actor=players.length>1&&(tv||!can)?name(v.turn)+' · ':''
+          return '<div class="fp-roll"><b>'+actor+e(n.expr)+mod+'</b><strong>≥ '+e(n.amount)+'</strong></div><button class="btn primary" '+(can?action('roll'):'disabled')+'>'+icon('dice')+t('Бросить кубики','Roll dice')+'</button>'
         }
         case 'move':
           return drawBoard(can,true)
       }
       return ''
     }
+    function hintText(r){
+      const label={owner:t('Личная подсказка','Personal clue'),all:t('Общая подсказка','Public clue'),host:t('Подсказка для игрока и ведущего','Player and host clue'),team:t('Командная подсказка','Team clue')}
+      return r.secret?'<p class="fp-prose"><strong>'+label[r.visibility]+'</strong><br>'+e(r.secret)+'</p>':''
+    }
     function role(r){
       const access={owner:t('Только вам','Only you'),all:t('Всем игрокам','Everyone'),host:t('Вам и ведущему','You and the host'),team:t('Вашей команде','Your team')}
-      return '<details class="panel private"><summary>'+icon('lock')+t('Моя роль','My role')+'</summary><div class="stack compact"><h3>'+e(r.name)+'</h3>'+(r.team?'<b>'+t('Команда · ','Team · ')+e(r.team)+'</b>':'')+(r.secret?'<p class="fp-prose">'+e(r.secret)+'</p>':'')+'<small>'+t('Видимость · ','Visible to · ')+access[r.visibility]+'</small></div></details>'
+      const warning=u.shared&&r.secret&&r.visibility!=='all'?'<small>'+t('Попросите остальных отвернуться, прежде чем читать роль.','Ask others to look away before reading your role.')+'</small>':''
+      return '<details class="panel private"><summary>'+icon('lock')+t('Моя роль','My role')+'</summary><div class="stack compact"><h3>'+e(r.name)+'</h3>'+(r.team?'<b>'+t('Команда · ','Team · ')+e(r.team)+'</b>':'')+hintText(r)+'<small>'+t('Видимость · ','Visible to · ')+access[r.visibility]+'</small></div></details>'+warning
     }
     function party(){
       return '<div class="stack">'+v.seats.map(s=>{
-        const r=s.id!==id&&s.role
+        const r=!publicOnly&&s.id!==id&&s.role
         return '<div class="stack compact"><b '+seatClass('fp-person',s.id===active)+'>'+(u.avatar?.(players.find(p=>p.id===s.id))||'')+name(s.id)+(s.id===id&&!u.shared?t(' · вы',' · you'):'')+'</b>'+
-          (r?'<span>'+e(r.name)+(r.team?' · '+e(r.team):'')+'</span>'+(r.secret?'<p class="fp-prose">'+e(r.secret)+'</p>':''):'')+
+          (r?'<span>'+e(r.name)+(r.team?' · '+e(r.team):'')+'</span>'+hintText(r):'')+
           (v.deck?'<small>'+t('Карт в руке · ','Cards in hand · ')+e(s.hand)+'</small>':'')+stats(s)+'</div>'
       }).join('')+'</div>'
     }
     function scores(){
-      return '<div class="stack compact"><h3>'+stat(0)+'</h3>'+v.seats.map(s=>
-        '<div class="fp-score"><span>'+name(s.id)+(s.id===id&&!u.shared?t(' · вы',' · you'):'')+'</span><b>'+e(s.stats[0])+'</b></div>'
-      ).join('')+'</div>'
+      return (v.resultStats||[0]).map(i=>'<div class="stack compact"><h3>'+stat(i)+'</h3>'+v.seats.map(s=>
+        '<div class="fp-score"><span>'+name(s.id)+(s.id===id&&!u.shared?t(' · вы',' · you'):'')+'</span><b>'+e(s.stats[i])+'</b></div>'
+      ).join('')+'</div>').join('')
     }
     function cardOrAbility(entry){
       switch(entry.type){
         case 'card':case 'ability':return e(entry.text)+' · '+stat(entry.stat)+' '+e(signed(entry.value))
+        case 'change':return e(entry.text)+' · '+stat(entry.stat)+' '+e(signed(entry.value))+' → '+e(entry.total)
         case 'pass':return t('Передача карты → ','Card passed → ')+name(entry.target)
         case 'swap':return t('Обмен картами ↔ ','Card swap ↔ ')+name(entry.target)
-        case 'discard':return t('Сброс · ','Discard · ')+e(entry.text)+' ('+e(signed(entry.value))+')'
+        case 'discard':return n.party?t('Задание · ','Prompt · ')+e(entry.text)+(Number.isFinite(entry.award)?' · '+stat(0)+' '+e(signed(entry.award)):''):
+          t('Сброс · ','Discard · ')+e(entry.text)+' ('+e(signed(entry.value))+')'
         case 'skip':
           if(entry.manual)return entry.vote?t('Голосование пропущено','Vote skipped'):t('Ход пропущен','Turn skipped')
           return entry.blocked?t('У соседа полная рука, пропуск хода','Next hand full, turn skipped'):entry.solo?t('Нет партнёра, пропуск хода','No partner, turn skipped'):t('Нет карт, пропуск хода','No cards, turn skipped')
         default:return ''
       }
     }
+    function voteResult(entry){
+      const rule=entry.tie==='host'?t('Ничья. Решил голос ведущего','Tie. Decided by the host’s vote'):
+        entry.tie==='random'?t('Ничья. Решил жребий','Tie. Decided at random'):t('Итог голосования','Vote result')
+      return rule+' · '+e(entry.text)
+    }
+    const threshold=entry=>!n.party&&Number.isFinite(entry.target)?(entry.value>=entry.target?' ≥ ':' &lt; ')+e(entry.target):''
     function recent(){
       // Keep results above the fold on a phone, including when chained effects added clues.
       const entry=v.logs.slice().reverse().find(x=>x.type!=='note')
       if(!entry||v.abstained&&entry.vote&&entry.id===id)return ''
       let text=''
-      if(entry.type==='roll')text=icon('dice')+name(entry.id)+t(' · бросок ',' · roll ')+e(entry.value)
-      if(entry.type==='vote')text=icon('users')+t('Итог голосования · ','Vote result · ')+e(entry.text)
+      if(entry.type==='roll')text=icon('dice')+name(entry.id)+t(' · бросок ',' · roll ')+e(entry.value)+threshold(entry)
+      if(entry.type==='vote')text=icon('users')+voteResult(entry)
       const event=cardOrAbility(entry)
       if(event)text=name(entry.id)+' · '+event
       return text?'<div class="fp-recent" role="status">'+text+'</div>':''
@@ -505,30 +629,37 @@
       let result=cardOrAbility(entry)||e(text)
       switch(type){
         case 'roll':
-          result=e(entry.dice.join(' + '))+(entry.mod?' '+e(signed(entry.mod)):'')+(i>=0?' '+e(signed(entry.bonus))+' ('+stat(i)+')':'')+' = <b>'+e(value)+'</b>'
+          result=e(entry.dice.join(' + '))+(entry.mod?' '+e(signed(entry.mod)):'')+(i>=0?' '+e(signed(entry.bonus))+' ('+stat(i)+')':'')+' = <b>'+e(value)+threshold(entry)+'</b>'
           break
-        case 'vote':result=t('Итог голосования · ','Vote result · ')+result;break
+        case 'vote':result=voteResult(entry);break
         case 'move':result=t('Переход на клетку ','Moved to cell ')+e(value);break
       }
-      return '<div class="fp-entry"><small>'+(entry.private?icon('lock')+' '+t('Лично · ','Private · '):'')+t('Раунд ','Round ')+e(entry.round)+(pid?' · '+name(pid):'')+'</small><p class="fp-prose">'+result+'</p></div>'
+      const access=entry.audience==='team'?t('Команде · ','Team · '):entry.audience==='host'?t('Ведущему · ','Host · '):t('Лично · ','Private · ')
+      return '<div class="fp-entry"><small>'+(entry.private?icon('lock')+' '+access:'')+t('Раунд ','Round ')+e(entry.round)+(publicOnly&&type==='choice'?t(' · Общее решение',' · Group choice'):pid?' · '+name(pid):'')+'</small><p class="fp-prose">'+result+'</p></div>'
     }
     function journal(){
-      const logs=v.logs.slice().reverse()
+      const logs=v.logs.filter(entry=>!entry.private).reverse()
+      const notes=publicOnly?[]:v.logs.filter(entry=>entry.private).reverse()
+      const personal=notes.length?'<details class="fp-personal" '+(u.shared?'':'data-draft="fp-personal"')+'><summary>'+icon('lock')+t('Ваши записи и подсказки','Your notes and clues')+' · '+notes.length+'</summary><div class="stack">'+notes.map(log).join('')+'</div></details>':''
+      const privacy=publicOnly?'':'<label class="inline"><input name="private" type="checkbox" value="yes" checked data-draft="fp-secret">'+t('Только мне','Only me')+'</label>'
+      const field=publicOnly?t('Запись для всех','Public entry'):t('Новая запись','New entry')
       return '<section class="panel stack fp-journal"><h3 class="inline">'+icon('book')+t('Журнал партии','Game journal')+'</h3>'+logs.slice(0,2).map(log).join('')+
         (logs.length>2?'<details data-draft="fp-history"><summary>'+t('Ранее','Earlier')+' · '+(logs.length-2)+'</summary><div class="stack">'+logs.slice(2).map(log).join('')+'</div></details>':'')+
-        (v.done?'':'<form class="stack" '+action('note')+'><label class="field">'+t('Новая запись','New entry')+'<textarea rows="2" name="text" required maxlength="400" data-draft="fp-note"></textarea></label><label class="inline"><input name="private" type="checkbox" value="yes" checked data-draft="fp-secret">'+t('Только мне','Only me')+'</label><button class="btn" type="submit">'+icon('edit')+t('Записать','Add note')+'</button></form>')+'</section>'
+        personal+(v.done?'':'<form class="stack" '+action('note')+'><label class="field">'+field+'<textarea rows="2" name="text" required maxlength="400" data-draft="'+(publicOnly?'fp-public-note':'fp-note')+'"></textarea></label>'+privacy+'<button class="btn" type="submit">'+icon('edit')+t('Записать','Add note')+'</button></form>')+'</section>'
     }
-    const round=t('Раунд ','Round ')+e(v.round)+' · '+label[kind]
+    const round=t('Раунд ','Round ')+e(v.round)+' · '+(n.common?t('Общее решение','Group decision'):label[kind])
+    const waiting=kind==='card'&&!can&&!v.paused&&!!targetDeck
+    const heading=waiting?e(targetDeck.name):e(n.title)
     const illustration=u.cover&&u.cover!=='flow'&&window.art?.(u.cover)
     const table=!v.done&&!v.paused&&players.length>1&&(kind==='vote'||kind==='scene'||kind==='card')&&u.table?.({
-      compact:true,turn:active,
+      compact:true,turn:active,publicSeats:tv,
       backPhoto:decks?.length&&decks.every(d=>d.backPhoto===decks[0].backPhoto)?decks[0].backPhoto:null,
       seats:v.seats.map(s=>({id:s.id,count:v.deck?s.hand:null,badge:market,
         detail:market?stat(0)+' · '+e(s.stats[0]):''})),
       center:'<div class="fp-focus">'+(illustration?'<div class="tc-emblem">'+illustration+'</div>':picture(kind))+
-        '<b class="fp-status">'+round+'</b><h2>'+e(n.title)+'</h2></div>'
+        '<b class="fp-status">'+round+'</b><h2>'+heading+'</h2></div>'
     })
-    const title=table||'<div class="fp-hero'+(illustration?' fp-cover':'')+'"><div class="stack compact"><b class="fp-status">'+round+'</b><h2>'+e(n.title)+'</h2></div>'+(illustration||picture(kind))+'</div>'
+    const title=table||'<div class="fp-hero'+(illustration?' fp-cover':'')+'"><div class="stack compact"><b class="fp-status">'+round+'</b><h2>'+heading+'</h2></div>'+(illustration||picture(kind))+'</div>'
     const marker=!table&&active&&players.length>1?announce(t,name(active))+(kind==='move'?'':roster()):''
     const deckRound=kind==='card'&&v.decks&&operation==='play'&&!v.paused
     const live=!v.done&&!v.series
@@ -538,9 +669,14 @@
     const compact=live&&!(deckRound&&can&&!n.blocked)&&!u.shared?'<div class="fp-glance">'+
       v.stats.map((label,i)=>'<span>'+e(label)+' <b>'+e(me.stats[i])+'</b></span>').join('')+
       (v.variables||[]).map(x=>'<span>'+icon('users')+e(x.name)+' <b>'+sharedValue(x)+'</b></span>').join('')+'</div>':''
+    const clue=live&&u.cover==='council'&&v.logs.slice().reverse().find(entry=>entry.type==='note'&&!entry.id&&!entry.private)
+    const pinned=clue?'<div class="fp-recent fp-clue"><strong>'+t('Улика','Clue')+'</strong><span>'+e(clue.text)+'</span></div>':''
+    const guide=v.narrated&&live?'<small>'+t('Рассказчик · ','Narrator · ')+name(v.turn)+t('. Подтверждает решения за всех.','. Confirms decisions for the group.')+'</small>':''
+    const prose=waiting?name(active)+t(' выбирает карту. Дождитесь своего хода.',' is choosing a card. Wait for your turn.'):e(n.text)
     const scene='<section class="fp-scene'+(deckRound?' dk-round':'')+(table?' fp-table':' panel')+'">'+title+
-      '<div class="stack fp-body'+(table?' panel':'')+'">'+marker+compact+recent()+(n.text?'<p class="fp-prose">'+e(n.text)+'</p>':'')+progress()+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
-    const inventory=v.items.length?'<div class="stack compact"><b>'+t('Инвентарь','Inventory')+'</b><div class="row">'+v.items.map(item=>'<span class="tag">'+e(item)+'</span>').join('')+'</div></div>':''
+      '<div class="stack fp-body'+(table?' panel':'')+'">'+marker+compact+recent()+pinned+guide+(prose?'<p class="fp-prose">'+prose+'</p>':'')+progress()+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
+    const items=publicOnly?v.sharedItems||[]:v.items
+    const inventory=items.length?'<div class="stack compact"><b>'+(publicOnly?t('Общий инвентарь','Shared inventory'):t('Инвентарь','Inventory'))+'</b><div class="row">'+items.map(item=>'<span class="tag">'+e(item)+'</span>').join('')+'</div></div>':''
     function thumbnail(image,label){
       return image?'<button class="dk-thumbnail" type="button" aria-haspopup="dialog" data-dk-gallery="'+label+'" aria-label="'+
         t('Рассмотреть фото · ','View photo · ')+label+'">'+image+'</button>':''
@@ -553,12 +689,14 @@
       '<div class="split"><b>'+t('Колода · ','Deck · ')+e(v.draw)+'</b><small>'+t('Сброс · ','Discard · ')+e(v.discard)+'</small></div>'+
       (v.top?'<span>'+e(v.top.name)+' · '+e(signed(v.top.value))+'</span>':'')
     const deck=v.deck?'<section class="panel stack fp-decks">'+piles+
-      (can&&kind==='card'&&!noPartner&&!n.blocked&&!targetDeck?'':'<details data-draft="fp-hand"><summary>'+icon('lock')+t('Мои карты · ','My hand · ')+v.hand.length+'</summary>'+zoom(false)+cards(false)+'</details>')+'</section>':''
+      (publicOnly||can&&kind==='card'&&!noPartner&&!n.blocked&&!targetDeck?'':'<details data-draft="fp-hand"><summary>'+icon('lock')+t('Мои карты · ','My hand · ')+v.hand.length+'</summary>'+zoom(false)+cards(false)+'</details>')+'</section>':''
     const resources=v.variables?.length?'<section class="panel stack fp-resources"><h3 class="inline">'+icon('users')+t('Общие ресурсы','Shared resources')+'</h3>'+
       v.variables.map(x=>'<div class="fp-score"><span>'+e(x.name)+'</span><b>'+sharedValue(x)+'</b></div>').join('')+'</section>':''
-    const sheet=resources+(me.role?role(me.role):'')+'<section class="panel stack fp-character"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'+deck+
+    const character=publicOnly?'<section class="panel stack fp-character"><h3 class="inline">'+icon('users')+t('Участники','Players')+'</h3>'+party()+inventory+'</section>':
+      (me.role?role(me.role):'')+'<section class="panel stack fp-character"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'
+    const sheet=resources+character+deck+
       (hasBoard&&(kind!=='move'||v.paused)?'<details class="panel" data-draft="fp-board"><summary>'+icon('grid')+t('Игровое поле','Board')+'</summary><div class="stack">'+drawBoard(false)+'</div></details>':'')+
-      (v.done&&players.length===1?'':'<details class="panel" data-draft="fp-party"><summary>'+icon('users')+t('Участники · ','Players · ')+players.length+'</summary>'+party()+'</details>')
+      (publicOnly||v.done&&players.length===1?'':'<details class="panel" data-draft="fp-party"><summary>'+icon('users')+t('Участники · ','Players · ')+players.length+'</summary>'+party()+'</details>')
     if(v.series&&u.shared)return '<div class="fp-play fp-shared">'+scene+'</div>'
     return '<div class="fp-play'+(live?' fp-live':'')+'">'+scene+'<aside class="fp-sheet stack">'+sheet+(v.done&&!v.logs.length?'':journal())+'</aside>'+(v.photos?.length?gallery():'')+'</div>'
   }

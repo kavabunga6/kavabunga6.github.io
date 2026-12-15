@@ -137,13 +137,13 @@
   dockScores(pane,slot)
  }
  const wide=typeof matchMedia==='function'?matchMedia('(min-width: 1100px)'):null
- function render(body,events,{players,id,t,icon,esc,avatar}){
+ function render(body,events,{players,id,t,icon,esc,avatar,sharedTV}){
   if(!events?.length)return body
   const title=t('Журнал ходов','Move history'),system=t('Стол','Table')
   const name=k=>players.find(p=>p.id===k)?.name||system
   const rows=events.slice(-limit).reverse().filter(e=>e&&typeof e.kind==='string').map(e=>{
    const player=players.find(p=>p.id===e.id)
-   const by=player?name(e.id)+(e.standIn?t(' · бот',' · bot'):e.id===id?t(' · вы',' · you'):''):system
+   const by=player?name(e.id)+(e.standIn?t(' · бот',' · bot'):e.id===id&&!sharedTV?t(' · вы',' · you'):''):system
    const detail=text(e,t,name)
    const step=e.kind==='card.step'&&player?' data-bg-from="'+Number(e.from)+'" data-bg-to="'+Number(e.to)+'" data-bg-side="'+esc(player.id)+'" tabindex="-1"':''
    return detail?{by,detail,player,step} : null

@@ -59,7 +59,7 @@
  display:grid;place-items:center;box-sizing:border-box;width:18px;height:18px;border:1px solid #30253f;
  border-radius:50%;background:var(--turn-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23211e35' d='M5 3l8 5-8 5z'/%3E%3C/svg%3E") center/16px no-repeat
 }
-#app .pt-person.pt-prompted::after{content:'?';font:bold 13px/1 system-ui;color:#211e35;background-image:none}
+#app .pt-person.pt-prompted:not(.pt-active)::after{content:'?';font:bold 13px/1 system-ui;color:#211e35;background-image:none}
 @media(forced-colors:active){
  #app :is(.pt-person.pt-active,.turn-current,.pt-person.pt-prompted){outline:2px solid Highlight}
  #app :is(.pt-person.pt-active,.turn-current,.pt-person.pt-prompted)::after{forced-color-adjust:none}
@@ -407,6 +407,43 @@
  #app [data-fan]>button:enabled:hover:before{content:'';position:absolute;inset:0 0 calc(-1 * var(--fan-lift))}
 }
 #app [data-fan]>button:enabled:active{--rise:var(--fan-lift);outline:2px solid var(--accent)}
+/* Reserve space for the whole selected face, without covering its neighbours. */
+#app :is(.kc-hand,.du-hand)[data-fan]>*{--pitch:clamp(min(32px,calc(var(--fan-w) * .5)),calc((100% - var(--fan-w) - 1px) / var(--fan-steps)),calc(var(--fan-w) * .745))}
+#app .kc-hand[data-fan]:has(.picked:not(:last-child))>*{
+ --pitch:clamp(min(32px,calc(var(--fan-w) * .5)),calc((100% - var(--fan-w) * 2 - var(--fan-space)) / max(1,var(--fan-steps) - 1)),calc(var(--fan-w) * .745))
+}
+#app .kc-hand[data-fan]>.picked+.kc-card{margin-inline-start:var(--fan-space)}
+#app .kc-hand[data-fan]>.kc-card.picked{transform:translateY(calc(var(--fan-w) * .04)) scale(1.16);z-index:1}
+.du-preview[open]{width:22rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dlg-gap);padding:var(--dlg-pad)}
+.du-preview :is(output,.du-browser){grid-column:1/-1;text-align:center;font-weight:700}
+.du-browser{display:grid;grid-template-columns:var(--dlg-control) minmax(0,1fr) var(--dlg-control);align-items:center;justify-items:center;gap:8px}
+.du-browser .btn{width:var(--dlg-control);height:var(--dlg-control);padding:0}
+.du-browser .btn:first-child .ico{transform:rotate(180deg)}
+.du-browser .du-card{width:min(100%,25dvh,9rem)}
+.du-preview>.btn{min-width:0;min-height:var(--dlg-control);padding-inline:6px}
+.kc-center.match [aria-busy=true]{outline:2px dashed #ffdc89;outline-offset:2px}
+/* On an open table the stable seat order and each complete hand are public. */
+#app .kc-room .pt-person:has(.kc-shown){
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 8px;padding:7px 10px;
+ border-radius:16px;max-width:min(100%,26rem)
+}
+#app .kc-room .pt-person:has(.kc-shown) .pt-label{display:contents}
+#app .kc-room .pt-person:has(.kc-shown) .pt-avatar{width:26px}
+#app .kc-room .pt-person:has(.kc-shown) .pt-name{grid-column:2;white-space:normal;overflow-wrap:anywhere}
+#app .kc-room .pt-person:has(.kc-shown) .pt-tally{grid-area:1/3}
+#app .kc-room .pt-person:has(.kc-shown) .pt-detail{grid-column:1/-1;overflow:visible;white-space:normal}
+#app .kc-room .pt-person:has(.kc-shown) .kc-shown{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.kc-room :is(.pt-top,.pt-west,.pt-east):has(.kc-shown){align-items:stretch}
+.kc-room :is(.pt-west,.pt-east):has(.kc-shown){
+ display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;align-content:center;align-self:stretch
+}
+.kc-shown b{font-size:clamp(.88rem,1.35cqw,1.25rem);padding:3px 4px;color:#192034;background:#fff9ed;border-radius:4px;white-space:nowrap}
+.kc-shown b.red{color:#bd173c}
+@container(max-width:525px){
+ #app .kc-room .pt-person:has(.kc-shown){gap:4px;padding:5px;grid-template-columns:0 minmax(0,1fr) auto}
+ #app .kc-room .pt-person:has(.kc-shown) .pt-avatar{display:none}
+ .kc-shown b{font-size:.82rem;padding:2px}
+}
 /* Text decks need enough horizontal space for the label, not just a pip. */
 #app .fp-hand[data-fan]{--fan-base:clamp(122px,18dvh,164px);--fan-w:max(112px,calc(var(--fan-base) * var(--cardScale,1)));align-items:stretch}
 #app .fp-hand[data-fan]>.fp-card{--pitch:calc(var(--fan-w) * .93);padding:10px 14px}
@@ -863,7 +900,7 @@
  #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-tally{padding:1px 3px}
  #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-name{font-size:.77rem}
  #app .shell.play .kc-room.kc-cards:has([data-fan]) .pt-crowd{--pt-gutter:4px}
- #app .kc-room .pt-crowd .pt-bottom .pt-label{display:flex;align-items:center;gap:6px}
+ #app .kc-room .pt-crowd .pt-bottom .pt-label:not(:has(.kc-shown)){display:flex;align-items:center;gap:6px}
  #app .kc-room .pt-crowd .pt-bottom .pt-person{padding-block:3px}
  #app .kc-room.kc-cards .kc-hand{--fan-limit:9.3dvh}
 }
@@ -875,7 +912,7 @@
   min-height:max(54px,2.1rem + 14px);padding-block:6px
  }
  #app .kc-room:has(.kc-center.match) .kd-turn{min-height:max(54px,3rem + 12px)}
- #app .kc-room.kc-cards .kd-turn .kc-transfer .btn{min-height:44px;white-space:nowrap;max-width:none}
+ #app .kc-room.kc-cards .kd-turn .kc-transfer .btn{min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
  #app .kc-room.kc-cards .kc-hand-title{
   display:grid;grid-template-columns:minmax(0,1fr);gap:6px;--kc-row:44px
  }

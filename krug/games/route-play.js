@@ -70,7 +70,7 @@
   return '<dialog id="rp-results" aria-labelledby="rp-heading" aria-describedby="rp-champion" data-outcome="'+state+'">'+
    '<header class="pt-final">'+prize+'<div><h1 id="rp-heading" tabindex="-1" autofocus>'+heading+'</h1><span id="rp-champion">'+title+'</span></div>'+
     '<button type="button" class="btn round" data-rp-close title="'+close+'" aria-label="'+close+'">'+icon('close')+'</button></header>'+
-   '<div class="rp-summary" tabindex="0">'+
+   '<div class="rp-summary" tabindex="0"><p class="pm-route">'+icon('flag')+t('Побеждает тот, кто первым дошёл до финиша. Очки — дополнительный результат.','First to the finish wins. Points are a separate tally.')+'</p>'+
    '<table aria-label="'+t('Итоги партии','Game results')+'"><thead><tr>'+labels.map((l,i)=>'<th scope="col"'+(i?'':' aria-label="'+l+'"')+'>'+(i?l:'#')+'</th>').join('')+
    '</tr></thead><tbody>'+rows+'</tbody></table></div><footer class="pt-final-actions">'+
    (ui.host?'':board)+actions+'</footer></dialog>'

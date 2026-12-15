@@ -114,6 +114,24 @@ body:has(#profile-dialog[open]){overflow:hidden}
   .preferences .pref-shortcuts .btn{min-height:44px;font-size:.875rem;padding-inline:.15rem;gap:.3rem}
  }
 }
+@container settings (min-width:39rem){
+ @media(max-height:820px){
+  .preferences{--pref-gap:.45rem;--pref-pad:.65rem}
+  .preferences .theme-sample{height:2.5rem;padding:.34rem}
+  .preferences .theme-card{gap:4px;padding-block:5px}
+  .preferences .pref-links{padding-block:.25rem}
+  .pref-links .pref-link,.pref-update{min-height:3.25rem;padding-block:.25rem}
+  .preferences .glyph,.pref-person svg{width:36px;height:36px}
+  .preferences .pref-scale{gap:4px}
+  .preferences .theme-sample{height:2rem}
+  .preferences .pref-links .pref-link{min-height:3rem;padding-block:4px}
+  .preferences .pref-shortcuts{gap:6px}
+  .preferences .pref-appearance,.preferences #profile{padding-block:8px}
+  .preferences .pt-pref small{font-size:.84rem;line-height:1.25}
+  .preferences .pt-pref{row-gap:.1rem}
+  .preferences .pref-shortcuts .btn{min-height:44px}
+ }
+}
 @container settings (max-width:31rem){
  .pref-language{grid-template-columns:minmax(0,1fr)}
  .pref-language .lang{width:100%}

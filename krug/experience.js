@@ -103,7 +103,7 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    // board engines use a numeric turn as an index into the player list.
    const social=s.game==='town'||v.node?.rules==='mafia'
    const turn=['draughts','cards','match'].includes(s.game)?s.players[table.turn]?.id:table.turn
-   const actionable=social?table.options.length>0:turn===s.id&&v.can!==false
+   const actionable=social?table.options?.length>0:turn===s.id&&v.can!==false
    const mine=actionable&&!s.standIns?.some(p=>p.active&&p.id===s.id)
    if(started){
      if(s.players.length>1&&(wasInLobby||s.rev===0))sound('start')
@@ -272,20 +272,28 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    })
    list();d.showModal()
  }
+ // Keep the live region even when a scene repaint removes its inline slot.
+ const toast=document.getElementById('earned-toast')
  let toastTimer
  function announce(awards){
    if(!awards.length)return
    setTimeout(()=>{
-     if(document.querySelector('#story-finale[open]'))return
-     const toast=document.getElementById('earned-toast')
+     if(root.dataset.page==='gate'||document.querySelector('#story-finale[open]'))return
      if(!toast)return
      clearTimeout(toastTimer)
+     const slot=root.querySelector(matchMedia('(min-width:920px)').matches?'.fp-live .fp-sheet':'.fp-live .fp-body')
+     if(slot)slot.prepend(toast)
+     else if(toast.parentNode!==document.body)document.body.append(toast)
      const first=awards[0],more=awards.length-1
      toast.innerHTML=icon('crown')+'<div><small>'+t('Достижение получено','Achievement unlocked')+'</small><b>'+esc(first.title)+(more?' +'+more:'')+'</b></div>'
      toast.hidden=false
      if(motion())toast.animate([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:230,easing:'ease-out'})
      sound('award')
-     toastTimer=setTimeout(()=>{toast.hidden=true;toast.replaceChildren()},3600)
+     toastTimer=setTimeout(()=>{
+       toast.hidden=true
+       toast.replaceChildren()
+       if(toast.parentNode!==document.body)document.body.append(toast)
+     },3600)
    },0)
  }
 
@@ -339,6 +347,12 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    return '<div class="ex-roll" aria-hidden="true">'+dice.slice(0,8).map(n=>'<b>'+esc(n)+'</b>').join('')+'</div>'
  }
  function after(page,s,network){
+   if(page==='gate'&&toast&&!toast.hidden){
+     clearTimeout(toastTimer)
+     toast.hidden=true
+     toast.replaceChildren()
+     document.body.append(toast)
+   }
    inGame=!!(native?.keepAwake&&network&&page==='lobby')||!!(s?.v&&!s.done&&!s.v.done&&!s.v.table?.done&&!s.paused&&
      ['play','gate','tools','menu','cast'].includes(page))
    keepAwake()

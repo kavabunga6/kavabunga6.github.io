@@ -316,8 +316,8 @@
         pile(t('Сброс · ','Discard · ')+exchanged,!exchanged)+'</div></div>'
       const meta=betting?t('Торги · ','Betting · ')+b.round+' / 2'+(b.deal>1?t(' · Сдача ',' · Deal ')+b.deal:''):v.drawLimit===0?t('Без обмена','No draw'):v.drawLimit===1?t('Обмен одной карты','One-card draw'):
         t('Обмен до ','Draw up to ')+v.drawLimit+t(' карт',' cards')
-      board='<div class="cl-head">'+control+'</div>'+
-        (ui.table?ui.table({turn:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>')
+      board=(ui.table?ui.table({turn:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>')+
+        '<div class="cl-head">'+control+'</div>'
       hand='<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+(hints?'<span class="pk-combo">'+combination(v.hand)+'</span>':'')+'</h3>'+
         row(v.hand,active&&!betting&&(v.drawLimit>0||!hints))+'</div>'
     }

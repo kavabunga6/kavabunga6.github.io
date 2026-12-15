@@ -336,7 +336,7 @@
   const special=v.closed&&!v.offer?t('Колоду закрыл игрок ','Stock closed by ')+name(v.closed):
    !v.stockCount?t('Колода закончилась.','Stock empty.'):''
   const swap=v.swap?'<span class="turn-announce">'+name(v.swap.id)+t(' обменял девятку на ',' exchanged the nine for ')+sym(v.swap.card)+
-   '</span><span aria-hidden="true">'+name(v.swap.id)+' · 9'+suits[v.trump]+' → '+sym(v.swap.card)+'</span>':''
+   '</span><span aria-hidden="true">'+name(v.swap.id)+' · <b class="mr-exchange">9'+suits[v.trump]+' → '+sym(v.swap.card)+'</b></span>':''
   const meta=[t('Раздача ','Deal ')+v.number,special,swap].filter(Boolean).map(s=>'<span>'+s+'</span>').join('')
   const scores=PlaySurface.scores(u,[t('Взятки','Tricks'),t('Очки','Points'),t('Матч','Match')],k=>({
    values:[v.tricks[k],v.score[k]+'/66',v.match[k]+'/'+v.target],

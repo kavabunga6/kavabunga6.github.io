@@ -172,6 +172,53 @@
       last:s.last?{...s.last}:null,done:s.done,loser:s.loser??null,winners:s.winners.slice()
     }
   }
+  // The actual pitch depends on pane width, zoom, rotation and hand size.
+  // Recheck it at activation time. A roomy hand is still a one-tap play.
+  function bindPreview(hand){
+    const dialog=hand.parentElement.querySelector('.du-preview')
+    if(!dialog)return
+    const face=dialog.querySelector('.du-card'),label=dialog.querySelector('output')
+    const [prev,next,cancel,confirm]=dialog.querySelectorAll('button')
+    const choices=Array.from(hand.querySelectorAll('button:enabled'))
+    let index=0
+    function select(i){
+      index=(i+choices.length)%choices.length
+      const card=choices[index]
+      face.classList.toggle('red',card.classList.contains('red'))
+      face.replaceChildren(card.firstElementChild.cloneNode(true))
+      label.textContent=card.getAttribute('aria-label')
+      delete confirm.dataset.act
+      delete confirm.dataset.reject
+      if(card.dataset.act)confirm.dataset.act=card.dataset.act
+      else confirm.dataset.reject=card.dataset.reject
+    }
+    hand.onclick=event=>{
+      const card=event.target.closest('button:enabled[data-act]')
+      const first=hand.firstElementChild,second=first.nextElementSibling
+      if(!card||!second||second.offsetLeft-first.offsetLeft>first.offsetWidth*.53)return
+      event.stopPropagation()
+      select(choices.indexOf(card))
+      dialog.showModal()
+    }
+    prev.disabled=next.disabled=choices.length===1
+    prev.onclick=()=>select(index-1)
+    next.onclick=()=>select(index+1)
+    cancel.onclick=confirm.onclick=()=>dialog.close()
+    dialog.onkeydown=event=>{
+      if(event.key==='Escape')event.stopPropagation()
+      if((event.key==='ArrowLeft'||event.key==='ArrowRight')&&event.target!==cancel&&event.target!==confirm){
+        event.preventDefault()
+        select(index+(event.key==='ArrowLeft'?-1:1))
+      }
+    }
+    dialog.onclose=()=>{
+      if(dialog.open)return
+      face.replaceChildren()
+      label.textContent=''
+      delete confirm.dataset.act
+      delete confirm.dataset.reject
+    }
+  }
   function render(v,ui){
     const {t,esc:e,id,players,data,icon}=ui
     const name=pid=>e(players.find(p=>p.id===pid)?.name||'')
@@ -215,10 +262,17 @@
     const control=active&&v.phase!=='lead'?'<button type="button" class="btn '+(hints&&!v.legal.length?'primary':'')+'" '+
       data({kind:defending?'take':'pass'})+'>'+(defending?t('Взять карты','Pick up'):passLabel)+'</button>':''
     const felt=ui.table?ui.table({seats,turn:v.turn,center,meta}):center
+    const preview=active&&v.legal.length?'<dialog class="du-preview" aria-label="'+t('Выбор карты','Choose a card')+'">'+
+      '<output aria-live="polite"></output><div class="du-browser">'+
+      '<button class="btn" type="button" aria-label="'+t('Предыдущая карта','Previous card')+'">'+icon('arrow')+'</button>'+
+      '<span class="du-card" aria-hidden="true"></span>'+
+      '<button class="btn" type="button" aria-label="'+t('Следующая карта','Next card')+'">'+icon('arrow')+'</button></div>'+
+      '<button class="btn" type="button" autofocus>'+t('Отмена','Cancel')+'</button>'+
+      '<button class="btn primary" type="button">'+t('Сыграть','Play')+'</button></dialog>':''
     return '<section class="du-table">'+felt+
       '<div class="du-line"><div class="du-state" role="status">'+(hint?'<span>'+hint+'</span>':'')+'</div>'+control+'</div>'+
       (v.hand.length?'<div class="du-hand" role="group" aria-label="'+t('Ваши карты','Your hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div>':
-        v.done?'':'<div class="du-hand" data-fan style="--fan-steps:1" aria-hidden="true"></div>')+
+        v.done?'':'<div class="du-hand" data-fan style="--fan-steps:1" aria-hidden="true"></div>')+preview+
 
       '<details class="kc-info" data-draft="du-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary><p>'+
       t('В колоде '+v.deckSize+' карт. ','The deck has '+v.deckSize+' cards. ')+
@@ -232,5 +286,5 @@
       t('Добирают до '+v.handSize+' карт по часовой стрелке. Начинает тот, кто ходил, последним берёт отбивавшийся. После отбоя он ходит сам, после взятия ход переходит к следующему. Игроки без карт при пустой колоде выходят. Проигрывает последний с картами. Если в конце захода карт не осталось ни у кого, это ничья.',
         'Draw back to '+v.handSize+' clockwise, starting with the leader and ending with the defender. A successful defender leads next. After a pickup the next player leads. Skip empty hands once the deck runs out. The last player with cards loses. If everyone is out at the end of a bout, the game is drawn.')+'</p></details></section>'
   }
-  window.Durak={init,act,can,bot,view,render,face}
+  window.Durak={init,act,can,bot,view,render,face,bindPreview}
 })()

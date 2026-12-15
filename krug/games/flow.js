@@ -231,6 +231,8 @@
           break
         case 'turn':break
         case 'end':
+          if(n.winStat!==undefined&&!stat(n.winStat))
+            return at(n,'Выберите счётчик побед.','Choose a win counter.')
           if(n.victory!==undefined&&!['none','all','turn','score'].includes(n.victory)&&
              !(n.victory==='table'&&p.nodes.some(x=>x.type==='table'))&&
              !p.roles.some(r=>r.team.trim()&&n.victory==='team:'+r.team.trim()))
@@ -264,6 +266,24 @@
   }
   const validate=p=>!error(p)
 
+  // One shared decision is safe only when the graph has no hidden
+  // objectives, private deliveries or hands. In the cooperative adventures
+  // role hints are optional and have no effect on a character's actions.
+  function canShareTV(p){
+    if(!p?.nodes?.length||p.presentation==='party'||p.cards?.length||p.decks?.length)return false
+    if(p.nodes.some(n=>n.type==='table'||n.type==='card'||n.source==='role'||n.source==='hand'||
+      n.type==='end'&&n.victory&&!['none','all'].includes(n.victory)||
+      n.type==='purchase'&&n.key||
+      n.type==='effect'&&(n.audience==='team'||['note','give','take'].includes(n.action)&&n.audience!=='all')))return false
+    const privateRoles=p.roles?.some(r=>r.visibility!=='all'&&(r.secret||p.roles.length>1))
+    return !privateRoles||['spire','whale','vault'].includes(p.cover)&&
+      p.roles.every(r=>r.team&&r.team===p.roles[0].team)
+  }
+  function narrated(p){
+    return !!p?.nodes?.some(n=>n.type==='scene')&&p.presentation!=='party'&&
+      p.nodes.every(n=>n.type==='scene'?n.mode==='turn':['end','roll','effect','check','purchase'].includes(n.type))
+  }
+
   const node=(s,p)=>p.nodes.find(n=>n.id===s.node)
   // An unmarked narrative ending is neutral. A standalone table can keep its
   // own outcome after a remix. Branches with different endings opt in explicitly.
@@ -294,7 +314,7 @@
         return players.filter(pl=>s.seats[pl.id].stats[0]===best).map(pl=>pl.id)
       }
       case 'all':return players.map(pl=>pl.id)
-      case 'turn':return [s.turn]
+      case 'turn':return wordTeam(s,s.turn)?.ids.slice()||[s.turn]
       case 'table':return s.lastVictors?.slice()||[]
       default:return []
     }
@@ -302,6 +322,22 @@
   const role=(s,p,id)=>p.roles[s.seats[id].role]
   const team=(s,p,id)=>role(s,p,id)?.team.trim()||''
   const sameTeam=(s,p,a,b)=>a===b||!!team(s,p,a)&&team(s,p,a)===team(s,p,b)
+  // Share the score, never the hand. A team's reader changes once per round.
+  const wordTeam=(s,id)=>s.wordTeams?.find(group=>group.ids.includes(id))
+  const wordSetup=(s,n,p)=>p.presentation==='party'&&s.step===0&&n.type==='scene'&&n.mode==='host'&&
+    p.nodes.some(x=>x.type==='card'&&x.seconds&&responseScene(x,p))&&
+    !p.nodes.some(x=>x.type==='table'||x.type==='scene'&&x.mode==='vote')
+  function setWordTeams(s,players,names){
+    if(!Array.isArray(names)||names.length!==players.length||!names.every(name=>typeof name==='string'&&name.length<=24&&!/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(name)))return false
+    const groups=new Map()
+    players.forEach(({id,name},i)=>{
+      const label=names[i].trim(),key=label?label.toLowerCase():i
+      if(!groups.has(key))groups.set(key,{name:label||name,ids:[]})
+      groups.get(key).ids.push(id)
+    })
+    if(names.some(name=>name.trim()))s.wordTeams=[...groups.values()]
+    return true
+  }
   // Legacy saves use a numeric card index and a single pair of piles. In a
   // multi-deck game each card carries its origin as [deck index, card index].
   const definition=(p,ref)=>p.decks?p.decks[ref[0]].cards[ref[1]]:p.cards[ref]
@@ -357,14 +393,19 @@
     const ids=Object.keys(s.seats).filter(id=>n.audience==='all'||
         (n.audience==='team'&&sameTeam(s,p,id,s.turn))||id===(n.audience==='host'?(s.hostId??'p0'):s.turn))
     if(n.action==='note'){
-      log(s,{type:'note',id:'',text:n.key},n.audience==='all'?null:ids)
+      log(s,{type:'note',id:'',text:n.key,audience:n.audience},n.audience==='all'?null:ids)
       return
     }
     if(n.action==='draw')return deal(s,ids,n.amount,n.deck===undefined?0:p.decks.findIndex(d=>d.id===n.deck))
     for(const id of ids){
       const me=s.seats[id]
       if(n.action==='add')me.stats[n.stat]+=n.amount
+      if(n.action==='add'&&n.announce===true&&n.audience==='turn')
+        log(s,{type:'change',id,text:n.title,stat:n.stat,value:n.amount,total:me.stats[n.stat]})
       if(n.action==='set')me.stats[n.stat]=n.amount
+      if(s.wordTeams&&n.audience==='turn'&&['add','set'].includes(n.action)){
+        for(const member of wordTeam(s,id).ids)s.seats[member].stats[n.stat]=me.stats[n.stat]
+      }
       if(n.action==='give'&&!me.items.includes(n.key))me.items.push(n.key)
       if(n.action==='take')me.items=me.items.filter(x=>x!==n.key)
     }
@@ -420,6 +461,7 @@
     }
   }
   function enter(s,p,players,next){
+    const playedRound=s.round
     // Every chain is bounded by the validated acyclic automatic subgraph.
     // The guard also protects against a corrupted local save after a reload.
     for(let i=0;i<p.nodes.length;i++){
@@ -451,12 +493,22 @@
         }
       }
       if(n.type==='turn'){
-        const idx=(players.findIndex(x=>x.id===s.turn)+1)%players.length
-        s.turn=players[idx].id
+        const teams=s.wordTeams
+        const idx=teams?(teams.indexOf(wordTeam(s,s.turn))+1)%teams.length:
+          (players.findIndex(x=>x.id===s.turn)+1)%players.length
         if(!idx)s.round++
+        s.turn=teams?teams[idx].ids[(s.round-1)%teams[idx].ids.length]:players[idx].id
       }else if(n.type==='effect')effect(s,n,p)
       else if(!autoTypes.includes(n.type)){
         s.done=n.type==='end'
+        if(s.done){
+          // A turn node can advance the internal round to test a limit.
+          // Report the round of the last action, keeping checks unchanged.
+          if(s.round!==playedRound&&p.presentation!=='party')s.finalRound=playedRound
+          if(n.winStat!==undefined&&n.victory?.startsWith('team:')){
+            for(const id of victors(s,players,p))s.seats[id].stats[n.winStat]++
+          }
+        }
         return
       }
       const passed=n.type==='check'?test(s,n,p):n.type==='purchase'?purchase(s,n):true
@@ -513,7 +565,7 @@
     if(s.done||s.paused||!Object.hasOwn(s.seats,id))return false
     if(n.type==='table')return TableNode.can(s.table,id,n,s.hostId)
     if(n.type==='scene'){
-      if(n.mode==='vote')return !Object.hasOwn(s.votes,id)
+      if(n.mode==='vote')return s.sharedTV?s.turn===id:!Object.hasOwn(s.votes,id)
       if(n.mode==='host')return id===(s.hostId??'p0')
     }
     return s.turn===id
@@ -526,11 +578,13 @@
   function sameVote(s,a,p){
     const n=node(s,p)
     if(n.type==='table'&&n.rules==='mafia')return !s.done&&!s.paused&&!s.table.done&&a?.type==='table'&&a.step===s.step&&a.tool===undefined&&a.move?.type==='choose'
-    return !s.done&&!s.paused&&a?.type==='choice'&&a.step===s.step&&a.tool===undefined&&n.type==='scene'&&n.mode==='vote'
+    return !s.done&&!s.paused&&!s.sharedTV&&a?.type==='choice'&&a.step===s.step&&a.tool===undefined&&n.type==='scene'&&n.mode==='vote'
   }
   function choose(s,id,n,index,players,p,abstain=false){
     if(!abstain&&!int(index,0,n.options.length-1))return false
-    if(n.mode==='vote'){
+    const voting=n.mode==='vote'&&!s.sharedTV
+    let tie
+    if(voting){
       // Only a host-side skip can abstain. A player action must name an option.
       s.votes[id]=abstain?-1:index
       const cast=Object.values(s.votes)
@@ -538,11 +592,13 @@
       const counts=n.options.map((_,i)=>cast.filter(x=>x===i).length)
       const tied=counts.map((_,i)=>i).filter(i=>counts[i]===Math.max(...counts))
       const hostVote=s.votes[s.hostId??'p0']
-      index=p.tieBreak==='host'&&tied.includes(hostVote)?hostVote:pick(tied)
+      const byHost=p.tieBreak==='host'&&tied.includes(hostVote)
+      if(tied.length>1)tie=byHost?'host':'random'
+      index=byHost?hostVote:pick(tied)
       s.votes={}
     }
     const option=n.options[index]
-    log(s,{type:n.mode==='vote'?'vote':'choice',id:n.mode==='vote'?'':id,text:option.label})
+    log(s,{type:voting?'vote':'choice',id:voting?'':id,text:option.label,...(tie?{tie}:{})})
     return option.next
   }
   function transfer(s,n,players,p){
@@ -607,6 +663,7 @@
     const n=node(s,p)
     if(!n||n.type==='table'||!can(s,id,n)||!players.some(x=>x.id===id&&!x.bot))return null
     if(n.type==='scene'&&n.mode==='vote'){
+      if(s.sharedTV)return null
       const votes=Object.values(s.votes)
       // Don't let an empty ballot turn into a random story choice.
       return votes.length+1<players.length||votes.some(x=>x>=0)?n:null
@@ -660,6 +717,7 @@
   function act(s,id,a,players,p){
     if(s.done||!Object.hasOwn(s.seats,id)||a.step!==s.step)return false
     if(a.type==='note'){
+      if(s.sharedTV&&a.private==='yes')return false
       if(!label(a.text,400)||![undefined,'yes','no'].includes(a.private))return false
       log(s,{type:'note',id,text:a.text.trim()},a.private==='yes'?[id]:null)
       return true
@@ -688,10 +746,15 @@
       if(a.type!=='startPrompt')return false
       s.promptSince=Date.now()
       s.step++
+      s.promptStep=s.step
       return true
     }
     if(a.type!==(n.type==='scene'?'choice':n.type))return false
-    const previousPosition=p.partyTrack?me.stats[0]:null
+    const previousPosition=p.presentation==='party'?me.stats[0]:null
+    // The value printed on a card is not the award. Capture the change after
+    // the judgement, including penalties, bonuses and the finish-line cap.
+    const judgement=previousPosition!==null&&n.type==='scene'&&s.events.at(-1)?.type==='discard'&&
+      s.events.at(-1).id===id?s.events.at(-1):null
     let next=n.next
     if(n.type==='table'){
       if(s.table.done){
@@ -711,6 +774,11 @@
         next=true
       }
     }else if(n.type==='scene'){
+      if(wordSetup(s,n,p)){
+        if(!int(a.index,0,n.options.length-1))return false
+        if(a.wordTeams!==undefined&&!setWordTeams(s,players,a.wordTeams))return false
+        if(a.reverseWords===true)s.reverseWords=true
+      }
       next=choose(s,id,n,a.index,players,p)
       if(next===false)return false
     }else if(n.type==='move'){
@@ -722,7 +790,7 @@
       const {dice,mod,total}=rollDice(n.expr)
       const bonus=n.stat===-1?0:me.stats[n.stat]
       s.last=total+bonus
-      log(s,{type:'roll',id,value:s.last,dice,mod,stat:n.stat,bonus})
+      log(s,{type:'roll',id,value:s.last,dice,mod,stat:n.stat,bonus,target:n.amount+(p.difficulty??0)})
       if(s.last<n.amount+(p.difficulty??0))next=n.otherwise
     }else if(n.type==='card'){
       if(a.answer!==undefined){
@@ -736,6 +804,7 @@
     if(next!==true){
       s.step++
       enter(s,p,players,next)
+      if(judgement)judgement.award=me.stats[0]-previousPosition
       if(p.partyTrack&&previousPosition!==me.stats[0])s.trackMove={id,step:s.step,from:previousPosition}
       if(n.type==='card'&&a.answer!==undefined)
         return act(s,id,{type:'choice',step:s.step,index:a.answer},players,p)
@@ -796,6 +865,9 @@
     const shown={type:n.type,title:n.title,text:n.text}
     if(p.presentation==='party'){
       shown.party=true
+      if(wordSetup(s,n,p))shown.wordSetup=true
+      if(s.reverseWords)shown.reverseWords=true
+      if(s.wordTeams)shown.wordTeams=s.wordTeams.map(({name,ids})=>({name,ids:ids.slice()}))
       if(p.partyTrack){
         const {jump,retry,bonus}=p.partyTrack
         shown.track={jump,retry,bonus}
@@ -805,6 +877,8 @@
       if(n.type==='card'){
         const scene=responseScene(n,p)
         if(scene&&active)shown.answers=scene.options.map(o=>o.label)
+        if(scene&&active&&n.timeoutChoice!==undefined)shown.timeoutChoice=n.timeoutChoice
+        if(s.promptStep===s.step)shown.firstPrompt=true
         if(n.tip)shown.tip=n.tip
         if(n.seconds){
           shown.seconds=n.seconds
@@ -818,6 +892,10 @@
     if(n.type==='table'&&!s.paused)return {...series,step:s.step,node:{...shown,rules:n.rules},table:TableNode.view(s.table,id,players,n)}
     if(n.type==='scene'){
       shown.mode=n.mode
+      if(n.mode==='vote'){
+        if(s.sharedTV)shown.common=true
+        else shown.tieBreak=p.tieBreak||'random'
+      }
       shown.options=n.options.map(o=>o.label)
     }
     if(n.type==='move')shown.steps=n.steps
@@ -835,7 +913,7 @@
     const seats=players.map(pl=>{
       const seat=s.seats[pl.id],r=role(s,p,pl.id)
       const out={id:pl.id,stats:seat.stats.slice(),cell:seat.cell,hand:seat.hand.length}
-      if(r&&(pl.id===id||r.visibility==='all'||(r.visibility==='host'&&id===(s.hostId??'p0'))||
+      if(r&&!s.sharedTV&&(pl.id===id||r.visibility==='all'||(r.visibility==='host'&&id===(s.hostId??'p0'))||
          (r.visibility==='team'&&sameTeam(s,p,id,pl.id)))){
         out.role={name:r.name,team:r.team,secret:r.secret,visibility:r.visibility}
       }
@@ -843,16 +921,28 @@
     })
     const {w,h,kind}=p.board
     const photos=new Map(),decks=deckView(s,p,photos)
-    const hand=me.hand.map((ref,i)=>card(p,ref,i,photos))
-    return {step:s.step,turn:s.turn,round:s.round,done:s.done,...series,paused:s.paused,node:shown,
+    const hand=s.sharedTV?[]:me.hand.map((ref,i)=>card(p,ref,i,photos))
+    return {step:s.step,turn:s.turn,round:s.finalRound??s.round,done:s.done,...series,paused:s.paused,node:shown,
+      ...(players.length>1&&narrated(p)?{narrated:true}:{}),
+      ...(s.sharedTV?{sharedTV:true,sharedItems:me.items.filter(item=>players.every(pl=>s.seats[pl.id].items.includes(item)))}:{}),
       ...(p.variables?.length?{variables:p.variables.flatMap(({name,kind,visible},i)=>visible?[{name,kind,value:s.variables[i]}]:[])}:{}),
-      ...(s.done&&!series.series?{winners:victors(s,players,p)}:{}),
+      ...(s.done&&!series.series?{winners:victors(s,players,p),resultStats:resultStats(s,p,n)}:{}),
       abilities:(p.abilities||[]).map((a,i)=>ability(s,id,n,players,a,i)),
-      stats:p.stats.map(x=>x.name),seats,items:me.items.slice(),hand,
+      stats:p.stats.map(x=>x.name),seats,items:s.sharedTV?[]:me.items.slice(),hand,
       board:{w,h,kind},moves:active&&n.type==='move'?moves(s,p,n):[],
       ...decks,...(photos.size?{photos:[...photos.keys()]}:{}),
-      logs:[...s.events,...s.notes,...me.notes].sort((a,b)=>a.seq-b.seq).map(({seq,...entry})=>entry),
+      logs:[...s.events,...s.notes,...(s.sharedTV?[]:me.notes)].sort((a,b)=>a.seq-b.seq).map(({seq,...entry})=>entry),
       votes:Object.keys(s.votes).length,voted:Object.hasOwn(s.votes,id),...(s.votes[id]===-1?{abstained:true}:{}),can:active}
   }
-  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,canSkip,skip,victoryMode,tableVictors,victors,earned,observe}
+  // Use only public actions for the route-specific part of the recap.
+  // A test on an unvisited branch must not give away its conditions.
+  function resultStats(s,p,n){
+    if(n.winStat!==undefined&&n.victory?.startsWith('team:'))return [n.winStat]
+    if(n.victory==='score'||p.presentation==='party')return [0]
+    const rolled=s.events.filter(e=>e.type==='roll'&&e.stat>=0).map(e=>e.stat)
+    const totals=p.stats.flatMap((x,i)=>p.nodes.some(n=>n.type==='check'&&n.source==='stat'&&n.stat===i)||
+      !rolled.length&&Object.values(s.seats).some(seat=>seat.stats[i]!==x.value)?[i]:[])
+    return [...new Set([...totals,...rolled])]
+  }
+  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,canSkip,skip,victoryMode,tableVictors,victors,earned,observe,canShareTV,narrated}
 })()

@@ -160,13 +160,13 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
     poll+'</div>'+
     (room&&!local?'<div class="stack gc-invites">'+invitation()+'</div>':'')+'</div>'
  }
- function setup({mode,tabs,nickname,group,names,groups,active,avatar,connection=''}){
+ function setup({mode,tabs,nearHelp,nickname,group,names,groups,active,avatar,selection,connection=''}){
    const chooser=groups.length?'<label class="field">'+t('Сохранённые компании','Saved groups')+'<select name="company"><option value="">'+t('Новая компания','New group')+'</option>'+groups.map((g,i)=>'<option value="'+i+'"'+(active===g.id?' selected':'')+'>'+esc(g.name)+' · '+g.names.length+'</option>').join('')+'</select></label>':''
    return '<div class="hero mini"><div class="stack"><h2>'+t('Вечер с друзьями','Game night')+'</h2><p>'+t('Одно приглашение на весь вечер.','One invitation for the whole evening.')+'</p></div>'+gameArt('town',{})+'</div>'+
-    (tabs.length>1?seg('transport',tabs,mode):'')+
+    selection+
     '<form class="panel stack" id="gather">'+chooser+'<div class="fields">'+textField(t('Ваше имя','Your name'),'host',nickname)+textField(t('Компания','Group'),'group',group,40,false,t('Например, по субботам','Saturday friends'))+'</div>'+connection+
     (names.length?'<small>'+t('Участники · ','Players · ')+names.map(esc).join(', ')+'</small>':'')+
-    avatar+submit(t('Создать комнату','Create room'))+'</form>'
+    avatar+submit(nearHelp?t('Создать через интернет','Host online'):t('Создать комнату','Create room'))+'</form>'
  }
  function manage(room,s,bot,handover){
    const controls=room&&!room.local?'<div class="stack compact gc-manage"><div>'+admission(room)+(handover?cmd('handover',t('Передать ведение','Transfer hosting'),'crown'):'')+'</div>'+accessNote(room)+'</div>':''

@@ -12,8 +12,10 @@
    const first=p=>winners.includes(p.id)
    const seat=p=>v.seats?.find(x=>x.id===p.id)
    const stat=p=>seat(p)?.stats?.[0]
-   const score=p=>v.stats?.length&&Number.isFinite(stat(p))?
-     (solo&&stat(p)===0?'':esc(v.stats[0])+' · '+esc(stat(p))):''
+   const score=p=>(Array.isArray(v.resultStats)?v.resultStats:[0]).flatMap(i=>{
+     const value=seat(p)?.stats?.[i]
+     return v.stats?.[i]&&Number.isFinite(value)&&(!solo||value!==0)?[esc(v.stats[i])+' · '+esc(value)]:[]
+   }).join(' / ')
    const people=players.slice().sort((a,b)=>Number(first(b))-Number(first(a))||(v.series?stat(b)-stat(a):0))
    const rows=solo?'':people.map(p=>{
      const status=draw&&(first(p)||!winners.length)?t('Ничья','Draw'):first(p)?t('Победа','Winner'):winners.length?t('Поражение','Loss'):''
@@ -22,9 +24,12 @@
        (p.id===id&&!shared?t(' · вы',' · you'):'')+'</strong>'+(label?'<small>'+label+'</small>':'')+'</div>'+
        (status?'<b>'+(first(p)&&!draw?icon('crown'):'')+status+'</b>':'')+'</li>'
    }).join('')
+   const items=ui.teamItems?.length?'<p>'+t('Общий инвентарь','Shared inventory')+' · '+ui.teamItems.map(esc).join(', ')+'</p>':''
    const awards=ui.earned||[]
    const badges=awards.map(a=>'<li><span>'+icon('crown')+'</span><b>'+esc(a.title)+'</b></li>').join('')
    const caption=v.series?t('Серия завершена','Series complete'):ui.gameTitle
+   const lastVote=s.game==='flow'&&v.logs?.slice().reverse().find(entry=>entry.type==='vote')
+   const decision=lastVote?.tie?'<p>'+t('Ничья. ','Tie. ')+(lastVote.tie==='host'?t('Решил голос ведущего','Decided by the host’s vote'):t('Решил жребий','Decided at random'))+' · '+esc(lastVote.text)+'</p>':''
    const stats=solo?score(players[0]):''
    const summary='<dialog id="story-finale" data-outcome="'+state+'" aria-labelledby="finale-title">'+
      '<div class="finale-frame"><div class="finale-bar"><b aria-hidden="true">'+t('Итоги','Results')+'</b><button class="btn round finale-close" type="button" data-go="closeSummary" aria-label="'+
@@ -33,9 +38,9 @@
        '<h1 id="finale-title" tabindex="-1" autofocus>'+heading+'</h1><p>'+caption+'</p></header>'+
      '<div class="finale-content">'+
        (!v.series&&(title||text||stats)?'<section class="finale-scene"><div><h2>'+title+'</h2>'+
-        (stats?'<b>'+stats+'</b>':'')+'</div>'+(text?'<p>'+text+'</p>':'')+'</section>':'')+
-       (badges?'<section class="finale-rewards"><h3>'+t('Полученные достижения','Achievements earned')+'</h3><ul>'+badges+'</ul></section>':'')+
+        (stats?'<b>'+stats+'</b>':'')+'</div>'+(text?'<p>'+text+'</p>':'')+decision+items+'</section>':'')+
        (rows?'<section class="finale-players"><h3>'+t('Результаты игроков','Player results')+'</h3><ul>'+rows+'</ul></section>':'')+
+       (badges?'<section class="finale-rewards"><h3>'+t('Полученные достижения','Achievements earned')+'</h3><ul>'+badges+'</ul></section>':'')+
      '</div></div><footer class="pt-final-actions">'+actions+'</footer></div></dialog>'
    return body+summary
  }

@@ -169,7 +169,6 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
 /* A fixed action row next to the hand, whether waiting, bidding or leading.
    Keep the hand caption and the footprint of a ten-card fan across turns. */
 @media(max-width:839px),(max-height:520px){
- #app .shell.play .ts-game:has([data-fan])>.pt-wrap{order:-1}
  #app .shell.play .ts-game:has([data-fan])>.cl-head{
    display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
    height:max(44px,2.4rem);padding:0
@@ -377,7 +376,18 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
 #app .ts-game .cl-hand .ts-received:after{content:'';position:absolute;left:5%;top:33%;width:13%;aspect-ratio:1;border-radius:50%;background:#ffbf31;box-shadow:0 0 0 1px #97500b,0 0 0 2px #fff}
 #app .ts-game .cl-pocket>h3:has(.ts-receipt){display:flex;flex-wrap:nowrap;gap:6px;min-width:0;font-size:min(.94rem,4cqw)}
 .ts-receipt{color:var(--gold);white-space:nowrap;font-weight:700}
-.ts-game .cl-note>.btn{min-height:44px;background:#ffe19b;color:#362251;border:0}
+.ts-game .ts-redeal{flex:none}
+.ts-game .ts-take:has(.ts-redeal){grid-template-columns:3fr 2fr}
+@container(max-width:32rem){
+ .ts-game .ts-actions:has(.ts-amount) .ts-redeal{width:44px}
+ .ts-game .ts-actions:has(.ts-amount) .ts-redeal span,
+ .ts-game .ts-take .ts-redeal .ico{display:none}
+}
+@container(max-width:21rem){
+ #app .ts-game .ts-actions:has(.ts-redeal){gap:4px}
+ #app .ts-actions:has(.ts-redeal) .ts-amount input{font-size:16px;padding-inline:0}
+ #app .ts-game .ts-actions:has(.ts-redeal) .ts-amount .btn[type=submit]{padding-inline:4px;margin-inline-start:4px;font-size:13px}
+}
 @media(max-width:460px){
  #app .ts-game .cl-pocket>h3:has(.ts-receipt){font-size:min(.87rem,3.8vw);padding-inline:0}
  #app .ts-game .cl-pocket>h3:has(.ts-receipt)>.ico{display:none}

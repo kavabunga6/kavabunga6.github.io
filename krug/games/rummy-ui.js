@@ -38,8 +38,11 @@
   const action=(move,enabled)=>enabled?data(move):'disabled'
   const btn=(title,attr,style='')=>'<button type="button" class="btn '+style+'" '+attr+'>'+title+'</button>'
   const round=t('Раунд ','Round ')+v.round+' / 10'
-  const seats=v.seats.map(p=>({id:p.id,count:result?null:p.count,prompted:v.phase==='buy'&&p.id===v.turn,
-   detail:(p.opened&&!result?'✓ ':'')+'<span class="rm-penalty">'+t('Штраф ','Penalty ')+'</span>'+p.total}))
+  const seats=v.seats.map(p=>{
+   const prompted=v.phase==='buy'&&p.id===v.turn
+   return {id:p.id,count:result?null:p.count,prompted,
+    detail:prompted?t('Покупка','Buying'):(p.opened&&!result?'✓ ':'')+'<span class="rm-penalty">'+t('Штраф ','Penalty ')+'</span>'+p.total}
+  })
   const tip=t('Меньше штрафных очков — лучше.','The lowest penalty total wins.')
   const score=s=>'<div class="rm-score"><header><b>'+t('Игрок','Player')+'</b><span>'+t('Раунд','Round')+'</span><span>'+t('Всего','Total')+'</span></header>'+s.map(p=>'<div><b>'+name(p.id)+'</b><span>+'+v.result.delta[p.id]+'</span><strong>'+p.total+'</strong></div>').join('')+'</div>'
   const archive='<details class="panel rm-log" data-draft="rm-rounds"><summary>'+u.icon('book')+t('Контракты и штрафы','Contracts and penalties')+'</summary>'+
@@ -48,7 +51,7 @@
     const row=v.history[i]
     return '<li'+(i===v.round-1?' aria-current="step"':'')+'>'+label(list,t)+(row?'<small>'+v.seats.map(p=>name(p.id)+' +'+row.delta[p.id]).join(' · ')+'</small>':'')+'</li>'
    }).join('')+'</ol></details>'
-  const table=(center,meta)=>u.table({turn:result?null:v.active,seats,center,meta,compact:true})
+  const table=(center,meta)=>u.table({turn:result?null:v.turn,seats,center,meta,compact:true})
   if(result){
    const redeal=v.result.winner===null
    const outcome=redeal?t('Никто не вышел. Повторяем раунд без штрафов.','Nobody went out. Replay this round without penalties.'):t('Без штрафа · ','Went out · ')+name(v.result.winner)
@@ -76,7 +79,8 @@
   let status='',controls=''
   const buy=btn(t('Купить','Buy')+(draw?' · '+mark(v.top)+' + '+(v.rules.rummyBuy+1)+t(' из колоды',' from stock'):'')+' ('+(v.buys[id]+1)+'/'+v.buyLimit+')',data({kind:'buy'}),draw?'':'primary')
   const count=v.rules.rummyBuy
-  if(!mine)status=opened?t('Контракт выложен','Contract laid down'):t('Карт для контракта · ','Cards for the contract · ')+n
+  if(!mine&&v.phase==='buy')status=name(v.turn)+t(' решает, купить ли сброс.',' is deciding whether to buy the discard.')
+  else if(!mine)status=opened?t('Контракт выложен','Contract laid down'):t('Карт для контракта · ','Cards for the contract · ')+n
   else if(draw){
    status=v.top===null?t('Возьмите карту из колоды.','Draw a stock card.'):t('Возьмите карту из колоды или сброса.','Draw from the stock or discard pile.')
    if(v.canBuy){

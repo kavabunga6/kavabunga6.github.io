@@ -65,7 +65,7 @@
 .rp-seat.is-active{background:var(--tint)}
 .rp-seat>span{display:flex;justify-content:space-between;align-items:center;gap:2px 8px;min-width:0;flex:1}
 .rp-seat :is(bdi,small){min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rp-seat small{flex:none}
+.rp-seat small{flex:none;white-space:normal;text-wrap:balance}
 .rp-seat bdi{font-weight:690;font-size:.94rem}
 .rp-seat small{font-weight:530;font-size:.83rem}
 .rp-number{display:none}

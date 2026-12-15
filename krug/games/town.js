@@ -195,12 +195,12 @@
         return '<div>'+marker(p.id)+'<p><b>'+who(p.id)+'</b> '+text+'</p></div>'
       }).join('')+'</div>'
   }
-  function setup({pack:p,t,icon}){
+  function setup({pack:p,t,icon,esc:windowTitle}){
     const fields='<div class="fields">'+[
-      ['shadows',t('Число Теней','Shadows'),[['auto',t('Авто · 2 от 7','Auto · 2 from 7')],['1','1'],['2',t('2 от 5 игроков','2 from 5 players')]]],
+      ['shadows',p.roles?.shadow?t('Число игроков с ролью «','Players with role “')+windowTitle(p.roles.shadow)+t('»','”'):t('Число Теней','Shadows'),[['auto',t('Авто · 2 от 7','Auto · 2 from 7')],['1','1'],['2',t('2 от 5 игроков','2 from 5 players')]]],
       ['tie',t('При ничьей','Tied vote'),[['skip',t('Никто не выбывает','Nobody leaves')],['again',t('Повторный тур','One runoff')]]],
       ['firstNight',t('Первая ночь','First night'),[['active',t('Все действуют','All roles act')],['peaceful',t('Только проверка','Investigation only')]]],
-      ['nightVote',t('Выбор Теней','Night target'),[['majority',t('По числу голосов','Most votes')],['unanimous',t('Единогласно','Unanimous only')]]],
+      ['nightVote',p.roles?.shadow?t('Как выбирают цель ночью','How night targets are chosen'):t('Выбор Теней','Night target'),[['majority',t('По числу голосов','Most votes')],['unanimous',t('Единогласно','Unanimous only')]]],
       ['doctorRepeat',t('Повторная защита','Protect twice in a row'),[['yes',t('Разрешена','Allowed')],['no',t('Сменить цель','Switch targets')]]]
     ].map(([k,l,opts])=>'<label class="field">'+l+'<select name="'+k+'">'+opts.map(([v,label])=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label>').join('')+'</div><label class="row"><input type="checkbox" name="reveal" value="yes" '+(p.reveal==='yes'?'checked':'')+'>'+t('Открывать роли выбывших','Reveal eliminated roles')+'</label>'
     return '<details class="rule-settings tc-settings" data-draft="tc-settings"><summary>'+(icon?.('settings')||'')+

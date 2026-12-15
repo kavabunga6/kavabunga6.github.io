@@ -526,8 +526,10 @@
 }
 @media(max-width:25rem){
   #app[data-page=forge] {--st-control:46px}
-  .st-top .st-tool {min-height:max(46px,calc(1.25rem + 22px))}
-  .st-top .round {height:max(46px,calc(1.25rem + 22px))}
+  #app[data-page=forge] .st-top :is(.round,.st-tool,.nav-trigger) {
+    --size:max(46px,calc(1.25rem + 22px));
+    width:var(--size);height:var(--size);min-width:var(--size);min-height:var(--size)
+  }
   [data-page=forge] .st-main-actions .btn {padding-inline:10px}
 }
 

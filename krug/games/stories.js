@@ -211,7 +211,7 @@
   }
   function vote(s,id,index,players,pack){
     s.votes[id]=index
-    if(Object.keys(s.votes).length<players.length)return true
+    if(!s.sharedTV&&Object.keys(s.votes).length<players.length)return true
     const node=step(s,pack)
     const ballots=Object.values(s.votes).filter(Number.isInteger)
     const tally=node.choices.map((_,i)=>ballots.filter(v=>v===i).length)
@@ -221,6 +221,9 @@
     return followChoice(s,node,top.length===1?top[0]:top[Math.floor(Math.random()*top.length)],players,pack)
   }
   // Only draw facts already described in the current chapter of the built-in case.
+  function orchestra(){
+    return '<svg class="st-exhibit" viewBox="0 0 236 150" aria-hidden="true"><rect width="236" height="150" rx="14" fill="#261b54"/><path fill="#553391" d="M0 0h236v17Q118 124 0 17"/><path fill="#b7436e" d="M0 0h56q12 62-27 90l20 60H0zm236 0h-56q-12 62 27 90l-20 60h49"/><path fill="#ffda82" d="M0 88h34v6H0zm202 0h34v6h-34z"/><path fill="#ffefc1" d="M72 40l46 8 46-8v62l-46 6-46-6z"/><path stroke="#b89971" stroke-width="2" d="M118 48v60M78 53l34 6m-34 4 34 6m-34 4 34 6m-34 4 34 6m12-30 34-6m-34 16 34-6m-34 16 34-6m-34 16 34-6"/><path fill="none" stroke="#382353" stroke-width="4" d="M94 82V62l12 2m31 11V58l14-3v26M118 107v25m-21 0h42"/><g fill="#382353"><ellipse cx="89" cy="82" rx="7" ry="5"/><ellipse cx="132" cy="75" rx="7" ry="5"/><ellipse cx="146" cy="81" rx="7" ry="5"/></g></svg>'
+  }
   function exhibit(id,t){
     const sheet='<rect x="30" y="12" width="172" height="126" rx="6" fill="#ffefca"/><path d="M47 36h83M47 46h136M47 95h136M47 106h75M47 117h100" stroke="#dac099" stroke-width="4"/>'
     const caption=(x,y,size,text,fill='#334475')=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+fill+'" font-weight="800">'+text+'</text>'
@@ -253,6 +256,7 @@
     return '<svg class="st-exhibit" viewBox="0 0 236 150" aria-hidden="true"><g transform="rotate('+angle+' 118 75)">'+drawing+'</g></svg>'
   }
   Games.story={
+    orchestra,
     min:1,max:8,bots:false,validate:validateStory,
     canSkip:canSkipStory,
     skip(s,id,players,pack){
@@ -296,14 +300,14 @@
         }
         return {id:x,title:n.title,text:n.text,clue:n.clue,decision:decision?.title}
       })
-      const notes=s.notes.filter(c=>c.shared||c.recipient===id)
-        .map(c=>({id:c.scene,text:chapter(pack,c.scene).private,shared:c.shared}))
+      const notes=s.notes.filter(c=>s.sharedTV||c.shared||c.recipient===id)
+        .map(c=>({id:c.scene,text:chapter(pack,c.scene).private,shared:!!s.sharedTV||c.shared}))
       const choices=node.choices.map((c,index)=>({index,title:c.title})).filter(c=>available(s,node.choices[c.index])&&(!s.tie.length||s.tie.includes(c.index)))
-      return {history,notes,choices,ferry:!pack?.scenes,done:s.done,tie:!!s.tie.length,chosen:s.votes[id],votes:Object.keys(s.votes).length}
+      return {history,notes,choices,orchestra:pack?.title==='Семь минут тишины',ferry:!pack?.scenes,done:s.done,tie:!!s.tie.length,chosen:s.votes[id],votes:Object.keys(s.votes).length}
     },
     render(v,ui) {
       const {t,players,local,host,icon}=ui
-      const n=v.history[v.history.length-1], solo=players.length===1
+      const n=v.history[v.history.length-1], solo=ui.sharedTV||players.length===1
       const tab=local.caseTab || 'scene'
       const tag=(i)=>t('Глава ','Chapter ')+(i+1)
       const clues=v.history.flatMap((item,i)=>{
@@ -329,7 +333,7 @@
       }
       const compared=pins.length?'<div class="st-findings st-pair">'+pins.map(evidenceCard).join('')+'</div>':''
       const cover='<div class="tc-picture st-scene-art"><div>'+cap(icon('book')+(v.done?t('Финал','Ending'):tag(v.history.length-1)))+
-        '<h2 class="st-title">'+tr(ui,n.title)+'</h2></div>'+(v.ferry?exhibit(n.id,t):window.art?.('story')||'')+'</div>'
+        '<h2 class="st-title">'+tr(ui,n.title)+'</h2></div>'+(v.ferry?exhibit(n.id,t):v.orchestra?orchestra():window.art?.('story')||'')+'</div>'
       function clue(c) {
         return '<article class="st-clue">'+cap(icon(c.shared?'users':'lock')+
           (c.shared?t('Улика известна всем','Shared clue'):t('Ваша улика','Your clue')))+
@@ -342,7 +346,7 @@
         body=clues.length?'<div class="st-layout-grid st-case-file">'+
           '<div class="st-layout-row"><h3>'+t('Сравнить улики','Compare clues')+' · '+pins.length+' / 2</h3>'+
           note(pins.length===2?t('Новая улика заменит первую.','A new clue will replace the first one.'):
-            t('Закрепите две улики рядом. Их увидите только вы.','Pin two clues side by side. Only you can see your pins.'))+'</div>'+
+            ui.sharedTV?t('Закрепите две улики рядом и обсудите их вместе.','Pin two clues side by side and discuss them together.'):t('Закрепите две улики рядом. Их увидите только вы.','Pin two clues side by side. Only you can see your pins.'))+'</div>'+
           compared+(rest.length?'<div class="st-findings">'+rest.map(evidenceCard).join('')+'</div>':'')+'</div>':empty(t('Улик пока нет','No clues yet'))
       } else if(tab==='log') {
         body=v.history.map((item,i)=>'<details class="panel st-entry" data-draft="story-log-'+i+'"><summary>'+tag(i)+' · '+tr(ui,item.title)+'</summary>'+
@@ -361,6 +365,8 @@
         body='<article class="panel st-layout-grid st-chapter">'+cover+'<div class="st-prose st-story">'+tr(ui,n.text)+'</div>'+
           (!solo||v.done?proofs:'')+'</article>'
         if(!v.done) {
+          const confirmVote=ui.shared&&!solo&&!v.tie
+          const pending=confirmVote&&v.choices.find(c=>local.caseVote===v.history.length+'-'+c.index)
           const skipped=!v.tie&&v.chosen===null
           const status=v.tie?t('Голоса разделились поровну','The vote is tied'):
             solo?t('Что будете делать?','What will you do?'):t('Готовы','Ready')+' · '+v.votes+' / '+players.length
@@ -373,9 +379,10 @@
             (table?'<small class="st-vote-count">'+status+'</small>':'')+
             v.choices.map(c=>{
               if(skipped||v.tie&&!host)return '<button type="button" class="btn" disabled><span>'+tr(ui,c.title)+'</span>'+icon('arrow')+'</button>'
-              const picked=!v.tie&&v.chosen===c.index
+              const picked=confirmVote?pending===c:!v.tie&&v.chosen===c.index
+              if(confirmVote)return '<button type="button" class="btn" aria-pressed="'+picked+'" data-local="caseVote" data-value="'+v.history.length+'-'+c.index+'"><span>'+tr(ui,c.title)+'</span>'+icon(picked?'check':'arrow')+'</button>'
               return choiceButton(ui,{type:v.tie?'decide':'vote',scene:n.id,index:c.index},'<span>'+tr(ui,c.title)+'</span>'+icon(picked?'check':'arrow'),picked||solo&&v.choices.length===1?'primary':'')
-            }).join('')+(!skipped&&!v.tie&&!solo?note(t('Выбор можно изменить, пока голосуют остальные.','You can change your vote until everyone has voted.')):'')+'</div></aside>'
+            }).join('')+(confirmVote&&!skipped?(pending?choiceButton(ui,{type:'vote',scene:n.id,index:pending.index},t('Подтвердить голос','Confirm vote'),'primary'):note(t('Выберите вариант, затем подтвердите. После подтверждения телефон перейдёт дальше.','Choose an option, then confirm. You will pass the phone after confirmation.'))):!skipped&&!v.tie&&!solo?note(t('Выбор можно изменить, пока голосуют остальные.','You can change your vote until everyone has voted.')):'')+'</div></aside>'
         }
       }
       if(tab==='log')body='<div class="st-layout-grid st-index">'+body+'</div>'
@@ -407,6 +414,7 @@
   }
   function actRpg(s,id,a,players) {
     if(!a||s.done||!seat(players,id))return false
+    if(s.sharedTV&&(a.type==='personal'||a.type==='log'&&a.to!=='all'))return false
     const gm=id===(s.hostId??'p0'), hero=s.party[id]
     switch(a.type){
       case 'sheet': {
@@ -515,8 +523,8 @@
       const {name,calling,level,hp,max}=s.party[p.id]
       return {id:p.id,name,calling,level,hp,max}
     }).concat(s.extras)
-    const messages=s.feed.filter(e=>!e.to||e.id===id||e.to===id)
-    return {hero:s.party[id],roster,order:s.order,round:s.round,cursor:s.cursor,goal:s.goal,done:s.done,
+    const messages=s.feed.filter(e=>!e.to||!s.sharedTV&&(e.id===id||e.to===id))
+    return {hero:s.sharedTV?null:s.party[id],roster,order:s.order,round:s.round,cursor:s.cursor,goal:s.goal,done:s.done,
       feed:[...messages,...s.journal].sort((a,b)=>b.seq-a.seq),full:s.journal.length>=160||wireBytes(s.journal)>150000}
   }
   const input=(ui,key,name,value,attrs='',scope='hero')=>
@@ -614,7 +622,7 @@
         note(t('Порядок ходов сбросится. Здоровье и записи сохранятся.','The turn order will end. Health and notes are kept.'))+
         choiceButton(ui,{type:'stop'},t('Завершить сцену','End encounter'))+'</details>'
     }else if(host){
-      toolbar=note(t('Инициатива — d20 с модификатором ловкости. Кто выбросил больше, ходит первым.','Roll d20 plus each character’s Dexterity modifier. Highest goes first.'))+form(ui,{type:'start'},(players.length>1?'<label class="st-tick"><input type="checkbox" name="include" value="yes" data-draft="rpg-gm">'+
+      toolbar=note(t('Ведущий начинает и завершает сцену здесь. Первым ходит герой с наибольшей суммой d20 и бонуса ловкости.','The GM starts and ends encounters here. Highest d20 plus Dexterity modifier goes first.'))+form(ui,{type:'start'},(players.length>1?'<label class="st-tick"><input type="checkbox" name="include" value="yes" '+(ui.sharedTV?'checked ':'')+'data-draft="rpg-gm">'+
         t('Включить моего героя','Include my character')+'</label>':'')+
         submit(t('Бросить инициативу','Roll initiative'),true))
     }else toolbar=note(t('Ведущий бросит инициативу за всех и начнёт сцену.','The GM rolls initiative for everyone to start the encounter.'))
@@ -659,10 +667,10 @@
   }
   function journalPanel(v,ui) {
     const {t,players,host,id,esc,icon}=ui
-    const others=players.filter(p=>p.id!==id)
+    const others=ui.sharedTV?[]:players.filter(p=>p.id!==id)
     const canPost=!v.full||others.length>0
     const recipients=[...(!v.full?[{id:'all',name:t('Всем','Everyone')}]:[]),...others]
-    const target=recipients.length===1?
+    const target=!recipients.length?'':recipients.length===1?
       '<input type="hidden" name="to" value="'+recipients[0].id+'">'+cap(esc(recipients[0].name)):
       recipients.length===2?
       '<div class="st-duo">'+recipients.map((p,i)=>'<label class="st-tick"><input type="radio" name="to" value="'+p.id+'" '+(i===0?'checked':'')+' data-draft="rpg-to-'+p.id+'">'+esc(p.name)+'</label>').join('')+'</div>':
@@ -671,7 +679,7 @@
     return '<div class="st-layout-grid st-spread st-journal"><div class="st-layout-grid">'+(host?'<details class="panel st-entry" data-draft="rpg-goal-panel"><summary>'+t('Задать общую цель','Set party goal')+'</summary>'+
       form(ui,{type:'topic'},area(ui,'goal',t('Цель','Objective'),v.goal,320,2,true)+submit(t('Обновить','Update')))+'</details>':'')+
       (v.full?note(t('Журнал заполнен. Сохраните кампанию и начните следующую часть.','The journal is full. Save this campaign and begin the next part.')):'')+
-      (canPost?'<article class="panel">'+form(ui,{type:'log'},target+area(ui,'text',t('Запись или личное сообщение','Journal entry or private message'),'',1200,3,true)+
+      (canPost?'<article class="panel">'+form(ui,{type:'log'},target+area(ui,'text',ui.sharedTV?t('Запись для всех','Public entry'):t('Запись или личное сообщение','Journal entry or private message'),'',1200,3,true)+
         submit(t('Отправить','Send'),true))+'</article>':'')+
       '</div><div class="panel st-layout-grid">'+cap(icon('book')+t('События кампании','Campaign events'))+
         (v.feed.map(e=>'<article class="st-feed">'+feedEntry(e,v,ui)+'</article>').join('')||'<div class="st-empty-journal">'+(window.art?.('rpg')||'')+note(t('Здесь появятся записи, броски и сообщения.','Entries, rolls and messages will appear here.'))+'</div>')+'</div></div>'
@@ -690,8 +698,8 @@
     act:actRpg,view:viewRpg,
     render(v,ui) {
       const {t,local,esc}=ui
-      const tab=local.rpgTab||'sheet'
-      return '<section class="st-wrap st-layout-grid st-rpg">'+tabs('rpgTab',tab,[['sheet',t('Герой','Hero')],['party',t('Отряд','Party')],['log',t('Журнал','Journal')]])+
+      const tab=ui.sharedTV?(local.rpgTab==='log'?'log':'party'):local.rpgTab||'sheet'
+      return '<section class="st-wrap st-layout-grid st-rpg">'+tabs('rpgTab',tab,[...(ui.sharedTV?[]:[['sheet',t('Герой','Hero')]]),['party',t('Отряд','Party')],['log',t('Журнал','Journal')]])+
         (v.goal?'<div class="st-evidence st-objective">'+cap(t('Общая цель','Party objective'))+'<div class="st-prose">'+esc(v.goal)+'</div></div>':'')+
         (tab==='party'?partyPanel(v,ui):tab==='log'?journalPanel(v,ui):'<div class="st-sheet-pair">'+heroPanel(v,ui)+'</div>')+'</section>'
     }

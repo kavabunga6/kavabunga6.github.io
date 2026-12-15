@@ -6,6 +6,48 @@ window.createTableChat=({t,esc,icon,show,me,send})=>{
  const title=()=>t('Чат комнаты','Room chat')
  const valid=e=>e&&Number.isSafeInteger(e.seq)&&typeof e.name==='string'&&typeof e.text==='string'&&e.text.length<=240&&Number.isFinite(e.time)
  let log=[],draft='',dialog=null,unread=0,sentAt=[],pending=''
+ // Keep the live card next to the conversation. On a narrow screen, mirror
+ // only what is visible on this seat's card, never anything from the pack.
+ function followTurn(d){
+   const app=document.getElementById('app')
+   if(!app?.querySelector('.party-play'))return false
+   d.classList.add('chat-turn')
+   const strip=document.createElement('div')
+   strip.className='chat-prompt'
+   strip.innerHTML='<strong></strong><time role="timer"></time>'
+   d.querySelector('header').after(strip)
+   const title=strip.querySelector('strong'),time=strip.querySelector('time')
+   const compact=matchMedia('(max-width:1099.98px)')
+   function update(){
+     const panel=app.querySelector('.party-play')
+     if(!panel){d.close();return}
+     const card=panel.querySelector('.party-paper')
+     const clock=card?.querySelector('party-clock,.party-duration')
+     const word=card?.querySelector('[data-prompt-word]')?.textContent
+     const prompt=card?.querySelector('.party-category strong')?.textContent
+     strip.hidden=!compact.matches||!prompt
+     const label=strip.hidden?'':word||prompt
+     if(title.textContent!==label)title.textContent=label
+     if(time.textContent!==(clock?.textContent||''))time.textContent=clock?.textContent||''
+     time.toggleAttribute('urgent',!!clock?.hasAttribute('urgent'))
+   }
+   const observer=new MutationObserver(update)
+   observer.observe(app,{childList:true,subtree:true})
+   compact.addEventListener?.('change',update)
+   function escape(e){
+     if(e.key==='Escape'&&!document.querySelector('dialog:modal')){
+       e.preventDefault();e.stopPropagation();d.close()
+     }
+   }
+   document.addEventListener('keydown',escape,true)
+   d.addEventListener('close',()=>{
+     observer.disconnect()
+     compact.removeEventListener?.('change',update)
+     document.removeEventListener('keydown',escape,true)
+   },{once:true})
+   update()
+   return true
+ }
  const picture='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4zM7 9h10M7 13h6"/></svg>'
  function button(){
   if(!me())return ''
@@ -91,7 +133,8 @@ window.createTableChat=({t,esc,icon,show,me,send})=>{
      if(dialog===d){dialog=null;document.querySelector('.chat-button')?.focus({preventScroll:true})}
    }
    document.body.append(d)
-   d.showModal()
+   if(followTurn(d))d.show()
+   else d.showModal()
    redraw(true)
    if(matchMedia('(pointer:fine)').matches)field.focus()
  }

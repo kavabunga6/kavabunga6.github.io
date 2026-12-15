@@ -481,9 +481,9 @@ window.LessonContent=(()=>{
      add('lock',t('Кто забрал ключ?','Who took the key?'),
       t('Тайно откройте «Моя роль». Гости и Свидетель ищут Похитителя. Ему выгодно запутать остальных.\nВместе выберите одну улику. Хотите узнать, что осталось на месте кражи? Проголосуйте за шкатулку.','Open “My role” in private. The guests and witness look for the thief, who wants to mislead them.\nPick one clue together. Want to inspect the scene of the theft? Vote for the box.'),
       t('До голосования не показывайте свой экран.','Keep your screen private until the vote is over.'),
-      t(['Прочитайте свою роль','«Открыть шкатулку»','Ищите улику в журнале'],['Read your role','Vote to open the box','Look for a clue in the log']))
+      t(['Прочитайте свою роль','«Открыть шкатулку»','Сверьте показания с уликой'],['Read your role','Vote to open the box','Check claims against the clue']))
      add('users',t('Как проверить чужую версию?','How can I check a claim?'),
-      t('Посмотрите улику в журнале. Спросите гостя о детали, которую можно сравнить с чужим рассказом.\nВ свой ход изложите свою версию и нажмите «Слово следующему».','Read the clue in the journal. Ask for a detail you can compare with another guest’s story.\nOn your turn, share your account and tap “Pass the floor”.'),
+      t('Прочитайте открытую улику. Спросите гостя о детали, которую можно сравнить с чужим рассказом.\nВ свой ход изложите свою версию и нажмите «Слово следующему».','Read the revealed clue. Ask for a detail you can compare with another guest’s story.\nOn your turn, share your account and tap “Pass the floor”.'),
       t('Можно блефовать. Сравните показания с тем, что вы действительно нашли.','Players may bluff. Compare their claims with the evidence you found.'),
      t(['«Я видел след»','«Где он был?»','Сравните ответ с уликой'],['“I saw a mark”','“Where was it?”','Check against the clue']))
      add('flag',t('Как совет выбирает подозреваемого?','Who does the council choose?'),

@@ -11,10 +11,10 @@
 .mr-final{display:grid;text-align:center;gap:6px;overflow-wrap:anywhere}
 .mr-final strong{color:#ffdc89;font-size:1.28rem}
 .mr-close summary,.mr-declare summary{color:var(--accent)}
-.mr-game .pt-meta{overflow-wrap:anywhere}
-#app .mr-game .pt-meta{flex-wrap:nowrap}
-.mr-game .pt-meta>span{white-space:nowrap}
-.mr-game .pt-meta>span+span{overflow:hidden;text-overflow:ellipsis}
+.mr-game .pt-meta{overflow-wrap:anywhere;text-wrap:balance}
+.mr-game .pt-meta>span{min-width:0}
+.mr-game :is(.pt-player span,.pt-name){white-space:normal;overflow-wrap:anywhere}
+.mr-game .pt-meta>span:first-child,.mr-game .mr-exchange{white-space:nowrap}
 .mr-trump{color:#ffdc89}
 .mr-trump>.cl-card{outline:2px solid #ffdc89;outline-offset:1px}
 /* Keep the actions at the hand, including the choice before drawing. */

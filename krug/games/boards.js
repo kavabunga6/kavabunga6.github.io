@@ -401,6 +401,7 @@
     const {id,t,esc,data,players,local={}}=ui;
     const hints=ui.hints!==false;
     const self=indexFor(players,id)===1?1:0;
+    const near=ui.sharedTV?0:self;
     const selected=v.chain!==null?v.chain:Number(local.kdSource??-1);
     const capture=v.moves.some(m=>m.capture>=0);
     const playableFrom=new Set(v.moves.map(m=>m.from));
@@ -417,8 +418,8 @@
       const label=k===0?t('Белые','White'):t('Чёрные','Black');
       const current=!v.done&&v.turn===k;
       const avatar=ui.avatar?.(players[k])||'';
-      return '<div class="kd-seat '+(k===self?'near':'far')+(current?' active turn-current" aria-current="true':'')+'">'+avatar+
-        '<div class="kd-player"><strong title="'+esc(players[k].name)+'">'+esc(players[k].name)+(k===self?t(' · вы',' · you'):'')+'</strong>'+
+      return '<div class="kd-seat '+(k===near?'near':'far')+(current?' active turn-current" aria-current="true':'')+'">'+avatar+
+        '<div class="kd-player"><strong title="'+esc(players[k].name)+'">'+esc(players[k].name)+(k===self&&!ui.sharedTV?t(' · вы',' · you'):'')+'</strong>'+
         '<div class="kd-side"><span class="kc-note">'+label+'</span></div></div>'+
         '<span class="kd-count" aria-label="'+t('Шашек на доске · ','Pieces on board · ')+count+'">'+pieceHTML(color(k))+count+'</span></div>';
     };
@@ -433,7 +434,7 @@
     }
     const cells=[];
     for(let n=0;n<64;n++) {
-      const i=self?63-n:n, val=v.board[i];
+      const i=near?63-n:n, val=v.board[i];
       const dark=((i>>3)+i%8)%2===1;
       const target=v.moves.find(m=>m.from===selected&&m.to===i);
       const focus=active&&i===selected;
@@ -463,10 +464,10 @@
     return '<section class="kc-boardwrap"><div class="kd-head kd-turn" aria-live="polite" aria-atomic="true">'+
       (v.done?'':'<span class="turn-announce">'+t('Ходит ','To play · ')+esc(players[v.turn].name)+'</span>')+
       '<strong>'+(ui.icon?.(v.done?'flag':'clock')||'')+info+'</strong>'+
-      (hint||hints&&!v.done?'<span class="kd-hint">'+hint+'</span>':'')+(accepting?draw:'')+'</div>'+
-      seat(1-self)+'<div class="kd-board" role="group" aria-label="'+t('Доска для русских шашек','Russian draughts board')+'">'+
-      cells.join('')+'</div>'+seat(self)+
-      (last?'<div class="kc-note kd-last">'+(v.chain===null?t('Последний ход','Last move'):t('Текущий ход','Current move'))+' <bdi>'+last+'</bdi>'+(accepting?'':draw)+'</div>':'')+
+      (hint||hints&&!v.done?'<span class="kd-hint">'+hint+'</span>':'')+draw+'</div>'+
+      seat(1-near)+'<div class="kd-board" role="group" aria-label="'+t('Доска для русских шашек','Russian draughts board')+'">'+
+      cells.join('')+'</div>'+seat(near)+
+      (last?'<div class="kc-note kd-last">'+(v.chain===null?t('Последний ход','Last move'):t('Текущий ход','Current move'))+' <bdi>'+last+'</bdi></div>':'')+
       '<details class="kc-info"><summary>'+(ui.icon?.('book')||'')+t('Правила шашек','Draughts rules')+'</summary><p>'+
       t('Белые начинают. Простая шашка ходит на одну клетку по диагонали вперёд, а бьёт и назад. Дамка ходит на любое расстояние по диагонали. На последнем ряду шашка сразу становится дамкой, даже в процессе боя.',
         'White starts. Men step diagonally forward and jump either way. Kings slide along diagonals. Reaching the last rank crowns a man immediately, even during a capture.')+
@@ -507,6 +508,9 @@
   function renderCards(v,ui) {
     const {id,t,esc,data,players,local={},host}=ui;
     const turn=isTurn(v,id,players), match=v.match;
+    // Only the local TV controller supplies the exposed piles. Never put
+    // another hand into the network or pass-and-play projection.
+    const shared=!!(ui.sharedTV&&!match&&Array.isArray(ui.openHands)&&!Object.keys(v.labels||{}).length);
     const hints=ui.hints!==false;
     const allowed=match?playable(v.hand,v.table):v.hand;
     const canDraw=turn && (match?!allowed.length:v.stock>0);
@@ -533,15 +537,24 @@
       reject(ui,match?t('У вас есть подходящая карта. Сыграйте её.','You have a matching card. Play it instead.'):
         t('В колоде не осталось карт.','The deck is empty.')):'disabled';
     const table=v.table.map(c=>cardButton(c,'table')).join('');
-    const center='<div class="kc-center'+(match?' match':'')+'"><div class="kc-stock">'+
+    const center='<div class="kc-center'+(match?' match" data-sending="'+t('Отправляем ход…','Sending move…'):'')+'"><div class="kc-stock">'+
       '<button class="kc-back'+(!v.stock?' empty':'')+'" type="button" aria-label="'+stockTitle+'" '+draw+'><span>'+Number(v.stock)+'</span></button>'+
       '<span>'+t('Колода','Deck')+'</span></div><div class="kc-open"><div class="kc-tablecards">'+
       (table||'<div class="kc-none">'+t('Пока пусто','No cards')+'</div>')+'</div><span>'+t('На столе','In play')+
       (!match&&table?' · '+v.table.length:'')+'</span></div>'+
       '<div class="kc-bin"><div class="kc-back stack-back"><span>'+Number(v.bin)+'</span></div><span>'+t('Сброс','Discard')+'</span></div></div>';
-    const seats=players.map((p,i)=>({id:p.id,count:v.counts[i]}));
+    const seats=players.map((p,i)=>{
+      const seat={id:p.id,count:v.counts[i]};
+      if(shared){
+        const cards=[...ui.openHands[i]].sort((a,b)=>a-b).map(c=>
+          '<b class="'+(suitId(c)%2?'red':'')+'" aria-label="'+cardLabel(c,t)+'">'+ranks[rankId(c)]+'♣♦♠♥'[suitId(c)]+'</b>').join('');
+        seat.detail='<span class="kc-shown">'+(cards||t('Нет карт','No cards'))+'</span>';
+        seat.faceUp=true;
+      }
+      return seat;
+    });
     const meta=t('Ход · ','Turn · ')+v.turns;
-    const surface=ui.table?ui.table({turn:v.done?null:players[v.turn].id,seats,center,meta}):
+    const surface=ui.table?ui.table({turn:v.done?null:players[v.turn].id,seats,center,meta,publicSeats:shared}):
       '<div class="kc-felt kc-preview">'+center+'</div>';
     let hint='';
     if(turn&&hints){
@@ -562,14 +575,14 @@
       hint=match?t('Карты должны совпадать по масти или достоинству.','Cards must match by suit or rank.'):
         t('Карты на столе открыты, в сбросе закрыты.','Table cards are face up. Discards are face down.');
     }
-    const transfer=turn&&!match&&hasCard?'<div class="kc-transfer"><span>'+t('Передать взакрытую','Give face down')+'</span><div class="kc-actions">'+
+    const transfer=turn&&!match&&hasCard?'<div class="kc-transfer"><span>'+(shared?t('Передать открыто','Give face up'):t('Передать взакрытую','Give face down'))+'</span><div class="kc-actions">'+
       players.filter(p=>p.id!==id).map(p=>control(data({type:'give',card:selected,to:p.id}),esc(p.name))).join('')+'</div></div>':'';
     const prompt=v.done?'<strong>'+(ui.icon?.('flag')||'')+resultText(v,ui)+'</strong>':
       transfer||(hint?'<span class="kc-prompt">'+hint+'</span>':'');
     let html='<section class="kc-cards kc-room">'+
       (v.done?'':'<span class="turn-announce" role="status">'+t('Ходит ','To play · ')+esc(players[v.turn].name)+'</span>')+
-      (prompt?'<div class="kd-head kd-turn" aria-live="polite">'+prompt+'</div>':'')+surface+
-      notes(v.table);
+      surface+notes(v.table)+
+      (prompt?'<div class="kd-head kd-turn" aria-live="polite">'+prompt+'</div>':'');
     let buttons='';
     if(turn && !match && onTable) {
       buttons+=control(data({type:'take',card:tableChosen}),t('Забрать в руку','Take into hand'),hints)+
@@ -586,15 +599,17 @@
       }
       if(!match)buttons+=control(data({type:'pass'}),t('Передать ход','End turn'));
     }
-    html+='<div class="kd-head kc-hand-title"><strong>'+(ui.icon?.('cards')||'')+t('Ваши карты','Your hand')+' · '+v.hand.length+'</strong>'+
+    html+='<div class="kd-head kc-hand-title"><strong>'+(ui.icon?.('cards')||'')+(shared?esc(players[v.turn].name):t('Ваши карты','Your hand'))+' · '+v.hand.length+'</strong>'+
       (buttons?'<div class="kc-actions">'+buttons+'</div>':'')+'</div>'+
       (v.hand.length?'<div class="kc-hand" style="--kc-cols:'+Math.min(8,Math.max(5,v.hand.length))+'">'+v.hand.map(c=>cardButton(c,'hand')).join('')+'</div>':'<div class="kc-note">'+t('Нет карт в руке','Your hand is empty')+'</div>');
     const descriptions=notes(v.hand);
-    if(descriptions) html+='<details class="kc-info"><summary>'+t('Тексты ваших карт','Your card descriptions')+'</summary>'+descriptions+'</details>';
+    if(descriptions) html+='<details class="kc-info" data-draft="card-descriptions"><summary>'+t('Тексты ваших карт','Your card descriptions')+'</summary>'+descriptions+'</details>';
     if(turn&&hasCard&&allowed.includes(selected)){
       html+=notes([selected]);
     }
-    const rules=match?
+    const rules=shared?
+      t('Все руки видны на общем экране. Игрок с подсветкой ходит картами из веера. Передавайте карты открыто. Колода и сброс лежат рубашкой вверх. Чтобы сменить игрока, нажмите «Передать ход».',
+        'All hands are visible on the shared screen. The highlighted player uses the fan. Give cards face up. The deck and discard pile stay face down. Choose End turn to change players.'):match?
       t('Побеждает тот, кто первым избавится от всех карт. За ход положите на открытую карту одну карту той же масти или того же достоинства. Если подходящей карты нет, возьмите одну из колоды. Ход сразу перейдёт к следующему игроку. Когда колода закончится, сброс перемешается, а верхняя карта останется на столе. Если нечем ходить и колода пуста, нажмите «Пас». Если все подряд спасуют, будет ничья.',
         'Be the first to empty your hand. Match the top card by suit or rank. If nothing fits, draw one card. This ends your turn. When the deck runs out, all cards below the top one are shuffled back in. Pass if you cannot play or draw. If everyone passes in a row, the game is a draw.'):
       t('Договоритесь о правилах за столом. В свой ход берите карты, выкладывайте их на стол, забирайте со стола или передавайте другим. В сбросе карты закрыты. Когда колода пуста, сброс можно перемешать. Передавайте ход вручную. Хозяин стола завершает партию.',

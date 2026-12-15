@@ -342,6 +342,7 @@
     }
     const mine=v.seats.find(x=>x.id===id)
     const war=v.type==='war',ochko=v.type==='ochko'
+    const publicSeats=war&&(ui.sharedTV||ui.oneDevice&&players.every(p=>!p.bot))
     const total=row=>row.pair?t('Два туза','Two aces'):row.pictures?t('Пять фигур','Five pictures'):row.points+' / '+v.threshold
     let table='',rules='',actions='',note='',hand=''
     const last=v.last
@@ -356,13 +357,13 @@
     }
     const row=(body)=>'<div class="cl-rows">'+body+'</div>'
     if(war){
-      table='<div class="cl-spread">'+v.seats.map((seat,i)=>'<div class="cl-pile">'+tile(v.face[i])+'<span>'+name(seat.id)+'</span></div>').join('')+'</div>'
+      table='<div class="cl-spread cl-war">'+v.seats.map((seat,i)=>'<div class="cl-pile">'+tile(v.face[i])+'<span>'+name(seat.id)+'</span></div>').join('')+'</div>'
       if(v.repetition)note=t('Порядок карт повторился. Ничья.','The same card order recurred. Draw.')
       else if(last?.move==='won')note=name(last.id)+t(' забирает карты · ',' collects · ')+last.count
       else if(last?.move==='tie')note=v.done?t('Спор остался нерешённым','The pot is unresolved'):
         last.down?t('Спор! По карте в закрытую. Откройте следующую.','Tie! One card each face down. Flip the next card.'):t('Спор! Карты остаются на кону.','Tie! The pot carries over.')
       else if(hints)note=v.warGoal==='shed'?t('Цель — остаться без карт.','Try to empty your pile.'):t('Шестёрка бьёт туза.','Six beats ace.')
-      if(v.can)actions=btn('flip',t('Открыть карту','Flip a card'),hints?'primary':'')
+      if(v.can)actions=btn('flip',(publicSeats?name(v.turn)+' · ':'')+t('Открыть карту','Flip a card'),hints?'primary':'')
       rules=t('По 18 карт каждому. Откройте верхние карты. Старшая забирает кон вниз стопки. Шестёрка бьёт только туза. ',
         'Each starts with 18 cards. Flip the top cards. The higher card takes the pot to the bottom of its pile. A six beats only an ace. ')+
         (v.warTie==='down'?t('При равенстве игра кладёт по одной карте в закрытую, затем откройте ещё по карте. Если у кого-то осталась одна карта, спор сразу идёт в открытую. ',
@@ -438,8 +439,8 @@
     const meta=war?'<span>'+t('Раунд ','Round ')+(v.round+(v.face.length===2?0:1))+(v.limit?' / '+v.limit:'')+'</span><span class="cl-stake">'+t('На кону ','In play ')+v.pot+'</span>':
       ochko?'':v.choosing?'<span role="status">'+t('Выберите масть','Choose a suit')+'</span>':choosing?t('Выбор масти','Suit selection'):v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
     const center='<div class="cl-center">'+table+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
-    const board=ui.table?ui.table({turn:v.done?null:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>'
-    return '<section class="cl-game cl-classic"><div class="cl-head">'+(v.done?'<strong role="status">'+win+'</strong>':actions)+'</div>'+board+hand+
+    const board=ui.table?ui.table({turn:v.done?null:v.turn,seats,center,meta,publicSeats}):'<div class="cl-mat">'+meta+center+'</div>'
+    return '<section class="cl-game cl-classic">'+board+'<div class="cl-head">'+(v.done?'<strong role="status">'+win+'</strong>':actions)+'</div>'+hand+
       '<details class="panel" data-draft="classic-rules"><summary>'+icon('book')+t('Правила стола','Table rules')+'</summary><p>'+rules+'</p></details></section>'
   }
   window.Classics={init,act,can,view,bot,render,penalty,points,aces,pictures,showdown}

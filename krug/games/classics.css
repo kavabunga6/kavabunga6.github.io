@@ -40,6 +40,8 @@
 /* Keep the deck count and selected suit visually separate on compact tables. */
 #app .cl-classic .cl-center .cl-spread:has(.cl-pile+.cl-pile){column-gap:clamp(12px,8cqw,40px)}
 .cl-classic .cl-pile>span:last-child{font-size:clamp(12px,5.6cqw,.87rem)}
+.cl-classic .cl-war .cl-pile>span:last-child{white-space:normal;overflow-wrap:anywhere}
+.cl-classic:has(.cl-war) .pt-name{white-space:normal;overflow-wrap:anywhere}
 .cl-card{
   display:flex;flex-direction:column;justify-content:space-between;align-items:center;box-sizing:border-box;
   width:clamp(54px,calc((100cqw - 80px)/7),104px);aspect-ratio:5/7;border-radius:10px;
@@ -94,7 +96,6 @@
 }
 /* In portrait the felt and the hand bracket one consistent action strip. */
 @media(max-width:839px) and (min-height:521px){
- #app .shell.play :is(.cl-classic,.pk-game):has(>.pt-wrap)>.pt-wrap{order:-1}
  #app .shell.play :is(.cl-classic,.pk-game):has(>.pt-wrap)>.cl-head{
   position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
   min-height:46px;gap:0;padding:0;text-align:center

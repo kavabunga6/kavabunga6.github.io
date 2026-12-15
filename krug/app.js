@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.32.1'
+const version='0.33.0'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -467,7 +467,7 @@ function lessonKey(g,id,details,layoutOnly=false){
  return g+'/'+String(id).slice(0,100)+variant
 }
 function playContext(){
- if(!snapshot||snapshot.role||snapshot.done||snapshot.paused||snapshot.v?.table?.done||blocked)return
+ if(!snapshot||snapshot.v?.ledger||snapshot.role||snapshot.done||snapshot.paused||snapshot.v?.table?.done||blocked)return
  const g=snapshot.game,party=host&&room?.party
  const details=snapshot.guide||(party?GameGuide.describe(g,party.pack):{})
  const id=snapshot.gameId||party?.gameId||snapshot.cover||g
@@ -620,7 +620,8 @@ function railContents(title){
  }
  const section=links=>'<div class="nav-group">'+links+'</div>'
  return (page==='home'?navTrigger():'')+
-   '<div class="rail-head"><div class="brand"><img alt="" src="icon.svg"><div class="brand-title"><span>'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></div></div>'+
+   '<div class="rail-head"><button type="button" class="brand" aria-label="'+t('Круг — на главную','Table Circle — home')+'" title="'+t('На главную','Home')+'">'+
+    '<img alt="" src="icon.svg"><span class="brand-title"><span>'+t('Круг','Table Circle')+'</span><small id="online-count" hidden></small></span></button>'+
    '<button type="button" class="btn round rail-switch" aria-controls="site-nav">'+icon('sidebar')+'</button></div>'+
    '<nav id="site-nav" class="site-nav" aria-label="'+t('Главное меню','Main menu')+'">'+
      ((browsingRoom&&page!=='home'||localTableInfo())?link('resumeTable',t('Вернуться к столу','Back to table'),'play','nav-resume'):'')+
@@ -692,6 +693,7 @@ rail.addEventListener('click',event=>{
  }
  if(button.dataset.go==='showNav')return showNav()
  $('#library-drawer')?.dismiss()
+ if(button.matches('.brand'))return navigateRail('libraryHome')
  if(button.dataset.nav)navigateRail(button.dataset.nav)
 })
 function navigateRail(action){
@@ -827,6 +829,7 @@ function inLibraryCategory({g,p,own,key,r,file,title},kind){
  return p.presentation!=='party'&&(rolls||!voting&&nodes.some(n=>n.type==='scene'&&n.mode!=='host'))
 }
 function gameArt(g,p,key){
+ if(g==='story'&&p?.title==='Семь минут тишины')return Games.story.orchestra().replace('class="st-exhibit"','class="art"')
  const board=p?.board||p?.v?.board
  return g==='route'?'<img class="art path-cover" alt="" src="'+routeImage(board)+'">':art(key||p?.cover||g)
 }
@@ -1643,10 +1646,12 @@ function openGameGuide(item,opener){
  guardOverlay(dialog)
 }
 function configure(){
+ const sharedHelp=isTV()&&PlayModes.privateGame(tableKind())?'<div class="pm-choice"><div class="pm-pair">'+
+  PlayModes.privacyOptions(tableKind(),curtain,t,cmd)+'</div><small>'+PlayModes.hint(tableKind(),'tv',t,curtain)+'</small></div>':screenHint()
  const r=rulesFor(game,pack)
  const rules=rulesPanel(TableNode.publicRules(pack,game),true)
  return '<div class="hero mini"><div class="stack"><div class="guide-title"><h2>'+name(game,pack)+'</h2>'+guideTrigger()+'</div><p>'+esc(pack.description||gameList()[game][1])+'</p></div>'+gameArt(game,pack)+'</div>'+
- '<form class="stack panel" id="setup">'+(r.setup?r.setup(baseUI()):'')+rules+
+ sharedHelp+'<form class="stack panel" id="setup">'+(useSheet()?'':(r.setup?r.setup(baseUI()):'')+rules)+
  '<small>'+t('Игроки увидят выбранные правила в комнате.','Players will see these rules in the lobby.')+'</small>'+submit(t('Выбрать для всех','Choose for everyone'))+'</form>'
 }
 let seatLimit=12,serverDraft='',onlineOrigin='',joinOnline=false,rotating=false
@@ -1836,6 +1841,26 @@ function rejoinRoom(id){
  onlineOrigin=item.origin;host=false;mode='online';protectedRoom=!!item.locked;incorrectPassword=false
  snapshot=null;fromInvitation=false;joinOnline=true
  launch(undefined,item)
+}
+let television=false,curtain=false,nearHelp=false
+const isTV=()=>mode==='local'&&television&&!trial
+const tableKind=()=>PlayModes.kind(game,pack)
+const useSheet=()=>isTV()&&!curtain&&PlayModes.privateGame(tableKind())
+function modePicker(action='mode'){
+ const meetingSetup=action==='transport',current=meetingSetup?meeting.mode:mode
+ return PlayModes.picker({t,icon,cmd,action,tabs:transports(),selected:nearHelp?'near':television?'tv':current,
+  kind:meetingSetup?'room':tableKind(),curtain,bots:!meetingSetup&&canBot(game,pack),solo:game==='story',
+  narrator:!meetingSetup&&game==='flow'&&Games.flow.narrated?.(pack)})
+}
+function screenHint(){
+ if(isTV()&&!curtain)return '<div class="pm-hint">'+icon('info')+'<div>'+PlayModes.hint(tableKind(),'tv',t,false)+'</div></div>'
+ return ''
+}
+function selectMode(value){
+ nearHelp=value==='near'
+ television=value==='tv'
+ curtain=false
+ return television?'local':nearHelp?'online':value
 }
 const preferredMode=()=>savedServer()||native?'online':'local'
 function transports(){
@@ -2054,6 +2079,7 @@ function botInControl(s){
  return s?.standIns?.some(p=>p.active&&p.id===s.id)
 }
 function seatCaption(s){
+ if(isTV()&&!curtain)return t('Общий экран','Shared screen')
  const mine=s.players.find(p=>p.id===s.id)
  if(botInControl(s))return '<span class="gc-standin-active">'+t('Бот завершает ход','Bot finishing move')+'</span>'
  const bots=s.standIns?.filter(p=>p.active)
@@ -2082,35 +2108,27 @@ function downloads(){
 }
 function config(){
  const r=rulesFor(game,pack)
- const tabs=transports()
- const side=tabs.find(tab=>tab[0]==='local')
  const solo=game==='story'
- if(side&&(canBot(game,pack)||solo)){
-   const caption=solo?t('Можно одному','Play solo'):t('Можно с ботами','Bots available')
-   side[1]='<span>'+side[1]+'<small>'+caption+'</small></span>'
- }
- const multi=mode!=='local',custom=editing!==null
+ const multi=mode!=='local',custom=editing!==null,sheet=useSheet()
  const count=r.min===r.max?r.min:r.min+'–'+r.max
  return '<div class="hero"><div class="stack"><div class="hero-count">'+icon('users')+count+'</div><div class="guide-title"><h2 id="setup-title">'+name(game,pack)+'</h2>'+guideTrigger()+'</div>'+GameGuide.paragraphs(['route','flow'].includes(game)&&pack.description?pack.description:gameList()[game][1],esc)+'</div>'+gameArt(game,pack)+'</div>'+
- '<div class="setup-box stack">'+(onlineTrial?'':tabs.length>1?seg('mode',tabs,mode):'')+
+ '<div class="setup-box stack">'+(onlineTrial?'':modePicker())+
  '<form class="stack panel" id="setup">'+
  (onlineTrial?'<p>'+t('Создайте онлайн-комнату и отправьте друзьям ссылку или код. Черновик останется в редакторе.','Create an online room and send friends the link or code. Your draft stays in the editor.')+'</p>':'')+
  '<div class="fields">'+textField(t('Ваше имя','Your name'),'host',setupName)+
  (!multi?'<label class="field">'+t('Мест за столом','Seats')+'<select name="qty" '+(r.min===r.max?'disabled':'')+'>'+Array.from({length:r.max-r.min+1},(_,i)=>'<option '+(quantity===i+r.min?'selected':'')+'>'+(i+r.min)+'</option>').join('')+'</select></label>':connectionFields(mode,r.min,r.max,true))+'</div>'+
- (multi?'<small>'+ (mode==='online'?t('Друзья могут войти из любой сети. Подтвердите каждую заявку.','Join from any network. Approve each guest.'):mode==='bt'?t('Сопрягите устройства Android.','Pair Android devices.'):t('Гости входят по QR-коду в одной сети Wi-Fi.','Scan the QR code on the same Wi-Fi.'))+'</small>'+(mode==='online'?serverField()+continuity.field():''):'')+
- (!multi&&canBot(game,pack)?'<label class="row"><input type="checkbox" name="bots" value="yes" '+(autoSeat?'checked':'')+'>'+t('Заполнить остальные места ботами','Fill other seats with bots')+'</label>':'')+
+ (multi&&mode==='online'?serverField()+continuity.field():'')+
+ (!multi&&!isTV()&&canBot(game,pack)?'<label class="row"><input type="checkbox" name="bots" value="yes" '+(autoSeat?'checked':'')+'>'+t('Заполнить остальные места ботами','Fill other seats with bots')+'</label>':'')+
  (!multi&&autoSeat&&TableRoom.hasStrategy(game,pack)?gathering.botFields(Array.from({length:quantity-1},(_,i)=>({...botDraft['p'+(i+1)],id:'p'+(i+1),name:playerName(i+1)}))):'')+
  (!multi&&autoSeat&&quantity>1&&canBot(game,pack)?botPaceField():'')+
  (!multi&&!autoSeat&&quantity>1?'<div class="fields">'+Array.from({length:quantity-1},(_,i)=>textField(t('Игрок ','Player ')+(i+2),'seat'+i,simPlayers[i]||t('Игрок ','Player ')+(i+2))).join('')+'</div>':'')+
- (r.setup?r.setup(baseUI()):'')+
- (pack.presentation==='party'?'<small class="party-seats">'+(multi?
-   t('Для игры по очереди займите по месту с каждого телефона. Зрители угадывают вслух и не получают ход.','For alternating turns, take a seat on each phone. Spectators guess aloud without taking turns.'):
-   t('Вдвоём можно занять одно место и передавать телефон. Перед показом слова отверните экран от остальных.','For two people sharing a seat, pass the phone and turn it away before revealing the word.'))+'</small>':'')+
- (solo&&!multi&&quantity===1?'':rulesPanel(TableNode.publicRules(pack,game),true))+
- (pack.nodes?.some(n=>n.type==='table'&&n.rules==='thousand')?autoMeldField():'')+
- (guidedGame(game)||pack.nodes?.some(n=>n.type==='table'&&guidedGame(n.rules))?guideField():'')+
- submit(onlineTrial?t('Создать тестовую комнату','Create test room'):multi?t('Создать комнату','Create room'):t('Начать игру','New game'))+
- (game==='town'?'<small>'+t('Город побеждает, когда вычислит всех Теней. Тени выигрывают при равенстве сил. В настройках можно выбрать порядок первой ночи и голосования.','The town wins by finding all shadows. Shadows win at parity. Choose how the first night and night votes work in settings.')+'</small>':'')+'</form>'+
+ (sheet?'':r.setup?r.setup(baseUI()):'')+
+ (pack.presentation==='party'?PartyWords.setup({multi,sharedTV:isTV(),quantity,t,esc}):'')+
+ (sheet||solo&&!multi&&quantity===1?'':rulesPanel(TableNode.publicRules(pack,game),true))+
+ (!sheet&&pack.nodes?.some(n=>n.type==='table'&&n.rules==='thousand')?autoMeldField():'')+
+ (!sheet&&(guidedGame(game)||pack.nodes?.some(n=>n.type==='table'&&guidedGame(n.rules)))?guideField():'')+
+ submit(nearHelp?t('Создать через интернет','Host online'):sheet?t('Открыть табло','Open scoreboard'):onlineTrial?t('Создать тестовую комнату','Create test room'):multi?t('Создать комнату','Create room'):t('Начать игру','New game'))+
+ (game==='town'&&!pack.roles?.shadow?'<small>'+t('Город побеждает, когда вычислит всех Теней. Тени выигрывают при равенстве сил. В настройках можно выбрать порядок первой ночи и голосования.','The town wins by finding all shadows. Shadows win at parity. Choose how the first night and night votes work in settings.')+'</small>':'')+'</form>'+
  '</div>'+(onlineTrial?'':localGames.rating(configId,pack))+
  (sampleKey==='@file'?embeddedControls():sampleKey&&sampleKey!=='@mcp'&&canEdit?'<div class="sample-controls">'+cmd('remix',t('Открыть схему','Open graph'),'nodes')+cmd('source',t('Скачать JSON','Download JSON'),'down')+'</div>':'')+
  (custom?'<div class="actions">'+(canEdit?cmd('export',t('Экспорт','Export'),'save')+(['town','flow','route'].includes(game)?cmd('customize',t('Изменить','Edit'),'edit'):''):'')+cmd('forget',canEdit?t('Убрать','Remove'):t('Убрать из библиотеки','Remove from library'),'trash','danger')+'</div>':'')
@@ -2466,10 +2484,10 @@ root.addEventListener('click',async e=>{
 function people(s){
  const list=s.players
  const humans=list.filter(p=>!p.bot).length
- const modeName=mode==='online'?t('Онлайн','Online'):mode==='bt'?'Bluetooth':mode==='local'?t('Один экран','One device'):'Wi-Fi'
+ const modeName=isTV()?t('Один ТВ','One TV'):mode==='online'?t('Онлайн','Online'):mode==='bt'?'Bluetooth':mode==='local'?t('Один экран','One device'):'Wi-Fi'
  const items=list.map((p,i)=>{
    const me=p.id===who,owner=p.id===(s.hostId||'p0'),connected=!p.bot&&mode!=='local'
-   const handoff=mode==='local'&&humans>1&&!p.bot&&!me&&page==='cast'
+   const handoff=mode==='local'&&(!isTV()||curtain)&&humans>1&&!p.bot&&!me&&page==='cast'
    const skip=page==='cast'?skipButton(p.id):''
    const role=gathering.standInStatus(s,p.id)||(owner?t('Хозяин стола','Host'):p.bot?t('Автоход','Autoplay'):t('Участник','Player'))
    const coins=s.guide?.example==='market'?s.v?.seats?.find(seat=>seat.id===p.id)?.stats?.[0]:null
@@ -2623,6 +2641,7 @@ function setGuest(values){
 const avatarPicker=()=>'<fieldset class="gc-avatars"><legend>'+t('Аватар','Avatar')+'</legend><div>'+Array.from({length:6},(_,i)=>'<label><input type="radio" name="avatar" value="'+i+'" aria-label="'+t('Аватар ','Avatar ')+(i+1)+'" '+(prefs.avatar===i?'checked':'')+'>'+PlaySurface.avatar({id:'p'+i})+'</label>').join('')+'</div></fieldset>'
 function newMeeting(group){
   if(browsingRoom)return switchFromRoom(()=>newMeeting(group))
+  television=curtain=nearHelp=false
   botDraft={}
   const tabs=transports()
   seatLimit=12;serverDraft=savedServer()||nativeRelay
@@ -2656,7 +2675,7 @@ function choices(){
    if(n&&arrangements.some(a=>a.game===game&&packKey(a.pack)===packKey(pack)))continue
    const id=String(arrangements.length)
    arrangements.push({game,pack});titles.set(title,n+1)
-   res.push({id,title:title+(n?' · '+(n+1):''),min,max,bots:!!canBot(game,pack)})
+   res.push({id,title:title+(n?' · '+(n+1):''),min,max,bots:!isTV()&&!!canBot(game,pack)})
   }catch{}
  }
  return res
@@ -2664,8 +2683,8 @@ function choices(){
 function lobby(){
  const s=host?room.snapshot(room.hostId):snapshot
  experience.lobby(s)
- if(host)room.botOK=canBot(game,pack)
- return gathering.lobby(s,host?room:null,mode==='local',s.selected||s.restore?name(game,host?pack:s):'')
+ if(host)room.botOK=!isTV()&&canBot(game,pack)
+ return (isTV()&&s.selected?'<div class="pm-hint">'+icon('info')+'<div>'+PlayModes.hint(tableKind(),'tv',t,curtain)+'</div></div>':'')+gathering.lobby(s,host?room:null,mode==='local',s.selected||s.restore?name(game,host?pack:s):'')
 }
 function configureRoom(id){
  if(!host||room.party)return
@@ -2721,6 +2740,7 @@ skipDialog.setAttribute('aria-labelledby','skip-heading')
 skipDialog.setAttribute('aria-describedby','skip-note')
 document.body.append(skipDialog)
 function skipButton(id,withName=false){
+ if(room?.party?.state?.ledger)return ''
  if(!host||!room?.skipKind(id))return ''
  const name=room.party.players.find(p=>p.id===id).name
  const label=t('Пропустить ход','Skip turn')
@@ -2837,13 +2857,13 @@ function pausePanel(){
  (host?(names?cmd('cast',t('Управлять местами','Manage seats'),'users'):cmd('pause',t('Продолжить игру','Resume game'),'play','primary')):'')+'</div>'
 }
 function progressFor(s,id){
- if(trial||s?.playtest||!s?.resultId)return {}
+ if(s?.state?.ledger||trial||s?.playtest||!s?.resultId)return {}
  const title=gameTitle(s.pack)||gameList()[s.game]?.[0]||s.game
  const receipt=localGames.receipt(s,id,evenings.resolve(s),title)
  return receipt?{receipt}:{}
 }
 function logResult(s){
- if(trial||s.playtest||!s.evening)return
+ if(s.state.ledger||trial||s.playtest||!s.evening)return
  const series=standardMatch(s.pack)
  const e=s.evening
  if(series&&s.state.table&&!s.state.table.done&&e.finishedAt){
@@ -2872,7 +2892,7 @@ function meetingAction(k,v,w){
  case 'gather':return newMeeting()
  case 'transport':{
    const vals=Object.fromEntries(new FormData($('#gather')))
-   keepFields(vals);meeting.nickname=vals.host;meeting.group=vals.group;meeting.mode=v
+   keepFields(vals);meeting.nickname=vals.host;meeting.group=vals.group;meeting.mode=selectMode(v)
    if(vals.avatar!==undefined)prefs.avatar=Number(vals.avatar)
    return paint()
  }
@@ -2907,10 +2927,27 @@ function meetingAction(k,v,w){
  }
 }
 
+setInterval(()=>{
+ const output=root.querySelector('[data-pm-clock]')
+ if(!output||!Number(output.dataset.pmClock))return
+ const seconds=Math.ceil((Number(output.dataset.pmClock)-Date.now())/1000)
+ output.textContent=seconds>0?String(seconds):t('Время вышло','Time’s up')
+ if(seconds<=0){output.dataset.pmClock='0';const button=root.querySelector('[data-go="sheet:timer"]');if(button)button.textContent=t('Ещё минута','One more minute')}
+},1000)
+function updateSheet(op,value){
+ const s=room?.party
+ if(!host||!isTV()||!s?.state.ledger||page!=='play'||s.state.done)return
+ if(op==='finish'){
+   s.state.done=true
+   if(s.evening)s.evening.finishedAt=Date.now()
+ }else if(!PlayModes.apply(s.state.ledger,op,value))return invalid()
+ s.rev++
+ commit()
+}
 function tools(){
  const v=snapshot
  return '<form class="stack panel" id="roll">'+subhead('dice',t('Бросок','Roll dice'))+'<div class="row dice-types">'+[4,6,8,10,12,20,100].map(n=>cmd('die:'+n,'D'+n)).join('')+'</div>'+
- '<label class="field">'+t('Кубики и модификатор','Dice and modifier')+'<input name="expr" data-draft="dice" value="'+esc(local.expr||'2d6+1')+'" required maxlength="20"></label><label class="row"><input type="checkbox" name="private" value="yes" data-draft="private" '+(local.hidden?'checked':'')+'>'+t('Только мне','Private roll')+'</label>'+submit(t('Бросить','Roll'))+'</form>'+
+ '<label class="field">'+t('Кубики и модификатор','Dice and modifier')+'<input name="expr" data-draft="dice" value="'+esc(local.expr||'2d6+1')+'" required maxlength="20"></label>'+(isTV()&&!curtain?'':'<label class="row"><input type="checkbox" name="private" value="yes" data-draft="private" '+(local.hidden?'checked':'')+'>'+t('Только мне','Private roll')+'</label>')+submit(t('Бросить','Roll'))+'</form>'+
  '<form class="stack panel" id="score"><div class="split">'+subhead('crown',t('Ручной счётчик','Manual counter'))+'<b>'+v.score+'</b></div><p>'+
  t('Для дополнительных подсчётов. Значение видно другим игрокам и не влияет на результат партии.','Keep a separate tally. Other players can see it. It does not affect the game result.')+'</p><div class="actions"><input data-draft="amount" type="number" step="1" autocomplete="off" name="amount" value="1" aria-label="'+t('Изменение счёта','Score change')+'" min="-9999" max="9999" required>'+submit(t('Прибавить','Add'))+'</div><small>'+t('Для вычитания введите отрицательное число.','Enter a negative number to subtract.')+'</small></form>'+
  '<div class="stack compact" aria-live="polite">'+[...v.log].reverse().map((x,i)=>'<div class="output"><b>'+esc(v.players.find(p=>p.id===x.id).name)+(x.only?' · '+t('Лично','Private'):'')+'</b><span>'+(x.result?'D'+x.result.sides+' · '+x.result.dice.join(' + ')+(x.result.mod?' '+signed(x.result.mod):'')+' = '+x.result.total:t('Счётчик ','Counter ')+signed(x.delta)+' → '+x.score)+'</span>'+(!i&&x.result?experience.rollArt(x.result.dice):'')+'</div>').join('')+'</div>'
@@ -2955,28 +2992,24 @@ function choiceShortcut(){
  layout.fitContent()
 }
 window.addEventListener('resize',choiceShortcut)
-let coverTimer
 function coverWord(reveal=false){
- const button=root.querySelector('.party-secret [data-go=peekWord]')
- clearTimeout(coverTimer)
- if(!button)return
- const challenge=button.closest('.party-secret')
- const word=challenge.querySelector('h2'),v=snapshot?.v
- const showWord=reveal&&page==='play'&&mode==='local'&&v?.can&&v.hand?.length
- word.hidden=!showWord
- word.textContent=showWord?v.hand[0].name:''
- challenge.querySelector('span').hidden=!!showWord
- button.setAttribute('aria-pressed',String(!!showWord))
- button.innerHTML=icon('lock')+(showWord?t('Скрыть слово','Hide word'):t('Показать слово','Show word'))
- if(showWord){
-   const start=root.querySelector('.party-ready button')
-   if(start)start.disabled=false
-   else coverTimer=setTimeout(()=>coverWord(),4000)
- }
+ window.PartyWords?.cover(root,snapshot?.v,reveal&&page==='play'&&mode==='local',t,icon)
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)coverWord()})
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)return
+ coverWord()
+ document.querySelector('.pm-night[open]')?.close()
+ if(page==='play'&&host&&privateTurns(room?.party))passTo(who)
+})
 window.addEventListener('pagehide',()=>coverWord())
+function gatePanel(){
+ const privacy=isTV()?t('Все, кроме этого игрока, отвернитесь','Everyone except this player, look away'):t('Передайте устройство игроку','Pass the device to')
+ const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+privacy+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+
+   cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+skipButton(who)+'</div>'
+ return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
+}
 function play(){
+ if(blocked)return gatePanel()
  if(snapshot.paused)return pausePanel()
  if(snapshot.role)return Audience.render(snapshot,{t,esc,icon})
  const v=snapshot
@@ -2984,6 +3017,12 @@ function play(){
    reject:reason=>'data-reject="'+esc(reason)+'"'}
  ui.example=(v.guide||playContext()?.details)?.example
  ui.oneDevice=mode==='local'
+ ui.sharedTV=isTV()&&!curtain
+ if(ui.sharedTV&&v.game==='cards'&&!room.party.pack.labels)ui.openHands=room.party.state.piles
+ if(v.v.ledger&&v.done)return '<div class="pm-sheet panel stack"><h2>'+t('Партия завершена','Game finished')+'</h2>'+
+   v.players.map((p,i)=>'<div class="split"><b>'+esc(p.name)+'</b><strong>'+(v.v.ledger.type==='paper'?v.v.ledger.scores[i]:v.v.ledger.out.includes(p.id)?t('Выбыл','Out'):t('В игре','In play'))+'</strong></div>').join('')+
+   cmd('rematch',t('Ещё партия','Play again'),'play','primary')+cmd('returnRoom',t('В комнату','Back to room'),'users')+cmd('exit',t('Выйти','Exit'))+'</div>'
+ if(v.v.ledger)return PlayModes.sheet(v.v.ledger,v.players,{t,esc,icon,cmd},room.party.pack)
  ui.table=opts=>PlaySurface.table(ui,opts)
  const tableDone=v.v.table?.done
  ui.standard=!!v.v.series
@@ -3003,6 +3042,12 @@ function play(){
    if(StoryFinale.applies(v)){
      ui.gameTitle=tableTitle()
      ui.earned=trial||ui.shared?[]:passport.earned(v.receipt)
+     if(!trial&&ui.shared&&v.game==='flow'&&Games.flow.canShareTV(pack)){
+       // Only present team-wide rewards. A shared finale must not identify a private inventory.
+       const {state,players}=room.party
+       ui.teamItems=(state.seats[players[0].id]?.items||[]).filter(key=>players.every(p=>state.seats[p.id].items.includes(key)))
+       ui.earned=(pack.achievements||[]).filter(a=>players.every(p=>Games.flow.earned(state,pack,p.id,a,v.v.winners?.includes(p.id))))
+     }
      if(trial)actions=cmd('rematch',t('Ещё партия','Play again'),'play','primary')+cmd('finishTrial',t('В редактор','Back to editor'),'nodes')
    }
    body=PlaySurface.result(v,ui,body,actions,sharedScreen(v))
@@ -3035,7 +3080,7 @@ function pageBody(){
    case 'features':return features.page()
     case 'catalog':return '<div id="catalog-body">'+catalog.render()+'</div>'
     case 'evenings':return '<div id="evening-body">'+evenings.render()+'</div>'
-    case 'gather':return gathering.setup({...meeting,connection:connectionFields(meeting.mode),groups:evenings.groups(),avatar:avatarPicker()})
+    case 'gather':return gathering.setup({...meeting,nearHelp,selection:modePicker('transport'),connection:meeting.mode==='local'?'':connectionFields(meeting.mode),groups:evenings.groups(),avatar:avatarPicker()})
     case 'configure':return configure()
     case 'group':return groupForm()
     case 'addPerson':return '<form class="panel stack" id="addPerson">'+textField(t('Имя игрока','Player name'),'player')+submit(t('Добавить','Add'))+'</form>'
@@ -3064,10 +3109,7 @@ function pageBody(){
    case 'play':return play()
    case 'help':return (!room&&!snapshot&&!host?cmd('tour',t('Как начать','Quick start'),'book','primary','aria-haspopup="dialog"'):'')+
      '<h2>'+t('Справка','Reference')+'</h2>'+help()
-   case 'gate':{
-     const pass='<div class="panel stack center empty">'+badge('lock')+'<p>'+t('Передайте устройство игроку','Pass the device to')+'</p><h2>'+esc(snapshot.players.find(p=>p.id===who).name)+'</h2>'+cmd('unlock',t('Открыть мой экран','Show my screen'),'lock','primary')+skipButton(who)+'</div>'
-     return snapshot.v.table?.done?PlaySurface.result(snapshot,baseUI(),'',pass,true):pass
-   }
+   case 'gate':return gatePanel()
    case 'menu':return pauseMenu()
 
    case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
@@ -3308,6 +3350,7 @@ function paint(){
  if(page==='rooms'||page==='home')myRooms.refresh()
  syncDisconnectChoice()
  if(!host&&(waiting||botInControl(snapshot)))markBusy()
+ if(root.querySelector('#pm-pot'))PlayModes.splitPot(root.querySelector('#pm-pot'))
  if(page==='configure'&&$('.rule-settings'))$('.rule-settings').open=true
 
  const result=root.querySelector('[data-outcome]')
@@ -3357,7 +3400,7 @@ function paint(){
    const current=page==='play'&&root.querySelector('.pt-person.pt-active .pt-name')
    const prompt=page==='play'&&root.querySelector('.pt-person.pt-prompted .pt-name')
    const who=current?t('Ходит ','To play · ')+current.textContent:''
-   const message=who+(prompt?t('. Покупка сброса · ','. Discard offer · ')+prompt.textContent:'')
+   const message=current&&current===prompt?t('Покупка сброса · ','Discard offer · ')+prompt.textContent:who+(prompt?t('. Покупка сброса · ','. Discard offer · ')+prompt.textContent:'')
    if(speaker.textContent!==message)speaker.textContent=message
  }
  PlaySurface.cardMotion(root,page==='play'?snapshot:null,current==='gate',room?.party?.uid)
@@ -3462,6 +3505,7 @@ function pickGame(k,i=null,source=null,example='',playtest=null){
  stack=['home'];go('config',false)
 }
 function prepareGame(k,i,source,example,playtest){
+ television=curtain=nearHelp=false
  onlineTrial=playtest
  game=k;editing=i;sampleKey=example;pack=source?clone(source):i===null?{}:clone(packs[i])
  configId=localGames.gameId(k,pack)
@@ -3480,21 +3524,33 @@ function clearPrivate(){
  root.replaceChildren()
 }
 function passTo(id){
- who=id;clearPrivate();snapshot=Table.snapshot(room.party,id)
+ who=id;clearPrivate();snapshot=room.snapshot(id)
  blocked=true;stack=[];go('gate',false)
 }
 function nextSeat(s){
  let next=who
  const humans=s.players.filter(p=>!p.bot)
- if(mode!=='local'||humans.length===1||s.state.done)return next
+ if(mode!=='local'||humans.length===1||s.state.done||s.state.ledger)return next
+ if(isTV()&&!curtain&&['story','rpg'].includes(s.game))return room.hostId
  if(s.game==='route')return humans.some(p=>p.id===s.state.turn)?s.state.turn:who
  if(['cards','match','draughts'].includes(s.game))next=s.players[s.state.turn].bot?who:s.players[s.state.turn].id
  const x=s.state
+ if(s.game==='rpg'){
+   const now=x.order[x.cursor]?.id,old=snapshot?.v?.order?.[snapshot.v.cursor]?.id
+   if(now&&old!==now)return humans.some(p=>p.id===now)?now:room.hostId
+   if(now&&old===now&&snapshot?.v?.round===x.round)return who
+   if(now)return humans.some(p=>p.id===now)?now:room.hostId
+ }
  if(s.game==='flow')return Games.flow.nextSeat(x,s.players,s.pack)||who
  if(s.game==='town'){
    next=x.phase==='talk'?room.hostId:x.live.find(id=>!(id in x.choices)&&humans.some(p=>p.id===id))||who
  }else if(s.game==='story')next=x.tie.length?room.hostId:humans.find(p=>!(p.id in x.votes))?.id||room.hostId
  return next
+}
+function privateTurns(s){
+ if(!s||mode!=='local'||s.state.ledger||s.state.done||s.state.table?.done||isTV()&&!curtain)return false
+ if(PlayModes.openBoard(s.game,s.pack))return false
+ return s.players.filter(p=>!p.bot).length>1||isTV()&&curtain
 }
 function commit(protectSeat=false){
  const s=room.party
@@ -3506,8 +3562,9 @@ function commit(protectSeat=false){
  if(browsingRoom&&mode==='online'&&s.state.done)net.playing?.('')
  const next=nextSeat(s)
  if(['match','cards','draughts'].includes(game))local={}
- if((protectSeat||next!==who)&&!['draughts','route'].includes(s.game)&&!s.state.done)passTo(next)
+ if((protectSeat||next!==who)&&privateTurns(s))passTo(next)
  else {
+    if(next!==who){local={};savedDrafts={}}
    who=next
    snapshot=room.snapshot(who)
    if(['play','tools','cast','gate'].includes(page))paint()
@@ -3546,23 +3603,57 @@ function clearSubmitted(){
 }
 // A remote move stays in flight until the host replies. During that gap the
 // previous phase may still be visible on a slower device.
+let acknowledgedRev=null
 function markBusy(){
  for(const button of root.querySelectorAll('button[data-act],form[data-act] [type=submit]'))button.disabled=true
 }
+// Every local night action uses the same acknowledgement. Calling the
+// investigator back separately during the discussion would reveal their role.
+function nightReceipt(a){
+ if(!host||!privateTurns(room?.party))return ''
+ const nested=snapshot.v.node?.rules==='mafia'
+ const view=nested?snapshot.v.table?.value:snapshot.game==='town'?snapshot.v:null
+ const move=nested?a.move:a
+ if(!view||view.phase!=='night'||move?.type!=='choose')return ''
+ if(view.role!=='scout')return t('Решение принято. Спрячьте экран перед передачей.','Decision recorded. Cover the screen before passing it on.')
+ const person=snapshot.players.find(p=>p.id===move.target)
+ if(!person)return ''
+ const state=room.party.state,foe=(nested?state.table:state).roles[move.target]==='shadow'
+ return esc(person.name)+' · '+(foe?esc(view.labels?.shadow||(nested?t('Мафия','Mafia'):t('Тень','Shadow'))):t('На стороне города','On the town’s side'))
+}
 function sendAct(a,form){
- if(continuity.paused()||waiting||snapshot?.role||snapshot?.paused||botInControl(snapshot))return
+ if(blocked||continuity.paused()||waiting||snapshot?.role||snapshot?.paused||botInControl(snapshot))return
  if(prefs.autoMeld===true&&snapshot?.v.node?.rules==='thousand'&&a.move?.kind==='play')a.move.autoMeld=true
  pendingFields=form?Array.from(form.querySelectorAll('[data-draft]'),el=>el.dataset.draft):[]
  if(host){
    try{
+     const keepWord=isTV()&&a.type==='startPrompt'&&!!root.querySelector('.party-secret[data-reverse] h2:not([hidden])')
+     const receipt=nightReceipt(a)
      if(!Table.apply(room.party,who,a))return invalid()
+     if(receipt){
+       const dialog=document.createElement('dialog')
+       dialog.className='pm-night panel'
+       dialog.setAttribute('aria-labelledby','pm-read')
+       dialog.innerHTML='<form method="dialog" class="stack center">'+badge('lock')+'<h2 id="pm-read">'+t('Только для вас','For your eyes only')+'</h2><p>'+receipt+'</p><button class="btn primary">'+t('Скрыть и продолжить','Hide and continue')+'</button></form>'
+       document.body.append(dialog)
+       dialog.onclose=()=>{dialog.remove();if(document.hidden&&page==='play'&&privateTurns(room?.party))passTo(who)}
+       clearSubmitted();commit()
+       dialog.showModal()
+       return
+     }
+     if(keepWord){
+       clearSubmitted();commit()
+       if(!document.hidden)coverWord(true)
+       return
+     }
    }catch{return invalid()}
    clearSubmitted();commit()
  }else{
    const v=snapshot.v
    net.send('host',{kind:'act',session:snapshot.session,a,rev:snapshot.rev,round:v.turn,phase:v.phase,runoff:v.runoff,seq:++seq})
    if(game==='route'&&$('.rp-action'))$('.rp-action').disabled=true
-   waiting=true;markBusy();clearTimeout(waitID)
+   acknowledgedRev=null;waiting=true;markBusy();clearTimeout(waitID)
+   if(game==='match'&&a.type==='play')PlaySurface.pendingMatch?.(root)
    waitID=setTimeout(()=>{if(waiting)fail('lost')},14000)
  }
 }
@@ -3591,17 +3682,22 @@ function startGame(again=false,replayId){
    if(!room.selected||room.missing().length||!room.local&&room.members.some(p=>!p.bot&&p.id!==room.hostId&&!room.ready.has(p.id)))return invalid()
  }
  let s=room.party
- const sharedRestore=!!s&&!again&&mode==='local'&&s.players.filter(p=>!p.bot).length>1
+ if(!again&&s){television=s.mode==='local'&&s.sharedTV===true;curtain=television&&s.curtain===true}
  if(!s||again){
    room.stopStandIns()
    try{
      const players=(s?.players||room.members).map(p=>({...p}))
      if(players.length<rulesFor(game,pack).min||players.length>room.limits().max||new Set(players.map(x=>x.name)).size!==players.length)return invalid()
-     s={...Table.create(game,players,pack,room.hostId),mode,uid:gen(),evening:{id:room.eveningId,groupId:room.groupId,name:room.group,startedAt:Date.now(),pausedMs:0}}
+     const fresh=useSheet()?{version:1,game,players,pack,hostId:room.hostId,state:{hostId:room.hostId,ledger:PlayModes.ledger(players,tableKind())},rev:0,log:[],rolls:{}}:Table.create(game,players,pack,room.hostId)
+     s={...fresh,mode,uid:gen(),evening:{id:room.eveningId,groupId:room.groupId,name:room.group,startedAt:Date.now(),pausedMs:0}}
      if(s.game==='flow'&&s.state.table&&s.pack.nodes.find(n=>n.id===s.state.node)?.rules==='thousand'&&players.some(p=>p.bot)){
        Thousand.prepare(s.state.table,room.hostId)
      }
    }catch{return invalid()}
+ }
+ if(isTV()){
+   s.sharedTV=true;s.curtain=curtain
+   if(!curtain&&['story','rpg','group'].includes(tableKind()))s.state.sharedTV=true
  }
  s.resultId??=s.uid
  if(room.playtest)s.playtest=true
@@ -3611,7 +3707,7 @@ function startGame(again=false,replayId){
  room.running=true;room.local=mode==='local';room.manualPause=false;room.pausedAt=0;room.boardPeers.clear()
  s.mode=mode;s.seatLimit=room.seatLimit;if(mode==='online')s.protectedRoom=protectedRoom;room.party=s;who=room.hostId;blocked=false;waiting=false
  clearPrivate();snapshot=room.snapshot(who);stack=[];page='play'
- commit(sharedRestore);window.scrollTo(0,0)
+ commit(privateTurns(s));window.scrollTo(0,0)
 }
 function restoredCopy(from,uid){
  const s=clone(from)
@@ -3633,6 +3729,7 @@ function replay(id){
  const s=restoredCopy(from)
  host=true;game=s.game;mode='local';pack=s.pack;members=s.players;seatLimit=s.seatLimit||12
  defaultRules=null
+ television=s.sharedTV===true;curtain=television&&s.curtain===true
  setupRoom(null,false,s.hostId)
  startGame(false,s.gameId)
 }
@@ -3643,6 +3740,7 @@ function restore(id){
  host=true;game=s.game;mode=installedServer&&!native&&!info.relay&&['lan','bt'].includes(s.mode)?'online':s.mode;pack=s.pack;members=s.players;seatLimit=s.seatLimit||12;onlineOrigin=savedServer()
  // A saved Wi-Fi or Bluetooth seat key belongs to the old room only.
  if(mode!=='local'&&!gameFinished(s))for(const p of members){delete p.token;delete p.profileId}
+ television=s.mode==='local'&&s.sharedTV===true;curtain=television&&s.curtain===true
  setupRoom(s)
  room.restoreSource={uid:from.uid,time:from.time}
  if(mode==='local'||gameFinished(s)){mode='local';startGame()}
@@ -3708,7 +3806,7 @@ function leave(){
  browsingRoom=false;afterExit=null
  clearTimeout(retryTimer);retries=0
  exitHost()
- host=false;room=null;members=[];snapshot=null;waiting=false;blocked=false;editing=null;role='player';meeting=null;configureSource=null;arrangements=[];defaultRules=null;who='p0'
+ television=curtain=nearHelp=false;host=false;room=null;members=[];snapshot=null;waiting=false;blocked=false;editing=null;role='player';meeting=null;configureSource=null;arrangements=[];defaultRules=null;who='p0'
  pack={};sampleKey='';stack=[];homeScroll=0;clearPrivate()
  if(location.search.includes('join=')||location.hash.startsWith('#join='))try{history.replaceState(null,'',location.pathname)}catch{}
  if(onlineTrial)return returnToDraft()
@@ -3822,7 +3920,12 @@ net.listen(event=>{
    return
  }
  if(m.kind==='ack'){
-   if(m.seq===seq){waiting=false;clearTimeout(waitID);if(m.ok)clearSubmitted();else invalid()}
+   if(m.seq===seq&&waiting){
+     if(m.ok)clearSubmitted();else invalid()
+     // Hold controls until the acknowledged host snapshot is actually on screen.
+     if(m.ok&&m.rev>snapshot?.rev)acknowledgedRev=m.rev
+     else{waiting=false;clearTimeout(waitID)}
+   }
    return
  }
  if(!['state','lobby'].includes(m.kind)||!Games[m.game]||!Array.isArray(m.players)||(!m.role&&!m.players.some(p=>p.id===m.id)))return
@@ -3850,6 +3953,9 @@ net.listen(event=>{
  const returned=m.standInReturn&&(start||m.standInReturn.rev!==snapshot?.standInReturn?.rev)
  const skip=!start&&m.rev!==snapshot?.rev&&m.lastSkip
  if(m.role)chat.reset()
+ if(waiting&&acknowledgedRev!==null&&m.rev>=acknowledgedRev){
+   waiting=false;clearTimeout(waitID);acknowledgedRev=null
+ }
  snapshot=m;watchEpoch=Date.now()
  if(browsingRoom){
    if(start||m.kind==='lobby'){clearTimeout(waitID);waiting=false;local={};savedDrafts={};pendingFields=[]}
@@ -3947,6 +4053,7 @@ function handle(cmdName){
    category='all';selectedRow='';searchText='';paint();window.scrollTo(0,0)
    return
  case 'roomHome':return roomHome()
+ case 'sheet':return updateSheet(v)
  case 'peekWord':return coverWord(root.querySelector('.party-secret h2')?.hidden)
  case 'resumeTable':return resumeTable()
  case 'refreshRooms':return myRooms.refresh()
@@ -4023,7 +4130,14 @@ function handle(cmdName){
    fitInterface()
    return
  case 'theme':case 'lang':prefs[k]=v;store('prefs',prefs);theme();paint();return
- case 'mode':readSetup($('#setup'));mode=v;paint();return
+ case 'mode':
+   readSetup($('#setup'))
+   if(v==='tv')autoSeat=false
+   mode=selectMode(v);paint();return
+ case 'tvPrivacy':{
+   if(page==='config')readSetup($('#setup'))
+   curtain=v==='1';paint();return
+ }
  case 'townLesson':{
    const form=$('#editor')
    if(page!=='editor'||!form)return
@@ -4101,14 +4215,14 @@ function handle(cmdName){
  }
  case 'rematch':return startGame(true)
  case 'offline':
-   exitHost();mode='local';room.local=true;room.seats.clear();room.online.clear();room.audience.clear();room.pending.clear()
+   exitHost();mode='local';television=curtain=false;room.local=true;room.seats.clear();room.online.clear();room.audience.clear();room.pending.clear()
    if(room.party)startGame()
    else if(!room.selected||room.members.length<rulesFor(game,pack).min)paint();else startGame()
    return
- case 'pass':return passTo(v)
+ case 'pass':if(host&&room?.local&&(!isTV()||curtain)&&room.party?.players.some(p=>p.id===v&&!p.bot))return passTo(v);return
  case 'skipTurn':return askSkip(v)
  case 'watchOutcome':if(!host||!room?.local||room.paused()||!Games.town.watchOutcome(room.party))return invalid();commit();return
- case 'unlock':blocked=false;stack=[];return go('play',false)
+ case 'unlock':if(!blocked||page!=='gate')return;blocked=false;stack=[];return go('play',false)
  case 'die':local.expr='1d'+v;$('#roll').elements.expr.value=local.expr;$('#roll').elements.expr.dataset.dirty='1';return
  case 'settings':profileDraft=null;return go(k)
  case 'features':case 'about':case 'menu':case 'saves':case 'help':case 'cast':case 'tools':case 'forget':return go(k)
@@ -4172,7 +4286,7 @@ root.addEventListener('click',e=>{
    if(b.dataset.local==='kcOpen')delete local.kcHand
    local[b.dataset.local]=b.dataset.value;paint();return
  }
- if(b.dataset.act)sendAct(JSON.parse(b.dataset.act))
+ if(b.dataset.act){const act=JSON.parse(b.dataset.act);sendAct(window.PartyWords?PartyWords.move(b,act):act)}
 })
 root.addEventListener('input',e=>{if(page==='catalog'&&e.target.closest('[data-catalog]'))return catalog.input(e.target);if(e.target.id==='gc-filter')return searchVote(e.target.value);if(e.target.id==='game-search'){searchText=e.target.value;searchGames();return}if(e.target.dataset.draft)e.target.dataset.dirty='1'})
 root.addEventListener('change',e=>{
@@ -4219,9 +4333,15 @@ root.addEventListener('change',e=>{
  if(e.target.form?.id==='setup'&&e.target.hasAttribute('data-rule'))return changeRules(e.target.form)
  if(e.target.form?.id==='setup'&&['qty','bots'].includes(e.target.name)){readSetup(e.target.form);paint()}
 })
+root.addEventListener('input',e=>{if(e.target.form?.id==='pm-pot')PlayModes.splitPot(e.target.form)})
 root.addEventListener('submit',e=>{
  e.preventDefault()
  const form=e.target
+ if(form.id==='pm-pot'){
+   const scores=PlayModes.splitPot(form)
+   if(scores)updateSheet('record',scores)
+   return
+ }
  const values=Object.fromEntries(new FormData(form))
  if(form.matches('.ts-amount')){
    const act=JSON.parse(form.dataset.act)
@@ -4238,6 +4358,8 @@ root.addEventListener('submit',e=>{
   case 'profile':return saveProfile(values.name.trim(),back)
    case 'resume-site':if(onlineSetup(form))launch(values.roomPass);return
    case 'roomAuth':return launch(values.roomPass)
+   case 'pm-sheet':return room.party.state.ledger?.type==='paper'?
+     updateSheet('record',room.party.players.map((_,i)=>Number(values['p'+i]))):updateSheet('next',values.out)
    case 'gather':return createMeeting(values)
    case 'group':{
      const players=room.users().filter(p=>!p.bot).map(p=>p.name)
@@ -4283,7 +4405,10 @@ $('#import').addEventListener('change',async e=>{
    await installPack(obj)
  }catch{show(t('Проверьте JSON. Для ходилок и игр с фото карт доступно 2 МБ, для остальных игр 220 КБ.','Check JSON. Up to 2 MB for race games or games with card photos, 220 KB otherwise.'))}
 })
-window.addEventListener('keydown',e=>{if(skipDialog.open||disconnectDialog.open||$('#tutorial-editor[open],#photo-editor[open],#host-switch[open],#host-offer[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open],#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
+window.addEventListener('keydown',e=>{
+ if(!['forge','routeEdit','editor','studio'].includes(page)&&!layout.editing()&&(isTV()||e.key.startsWith('Arrow')))PlayModes.remote(e,isTV())
+})
+window.addEventListener('keydown',e=>{if(skipDialog.open||disconnectDialog.open||$('.pm-night[open],#tutorial-editor[open],#photo-editor[open],#host-switch[open],#host-offer[open],#workshop-dialog[open],#simulator-dialog[open],#tour-dialog[open],#fx-dialog[open],#problem-dialog[open],#passport-dialog[open],#sources-dialog[open],#pack-update[open]'))return;if(page==='routeEdit'&&routeEditor.key?.(e))return;if(page==='forge'&&studio.key(e))return;if(e.key==='Escape'&&page!=='cast'){e.preventDefault();back()}})
 // Public fragments work under a static subdirectory, including GitHub Pages.
 // Only known screens and public game keys are navigable. A URL never runs an action.
 const webRoutes=!native&&!embeddedTag&&/^https?:$/.test(location.protocol)
@@ -4363,7 +4488,7 @@ function saveScreen(){
  if(!host&&mode==='lan'&&snapshot)state.lan=autoRoom
  if(page==='config'){
   const form=$('#setup')
-  state.mode=mode
+  state.mode=mode;state.television=isTV();state.curtain=curtain;state.nearHelp=nearHelp
   state.botDraft=botDraft
   state.fields=Object.fromEntries([...new FormData(form)].filter(([k])=>/^(host|qty|bots|limit|seat\d+)$/.test(k)))
   state.rules=[...form.querySelectorAll('select[data-rule]')].map(e=>[e.dataset.rule,e.value])
@@ -4372,11 +4497,11 @@ function saveScreen(){
  }
  if(page==='gather'){
   const form=$('#gather')
-  state.gather={mode:meeting.mode,botDraft,group:form.elements.group.value,nickname:form.elements.host.value,
+  state.gather={mode:meeting.mode,television,nearHelp,botDraft,group:form.elements.group.value,nickname:form.elements.host.value,
     active:meeting.active,names:meeting.names,limit:form.elements.limit?.value}
  }
  if(host&&room?.gather&&mode==='local'&&!room.party){
-  state.lobby={members:room.members.map(({id,name,avatar,bot,botLevel,botStyle})=>({id,name,avatar,bot,botLevel,botStyle})),expected:room.expected,
+  state.lobby={television,curtain,members:room.members.map(({id,name,avatar,bot,botLevel,botStyle})=>({id,name,avatar,bot,botLevel,botStyle})),expected:room.expected,
     group:room.group,groupId:room.groupId,eveningId:room.eveningId,game:room.game,pack:room.pack,selected:room.selected}
  }
  if(page==='settings')state.profile=profileDraft
@@ -4398,6 +4523,7 @@ function restoreFields(state){
  if(!state.fields)return
  const f=state.fields
  if(!onlineTrial&&transports().some(([id])=>id===state.mode))mode=state.mode
+ television=mode==='local'&&state.television===true;curtain=television&&state.curtain===true;nearHelp=mode==='online'&&state.nearHelp===true
  if(typeof f.host==='string')setupName=f.host.slice(0,24)
  const {min,max}=rulesFor(game,pack)
  if(+f.qty>=min&&+f.qty<=max)quantity=+f.qty
@@ -4474,6 +4600,7 @@ async function loadScreen(path,state={}){
   const m=state.gather
   if(m&&meeting.tabs.some(([k])=>k===m.mode)){
    botDraft=m.botDraft||{}
+   television=m.mode==='local'&&m.television===true;nearHelp=m.mode==='online'&&m.nearHelp===true
    Object.assign(meeting,{mode:m.mode,group:m.group,nickname:m.nickname,names:m.names,active:m.active})
    if(+m.limit>=1&&+m.limit<=12)seatLimit=+m.limit
    paint()
@@ -4526,7 +4653,7 @@ async function visitPath(initial=false,state={}){
   if(l&&Object.hasOwn(gameList(),l.game)&&Array.isArray(l.members)&&l.members.length&&l.members.length<=12&&
     l.members.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&
     (['town','story','rpg','match','cards','draughts'].includes(l.game)||Games[l.game].validate(l.pack))){
-   game=l.game;pack=l.pack;members=l.members;mode='local';host=true;seatLimit=12
+   game=l.game;pack=l.pack;members=l.members;mode='local';television=l.television===true;curtain=television&&l.curtain===true;host=true;seatLimit=12
    setupRoom(null,true)
    Object.assign(room,{group:l.group,groupId:l.groupId,eveningId:l.eveningId,expected:l.expected,selected:l.selected})
    stack=[];go('lobby',false)

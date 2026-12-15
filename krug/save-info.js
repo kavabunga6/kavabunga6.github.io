@@ -3,6 +3,8 @@
 // fixed stage names. Hands, roles, story text, logs and private stats stay hidden.
 window.saveInfo=(save,t)=>{
  const {game,pack,state:s}=save
+ if(s.ledger)return {progress:t('Табло · Раунд ','Scoreboard · Round ')+s.ledger.round,
+   scores:s.ledger.type==='night'?null:Object.fromEntries(save.players.map((p,i)=>[p.id,s.ledger.scores[i]]))}
  const node=game==='flow'&&pack.nodes.find(n=>n.id===s.node)
  const table=node?.type==='table'&&s.table
  const kind=table?node.rules:game,v=table||s
