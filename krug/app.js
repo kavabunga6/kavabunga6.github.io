@@ -53,8 +53,7 @@ function writeSaves(list){
    return {...rest,[row.game==='route'?'routePack':'flowPack']:known.get(key)}
  }))
 }
-function saveList(){
- const raw=read('saves',[])
+function saveList(raw=read('saves',[])){
  if(!Array.isArray(raw))return []
  for(const row of raw){
    const field=row?.game==='route'?'routePack':row?.game==='flow'?'flowPack':null
@@ -238,7 +237,7 @@ function go(next,remember=true){
  }
  const returningFromInfo=next==='play'&&localTableInfo()
  if(['play','gate','lobby','waiting','error'].includes(next))browsingRoom=false
- if(page==='exit'&&next!=='exit')afterExit=null
+ if(page==='exit'&&next!=='exit'){afterExit=null;discardTarget=null}
  if(next!=='config')randomList=null
  if(page==='exit'&&next!=='exit')switchTo=''
  if(page==='archive'&&next!==page)portable=null
@@ -1773,7 +1772,7 @@ const nativeRelay=native?'https://krug-online.onrender.com':''
 const savedServer=()=>installedServer||relayOrigin(read('onlineServer',''))
 const myRooms=createMyRooms({t,esc,icon,cmd,read,store,net,origin:savedServer,show,roomHero,unfinishedGames,
  onCount:n=>setNavCount('myRooms',n)})
-let closing=false,switchTo='',browsingRoom=false,afterExit=null
+let closing=false,switchTo='',browsingRoom=false,afterExit=null,discardTarget=null
 const closingRoom=()=>host&&mode!=='local'&&!!room&&page!=='waiting'&&!!(ticket||mode==='bt'||address)
 function rememberRoom(){
  if(mode!=='online'||trial)return
@@ -1804,20 +1803,25 @@ function roomHome(){
  stack=[];homeScroll=0;category='all';searchText='';selectedRow=''
  go('home',false)
 }
+function canDiscardGame(){
+ return mode==='local'&&host&&room?.local&&room.running&&room.party&&!trial&&!onlineTrial
+}
 function roomNavigation(){
  if(trial||onlineTrial)return ''
  const localGame=mode==='local'
  const saved=localGame&&savedTurn()
- const home=localGame?cmd('exit','<span>'+t('На главную','Home')+'<small>'+
+ const home=localGame?cmd('exit','<span>'+t('Сохранить и выйти','Save and exit')+'<small>'+
    (!saved?t('Проверить сохранение перед выходом','Check your save before leaving'):
     gameFinished(room.party)?t('Итоги останутся в сохранениях','Results are available in Saves'):
-    t('Партия сохранена. Можно продолжить с этого хода.','Game saved. Resume from this turn.'))+'</small></span>','home'):
+    t('Партия сохранена на устройстве','Game saved on this device'))+'</small></span>','save'):
    cmd('roomHome','<span>'+t('На главную','Home')+'<small>'+
    t('Остаться в комнате и сохранить своё место','Stay connected and keep your seat')+'</small></span>','home')
+ const discard=canDiscardGame()?cmd('discardGame','<span>'+t('Выйти без сохранения','Exit without saving')+'<small>'+
+   t('Удалить автосохранение этой партии','Delete this game’s autosave')+'</small></span>','trash','discard-game','aria-haspopup="dialog"'):''
  const lobby=host?cmd('returnRoom','<span>'+(localGame?t('Выбрать другую игру','Change game'):t('Выйти из партии в комнату','Return to lobby'))+'<small>'+
    (mode==='local'?t('Оставить тот же состав игроков','Keep the same players'):
     t('Все вернутся к выбору игры. Состав и код сохранятся.','Everyone returns to game selection with the same players and code.'))+'</small></span>','users'):''
- return home||lobby?'<div class="room-navigation">'+home+lobby+'</div>':''
+ return home||lobby?'<div class="room-navigation">'+home+discard+lobby+'</div>':''
 }
 function switchFromRoom(action){
  afterExit=action
@@ -3104,13 +3108,47 @@ function saveReceipt(){
  const backup=GameArchive.supported()
  const holder=mode==='local'?t('На этом устройстве','On this device'):
    t('На устройстве ведущего · ','On the host’s device · ')+'<bdi>'+esc(owner?.name)+'</bdi>'
- const info=row?holder+'<br>'+when(row.time,true):t('Последний ход может потеряться. Освободите место и повторите запись.','The last move may be lost. Free space and try saving again.')
+ const info=row?holder+'<br>'+when(row.time,true):changedElsewhere(s)?
+  t('Автосохранение изменено или удалено в другой вкладке. Повторите запись, чтобы сохранить эту партию отдельно.','Another tab changed or removed the autosave. Retry to save this game separately.'):
+  t('Последний ход может потеряться. Освободите место и повторите запись.','The last move may be lost. Free space and try saving again.')
  return '<div class="save-receipt" role="'+(row?'status':'alert')+'"><strong>'+icon(row?'check':'save')+state+'</strong>'+
   '<span>'+esc(saveInfo(s,t).progress)+'</span><small>'+info+'</small></div>'+
   (backup||!row?'<div class="archive-actions">'+(!row?cmd('retrySave',t('Повторить запись','Retry save'),'save'):'')+
    (backup?cmd('archiveNow',t('Скачать партию','Download save'),'down'):'')+'</div>':'')
 }
+function discardPanel(){
+ return '<header>'+badge('trash')+'<h2 id="exit-heading">'+t('Выйти без сохранения?','Exit without saving?')+'</h2></header>'+
+   '<div class="exit-message" id="exit-message"><h3>'+tableTitle()+'</h3><p>'+
+   t('Автосохранение этой партии будет удалено. Другие партии и ручные копии останутся.','This game’s autosave will be deleted. Other games and manual copies will be kept.')+
+   '</p></div><p class="exit-error" role="alert"></p><div class="room-exit-actions">'+
+   cmd('back',t('Отмена','Cancel'),'','','autofocus')+cmd('discardGameOK',t('Удалить и выйти','Delete and exit'),'','danger')+'</div>'
+}
+function discardGame(){
+ if(page!=='exit'||!discardTarget||!canDiscardGame()||discardTarget.uid!==room.party.uid)return
+ // Re-read and expand shared assets before removing one autosave. Another tab
+ // may have created a copy or advanced this same game during confirmation.
+ let raw
+ try{raw=JSON.parse(localStorage.getItem('circle.saves')??'[]')}catch{}
+ const latest=saveList(raw)
+ if(!Array.isArray(raw)||latest.length!==raw.length){
+   $('#room-exit .exit-error').textContent=t('Не удалось проверить сохранения. Ничего не удалено.','Could not verify your saves. Nothing was deleted.')
+   return
+ }
+ const current=latest.find(s=>!s.manual&&s.uid===discardTarget.uid)
+ if(current&&(current.time!==discardTarget.time||current.mode!=='local')){
+   $('#room-exit .exit-error').textContent=t('Автосохранение изменилось в другой вкладке. Оно не удалено.','Another tab changed the autosave. It was not deleted.')
+   return
+ }
+ const next=latest.filter(s=>s!==current)
+ if(current&&!writeSaves(next)){
+   $('#room-exit .exit-error').textContent=t('Не удалось удалить автосохранение. Попробуйте ещё раз.','Could not delete the autosave. Please try again.')
+   return
+ }
+ saves=next;unsaved=false
+ leave()
+}
 function exitPanel(){
+ if(discardTarget)return discardPanel()
  const end=closingRoom()
  const receipt=host&&room?.party&&!trial&&!room.party.state.done?saveReceipt():''
  const note=end?t('Все участники отключатся, а код и ссылка перестанут действовать.','Everyone will disconnect. The room code and link will stop working.')+
@@ -3326,10 +3364,23 @@ function paint(){
  experience.after(page,snapshot,mode!=='local')
 }
 
-let unsaved=false,pendingFields=[],joinTarget=''
-function persist(manual=false){
+let unsaved=false,pendingFields=[],joinTarget='',localWrite=null
+// A stale tab must not put a discarded autosave back on its next move or on pagehide.
+window.addEventListener('storage',e=>{
+ if(e.key!==null&&e.key!=='circle.saves')return
+ saves=saveList()
+ setNavCount('saves',saves.length)
+})
+function changedElsewhere(s){
+ return mode==='local'&&localWrite?.uid===s.uid&&localWrite.time!==saves.find(x=>x.uid===s.uid)?.time
+}
+function persist(manual=false,retry=false){
  if(trial||!host||!room?.party)return
  const s=room.party
+ if(!manual&&changedElsewhere(s)){
+   if(!retry){unsaved=true;return}
+   s.uid=gen()
+ }
  const row={...clone(s),uid:manual?gen():s.uid,time:Date.now(),manual}
  if(row.mode==='online')for(const p of row.players)delete p.token
 
@@ -3337,6 +3388,7 @@ function persist(manual=false){
  const next=[row,...saves.filter(x=>x.uid!==row.uid)]
  if(writeSaves(next)){
    saves=next;unsaved=false
+   if(!manual&&mode==='local')localWrite={uid:row.uid,time:row.time}
    setNavCount('saves',saves.length)
    if(manual){lastCopy=row.uid;paint();root.querySelector('[data-go="save"]')?.focus({preventScroll:true})}
  }
@@ -3879,6 +3931,13 @@ function handle(cmdName){
  case 'returnToPlay':case 'back':return back()
  case 'home':return leave()
  case 'exit':return page==='menu'||page==='play'?confirmExit(true):go('exit')
+ case 'discardGame':{
+   if(page!=='menu'||!canDiscardGame())return
+   const uid=room.party.uid
+   discardTarget={uid,time:localWrite?.uid===uid?localWrite.time:saves.find(s=>!s.manual&&s.uid===uid)?.time}
+   return go('exit')
+ }
+ case 'discardGameOK':return discardGame()
  case 'newCode':leave();return handle('join')
  case 'leave':return page==='exit'?confirmExit():leave()
  case 'roomsList':case 'myRooms':return go('rooms')
@@ -4004,7 +4063,7 @@ function handle(cmdName){
  case 'loadArchive':if(!GameArchive.supported())return show(archiveIssue('unsupported'));return $('#archive-file').click()
  case 'archive':return chooseBackup(saves.find(s=>s.uid===v))
  case 'archiveNow':if(host&&room?.party&&!trial)return chooseBackup({...room.party,time:Date.now(),manual:true,saveNumber:nextNumber(saves,true)});return
- case 'retrySave':if(page==='exit'&&host&&room?.party&&!trial){persist();paint()}return
+ case 'retrySave':if(page==='exit'&&host&&room?.party&&!trial){persist(false,true);paint()}return
  case 'save':persist(true);return
  case 'replay':return replay(v)
  case 'resume':return restore(v)

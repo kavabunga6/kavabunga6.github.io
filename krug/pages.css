@@ -165,6 +165,15 @@
 #app[data-page=menu] .pause-actions>.btn:not(.primary,.danger):after{display:none}
 #app[data-page=menu] .pause-actions>.room-navigation{gap:var(--page-step)}
 #app[data-page=menu] .pause-actions>.room-navigation .btn{padding:.75rem}
+.room-navigation .discard-game,.room-navigation .discard-game>.ico{color:var(--danger)}
+.room-navigation .discard-game:hover{border-color:var(--danger)}
+.room-navigation .discard-game + .btn{grid-column:1/-1}
+@container pause (min-width:34rem){
+ .room-navigation:has(.discard-game)>.btn{align-items:flex-start}
+}
+@container pause (max-width:33.999rem){
+ .room-navigation:has(.discard-game){grid-template-columns:minmax(0,1fr)}
+}
 @container pause-shell (min-width:21rem){
  #app[data-page=menu] .hero.mini>.stack{display:flex;flex-wrap:wrap;gap:1.15rem}
  #app[data-page=menu] .pause-actions{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
