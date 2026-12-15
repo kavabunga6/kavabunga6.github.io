@@ -3,12 +3,7 @@
 #app[data-page=catalog]>.bar,#app[data-page=catalog]>.shell{max-width:var(--content)}
 #catalog-body{container:catalog/inline-size;min-width:0}
 .cat-board,.cat-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.cat-tools{display:grid;grid-template-columns:minmax(0,1fr) 12rem max-content;gap:12px}
-.cat-tools :is(input,select,.btn){height:max(46px,3rem);border-radius:14px}
-.cat-find{position:relative;display:grid;min-width:0}
-.cat-find .ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
-.cat-find input{padding-inline-start:calc(26px + 1.22em)}
-.cat-find input::placeholder{color:var(--muted);opacity:1}
+.cat-tools{display:grid}
 .cat-tools .cat-fav[aria-pressed=true] .ico,.cat-star[aria-pressed=true] .ico{fill:currentColor}
 .cat-summary,.cat-panel,.cat-meta,.cat-meta>span{display:flex;align-items:center}
 .cat-summary{flex-wrap:wrap;justify-content:space-between;gap:5px 16px}
@@ -70,8 +65,6 @@
 @container catalog (max-width:38rem){
  .cat-panel{flex-direction:column}
  .cat-focus{width:100%;min-height:0;aspect-ratio:2.2}
- .cat-tools{grid-template-columns:minmax(0,1fr) auto;gap:10px}
- .cat-find{grid-column:1/-1}
  .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .cat-detail,.cat-board{gap:14px}
  .cat-open strong,.cat-open .cat-meta{padding-inline:12px}
@@ -87,13 +80,7 @@
  .cat-open strong{font-size:1.1rem}
  .cat-picture,.cat-focus{aspect-ratio:2.25}
 }
-@container catalog (max-width:21rem){
- .cat-tools .cat-fav{width:max(46px,3rem);padding:0}
- .cat-tools .cat-fav span{display:none}
-}
 @container catalog (max-width:16rem){
- .cat-tools select{font-size:.875rem}
- .cat-find input{padding-inline-end:7px;font-size:.94rem}
  .cat-summary small{font-size:.8rem}
  .cat-picture{aspect-ratio:1.8}
 }

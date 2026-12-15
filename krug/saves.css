@@ -16,15 +16,12 @@
 .save-entry .row .round{border-radius:14px}
 .save-entry .primary{flex:auto}
 .save-entry .copy-action{width:10rem}
-.archive-upload{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:14px;align-items:center}
-.archive-upload p{margin-top:8px;max-width:62ch;font-size:.94rem}
-.archive-upload .btn,.archive-actions .btn{min-height:48px}
+.archive-actions .btn{min-height:48px}
 .archive-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:10px;align-items:stretch}
 #archive-box .fields>.field:only-child{grid-column:1/-1}
 #archive-box>bdi{overflow-wrap:anywhere;font-weight:650}
 #archive-error:empty{display:none}
 #archive-error,#roomAuth [role=alert]{color:var(--danger);font-weight:550}
-@media(max-width:40rem){.archive-upload{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:28rem){
  .save-entry .copy-action{width:46px;min-width:46px;flex:none}
  .save-entry .copy-action span{display:none}

@@ -1,7 +1,7 @@
 'use strict'
 // A local address book, never a public directory. The relay can verify only
 // the pairs we supply. A saved game remains independent of the room it ran in.
-window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,onCount,onRoomsChanged})=>{
+window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,onCount,onRoomsChanged,onListChanged})=>{
  const key='myRooms',limit=24,life=12*3600000,valid=id=>/^[a-f0-9]{32}$/.test(id)
  let current=null,last='',deadline=0,controller,timer,checking=false
  const rendered=new WeakMap()
@@ -61,16 +61,16 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,onCoun
  }
  function content(rows=list()){
   return rows.length?rows.map(roomRow).join(''):
-    '<div class="my-empty panel">'+icon('users')+'<div><h3>'+t('Открытых комнат пока нет','No open rooms yet')+'</h3>'+
-    '<p>'+t('Здесь появятся онлайн-комнаты, которые вы создадите или в которые войдёте с этого устройства.','Online rooms you host or join on this device will appear here.')+'</p></div></div>'
+    '<div class="section-empty panel">'+icon('users')+'<h3>'+t('Открытых комнат пока нет','No open rooms yet')+'</h3>'+
+    '<p>'+t('Здесь появятся онлайн-комнаты, которые вы создадите или в которые войдёте с этого устройства.','Online rooms you host or join on this device will appear here.')+'</p></div>'
  }
  function page(playing){
   return '<div class="my-rooms stack"><section class="stack" aria-labelledby="open-rooms"><div class="my-rooms-heading"><h2 id="open-rooms">'+
-   t('Открытые онлайн-комнаты','Open online rooms')+'</h2>'+cmd('refreshRooms','','clock','round','title="'+t('Обновить','Refresh')+'" aria-label="'+t('Обновить','Refresh')+'"')+'</div>'+
+   t('Открытые комнаты','Open rooms')+'</h2><div class="inline">'+
+   (playing?'':cmd('saves','<span>'+t('Мои партии','My games')+'</span>','folder','saved-link','aria-label="'+t('Мои партии','My games')+'"'))+
+   cmd('refreshRooms','','clock','round','title="'+t('Обновить','Refresh')+'" aria-label="'+t('Обновить','Refresh')+'"')+'</div></div>'+
    '<div id="room-list" class="stack">'+content()+'</div><small id="room-issue" role="status"></small>'+
-   (playing?(!list().some(r=>r.session===current?.session)?cmd('resumeTable',t('К игре','Back to game'),'play','primary'):''):
-   '<div class="my-rooms-create">'+cmd('gather',t('Создать комнату','Create room'),'plus','primary')+cmd('join',t('Войти по коду','Join by code'),'link')+'</div>'+
-   cmd('saves',t('Мои партии','My games'),'folder','flat'))+'</section></div>'
+   (playing&&!list().some(r=>r.session===current?.session)?cmd('resumeTable',t('К игре','Back to game'),'play','primary'):'')+'</section></div>'
  }
  function redraw(error=false){
   const rows=list()
@@ -91,6 +91,7 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,onCoun
   if(rendered.get(area)!==html){
    area.innerHTML=html
    rendered.set(area,html)
+   if(!home)onListChanged?.()
    if(focus)Array.from(area.querySelectorAll('button')).find(b=>b.dataset.go===focus)?.focus({preventScroll:true})
   }
   if(home)return

@@ -3,7 +3,6 @@
   --studio-shadow:var(--shadow,0 6px 24px #25185b08);
   --st-card-radius:var(--radius);
 }
-#app[data-page=studio]>.bar {gap:12px}
 #app[data-page=studio]>.bar .st-import {min-height:var(--ui-control);color:var(--muted);white-space:nowrap}
 #app[data-page=studio]>.shell {padding-block-start:0}
 .st-gallery {
@@ -20,7 +19,7 @@
   padding:clamp(20px,1.5rem,40px);
   background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent);
 }
-.st-guide h1 {font-size:1.5rem;line-height:1.15;font-weight:770}
+.st-guide h2 {font-size:1.5rem;line-height:1.15;font-weight:770}
 .st-guide p,.st-caption,.st-nothing {color:var(--muted);line-height:1.5}
 .st-guide p {max-width:41ch;text-wrap:pretty}
 .st-call {padding-top:4px}
@@ -44,9 +43,6 @@
   font-size:.96rem;border-radius:12px;letter-spacing:-.018em;
 }
 .st-switch.btn.quiet[aria-pressed=true] {color:var(--accent);background:var(--tint)}
-.st-find {position:relative;display:grid;align-items:stretch;width:min(17rem,38%)}
-.st-find>.ico {position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-.st-find input {padding-inline-start:calc(1.22em + 24px);font-size:.95rem;min-height:var(--ui-control)}
 .st-caption {font-size:.92rem}
 #st-entries,.st-nothing {background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .st-nothing {padding:clamp(22px,4cqw,46px) var(--st-inset);text-align:center;text-wrap:pretty}
@@ -89,7 +85,6 @@
 }
 @container(max-width:40rem){
   .st-shelf-bar {flex-direction:column;gap:12px}
-  .st-find {width:100%}
   .st-switch.btn.quiet {font-size:.96rem;padding-inline:.6em}
   .st-open .st-meta {display:none}
   .st-open:has(.st-meta) {grid-template-columns:auto minmax(0,1fr) auto}
@@ -97,7 +92,7 @@
   .st-draft:has(.danger) {padding:0 var(--st-inset) 12px;justify-content:end}
 }
 @container(max-width:23rem){
-  .st-guide h1 {font-size:1.34rem}
+  .st-guide h2 {font-size:1.34rem}
   .st-call,.st-call .primary {width:100%}
   .st-call .primary {padding-inline:6px}
   .st-shelf-bar nav {gap:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -110,10 +105,6 @@
  .st-guide {padding-block:18px}
  .st-path,.st-open {padding-block:12px}
  .st-browser {gap:12px}
-}
-@media(max-width:35rem){
- .st-import {width:46px;min-width:46px;padding:0}
- .st-import span {display:none}
 }
 
 /* Editor shell. All controls in a toolbar share the same line and height. */

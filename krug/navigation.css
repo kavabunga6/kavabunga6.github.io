@@ -189,8 +189,6 @@ body[data-rail=mini]{--rail:clamp(74px,4.9rem,100px)}
  --control:var(--ui-control);display:flex;align-items:center;
  margin:0 0 1.1rem;gap:var(--room-gap);z-index:4
 }
-#app .library-title{margin-inline-end:.65rem}
-.library-title h1{font-size:clamp(1.8rem,2.45vw,2.35rem);line-height:1.16;letter-spacing:-.046em}
 .room-actions{display:flex;gap:var(--room-gap)}
 #app .room-actions .btn,#app .collection-head .btn,#app .library-tools :is(.btn,input):not(.library-menu *){
  min-height:var(--control);height:var(--control);font-size:.955rem;white-space:nowrap;border-radius:.84rem
@@ -269,7 +267,10 @@ body[data-rail=mini]{--rail:clamp(74px,4.9rem,100px)}
 #app .club .room-links{gap:var(--room-gap)}
 #app .club .room-links .btn{min-height:var(--control);height:auto;padding:.45rem 1rem;font-size:.95rem}
 @container games (max-width:64rem){
- #app .library-title{position:absolute;white-space:nowrap;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #app .library-title h1{font-size:clamp(1.15rem,5.4cqw,1.6rem)}
+ #app .library-head{flex-wrap:wrap}
+ #app .library-tools{order:2;flex:0 0 100%}
+ #app .room-actions{margin-inline-start:auto}
 }
 @container games (max-width:54rem){
  #app .room-actions .btn{padding-inline:.75rem}
@@ -279,8 +280,10 @@ body[data-rail=mini]{--rail:clamp(74px,4.9rem,100px)}
  #app .library-categories>summary.btn{padding-inline:.65rem}
 }
 @container games (max-width:43rem){
+ #app .library-head:not(.favorites-head) .library-title{position:absolute;white-space:nowrap;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  #app .library-head{flex-direction:column;align-items:stretch;margin-bottom:.72rem;--control:clamp(44px,2.75rem,52px)}
- #app .room-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .library-tools{flex:auto}
+ #app .room-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));order:3;margin-inline-start:0}
  #app .room-actions .btn{padding-inline:4px;gap:5px}
 }
 @container games (max-width:39rem){

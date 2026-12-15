@@ -56,7 +56,7 @@ window.createFeatures=({t,icon,cmd,canEdit})=>{
     t('Покажите общее поле на телевизоре. Свою роль, карты и личные подсказки каждый увидит на телефоне.','Show the board on a TV. Each player sees their role, hand and private clues on their own phone.')]
   ]
   return '<section class="ft-hero"><div class="ft-lead"><div class="ft-kicker">'+icon('nodes')+t('Конструктор игр без кода','No-code game builder')+'</div>'+
-   '<h1>'+t('Создайте свою настолку','Build your own board game')+'</h1>'+
+   '<h2>'+t('Создайте свою настолку','Build your own board game')+'</h2>'+
    '<p>'+t('Соедините сцены, броски кубика и голосования в одну схему. Пригласите друзей на тест прямо из черновика.','Connect scenes, dice rolls and votes in a visual editor. Invite friends to playtest your draft.')+'</p>'+
    (canEdit?'<div class="ft-actions">'+cmd('studio',t('Открыть конструктор','Open game builder'),'nodes','primary')+
      cmd('featureEdit',t('Изменить пример','Edit example'),'edit')+'</div>':

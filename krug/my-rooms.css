@@ -7,16 +7,12 @@
 .my-rooms-heading h2{font-size:1.25rem}
 .my-rooms-heading .round,.my-room-actions .round{border-radius:14px}
 .my-rooms #room-issue:empty{display:none}
-.my-rooms :is(.my-room,.my-empty){padding:clamp(14px,2.4vw,20px)}
+.my-rooms .my-room{padding:clamp(14px,2.4vw,20px)}
 .my-room{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
 .my-room-info{display:grid;min-width:0;gap:5px}
 .my-room-info small{overflow-wrap:anywhere}
 .my-room-info h3{font-size:1.1rem}
-.my-room-meta,.my-room-actions,.my-empty{display:flex;align-items:center;gap:9px}
-.my-empty{align-items:flex-start;gap:14px}
-.my-empty .ico{width:24px;height:24px;color:var(--accent);flex:none}
-.my-empty h3{font-size:1rem;margin-bottom:4px}
-.my-empty p{font-size:.92rem;color:var(--muted)}
+.my-room-meta,.my-room-actions{display:flex;align-items:center;gap:9px}
 .my-room-meta{color:var(--muted);font-size:.83rem;font-weight:600;flex-wrap:wrap}
 .my-room-meta .ico{height:16px;width:16px}
 .my-room-meta span{display:inline-flex;align-items:center;gap:7px}
@@ -28,12 +24,9 @@
 .my-room-actions .round{color:var(--muted);background:var(--soft)}
 .my-room-actions>.primary{min-width:9rem}
 .my-room-actions small{max-width:14rem}
-.my-rooms-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.my-rooms-create .btn{min-width:0;overflow-wrap:normal}
 @media(max-width:40rem){
  .my-room{grid-template-columns:minmax(0,1fr);gap:12px}
  .my-room-actions>.primary{flex:1;min-width:0}
  .my-room-actions small{max-width:none}
- .my-rooms-create{grid-template-columns:minmax(0,1fr);gap:8px}
  .my-rooms-heading h2{font-size:1.12rem}
 }

@@ -9,13 +9,10 @@
 }
 #app:is([data-page=join],[data-page=gather]){--page-width:44rem}
 #app[data-page=join]:has(#joiningBT){--page-width:82rem}
-#app:is([data-page=help],[data-page=rooms]){--page-width:55rem}
 #app:is([data-page=tools],[data-page=about]){--page-width:71rem}
 #app[data-page=menu]{--page-width:65rem}
 #app[data-page=configure]{--page-width:51rem}
 #app[data-page=config]{--page-width:92rem}
-#app[data-page=saves]{--page-width:88rem}
-#app[data-page=saves]:not(:has(.save-entry+.save-entry)){--page-width:55rem}
 #app[data-page=catalog]:has(.cat-detail){--page-width:calc(66rem + var(--gutter)*2)}
 #app:is([data-page=join],[data-page=gather],[data-page=configure],[data-page=rooms],[data-page=menu],
  [data-page=saves],.lobby-view,[data-page=about],[data-page=tools],[data-page=help],[data-page=config],
@@ -109,8 +106,7 @@
 }
 #app[data-page=saves]>.shell.thin{grid-template-columns:minmax(0,1fr);align-content:start}
 #saved-games{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(1.6*var(--ui-gap))}
-.save-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:var(--ui-gap)}
-#app[data-page=saves]:not(:has(.save-entry+.save-entry)) .save-group{grid-template-columns:minmax(0,1fr)}
+.save-group,#app #room-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,25rem),1fr));gap:var(--ui-gap)}
 .save-group>header{grid-column:1/-1;display:grid;gap:.45rem}
 .save-group h2{font-size:clamp(1.05rem,2vw,1.25rem);line-height:1.35;text-wrap:balance}
 .save-group h2 span{display:inline-block;padding:.12em .52em;margin-inline-start:.15em;font-size:.8em;vertical-align:middle;border-radius:.55rem;color:var(--accent);background:var(--tint);font-variant-numeric:tabular-nums}
@@ -133,10 +129,11 @@
 @media(min-width:1150px){
  #app[data-page=rooms] .my-rooms-heading{min-height:var(--ui-control)}
 }
-#app[data-page=help]>.shell{grid-template-columns:minmax(0,1fr);gap:var(--page-step)}
+#app[data-page=help]>.shell{grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));align-items:start;gap:var(--ui-gap)}
+#app[data-page=help]>.shell>h2{grid-column:1/-1;font-size:1.25rem}
 #app[data-page=help]>.shell>.guide{padding:clamp(8px,.65rem,16px) var(--page-inset)}
 #app[data-page=help]>.shell>.guide summary{min-height:var(--ui-control)}
-#app[data-page=help]>.shell>.guide p{line-height:1.58;padding-bottom:.5rem}
+#app[data-page=help]>.shell>.guide p{line-height:1.58;padding-bottom:.5rem;max-width:68ch}
 #app[data-page=about]>.shell>.panel>.split{flex-wrap:nowrap;gap:var(--page-step)}
 #app[data-page=about] [data-go=mail]{letter-spacing:-.02em;font-size:min(1rem,4.7vw);padding-inline:6px}
 #app[data-page=about]>.shell>.about-club{min-height:0;display:grid;align-content:center}
@@ -210,3 +207,120 @@
  #app[data-page=menu] .pause-actions{padding:14px}
  #app[data-page=about]>.shell>.panel.stack{padding-inline:14px}
 }
+
+/* The sidebar frame stays the same as the number of items changes. */
+#app:is([data-section],[data-page=home]){
+ --section-top:clamp(16px,1.8vw,2.5rem);--section-step:1.1rem;--room-gap:clamp(8px,.72rem,20px)
+}
+#app[data-page=home]>.shell{padding-top:var(--section-top)}
+#app[data-section]:has(>.shell)>:is(.bar.section-head,.shell,.shell.thin){
+ padding-inline:var(--edge);margin:0 auto;width:100%;max-width:var(--page-width,100%);min-width:0
+}
+#app[data-section]:has(>.shell)>.shell{padding-top:0}
+#app[data-section]:has(>.shell)>.section-head.bar{
+ container:section-head / inline-size;flex-wrap:wrap;justify-content:flex-start;
+ padding-block:var(--section-top) var(--section-step);gap:var(--room-gap)
+}
+#app[data-section]>.section-head .bar-title,.library-title h1{
+ flex:none;font:790 clamp(1.8rem,2.45vw,2.35rem)/1.16 var(--serif);
+ letter-spacing:-.046em;margin-inline-end:.65rem;overflow-wrap:normal;text-wrap:balance
+}
+#app .library-title .btn,#app[data-section]>.section-head :is(.btn,select){
+ flex:none;min-height:var(--ui-control);height:var(--ui-control);border-radius:.84rem;
+ font-size:.955rem;white-space:nowrap;gap:.55rem
+}
+#app .library-title .round,#app[data-section]>.section-head .btn.round{
+ width:var(--ui-control);min-width:var(--ui-control);padding:0
+}
+#app .section-find{position:relative;display:flex;align-items:center;min-width:0;flex:1}
+#app .section-find input{
+ height:var(--ui-control);min-height:var(--ui-control);border-radius:.84rem;
+ padding:.375rem .8rem .375rem 2.65rem;line-height:1.25;font-size:.955rem;font-weight:450
+}
+#app .section-find input::placeholder{color:var(--muted);opacity:1}
+#app .section-find>.ico{
+ position:absolute;display:block;left:.93rem;width:1.16rem;height:1.16rem;pointer-events:none;color:var(--muted)
+}
+#app .section-head .cat-tools{
+ flex:1;min-width:0;grid-template-columns:minmax(0,1fr) 12rem max-content;gap:var(--room-gap)
+}
+#app:has(.cat-detail) .section-head .cat-tools{display:none}
+#app .section-head .nav-trigger{margin-inline-start:auto}
+#app[data-page=rooms] #room-list{container:rooms / inline-size}
+@container rooms (min-width:38rem){
+ .my-room{grid-template-columns:minmax(0,1fr);align-content:space-between}
+ .my-room-actions>.primary{flex:1;min-width:0}
+ .my-room-actions small{max-width:none}
+}
+#app[data-section] .section-empty,#app #library-feedback.section-empty{
+ display:grid;grid-column:1/-1;align-content:center;justify-items:center;gap:.8rem;text-align:center;
+ padding:clamp(1.5rem,5dvh,4rem) var(--ui-gap);color:var(--ink);border-radius:var(--radius)
+}
+#app>.shell .section-empty>.ico{background:var(--tint);color:var(--accent);border-radius:1rem;width:3.25rem;height:3.25rem;padding:.8rem}
+#app .section-empty>:is(h2,h3){font-size:clamp(1.15rem,1.5vw,1.45rem);line-height:1.24;text-wrap:balance}
+#app .section-empty>p{margin:0;max-width:52ch;color:var(--muted);line-height:1.5;text-wrap:pretty}
+#app .section-empty>.btn{min-height:var(--ui-control);margin-top:.35rem}
+#app #library-feedback h2:empty,#app #library-feedback:has(h2:empty)>.ico{display:none}
+#app[data-section] #st-entries:has(.st-entry:not([hidden]))+.st-nothing{display:none}
+#app[data-filtering]>.shell{align-content:start}
+#app[data-filtering] .preferences{
+ align-content:start;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,36rem),1fr));
+ grid-template-rows:auto
+}
+#app[data-filtering] .preferences :is(#profile,.pref-appearance){grid-row:auto;grid-template-rows:auto}
+#app[data-filtering] .ft-parts{grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+#app[data-filtering] .ft-parts p{max-width:60ch}
+#app[data-section] .ev-filter:has(select:only-child){grid-template-columns:minmax(0,1fr)}
+#app[data-section] .ev-filter :is(.btn,select){height:var(--ui-control);min-height:var(--ui-control)}
+@media(max-height:860px),(max-width:62rem),(pointer:coarse) and (max-width:75rem){
+ #app:is([data-section],[data-page=home]){--section-top:.75rem;--section-step:.75rem}
+ #app .library-head{margin-bottom:var(--section-step)}
+}
+@container section-head (max-width:64rem){
+ #app[data-section]>.section-head .bar-title{font-size:1.6rem;margin-inline-end:.25rem}
+ #app[data-page=studio]>.section-head .section-action,
+ #app[data-section]>.section-head .cat-fav{width:var(--ui-control);min-width:var(--ui-control);padding:0}
+ #app .section-head :is(.st-import,.cat-fav) span{display:none}
+}
+@container section-head (max-width:54rem){
+ #app[data-section]>.section-head .bar-title{flex:1}
+ #app[data-section]>.section-head>:is(.section-find,.cat-tools){order:2;flex:0 0 100%}
+ #app[data-section]>.section-head .section-find input{font-size:max(16px,.955rem)}
+}
+@container section-head (min-width:40rem) and (max-width:54rem){
+ #app:is([data-page=settings],[data-page=features],[data-page=help],[data-page=evenings])>.section-head .bar-title{flex:none}
+ #app:is([data-page=settings],[data-page=features],[data-page=help],[data-page=evenings])>.section-head>.section-find{order:0;flex:1}
+}
+@container section-head (max-width:39rem){
+ #app[data-section]>.section-head .bar-title{font-size:clamp(1.15rem,5.4cqw,1.5rem);margin-inline-end:0}
+ #app[data-section]>.section-head .section-action{width:var(--ui-control);min-width:var(--ui-control);padding:0}
+ #app .section-head .section-action span{display:none}
+ #app[data-page=rooms]>.section-head .section-action{order:3;flex:1;padding-inline:4px;width:auto}
+ #app[data-page=rooms]>.section-head .section-action span{display:block}
+ #app .section-head .cat-tools{grid-template-columns:minmax(0,1fr) auto}
+ #app .section-head .cat-tools .section-find{grid-column:1/-1}
+ #app[data-section]>.section-head .cat-fav{width:auto;padding-inline:.85rem}
+ #app .section-head .cat-fav span{display:block}
+}
+@container section-head (max-width:25rem){
+ #app[data-page=rooms]>.section-head .section-action>.ico{display:none}
+ #app[data-section]>.section-head .cat-fav{width:var(--ui-control);padding:0}
+ #app .section-head .cat-fav span{display:none}
+}
+@container section-head (max-width:22rem){
+ #app[data-page=rooms]>.section-head .section-action{font-size:min(.92rem,4.6cqw)}
+ #app[data-page=studio]>.section-head .bar-title{order:1;flex:0 0 100%}
+}
+@container section-head (max-width:17rem){
+ #app[data-section]>.section-head .btn:is(.round,.section-action){width:44px;min-width:44px}
+ #app[data-section]>.section-head .bar-title{font-size:1.04rem}
+ #app[data-section]>.section-head .section-find input{font-size:16px;padding-inline-end:6px}
+}
+#app[data-page=rooms]>.shell{container:rooms-page / inline-size}
+.my-rooms-heading .inline{flex:none}
+#app .my-rooms-heading .btn{height:var(--ui-control);border-radius:.84rem}
+@container rooms-page (max-width:32rem){
+ #app .my-rooms-heading .saved-link{width:var(--ui-control);padding:0}
+ #app .my-rooms-heading .saved-link span{display:none}
+}
+

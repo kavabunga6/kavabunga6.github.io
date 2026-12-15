@@ -204,18 +204,21 @@
     '<span class="cat-picture">'+art(item)+ratingBadge(item.gameId)+'</span>'+
     '<strong>'+esc(p.title)+'</strong><span class="cat-meta">'+facts(p.game,p,item,item.minutes,level)+'</span></button>'+star(item)+'</article>'
   }
+  function tools(){
+   const l=labels()
+   const options=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(seats===i+1?'selected':'')+'>'+t('Игроков','Players')+' · '+(i+1)+'</option>').join('')
+   return '<div class="cat-tools"><label class="section-find">'+icon('search')+'<input type="search" data-catalog="find" placeholder="'+l.search+'" aria-label="'+l.search+'" maxlength="100" value="'+esc(query)+'"></label>'+
+    '<select data-catalog="seats" aria-label="'+l.players+'"><option value="0">'+l.any+'</option>'+options+'</select>'+
+    action('liked','heart',l.favorites,'cat-fav','aria-label="'+l.favorites+'" title="'+l.favorites+'" aria-pressed="'+liked+'"')+'</div>'
+  }
   function grid(){
    const l=labels()
    const count=items.filter(matches).length
-   const options=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(seats===i+1?'selected':'')+'>'+t('Игроков','Players')+' · '+(i+1)+'</option>').join('')
    return '<div class="cat-board">'+
-    '<div class="cat-tools"><label class="cat-find">'+icon('search')+'<input type="search" data-catalog="find" placeholder="'+l.search+'" aria-label="'+l.search+'" maxlength="100" value="'+esc(query)+'"></label>'+
-    '<select data-catalog="seats" aria-label="'+l.players+'"><option value="0">'+l.any+'</option>'+options+'</select>'+
-    action('liked','heart',l.favorites,'cat-fav','aria-label="'+l.favorites+'" aria-pressed="'+liked+'"')+'</div>'+
     '<div class="cat-summary"><b role="status" aria-live="polite">'+l.all+' · <span class="cat-count">'+count+'</span></b>'+
     cmd('sources',t('Другие каталоги','More catalogs'),'link','catalog-sources','aria-haspopup="dialog"')+'</div>'+
     '<section class="cat-grid">'+items.map(card).join('')+'</section>'+
-    '<section class="cat-none" '+(count?'hidden':'')+'><h3>'+t('Подходящих игр нет','No matching games')+'</h3>'+
+    '<section class="cat-none panel section-empty" '+(count?'hidden':'')+'>'+icon('search')+'<h3>'+t('Подходящих игр нет','No matching games')+'</h3>'+
     '<p>'+t('Измените запрос или отметьте любимые игры сердцем.','Try another search or use the heart to add favourites.')+'</p>'+action('reset','undo',l.reset)+'</section></div>'
   }
   function detail(item){
@@ -277,7 +280,7 @@
    current=''
    body.innerHTML=render()
    const tile=body.querySelector('[data-entry="'+previous+'"]')
-   const focus=tile&&!tile.hidden?tile.querySelector('.cat-open'):body.querySelector('[data-catalog="find"]')
+   const focus=tile&&!tile.hidden?tile.querySelector('.cat-open'):root.querySelector('[data-catalog="find"]')
    focus.focus({preventScroll:true})
    window.scrollTo(0,scroll)
    return true
@@ -289,8 +292,9 @@
    if(!body)return
    if(key==='reset'){
     query='';seats=0;liked=false
-    body.innerHTML=render()
-    body.querySelector('[data-catalog=find]').focus()
+    root.querySelector('.cat-tools').outerHTML=tools()
+    refresh()
+    root.querySelector('[data-catalog=find]').focus()
     return
    }
    if(key==='liked'){
@@ -309,7 +313,7 @@
    }else if(key==='star'){
     if(!toggleFavorite(item.gameId))return
     const focus=body.querySelector('[data-catalog="star:'+id+'"]')
-    if(focus?.closest('[hidden]'))body.querySelector('.cat-fav')?.focus({preventScroll:true})
+    if(focus?.closest('[hidden]'))root.querySelector('.cat-fav')?.focus({preventScroll:true})
     else focus?.focus({preventScroll:true})
    }else if(key==='play')play(copy(item.p))
    else if(key==='bots')playBots(item)
@@ -322,7 +326,7 @@
     if(button.isConnected&&has(item.p))body.innerHTML=detail(item)
    }
   }
-  return {render,click,input,back,art,toggleFavorite,libraryFacts,
+  return {render,tools,click,input,back,art,toggleFavorite,libraryFacts,
    list(){load();return items},
    matching(text){load();return new Set(items.filter(item=>matchesQuery(item,text)).map(item=>item.gameId))},
    current:()=>current,

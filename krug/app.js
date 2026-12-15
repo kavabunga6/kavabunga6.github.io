@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.33.1'
+const version='0.33.2'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -737,16 +737,100 @@ function navigateRail(action){
  }
  return handle(action)
 }
+// Keep page navigation and search outside the results. Live updates can replace
+// the list without moving focus or clearing the query.
+const railPages=new Set(['rooms','saves','evenings','catalog','studio','features','help','settings'])
+const sectionItems={
+ rooms:'.my-room',saves:'.save-entry',features:'.ft-hero,.ft-parts>section,.ft-meet',
+ help:'.shell>.guide',settings:'.preferences>.panel:not(.pref-links),.pref-links>*'
+}
+let sectionQuery=''
+function sectionHeader(title){
+ const prompt={
+  rooms:t('Игра или ведущий','Game or host'),
+  saves:t('Игра или игрок','Game or player'),
+  evenings:t('Игра, игрок, компания','Game, player or group'),
+  features:t('Поиск возможностей','Search features'),
+  help:t('Поиск по справке','Search help'),
+  settings:t('Поиск настроек','Search settings')
+ }[page]
+ const action=(id,label,pic,css='',attrs='')=>cmd(id,'<span>'+label+'</span>',pic,'section-action '+css,
+  'aria-label="'+label+'" title="'+label+'" '+attrs)
+ let tools=prompt?'<label class="section-find">'+icon('search')+'<input id="section-search" type="search" autocomplete="off" maxlength="100" aria-label="'+prompt+'" placeholder="'+prompt+'" value="'+esc(sectionQuery)+'"></label>':''
+ if(page==='catalog')tools=catalog.tools()
+ if(page==='studio')tools=studio.gallerySearch()+
+   action('mcp',title.mcp,'spark','st-import')+action('import',t('Импорт игры','Import game'),'upload','st-import')
+ if(page==='help'&&!room&&!snapshot&&!host)tools+=action('tour',t('Как начать','Quick start'),'book','primary','aria-haspopup="dialog"')
+ if(page==='rooms'&&!snapshot&&!browsingRoom)tools+=action('join',t('Войти по коду','Join by code'),'link')+action('gather',t('Создать комнату','Create room'),'plus','primary')
+ if(page==='saves')tools+=action('loadArchive',t('Загрузить партию','Load save'),'upload')
+ if(page==='evenings')tools+=action('passport',t('Мой профиль','My profile'),'crown','','aria-haspopup="dialog"')
+ return '<header class="bar section-head">'+short('back',t('Назад','Back'),'back')+
+  '<h1 class="bar-title">'+(page==='evenings'?t('Встречи','History'):title[page])+'</h1>'+tools+'</header>'
+}
+function filterSection(){
+ if(page==='evenings')return evenings.search(sectionQuery)
+ if(!Object.hasOwn(sectionItems,page))return
+ const terms=sectionQuery.trim().split(/\s+/).map(libraryTerm).filter(Boolean)
+ const searching=!!terms.length
+ const items=root.querySelectorAll(sectionItems[page])
+ let visible=0
+ for(const item of items){
+   const label=searching?libraryTerm((item.querySelector('.my-room-info,.save-summary')||item).textContent):''
+   item.hidden=!terms.every(word=>label.includes(word))
+   if(!item.hidden)visible++
+   if(page==='help'){
+     // Show a match inside the text even when the heading doesn't mention it.
+     if(searching){
+       item.dataset.beforeSearch??=String(item.open)
+       item.open=!item.hidden
+     }else if(item.dataset.beforeSearch){
+       item.open=item.dataset.beforeSearch==='true'
+       delete item.dataset.beforeSearch
+     }
+   }
+ }
+ for(const group of root.querySelectorAll('.save-group')){
+   const count=group.querySelectorAll('.save-entry:not([hidden])').length
+   group.hidden=!count
+   group.querySelector('h2 span').textContent=count
+ }
+ root.toggleAttribute('data-filtering',searching)
+ const missing=searching&&!visible
+ const feedback=root.querySelector('#section-feedback')
+ if(feedback)feedback.hidden=!missing
+ for(const block of root.querySelectorAll('#saved-games,#room-list,.preferences,.shell>h2'))block.hidden=missing
+ for(const group of root.querySelectorAll('.shell>.ft-parts,.pref-links'))group.hidden=!group.querySelector(':scope>:not([hidden])')
+}
+function sectionFeedback(){
+ if(!Object.hasOwn(sectionItems,page))return ''
+ return '<section class="panel section-empty" id="section-feedback" role="status" hidden>'+icon('search')+
+  '<h2>'+t('Ничего не найдено','No matches')+'</h2><p>'+t('Попробуйте другой запрос или сбросьте поиск.','Try another search or clear the search field.')+'</p>'+
+  '<button class="btn" type="button" data-clear-section>'+t('Сбросить поиск','Clear search')+'</button></section>'
+}
+root.addEventListener('input',e=>{
+ if(e.target.id!=='section-search')return
+ sectionQuery=e.target.value
+ filterSection()
+})
+function clearSectionSearch(field){
+ field.value=''
+ field.dispatchEvent(new Event('input',{bubbles:true}))
+ field.focus()
+}
+root.addEventListener('click',e=>{
+ if(e.target.closest('[data-clear-section]'))clearSectionSearch(root.querySelector('.section-find input'))
+})
+root.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!e.target.matches('input[type=search]')||!e.target.value||!e.target.closest('.section-head,.library-head'))return
+ e.stopPropagation()
+ e.preventDefault()
+ clearSectionSearch(e.target)
+})
 const top=()=>{
  const title=titles()
  if(page==='seatPrompt'&&room?.restoreSource)title.seatPrompt=t('Подтверждение места','Confirm seat')
  if(onlineTrial||room?.playtest||snapshot?.playtest)title.config=title.lobby=t('Тест с друзьями','Online playtest')
- if(page==='studio'){
-   const label=t('Импорт игры','Import game')
-   return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+title.studio+'</strong>'+
-     cmd('mcp','<span>'+title.mcp+'</span>','spark','st-import','aria-label="'+title.mcp+'" title="'+title.mcp+'"')+
-     cmd('import','<span>'+label+'</span>','upload','st-import','aria-label="'+label+'" title="'+label+'"')+'</header>'
- }
+ if(railPages.has(page))return sectionHeader(title)
  if(page==='home')return ''
 
  if(page==='lobby')return gathering.header({
@@ -1032,7 +1116,11 @@ function searchGames(force=false){
  feedback.hidden=!!visible&&!more
  const empty=$('#library-empty')
  empty.hidden=!!visible
- empty.textContent=more?t('Есть совпадения в других категориях','Matches found in other categories'):emptyRow(query?'all':category)
+ const firstFavorite=category==='favorites'&&!query&&!list.length
+ feedback.querySelector('h2').textContent=visible?'':firstFavorite?t('В избранном пока нет игр','No favourites yet'):t('Игры не найдены','No games found')
+ empty.textContent=more?t('Есть совпадения в других категориях','Matches found in other categories'):
+  !query&&['favorites','live'].includes(category)?emptyRow(category):t('Попробуйте другой запрос или выберите другую категорию.','Try another search or category.')
+ feedback.querySelector('[data-go=clearSearch] span').textContent=firstFavorite?t('Перейти в библиотеку','Browse library'):t('Сбросить поиск и фильтр','Clear search and filter')
  $('#library-more').hidden=!more||!visible
  feedback.querySelector('[data-go=searchAll]').hidden=!more
 }
@@ -1156,15 +1244,17 @@ function openBotPicker(){
  guardOverlay(dialog)
 }
 function libraryBar(categories){
- const current=category==='all'?t('Все категории','All categories'):categories[category]
+ const current=category==='all'?t('Все категории','All categories'):category==='favorites'?t('Категории','Categories'):categories[category]
  const filters=Object.entries(categories).filter(([id])=>id!=='favorites').map(([id,label])=>
    cmd('filter:'+id,label+icon('check'),'','','aria-pressed="'+(category===id)+'"')).join('')
  const categoryLabel=t('Категория игр','Game category')+' · '+current
- const title=t('Библиотека','Library')
- return '<div class="library-head">'+
-  '<div class="library-title"><h1>'+title+'</h1></div>'+
+ const favorites=category==='favorites'
+ const title=favorites?categories.favorites:t('Библиотека','Library')
+ const prompt=t('Поиск игр','Search games')
+ return '<div class="library-head'+(favorites?' favorites-head':'')+'">'+
+  '<div class="library-title">'+(favorites?short('allRows',t('Подборки','Collections'),'back'):'')+'<h1>'+title+'</h1></div>'+
   '<div class="library-tools">'+
-   '<label class="library-search">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" placeholder="'+t('Поиск игр','Search games')+'" aria-label="'+t('Поиск игр','Search games')+'" value="'+esc(searchText)+'"></label>'+
+   '<label class="library-search section-find">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" placeholder="'+prompt+'" aria-label="'+prompt+'" value="'+esc(searchText)+'"></label>'+
    '<details class="library-pop library-categories"><summary class="btn" aria-label="'+esc(categoryLabel)+'" title="'+esc(categoryLabel)+'">'+icon('filter')+'<span>'+esc(current)+'</span></summary>'+
     '<div class="library-menu">'+filters+'</div></details>'+randomButton()+
   '</div>'+
@@ -1219,11 +1309,11 @@ function home(){
  if(!Object.hasOwn(categories,category))category='all'
  const quick=category==='bots'?cmd('quickBots',t('Быстрый старт','Quick start'),'bot','quick-bots','aria-haspopup="dialog"'):''
  const backLabel=t('Подборки','Collections')
- const back=category==='all'?'':'<div class="collection-head">'+cmd('allRows','<span>'+backLabel+'</span>','back','quiet','aria-label="'+backLabel+'"')+rowTitle(category)+quick+'</div>'
+ const back=category==='all'||category==='favorites'?'':'<div class="collection-head">'+cmd('allRows','<span>'+backLabel+'</span>','back','quiet','aria-label="'+backLabel+'"')+rowTitle(category)+quick+'</div>'
  return libraryBar(categories)+'<section class="club"><div class="club-content">'+roomHero()+'</div></section>'+back+
   '<section class="shelf"></section>'+
-  '<div class="panel stack" id="library-feedback" hidden><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
-  '<div class="library-options">'+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch',t('Сбросить поиск и фильтр','Clear search and filter'),'close')+'</div></div>'+
+  '<div class="panel stack section-empty" id="library-feedback" hidden>'+icon(category==='favorites'?'heart':'search')+'<h2></h2><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
+  '<div class="library-options">'+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch','<span></span>')+'</div></div>'+
   '<div class="library-downloads">'+downloads()+'</div>'
 }
 const badge=k=>'<span class="glyph">'+icon(k)+'</span>'
@@ -1384,9 +1474,12 @@ function help(){
  [t('Один экран','One device'),t('Выберите игру и число мест. Играйте с ботами или передавайте устройство по очереди. В личном режиме перед передачей карты и роли закрываются.','Select a game and seat count. Play bots or pass the device. Private views are covered between turns.')],
  [t('Разные экраны','Separate screens'),t('В режиме «Онлайн» отправьте гостям ссылку или код комнаты. Подойдёт любая сеть с интернетом. Укажите число мест вместе с собой и подтвердите каждую заявку. Когда все собрались, можно закрыть вход. В режиме Wi-Fi гости и хозяин подключаются к общей локальной сети.','For online play, share the room link or code. Any internet connection will do. Set the number of seats including your own and review each request. You can lock the room after everyone joins. Wi-Fi mode requires a shared local network.')],
  [t('Поле по фото','Board from a photo'),t('На ПК или планшете откройте «Конструктор игр» → «Поле по фото». Загрузите скан и отметьте маршрут от старта до финиша. На клетке можно оставить одно событие, несколько на выбор случая или ни одного. После броска фишка переместится сама. Если играете с бумажными картами, прочтите карту перед передачей хода.','On a computer or tablet open Game builder → Board from a photo. Upload a scan and mark the path from start to finish. Give a space one event, several to draw at random, or none. Tokens move automatically. With a physical deck, read the card before passing the turn.')],
- [t('Комнаты и партии','Rooms and games'),t('В «Моих комнатах» можно вернуться в открытую онлайн-комнату. После каждого хода партия сохраняется на устройстве ведущего в разделе «Мои партии». Там можно продолжить игру после закрытия комнаты или открыть отдельную копию.','Rejoin open online rooms in My rooms. Each turn is saved on the host’s device in My games. From there you can resume after the room closes or open a separate copy.')],
+ [t('Комнаты и партии','Rooms and games'),
+  t('В «Моих комнатах» можно вернуться в открытую онлайн-комнату. После каждого хода партия сохраняется на устройстве ведущего в разделе «Мои партии». Там можно продолжить игру даже после закрытия комнаты.','Rejoin open rooms in My rooms. Each turn is saved on the host’s device in My games. You can resume there even after a room closes.'),
+  t('Чтобы перенести партию, нажмите стрелку вниз на её карточке. На другом устройстве откройте «Мои партии», нажмите «Загрузить партию» и выберите файл.','To transfer a game, use the download arrow on its card. On the other device, open My games, select Load save and choose the file.')],
  [t('Свои игры','Custom games'),canEdit?t('В библиотеке выберите «Подкидного дурака» и нажмите «Открыть схему». Меняйте узлы, проверяйте игру и сохраняйте свою копию. С помощью кнопки «Скачать JSON» можно изучить исходный файл. Чтобы поделиться игрой, выберите «Экспорт» на экране настройки партии. Для каждого стола достаточно одного экземпляра у хозяина.','Open Durak in the library and choose Open graph. Edit nodes, test the game and save your copy. Download JSON lets you inspect the source file. Use Export on the game setup screen to share. Only the host needs the pack.'):t('Создайте игру на компьютере или планшете и экспортируйте её в JSON. На телефоне нажмите «Импорт игры», откройте файл и создайте комнату. Остальным игрокам достаточно приглашения.','Build and export a JSON game on a computer or tablet. On the phone, tap Import game, choose the file and host a room. Everyone else just needs the invitation.')]]
- .map(([l,s],i)=>'<details class="panel guide" '+(!i?'open':'')+'><summary>'+badge(['book','device','wifi','frame','folder','nodes'][i])+l+'</summary><p class="text">'+s+'</p></details>').join('')
+ .map(([label,...paragraphs],i)=>'<details class="panel guide" '+(!i?'open':'')+'><summary>'+badge(['book','device','wifi','frame','folder','nodes'][i])+label+'</summary>'+
+   paragraphs.map(text=>'<p class="text">'+text+'</p>').join('')+'</details>').join('')
 }
 // Settings are applied to a private copy of the graph before the room opens.
 function ruleFields(group){
@@ -1779,7 +1872,7 @@ async function useMcpGame(action){
 const nativeRelay=native?'https://krug-online.onrender.com':''
 const savedServer=()=>installedServer||relayOrigin(read('onlineServer',''))
 const myRooms=createMyRooms({t,esc,icon,cmd,read,store,net,origin:savedServer,show,roomHero,
- onCount:n=>setNavCount('myRooms',n),onRoomsChanged:updateSavedGames})
+ onCount:n=>setNavCount('myRooms',n),onRoomsChanged:updateSavedGames,onListChanged:filterSection})
 let closing=false,switchTo='',browsingRoom=false,afterExit=null,discardTarget=null
 const closingRoom=()=>host&&mode!=='local'&&!!room&&page!=='waiting'&&!!(ticket||mode==='bt'||address)
 function rememberRoom(){
@@ -2240,11 +2333,6 @@ async function processArchive(form,values){
    form.elements.pass.focus();form.elements.pass.select()
  }finally{submit.disabled=false;submit.textContent=caption;form.removeAttribute('aria-busy')}
 }
-function archiveUpload(){
- return '<section class="panel archive-upload"><div>'+subhead('folder',t('Перенос партии','Transfer a game'))+
- '<p>'+t('Скачайте партию по стрелке на её карточке и загрузите файл на другом устройстве.','Use the download arrow on a game, then load the file on another device.')+'</p></div>'+
- cmd('loadArchive',t('Загрузить партию','Load save'),'upload')+'</section>'
-}
 $('#archive-file').addEventListener('change',e=>{
  const file=e.target.files[0];e.target.value=''
  if(!file)return
@@ -2261,7 +2349,7 @@ function saveCard(s,group){
   short('drop:'+s.uid,t('Удалить','Delete')+' · '+saveNumber(s),'trash','danger')+'</div></article>'
 }
 function savedGroups(){
- if(!saves.length)return '<section class="panel empty stack center">'+badge('folder')+'<h2>'+t('Пока нет сохранённых партий','No saved games yet')+'</h2><p>'+t('Партия сохраняется на устройстве ведущего после каждого хода.','Each turn is saved on the host’s device.')+'</p>'+cmd('home',t('Выбрать игру','Choose game'),'library','primary')+'</section>'
+ if(!saves.length)return '<section class="panel section-empty">'+icon('folder')+'<h2>'+t('Пока нет сохранённых партий','No saved games yet')+'</h2><p>'+t('После каждого хода партия сохраняется на устройстве ведущего. Здесь также можно загрузить партию с другого устройства.','Games are saved on the host’s device after each turn. You can also load a save from another device.')+'</p>'+cmd('home',t('Выбрать игру','Choose game'),'library','primary')+'</section>'
  const active=hostedGames()
  const groups={unfinished:[],active:[],copies:[],finished:[]}
  for(const s of saves)groups[saveGroup(s,active)].push(s)
@@ -2274,13 +2362,14 @@ function savedGroups(){
  }).join('')
 }
 function saved(){
- return '<div id="saved-games">'+savedGroups()+'</div>'+archiveUpload()
+ return '<div id="saved-games">'+savedGroups()+'</div>'
 }
 function updateSavedGames(){
  const list=$('#saved-games')
  if(!list)return
  const focus=list.contains(document.activeElement)&&document.activeElement.dataset.go
  list.innerHTML=savedGroups()
+ filterSection()
  if(focus)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.go===focus)?.focus({preventScroll:true})
 }
 function townSource(){
@@ -3105,7 +3194,7 @@ function pageBody(){
    case 'home':return home()
    case 'features':return features.page()
     case 'catalog':return '<div id="catalog-body">'+catalog.render()+'</div>'
-    case 'evenings':return '<div id="evening-body">'+evenings.render()+'</div>'
+    case 'evenings':return '<div id="evening-body">'+evenings.render(sectionQuery)+'</div>'
     case 'gather':return gathering.setup({...meeting,nearHelp,selection:modePicker('transport'),connection:meeting.mode==='local'?'':connectionFields(meeting.mode),groups:evenings.groups(),avatar:avatarPicker()})
     case 'configure':return configure()
     case 'group':return groupForm()
@@ -3133,8 +3222,7 @@ function pageBody(){
    case 'waiting':return waitPage()
    case 'tools':return tools()
    case 'play':return play()
-   case 'help':return (!room&&!snapshot&&!host?cmd('tour',t('Как начать','Quick start'),'book','primary','aria-haspopup="dialog"'):'')+
-     '<h2>'+t('Справка','Reference')+'</h2>'+help()
+   case 'help':return '<h2>'+t('Справка','Reference')+'</h2>'+help()
    case 'gate':return gatePanel()
    case 'menu':return pauseMenu()
 
@@ -3354,7 +3442,15 @@ function paint(){
  if(page==='cast'){castDialog();syncDisconnectChoice();return}
  $('#seats')?.close()
  if(page==='exit')return renderExit(current)
- root.innerHTML=top()+'<main class="shell '+(['home','features','studio','forge','catalog','evenings','lobby'].includes(page)?'':page==='play'?'play':page==='routeEdit'?'route-edit-shell':'thin')+'">'+content()+'</main>'
+ if(current!==page)sectionQuery=''
+ root.toggleAttribute('data-section',railPages.has(page))
+ root.removeAttribute('data-filtering')
+ root.innerHTML=top()+'<main class="shell '+(['home','features','studio','forge','catalog','evenings','lobby'].includes(page)?'':page==='play'?'play':page==='routeEdit'?'route-edit-shell':'thin')+'">'+content()+sectionFeedback()+'</main>'
+ if(sectionQuery&&page!=='evenings')filterSection()
+ if(current===page&&focus?.id==='section-search'){
+   $('#section-search')?.focus({preventScroll:true})
+   $('#section-search')?.setSelectionRange(start,end)
+ }
  syncRail(current)
  if(page!=='home'&&page!=='play'){
    const header=root.querySelector(':scope > .bar')

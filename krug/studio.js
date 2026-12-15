@@ -113,21 +113,21 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     return entry(stKey('example:'+key),mark,game.title,game.description,nodeCount(game.nodes.length))
    }).join('')
  }
+ function gallerySearch(){
+  const prompt=t('Поиск во вкладке','Search this tab')
+  return '<label class="section-find">'+icon('search')+'<input id="st-find" type="search" autocomplete="off" maxlength="80" aria-controls="st-entries" aria-label="'+prompt+'" placeholder="'+prompt+'" value="'+esc(findText)+'"></label>'
+ }
  const gallery=()=>{
   const {saved,boardDraft,count}=studioProjects(drafts)
   if(!shelf)shelf=count?'mine':'templates'
   const shelves={mine:t('Мои игры','My games'),templates:t('Шаблоны','Templates'),examples:t('Примеры','Examples')}
   const tabs=Object.entries(shelves).map(([key,label])=>button('shelf:'+key,label,'','quiet st-switch',
    'aria-pressed="'+(shelf===key)+'" aria-controls="st-entries"')).join('')
-  const prompt=t('Поиск по названию','Search by title')
-  const search=shelf==='examples'||shelf==='mine'&&count>5?
-   '<label class="st-find">'+icon('search')+'<input id="st-find" type="search" autocomplete="off" maxlength="80" aria-label="'+prompt+'" placeholder="'+prompt+'" value="'+esc(findText)+'"></label>':''
-  if(!search)findText=''
   const entries=shelf==='mine'?projectRows(saved,boardDraft):shelf==='templates'?templateRows():exampleRows()
   const step=(attr,i,title,text)=>'<button type="button" class="st-path" '+attr+'>'+icon(i)+'<span class="st-copy"><b>'+title+'</b>'+hint(text)+'</span>'+icon('arrow')+'</button>'
   const build=t('Создать игру','Create game')
   return '<div class="st-gallery">'+
-   '<section class="st-start"><div class="st-guide"><h1>'+t('Пошаговый мастер','Guided setup')+'</h1>'+
+   '<section class="st-start"><div class="st-guide"><h2>'+t('Пошаговый мастер','Guided setup')+'</h2>'+
     '<p>'+t('Выберите формат и задайте правила. Мастер соберёт схему для пробной партии.','Choose a format and set the rules. The wizard builds a game you can edit and playtest right away.')+'</p>'+
     '<div class="st-call">'+button(workshop?'wizard':'new:blank',build,'plus','primary',workshop?'aria-haspopup="dialog"':'')+'</div></div>'+
    '<div class="st-paths">'+
@@ -135,20 +135,15 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     step('data-go="routeNew"','grid',t('Поле по фото','Board from a photo'),t('Загрузите поле и отметьте маршрут','Upload a board and trace the route'))+
     step('data-go="editor"','moon',t('Своя Мафия','Custom Mafia'),t('Настройте роли и голосование','Set up roles and voting'))+
    '</div></section>'+
-   '<section class="st-browser"><div class="st-shelf-bar"><nav aria-label="'+t('Разделы конструктора','Builder sections')+'">'+tabs+'</nav>'+search+'</div>'+
+   '<section class="st-browser"><div class="st-shelf-bar"><nav aria-label="'+t('Разделы конструктора','Builder sections')+'">'+tabs+'</nav></div>'+
     (shelf==='examples'?'<p class="st-caption">'+t('Откройте копию игры и изучите её схему. Правила можно менять в узле «Настольная игра».','Open a copy to explore the graph. Use the Table game node to change the rules.')+'</p>':'')+
     '<div id="st-entries" role="group" aria-label="'+shelves[shelf]+'">'+entries+'</div>'+
-    '<p class="st-nothing" role="status">'+
-    (entries?t('Ничего не найдено. Измените запрос.','No matches. Try a different search.'):t('Здесь появятся ваши черновики и игры из библиотеки, которые можно редактировать.','Your drafts and editable games from the library will appear here.'))+
-    '</p></section></div>'
+    '<div class="panel section-empty st-nothing" role="status">'+
+    (entries?icon('search')+'<h2>'+t('Ничего не найдено','No matches')+'</h2><p>'+t('Попробуйте другой запрос или выберите другую вкладку.','Try another search or switch tabs.')+'</p>'+
+     '<button type="button" class="btn" data-clear-section>'+t('Сбросить поиск','Clear search')+'</button>':
+     icon('folder')+'<h2>'+t('У вас пока нет проектов','No projects yet')+'</h2><p>'+t('Здесь появятся ваши черновики и игры из библиотеки, которые можно редактировать.','Your drafts and editable games from the library will appear here.')+'</p>')+
+    '</div></section></div>'
  }
- root.addEventListener('keydown',e=>{
-   if(e.target.id==='st-find'&&e.key==='Escape'&&findText){
-    e.stopPropagation();e.preventDefault()
-    e.target.value=''
-    e.target.dispatchEvent(new Event('input',{bubbles:true}))
-   }
- })
  root.addEventListener('input',e=>{
    if(e.target.id!=='st-find')return
    findText=e.target.value
@@ -1121,6 +1116,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(k==='shelf'){
      if(v===shelf)return
      resetGallery();shelf=v
+     $('#st-find').value=''
      $('main').innerHTML=gallery()
      $('[data-studio="shelf:'+v+'"]').focus({preventScroll:true})
      return
@@ -1453,6 +1449,6 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    return false
  }
- return {gallery,projectCount:()=>studioProjects(drafts).count,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,restoreView,action,key,cancel,header,body,mount}
+ return {gallery,gallerySearch,projectCount:()=>studioProjects(drafts).count,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,restoreView,action,key,cancel,header,body,mount}
 }
 

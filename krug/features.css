@@ -8,7 +8,7 @@
  background:radial-gradient(ellipse at 87% 14%,#7851d7,transparent 58%),linear-gradient(112deg,#302179,#5632b1 65%,#5435b1)}
 .ft-hero:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(#ffffff45 1px,transparent 1.4px) center/18px 18px;mask-image:linear-gradient(90deg,transparent 18%,#000 85%)}
 .ft-lead{display:grid;justify-items:start;gap:1em;max-width:31em}
-.ft-lead h1{font-size:clamp(2.4em,4.35vw,4em);line-height:1.04;letter-spacing:-.034em}
+.ft-lead h2{font-weight:790;font-size:clamp(2.4em,4.35vw,4em);line-height:1.04;letter-spacing:-.034em}
 .ft-kicker,.ft-top strong,.ft-parts h2,.ft-device{display:flex;align-items:center;gap:.55em}
 .ft-kicker{color:#ffdc91;font-weight:690;text-wrap:balance}
 .ft-kicker .ico{width:1.3em;height:1.3em}
@@ -61,7 +61,7 @@
  .ft-hero{border-radius:20px;gap:1.1em;padding:clamp(14px,5cqi,26px)}
  .ft-hero:before{mask-image:linear-gradient(transparent 25%,#000)}
  .ft-lead{max-width:none;gap:.8em}
- .ft-lead h1{font-size:clamp(2em,8cqi,2.6em)}
+ .ft-lead h2{font-size:clamp(2em,8cqi,2.6em)}
  .ft-lead p{font-size:1em}
  .ft-lead .ft-actions,.ft-meet .ft-actions{grid-template-columns:repeat(2,minmax(0,1fr));display:grid;width:100%}
  .ft-parts section{row-gap:8px}

@@ -3,7 +3,7 @@
 // result, display names and optional public player IDs. Never persist snapshots in a second place.
 window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,again,title}){
  const key='evenings',limit=300
- let groupId='',tab='people',take=8,confirming=''
+ let groupId='',tab='people',take=8,confirming='',query=''
  const clean=(str,size)=>typeof str==='string'?str.trim().slice(0,size):''
  const namesOf=names=>[...new Set((Array.isArray(names)?names:[]).map(x=>clean(x,24)).filter(Boolean))].slice(0,12)
  const generatedId=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>n.toString(16).padStart(2,'0')).join('')
@@ -150,6 +150,7 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
      t('Для серий учитываем каждый завершённый раунд. Время указано без пауз.','Each finished round in a series counts as a game. Time excludes pauses.'))+'</small></section>'
  }
  function footer(label,hasResults){
+   if(query)return ''
    if(confirming){
      const del=confirming==='forget'
      return '<section class="panel ev-confirm" role="group" aria-labelledby="ev-question"><p id="ev-question">'+
@@ -162,22 +163,41 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
     (hasResults?button('clear',t('Очистить историю','Clear history'),'trash','danger'):'')+
     (label?button('forget',t('Удалить компанию','Remove group'),'users','danger'):'')+'</div>'
  }
+ const normalize=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ')
+ function setQuery(value){
+   const next=normalize(value)
+   if(query===next)return
+   query=next
+   take=8
+   confirming=''
+ }
  function current(){
    const db=data(),group=db.groups.find(g=>g.id===groupId)
    if(!group&&groupId){groupId='';confirming=''}
-   const results=group?db.results.filter(r=>r.group===group.id):db.results
+   const words=query.split(' ')
+   const results=db.results.filter(r=>{
+     if(group&&r.group!==group.id)return false
+     if(!query)return true
+     const text=normalize([title(r.game,r),r.name,...r.people.map(p=>p.name)].join(' '))
+     return words.every(word=>text.includes(word))
+   })
    return {s:summary(results),group,results,db}
  }
- function render(){
+ function render(value=query){
+   setQuery(value)
    const {s,group,results,db}=current()
    const metric=(label,value)=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>'
-   const filter='<div class="ev-filter ev-account">'+(db.groups.length?'<select id="ev-filter" aria-label="'+t('Компания','Group')+'"><option value="">'+t('Все компании','All groups')+'</option>'+
+   const filter=db.groups.length?'<div class="ev-filter"><select id="ev-filter" aria-label="'+t('Компания','Group')+'"><option value="">'+t('Все компании','All groups')+'</option>'+
     db.groups.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===groupId?' selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>'+
-    (group?button('start',t('Создать комнату','Create room'),'play','primary'):''):'')+'<button type="button" class="btn" aria-haspopup="dialog" data-go="passport">'+icon('crown')+t('Мой профиль','My profile')+'</button></div>'
+    (group?button('start',t('Создать комнату','Create room'),'play','primary'):'')+'</div>':''
    const lead=group?'<div class="ev-roster">'+icon('users')+'<span>'+group.names.map(bdi).join(' · ')+'</span></div>':''
    const cap=db.results.length>=limit?'<small>'+t('Здесь последние 300 завершённых партий.','Showing the last 300 completed games.')+'</small>':''
+   if(!results.length&&query)return '<div class="ev-page">'+filter+lead+
+    '<div class="panel section-empty" role="status" aria-live="polite">'+icon('search')+'<h2>'+t('Встречи не найдены','No meetings found')+'</h2><p>'+
+    t('Попробуйте другое название игры, имя игрока или название компании.','Try another game, player or group name.')+'</p>'+
+    '<button type="button" class="btn" data-clear-section>'+t('Сбросить поиск','Clear search')+'</button></div></div>'
    if(!results.length)return '<div class="ev-page">'+filter+lead+
-    '<div class="panel ev-empty">'+icon('clock')+'<h2>'+t('Пока нет завершённых партий','No completed games yet')+'</h2><p>'+
+    '<div class="panel ev-empty section-empty">'+icon('clock')+'<h2>'+t('Пока нет завершённых партий','No completed games yet')+'</h2><p>'+
      t('Здесь появится статистика встреч, которые вы проведёте. Ваши результаты и достижения за другими столами доступны в профиле.',
        'Stats for games you host will appear here. Your profile also shows results and achievements earned at other tables.')+'</p></div>'+
       (group?footer(group.name,false):'')+'</div>'
@@ -193,6 +213,10 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
    for(const item of body.querySelectorAll('.ev-meeting'))if(previous.has(item.dataset.entry))item.open=previous.get(item.dataset.entry)
    if(focus)body.querySelector(focus)?.focus({preventScroll:true})
  }
+ function search(value){
+   setQuery(value)
+   refresh()
+ }
  root.addEventListener('change',e=>{
    if(e.target.id!=='ev-filter')return
    groupId=e.target.value;take=8;confirming=''
@@ -200,6 +224,7 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
  })
  function click(button){
    const action=button.dataset.evening
+   if(query&&['clear','forget','confirm'].includes(action))return
    const {group,s,db}=current()
    let focus=''
    if(action==='start'&&group)return again(group)
@@ -227,5 +252,5 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
    refresh(focus)
  }
  const count=()=>new Set(data().results.map(r=>r.room)).size
- return {render,record,resolve,groups,saveGroup,click,count}
+ return {render,search,record,resolve,groups,saveGroup,click,count}
 }
