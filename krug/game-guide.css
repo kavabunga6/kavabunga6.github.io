@@ -20,21 +20,27 @@
     min-height:clamp(210px,58dvh,520px);
   }
 }
-.hero .btn.game-guide-button {
-  justify-self:start;
-  width:fit-content;
-  max-width:100%;
-  min-height:44px;
-  padding:9px 14px;
-  gap:8px;
-  color:#fff;
-  border-color:#ffffff75;
-  background:#FFFFFF1F;
-  line-height:1.2;
-  white-space:normal;
+/* The cover anchors the control even when the title wraps onto several lines. */
+.hero {
+  --guide-inset:clamp(12px,1rem,22px);
+  --guide-size:max(44px,var(--ui-control));
 }
-.hero .btn.game-guide-button:hover {background:#FFFFFF33;border-color:#fff}
-.hero .btn.game-guide-button:focus-visible {outline:3px solid #ffdb82;outline-offset:3px}
+.hero .btn.game-guide-button {
+  position:absolute;
+  inset-block-start:var(--guide-inset);
+  inset-inline-end:var(--guide-inset);
+  width:var(--guide-size);
+  height:var(--guide-size);
+  min-width:var(--guide-size);
+  min-height:var(--guide-size);
+  padding:0;
+  color:#362477;
+  background:#fff;
+  border:1px solid #30217042;
+  box-shadow:0 2px 8px #180c4840;
+}
+.hero .btn.game-guide-button:hover {background:#ffdf92;border-color:#fff}
+.hero .btn.game-guide-button:focus-visible {outline:3px solid #ffdb82;outline-offset:3px;box-shadow:0 0 0 7px #302170}
 #game-guide {
   padding:0;
   width:min(640px,calc(100% - 24px));
@@ -84,6 +90,5 @@
 #game-guide .rule-settings .fields > .stack {grid-template-rows:1fr auto;align-content:stretch}
 #game-guide .rule-settings .fields > .stack b {align-self:end}
 @media (max-width:380px) {
-  .hero .btn.game-guide-button {padding-inline:10px;font-size:.92rem}
   #game-guide .guide-body {gap:16px}
 }

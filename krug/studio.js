@@ -676,7 +676,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
  const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
- const games=()=>({rummy:t('Рамми · 10 контрактов','Contract Rummy'),backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча','Thousand'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
+ const games=()=>({rummy:'Rummy',backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча','Thousand'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
  const numericSelects=new Set(['stat','variable','amount','value','deckSize','firstLimit','rummyBuy','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','bidCap','redeal','golden','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
@@ -775,7 +775,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
       durak:t('Колода','Deck')+' · '+(n.deckSize??36)+' · '+t('На руку','Hand')+' · '+(n.handSize??6),
       marriage:t('Цель матча','Match target')+' · '+(n.matchPoints??7),
       thousand:t('До ','Play to ')+((n.target??1001)-1)+t(' очков',' points'),
-      rummy:t('10 контрактов · покупка +','10 contracts · buy +')+(n.rummyBuy??1),
+      rummy:t('10 раундов · покупка +','10 rounds · buy +')+(n.rummyBuy??1),
       poker:t('Карт на обмен','Draw limit')+' · '+(n.drawLimit??3),
       eights:t('Смена масти','Wild card')+' · '+(n.wild??'8'),
       ochko:t('Цель','Target')+' · '+(n.threshold??21),

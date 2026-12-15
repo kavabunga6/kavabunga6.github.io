@@ -23,7 +23,7 @@ const gameList=()=>({
   rpg:[t('Ролевая кампания','Roleplaying campaign'),t('Герои, броски и журнал мастера','Heroes, dice and GM log')],
   cards:[t('Свободный стол','Free table'),t('Свои правила и личные карты','Your own rules and private hands')]
 })
-const gameTitle=p=>p?.cover==='thousand'?thousandTitle(tr(p.title)):tr(p?.title)
+const gameTitle=p=>builtInTitle(p?.cover,tr(p?.title))
 const name=(g,p={})=>esc(gameTitle(p)||gameList()[g][0])
 function theme(){
  const d=prefs.theme==='dark'||(prefs.theme!=='light'&&system.matches)

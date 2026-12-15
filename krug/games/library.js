@@ -2,7 +2,11 @@
 // Only the rule options of the opening table may vary in a built-in match.
 // A remix may have its own scoring and branches after the same table.
 // Older built-in games used the format ID in both titles. Do not edit the saved graph.
-window.thousandTitle=title=>title==='Тысяча · 1001'?'Тысяча':title==='Thousand · 1001'?'Thousand':title
+window.builtInTitle=(cover,title)=>{
+ if(cover==='thousand')return title==='Тысяча · 1001'?'Тысяча':title==='Thousand · 1001'?'Thousand':title
+ if(cover==='rummy'&&(title==='Рамми · 10 контрактов'||title==='Contract Rummy'))return 'Rummy'
+ return title
+}
 window.standardMatch=(()=>{
  const warDescriptions=['Сравнивайте карты по старшинству. Шестёрка бьёт туза. При равенстве начинается спор.','Compare ranks. Six beats ace. A tie starts a war.']
  function signature(pack){
@@ -10,8 +14,8 @@ window.standardMatch=(()=>{
   for(const key of TableNode.optionKeys(first.rules))delete opening[key]
   delete opening.configurable
   const game={...pack,nodes:[opening,...rest]}
-  if(opening.rules==='thousand'&&game.title===opening.title){
-   game.title=opening.title=window.thousandTitle(game.title)
+  if(game.title===opening.title){
+   game.title=opening.title=window.builtInTitle(opening.rules,game.title)
   }
   if(opening.rules==='war'&&game.description===opening.text){
    const old=['Соберите все 36 карт. Шестёрка бьёт туза, при равенстве открывают ещё по карте.','Collect all 36 cards. Six beats ace. On a tie, turn up another card each.']
@@ -46,6 +50,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
    if(!legacy){
      options={...options,...window.TableNode?.standardOptions[key]}
      desc=({
+       rummy:t('Контракт — это задание на раунд. В первом соберите две тройки, например три семёрки и три дамы. За карты, оставшиеся в руке, начисляют штрафные очки. После 10 раундов побеждает игрок с наименьшим штрафом.','A contract is the goal for a round. Start with two sets of three, like three sevens and three queens. Cards left in your hand cost you points. The lowest total after 10 rounds wins.'),
        war:t('Сравнивайте карты по старшинству. Шестёрка бьёт туза. При равенстве начинается спор.','Compare ranks. Six beats ace. A tie starts a war.'),
        ochko:t('Наберите 21 без перебора. Против банкира два туза или пять фигур сразу дают победу. При равном счёте выигрывает банкир.','Aim for 21 without going over. Against the banker, two aces or five face cards win outright. The banker wins ties.'),
        eights:t('Сбросьте все карты, играя в масть или по достоинству. Восьмёрка меняет масть. При доборе по выбору можно взять карту вместо хода.','Shed your hand by matching suit or rank. An eight changes the suit. Optional drawing lets you draw instead of playing.'),
@@ -118,7 +123,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
   war:match('war',t('Пьяница','War'),t('Старшая карта забирает пару, но шестёрка бьёт туза. Через 60 раундов сравните колоды.','High card wins the pair, but six beats ace. Compare piles after 60 rounds.'),{limit:60}),
   ochko:match('ochko',t('Очко · 21','Twenty-one'),t('Наберите как можно ближе к 21 без перебора. Пара тузов на раздаче бьёт 21.','Get close to 21 without going over. Two opening aces beat 21.'),{threshold:21}),
   eights:match('eights',t('Восьмёрки','Crazy Eights'),t('Совместите масть или достоинство. Восьмёркой можно заказать масть.','Match the rank or suit. Play an eight to name the next suit.'),{wild:'8'}),
-  rummy:match('rummy',t('Рамми · 10 контрактов','Contract Rummy'),t('В каждом раунде новый контракт. Собирайте тройки карт одного достоинства и ряды одной масти. За оставшиеся в руке карты начисляют штрафные очки. После 10 раундов побеждает тот, у кого их меньше всего.','Each round brings a new contract. Collect sets of three cards of the same rank and runs in one suit. Cards left in your hand earn penalty points. The lowest total after 10 rounds wins.'),{rummyAce:'high',rummyJokers:'one',rummyBuy:1}),
+  rummy:match('rummy','Rummy',t('В каждом раунде новый контракт. Собирайте тройки карт одного достоинства и ряды одной масти. За оставшиеся в руке карты начисляют штрафные очки. После 10 раундов побеждает тот, у кого их меньше всего.','Each round brings a new contract. Collect sets of three cards of the same rank and runs in one suit. Cards left in your hand earn penalty points. The lowest total after 10 rounds wins.'),{rummyAce:'high',rummyJokers:'one',rummyBuy:1}),
   thousand:match('thousand',t('Тысяча','Thousand'),t('Выиграйте торги за прикуп, объявляйте марьяжи и берите взятки втроём.','Bid for the talon, declare marriages and win tricks at a table for three.'),{target:1001,bidStep:5,barrelDeals:3,bolts:3,writeOff:1,reset555:1,mustBeat:0,firstMeld:0,aceMeld:1},3),
   marriage:match('marriage',t('Марьяж · 66','Marriage · 66'),t('Берите взятки и объявляйте короля с дамой. Наберите 66 очков, чтобы выиграть раздачу.','Take tricks and declare a king and queen. Reach 66 points to win a deal.'),{matchPoints:7}),
   poker:match('poker',t('Пятикарточный покер','Five-card draw'),t('Соберите сильнейшую комбинацию за один обмен. Можно заменить до трёх карт. Игра без ставок.','Make the best hand in one draw. Exchange up to three cards. No betting.'),{drawLimit:3}),

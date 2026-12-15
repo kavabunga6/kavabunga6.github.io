@@ -93,7 +93,7 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
      if(!rooms.has(r.room))rooms.set(r.room,{name:r.name,id:r.group,names:new Set(),at:r.at,rounds:[]})
      const meeting=rooms.get(r.room)
      meeting.rounds.push(r)
-     const label=r.title||title(r.game,{})
+     const label=title(r.game,r)
      const gameKey=JSON.stringify([r.game,label])
      if(!games.has(gameKey))games.set(gameKey,{name:label,count:0,ms:0,known:0,cover:r.cover})
      const game=games.get(gameKey)
@@ -125,7 +125,7 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
  const player=p=>bdi(p.name)+(p.bot?t(' (бот)',' (bot)'):'')
  const thumbnail=cover=>'<div class="ev-picture" aria-hidden="true">'+window.art(cover)+'</div>'
  function row(r){
-   const label=r.title||title(r.game,{})
+   const label=title(r.game,r)
    const result=r.result==='win'?'<span class="ev-win"><span class="ev-read">'+t('Победили ','Winners ' )+'</span>'+icon('crown')+r.won.map(i=>player(r.people[i])).join(', ')+'</span>':
      r.result==='draw'?t('Ничья','Draw'):r.result==='bust'?t('Все перебрали','Everyone went over'):t('Завершено','Completed')
    return '<div class="ev-round">'+thumbnail(r.cover)+'<div class="ev-round-info"><div class="ev-title"><strong>'+bdi(label)+'</strong><small>'+duration(r.duration)+'</small></div>'+

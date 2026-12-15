@@ -161,8 +161,9 @@ window.createPassport=function createPassport({t,esc,icon,read,store,prefs,show,
    button('history',t('Партии','Games'),'clock','','aria-pressed="'+!awards+'"')+'</div>'+
    (items.length?'<ul class="pp-feed">'+items.slice(0,take).map(x=>{
     const won=awards||x.result==='win'
-    return '<li><span class="pp-medal'+(won?' pp-gold':'')+'">'+icon(won?'crown':'dice')+'</span><div><bdi>'+esc(x.title)+'</bdi>'+
-       '<small>'+(awards?'<bdi>'+esc(x.gameTitle)+'</bdi>':label[x.result])+' · '+date(x.at)+'</small></div></li>'
+    const game=builtInTitle(x.gameId,awards?x.gameTitle:x.title)
+    return '<li><span class="pp-medal'+(won?' pp-gold':'')+'">'+icon(won?'crown':'dice')+'</span><div><bdi>'+esc(awards?x.title:game)+'</bdi>'+
+       '<small>'+(awards?'<bdi>'+esc(game)+'</bdi>':label[x.result])+' · '+date(x.at)+'</small></div></li>'
    }).join('')+'</ul>'+(items.length>take?button('more',t('Показать ещё','Show more'),'plus'):''):
    '<div class="pp-empty"><b>'+(awards?t('Пока нет достижений','No achievements yet'):t('Пока нет завершённых партий','No completed games yet'))+
     '</b><small>'+(awards?t('В играх с достижениями награды открываются за победу или переход к определённому шагу.','In games with achievements, win or reach a particular step to unlock one.'):

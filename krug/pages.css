@@ -34,8 +34,11 @@
 }
 #app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .art,
 #catalog-body .cat-picture .art{filter:saturate(.8)}
-#app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .game-guide-button{
- width:var(--ui-control);height:var(--ui-control);min-height:44px;min-width:44px;padding:0;flex:none
+#app .hero:has(.game-guide-button)>.stack{
+ max-width:calc(100% - var(--guide-size) - var(--guide-inset))
+}
+#app .hero.mini:has(.game-guide-button)>.stack{
+ min-height:calc(var(--guide-size) + 2 * var(--guide-inset));align-content:center
 }
 #app:is([data-page=join],[data-page=gather],[data-page=tools],[data-page=configure],[data-page=config],
  [data-page=group],[data-page=addPerson],[data-page=archive],[data-page=roomAuth],[data-page=renameSave]) .shell
@@ -63,9 +66,10 @@
 #app[data-page=config]>.shell{align-items:start}
 #app[data-page=config] .hero{min-height:0}
 #app[data-page=config] .hero>.stack{gap:.65rem}
-#app .hero .guide-title{display:flex;gap:.8rem;align-items:center;min-width:0;max-width:100%}
-#app .hero .guide-title h2{min-width:0;margin:0;overflow-wrap:anywhere}
-#app .hero .guide-title .ico{width:1.28rem;height:1.28rem}
+#app[data-page=config] .hero .art{mask-image:linear-gradient(90deg,transparent 0%,#0002 40%,#000 82%)}
+#app .hero .guide-title{min-width:0;max-width:100%}
+#app .hero .guide-title h2{max-width:100%;margin:0;overflow-wrap:anywhere}
+#app .hero .guide-title .ico{width:1.4rem;height:1.4rem}
 #app:is([data-page=configure],[data-page=config]) .rule-settings .fields{column-gap:var(--ui-gap);row-gap:var(--page-step)}
 #app[data-page=config] .sample-controls{gap:var(--page-step);align-items:stretch}
 #app[data-page=config] .sample-controls .btn{min-height:var(--ui-control);border-color:transparent;background:var(--soft)}
@@ -88,7 +92,20 @@
  #app[data-page=configure]>.shell>#setup{padding-inline:10px}
  #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero>.stack{width:82%;padding:14px}
  #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero .art{mask-image:linear-gradient(90deg,transparent 0%,#0002 38%,#000 85%)}
- #app .hero .guide-title{gap:.55rem}
+ #app .hero{--guide-inset:12px}
+ #app[data-page=config] .hero .art{mask-image:linear-gradient(90deg,transparent 0%,#0002 54%,#000 94%)}
+}
+@media(max-width:384px){
+ /* Reserve just the first row for the counter and book on narrow phones. */
+ #app[data-page=config] .hero:has(.game-guide-button)>.stack{
+  width:100%;max-width:none;grid-template-rows:var(--guide-size) auto;padding-top:var(--guide-inset)
+ }
+ #app[data-page=config] .hero .hero-count{align-self:center}
+ #app[data-page=config] .hero .art{
+  height:calc(var(--guide-size) + 4.5rem);min-height:0;
+  mask-image:linear-gradient(90deg,transparent,#000 86%),linear-gradient(0deg,transparent,#0002 40%,#000 76%);
+  mask-composite:intersect
+ }
 }
 #app[data-page=saves]>.shell:not(:has(.save-entry+.save-entry)){grid-template-columns:minmax(0,1fr)}
 #app[data-page=saves]>.shell:has(.save-entry+.save-entry){grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))}

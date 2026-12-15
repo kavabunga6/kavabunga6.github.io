@@ -205,7 +205,7 @@ window.GameGuide=(()=>{
    return steps
  }
  function overview(info,t){
-   if(info.table==='rummy'&&!info.description)return t('В каждом раунде соберите новый контракт и первым сбросьте последнюю карту. За карты на руках начисляют штраф. За десять раундов постарайтесь набрать меньше всех очков.','Complete a new contract each round and race to discard your last card. Cards left in hand cost you points. The lowest total after ten rounds wins.')
+   if(info.table==='rummy'&&!info.description)return t('Контракт — это задание на раунд. Соберите нужные комбинации и избавьтесь от оставшихся карт. После 10 раундов побеждает игрок с наименьшим штрафом.','A contract is the goal for a round. Lay down the required groups and get rid of your remaining cards. The lowest penalty total after 10 rounds wins.')
    if(info.party==='relay')return t('Объясняйте слова своей команде. Победит команда, которая первой наберёт выбранную сумму очков.','Give clues to your teammates. The first team to reach the chosen score wins.')
    if(info.party==='improv')return info.finish?
      t('Объясняйте задания своей команде. За верные ответы фишка движется вперёд. Побеждает команда, которая первой доберётся до клетки ','Give clues to your team. Correct guesses move your piece. Race to space ')+info.finish+'.':
