@@ -9,7 +9,7 @@
   const pick=a=>a[Math.floor(Math.random()*a.length)]
   const custom=(pack,k)=>pack.roles?.[k]
   function validate(p){
-    return !!p&&p.game==='town'&&typeof p.title==='string'&&p.title.trim().length>0&&p.title.length<60&&
+    return !!p&&p.game==='town'&&(p.tutorial===undefined||window.validTutorial(p.tutorial))&&typeof p.title==='string'&&p.title.trim().length>0&&p.title.length<60&&
       (!p.intro||typeof p.intro==='string'&&p.intro.length<=300)&&
       (!p.roles||typeof p.roles==='object'&&Object.entries(p.roles).every(([k,s])=>Object.hasOwn(roles,k)&&typeof s==='string'&&s.trim().length>0&&s.length<40))&&
       (!p.tie||['skip','again'].includes(p.tie))&&(!p.reveal||['yes','no'].includes(p.reveal))&&
@@ -229,9 +229,12 @@
     const progress=t('Готовы','Ready')
     const ready=!v.done&&!talk?'<div class="tc-ready"><small>'+progress+' · '+v.total+' / '+v.live.length+'</small><progress aria-label="'+progress+'" value="'+v.total+'" max="'+v.live.length+'"></progress></div>':''
     const art=window.art?.('town')||''
+    const choose=target=>data({type:'choose',target})
+    const verb=night?t('Выбрать','Choose'):t('Голосовать против','Vote against')
     const table=!v.done&&u.table?.({
       turn:null,compact:true,
-      // Votes, allies, investigator results and living roles stay off the public table.
+      // Only this viewer's legal actions. Never mark votes, allies or living roles.
+      seatChoice:id=>v.options.includes(id)?{action:choose(id),verb}:null,
       seats:players.map(({id})=>({id,badge:!v.live.includes(id),detail:v.live.includes(id)?'':'<span class="tc-out">'+(v.publicReveal&&v.revealed[id]?title(v.revealed[id]):t('Вне игры','Out'))+'</span>'})),
       meta:count,
       center:'<div class="tc-dial '+(night?'night':'')+'"><div class="tc-emblem">'+art+'</div><b>'+icon(night?'moon':'sun')+round+'</b><h2>'+(night?t('Город спит','The town sleeps'):label)+'</h2>'+ready+'</div>'
@@ -277,8 +280,9 @@
       else if(v.options.length){
         if(v.alliedTargets?.length)html+='<p>'+t('Выбор сообщников · ','Partners chose · ')+v.alliedTargets.map(who).join(', ')+'</p>'
         const prompt=night?({doctor:mafia?t('Кого вылечите этой ночью?','Who will you heal tonight?'):t('Кого защитите до утра?','Who will you protect tonight?'),scout:t('Кого проверите этой ночью?','Who will you investigate tonight?'),shadow:t('Кого выберете этой ночью?','Who will you target tonight?')})[v.role]:t('Против кого голосуете?','Who do you vote out?')
-        html+='<div class="stack tc-action"><h3>'+prompt+'</h3><div class="pick-grid">'+v.options.map(i=>'<button class="btn" '+data({type:'choose',target:i})+'>'+marker(i)+'<span>'+who(i)+(i===id?t(' · вы',' · you'):'')+'</span>'+icon('arrow')+'</button>').join('')+'</div></div>'
-      }else html+='<p class="tc-wait">'+icon(alive?'check':'users')+(alive?(night?t('Вы сделали ход. Ждём остальных.','You’ve played. Waiting for the others.'):t('Ваш голос учтён. Ждём остальных.','Your vote is in. Waiting for the others.')):t('Вы выбыли и наблюдаете за игрой.','You’re out. You can still watch the game.'))+'</p>'
+        const hint=table?'<small>'+t('Нажмите на имя в списке или за столом. Изменить выбор нельзя.','Choose a name here or at the table. Your choice is final.')+'</small>':''
+        html+='<div class="stack tc-action"><h3>'+prompt+'</h3><div class="pick-grid">'+v.options.map(i=>'<button class="btn" '+choose(i)+'>'+marker(i)+'<span>'+who(i)+(i===id?t(' · вы',' · you'):'')+'</span>'+icon('arrow')+'</button>').join('')+'</div>'+hint+'</div>'
+      }else html+='<p class="tc-wait" role="status">'+icon(alive?'check':'users')+(alive?(night?t('Вы сделали ход. Ждём остальных.','You’ve played. Waiting for the others.'):t('Ваш голос учтён. Ждём остальных.','Your vote is in. Waiting for the others.')):t('Вы выбыли и наблюдаете за игрой.','You’re out. You can still watch the game.'))+'</p>'
       if(!table)html+=ready
     }
     if(!table)html+='<div class="tc-roster">'+players.map(p=>'<span class="tag '+(v.live.includes(p.id)?'':'out')+'">'+marker(p.id)+'<span>'+who(p.id)+((v.done||v.publicReveal&&!v.live.includes(p.id))&&v.revealed[p.id]?' · '+title(v.revealed[p.id]):'')+'</span></span>').join('')+'</div>'

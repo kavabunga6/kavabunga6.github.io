@@ -1,6 +1,13 @@
 'use strict'
+// Both game settings panels use the same entry point and step counter.
+window.editorTutorialButton=function(attr,steps,t,icon){
+ const count=Array.isArray(steps)?steps.length:0
+ return '<button type="button" class="btn editor-tutorial" '+attr+' aria-haspopup="dialog">'+icon('book')+
+   '<span class="editor-tutorial-copy"><span>'+t('Обучение','Tutorial')+'</span><span class="editor-tutorial-steps">'+
+   t('Шаги','Steps')+' <b data-tutorial-count>'+count+'</b> / 6</span></span>'+icon('arrow')+'</button>'
+}
 // A local draft is separate from both the library and any active campaign.
-window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions}){
+window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions,editTutorial}){
  const $=q=>root.querySelector(q),button=(k,label,i='',cls='',extra='')=>'<button type="button" class="btn '+cls+'" data-studio="'+esc(k)+'" '+extra+'>'+(i?icon(i):'')+esc(label)+'</button>'
  const tool=(k,label,i,disabled=false)=>button(k,'',i,'st-tool','aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(disabled?' disabled':''))
  const row=html=>'<div class="st-row">'+html+'</div>', hint=s=>'<small>'+esc(s)+'</small>'
@@ -578,6 +585,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   let form=''
   if(game)form=group(t('Об игре','About the game'),t('Эту информацию увидят перед началом партии.','Shown before starting a game.'),
     field('title',t('Название игры','Game title'),64)+field('description',t('Описание и цель','Description and goal'),500)+
+    window.editorTutorialButton('data-studio="tutorial"',p.tutorial,t,icon)+
     field('start',t('Начальный узел','Start node'),destinations())+
     field('minPlayers',t('Минимум игроков','Minimum players'),[1,12],1)+
     (source?button('copy',t('Сохранить как новую игру','Save as a new game'),'duplicate'):''))+
@@ -1109,6 +1117,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   p.nodes.push(n);sel=id;toolbox='';link=null;changed(true,true)
  }
  function action(code){
+   if(document.querySelector('#tutorial-editor[open]'))return
    const [k,v,j]=code.split(':'),i=Number(v)
    if(k==='shelf'){
      if(v===shelf)return
@@ -1148,6 +1157,15 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(k.startsWith('dk'))return deckAction(k,i,v)
    if(k==='undo')return restore(history,future)
    if(k==='redo')return restore(future,history)
+   if(k==='tutorial')return editTutorial(p,steps=>{
+     if(samePack(steps,p.tutorial))return
+     before()
+     if(steps)p.tutorial=steps
+     else delete p.tutorial
+     // Keep the dialog opener mounted for focus restoration.
+     $('[data-studio=tutorial] [data-tutorial-count]').textContent=steps?.length??0
+     write();check()
+   })
    if(k==='issues')return check(true)
    if(k==='test'||k==='publish'||k==='copy'||k==='run'||k==='invite'){
     if(!check())return check(true)
@@ -1429,6 +1447,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  window.addEventListener('pointerup',endDrag)
  window.addEventListener('pointercancel',endDrag)
  function key(e){
+   if(e.defaultPrevented||e.target.closest?.('#tutorial-editor')||document.querySelector('#tutorial-editor[open]'))return false
    if(e.target.matches('input,textarea,select')||!(e.ctrlKey||e.metaKey))return false
    if(['KeyZ','KeyY'].includes(e.code)){
     e.preventDefault();action(e.shiftKey||e.code==='KeyY'?'redo':'undo');return true

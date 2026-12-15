@@ -56,7 +56,7 @@ window.LessonPractice=(()=>{
        points.map(([x,y],i)=>'<span class="lp-tile" style="left:'+x+'%;top:'+y+'%">'+text(values[i])+
         (at===i?'<span class="lp-pawn">'+PlaySurface.avatar({avatar:1})+'</span>':'')+'</span>').join('')+'</div>'
    }
-   function board(scene,values){
+   function board(scene,values,choices){
      const files='abcdefgh'
      const points=scene.before.concat(scene.after).map(v=>[files.indexOf(v[1]),+v[2]])
      const range=(i,min,max)=>{
@@ -69,32 +69,65 @@ window.LessonPractice=(()=>{
      let html=''
      for(let j=y+h-1;j>=y;j--)for(let i=x;i<x+w;i++){
        const coord=files[i]+j,token=values.find(v=>v.slice(1)===coord)
-       html+='<div class="lp-cell'+((i+j)%2?' playable':'')+'">'+
+       // The first checker makes the illustrated move. Reuse the same replies
+       // for a move on the board and its equivalent button below the board.
+       const source=choices&&coord===scene.before[0].slice(1)
+       const answer=choices?.findIndex(c=>coord===(c.correct?scene.after[0].slice(1):c.square))??-1
+       const interactive=source||answer>=0
+       let attrs=''
+       if(interactive){
+         const white=token?.[0]==='w'
+         const label=white?t('Белая шашка','White checker'):token?t('Чёрная шашка','Black checker'):
+           choices[answer].correct?t('Сюда','Destination'):t('Свободная клетка','Empty square')
+         attrs=' type="button" data-square="'+coord+'" aria-label="'+coord+' '+label+'"'+
+           (source?' data-source aria-pressed="false"':' data-option="'+answer+'"'+(white?'':' data-landing disabled')+
+            (choices[answer].correct?' data-target':''))
+       }
+       const tag=interactive?'button':'div'
+       html+='<'+tag+attrs+' class="lp-cell'+((i+j)%2?' playable':'')+'">'+
         (i===x?'<small>'+j+'</small>':'')+(j===y?'<small data-file>'+files[i]+'</small>':'')+
         (token?'<span class="lp-checker '+(token[0].toLowerCase()==='w'?'white':'black')+'" data-piece="'+coord+'">'+
-         (token[0]===token[0].toUpperCase()?icon('crown'):'')+'</span>':'')+'</div>'
+         (token[0]===token[0].toUpperCase()?icon('crown'):'')+'</span>':'')+'</'+tag+'>'
      }
      return '<div class="lp-board" style="--columns:'+w+';--rows:'+h+'">'+html+'</div>'
    }
-   function frame(scene,done){
+   function frame(scene,done,choices){
      const values=done?scene.after:scene.before
      const art=scene.type==='route'?route(values,done?scene.to:scene.from,scene.points):
-       scene.type==='draughts'?board(scene,values):strip(scene.type,values)
+       scene.type==='draughts'?board(scene,values,choices):strip(scene.type,values)
      return '<div class="lp-frame" aria-hidden="'+done+'">'+art+'</div>'
    }
-   function render(page,index){
-     const {question,choices,scene}=page.exercise
+   function answerButtons(choices,cards=false){
      const labels=choices.map(c=>c.label)
-     const cards=choices.every(c=>c.card)
-     const inHand=cards&&scene.before.length===choices.length&&choices.every((c,i)=>c.card===scene.before[i])
      const columns=cards?choices.length:choices.length===4?2:choices.length
      const longest=Math.max(...labels.map(s=>s.length))
      const long=!cards&&(columns===3&&longest>11||longest>18)
      const options=choices.map((choice,j)=>'<button type="button" class="btn lp-choice" aria-pressed="false" data-option="'+j+'"'+
        (cards?' data-piece="'+choice.card+'" aria-label="'+esc(choice.label)+'">'+card(choice.card):'>'+esc(choice.label))+'</button>').join('')
-     const controls='<div class="lp-options'+(cards?' with-cards':long?' with-text':'')+'" style="--columns:'+columns+'">'+options+'</div>'
+     return '<div class="lp-options'+(cards?' with-cards':long?' with-text':'')+'" style="--columns:'+columns+'">'+options+'</div>'
+   }
+   function quiz(page,index){
+     const {question,answers,explanation}=page.quiz
+     const controls=answerButtons(answers.map(label=>({label})))
+     const hint=page.tip||t('Выберите один ответ.','Choose one answer.')
+     const feedback=[
+       ['info','',hint],
+       ['close',t('Пока неверно.','Not quite.'),explanation],
+       ['check',t('Верно!','Correct!'),explanation]
+     ].map(([mark,heading,body],i)=>'<div class="lesson-tip" aria-hidden="'+!!i+'">'+icon(mark)+'<div>'+
+       (heading?'<strong>'+heading+'</strong>':'')+GameGuide.paragraphs(body,esc,110)+'</div></div>').join('')
+     return '<div class="lp-exercise" role="group" aria-labelledby="lp-question-'+index+'" data-task="'+index+'" data-state="ready" data-kind="quiz">'+
+       '<strong class="lp-question" id="lp-question-'+index+'">'+esc(question)+'</strong>'+controls+
+       '<div class="lp-feedback" role="status" aria-atomic="true">'+feedback+'</div>'+
+       '<button type="button" class="btn lp-reset" disabled>'+icon('undo')+t('Попробовать ещё раз','Try again')+'</button></div>'
+   }
+   function render(page,index){
+     const {question,choices,scene}=page.exercise
+     const cards=choices.every(c=>c.card)
+     const inHand=cards&&scene.before.length===choices.length&&choices.every((c,i)=>c.card===scene.before[i])
+     const controls=answerButtons(choices,cards)
      const prompt='<strong class="lp-question" id="lp-question-'+index+'">'+esc(question)+'</strong>'
-     const start=inHand?'<div class="lp-frame" aria-hidden="false">'+controls+'</div>':frame(scene,false)
+     const start=inHand?'<div class="lp-frame" aria-hidden="false">'+controls+'</div>':frame(scene,false,choices)
      const feedback=[page.tip,...choices.map(c=>c.reply)].map((s,i)=>{
        const mark=!i?page.icon:choices[i-1].correct?'check':'close'
        return '<div class="lesson-tip" aria-hidden="'+!!i+'">'+icon(mark)+'<div>'+GameGuide.paragraphs(s,esc,110)+'</div></div>'
@@ -107,7 +140,7 @@ window.LessonPractice=(()=>{
        (inHand?'':prompt+controls)+
        '<div class="lp-feedback" role="status" aria-atomic="true">'+feedback+'</div></div>'
    }
-   return {render}
+   return {render,quiz}
  }
 
  // Motion shows the actual transition between positions and can be replayed.
@@ -175,35 +208,56 @@ window.LessonPractice=(()=>{
      })
    }
  }
+ // Scroll only the current step, keeping the start of the explanation in
+ // view when the whole activity is taller than a phone screen.
+ function reveal(first,last){
+   const section=first.closest('section')
+   const box=section.getBoundingClientRect(),top=first.getBoundingClientRect().top,bottom=last.getBoundingClientRect().bottom
+   if(bottom>box.bottom)section.scrollBy({top:Math.min(bottom-box.bottom+6,Math.max(0,top-box.top)),behavior:'instant'})
+ }
  function click(button,pages){
    const root=button.closest('.lp-exercise')
    if(!root)return
-   const reset=button.classList.contains('lp-again')
+   const source=root.querySelector('.lp-cell[data-source]')
+   const selecting=source===button
+   const reset=selecting||button.matches('.lp-again,.lp-reset')
    const index=reset?-1:Number(button.dataset.option)
-   const {choices,scene}=pages[Number(root.dataset.task)].exercise
-   const solved=!!choices[index]?.correct
+   const {exercise,quiz}=pages[Number(root.dataset.task)]
+   const solved=quiz?index===quiz.correct:!!exercise.choices[index]?.correct
    const state=reset?'ready':solved?'solved':'retry'
+   root.dataset.state=state
+   const again=root.querySelector('.lp-again,.lp-reset')
+   const options=root.querySelectorAll('.lp-choice')
+   const previous=root.querySelector('.lp-choice[aria-pressed=true]')
+   options.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
+   if(!quiz)root.querySelectorAll('.lp-caption strong,.lp-frame').forEach((el,i)=>el.setAttribute('aria-hidden',String(i%2!==Number(solved))))
+   const reply=quiz?(reset?0:solved?2:1):index+1
+   root.querySelectorAll('.lp-feedback .lesson-tip').forEach((el,i)=>el.setAttribute('aria-hidden',String(i!==reply)))
+   if(reset&&!selecting)(source||previous||options[0]).focus({preventScroll:!quiz})
+   again.disabled=reset
+   if(quiz){
+     const message=root.querySelector('.lp-feedback [aria-hidden=false]')
+     if(!reset){
+       if(!reduced())animate(message,[{opacity:.55,translate:'0 5px'},{opacity:1,translate:'0 0'}],240)
+       reveal(message,again)
+     }
+     return
+   }
    const stage=root.querySelector('.lp-stage'),[before,after]=stage.querySelectorAll('.lp-frame')
    for(const el of stage.getAnimations?.({subtree:true})||[])el.cancel()
    stage.querySelectorAll('.lp-ghost').forEach(el=>el.remove())
-   root.dataset.state=state
-   const again=root.querySelector('.lp-again')
-   const options=root.querySelectorAll('.lp-choice')
-   const previous=root.querySelector('[aria-pressed=true]')
-   options.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
-   root.querySelectorAll('.lp-caption strong,.lp-frame').forEach((el,i)=>el.setAttribute('aria-hidden',String(i%2!==Number(solved))))
-   root.querySelectorAll('.lp-feedback .lesson-tip').forEach((el,i)=>el.setAttribute('aria-hidden',String(i!==index+1)))
-   if(reset)(previous||options[0]).focus({preventScroll:true})
-   again.disabled=reset
+   if(source&&(reset||solved)){
+     const selected=selecting&&source.getAttribute('aria-pressed')!=='true'
+     source.setAttribute('aria-pressed',String(selected))
+     for(const cell of root.querySelectorAll('[data-landing]'))cell.disabled=!selected
+     if(selected&&source.matches(':focus-visible'))root.querySelector('[data-target]').focus({preventScroll:true})
+   }
    if(solved&&before.contains(button))again.focus({preventScroll:true})
    if(!reduced()&&typeof stage.animate==='function'){
-     if(solved)transition(stage,before,after,button,scene)
+     if(solved)transition(stage,before,after,button,exercise.scene)
      else if(!reset)animate(button,[{translate:'-3px'},{translate:'4px'},{translate:'-2px'},{translate:'0'}],320)
    }
-   // On very small screens keep both the illustrated move and its explanation in view.
-   const section=root.closest('section')
-   const box=section.getBoundingClientRect(),area=root.getBoundingClientRect()
-   if(!reset&&area.bottom>box.bottom) section.scrollBy({top:Math.min(area.bottom-box.bottom+6,Math.max(0,area.top-box.top)),behavior:'instant'})
+   if(!reset)reveal(root,root)
  }
  return {prepare,renderer,click}
 })()

@@ -79,7 +79,7 @@ button.dk-face:hover,button.dk-face:focus-visible {background:var(--card-bg);out
   padding:5px 5px 10px;justify-content:safe center;scroll-padding-inline:6px;max-width:100%;
 }
 .dk-hand .dk-face {scroll-snap-align:start}
-.fp-live .fp-body:has(.fp-hand),.fp-sheet details:has(.fp-hand) {container-type:inline-size}
+.fp-live .fp-body:has(.fp-hand),.fp-sheet details:has(.fp-hand,.dk-preview) {container-type:inline-size}
 #app .fp-play .fp-hand[data-fan] {
   --fit:calc((100cqw - 18px) / (1 + var(--fan-steps) * .93));
   --fan-w:max(5.25rem,calc(min(var(--fit),var(--fan-base)) * var(--cardScale,1)));
@@ -95,6 +95,27 @@ button.dk-face:hover,button.dk-face:focus-visible {background:var(--card-bg);out
 .dk-score {margin-inline-start:auto}
 .dk-turn .dk-prompt .dk-back {width:1.28rem}
 .dk-turn .dk-prompt {gap:.4rem}
+#app .fp-play .dk-market[data-fan] {flex-wrap:wrap;justify-content:center;gap:6px;padding:5px}
+#app .fp-play .dk-market[data-fan]>.dk-face {
+  margin:0;transform:none;
+  flex-basis:clamp(min(80px,100%),calc((100% - var(--fan-steps) * 6px) / (var(--fan-steps) + 1)),var(--fan-w))
+}
+.dk-rent {display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;color:var(--ink);font-size:.92rem;font-weight:600}
+.dk-rent b {background:#2e2653;color:#ffda8b;font-variant-numeric:tabular-nums;padding:.16rem .5rem;border-radius:.5rem}
+.dk-preview {display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem;margin-top:.65rem}
+.dk-preview .dk-face:not(:has(.dk-photo)) {
+  grid-template-columns:2em minmax(0,1fr) auto;grid-template-rows:auto;
+  min-height:0;padding:.6rem .75rem;gap:.45rem;font-size:.92rem;text-align:start;
+  border-radius:10px;box-shadow:none
+}
+.dk-preview .dk-content {display:flex;align-items:center;gap:.45rem}
+.dk-preview .dk-emblem {width:1.75rem;flex:none}
+.dk-preview .dk-value {font-size:1.05rem;font-variant-numeric:tabular-nums}
+@container(max-width:19rem){
+  .dk-preview .dk-face:not(:has(.dk-photo)) {grid-template-columns:2em minmax(0,1fr);row-gap:.1rem}
+  .dk-preview .dk-face:not(:has(.dk-photo)) small {grid-column:2}
+  .dk-preview .dk-emblem {display:none}
+}
 .dk-round .fp-body .fp-prose {line-height:1.4;font-size:1rem}
 @container(max-width:35rem){
  .dk-round .fp-focus :is(.tc-emblem,.fp-art) {display:none}

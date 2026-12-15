@@ -1,7 +1,7 @@
 'use strict'
 // A local, per-game introduction. Its content must be as public as the lobby
 // guide. In particular, never put a role or a card behind a tutorial step.
-window.createGameLesson=function({t,icon,esc,read,store,resume}){
+window.createGameLesson=function({t,icon,esc,read,store,resume,onOpen,onClose}){
  let active=null
  const seen=new Set()
  const enabled=()=>read('autoTutorial')!==false
@@ -11,11 +11,12 @@ window.createGameLesson=function({t,icon,esc,read,store,resume}){
      t('Разберите первые ходы на примерах. Повторить урок можно в правилах игры.','Learn the first moves with examples. Replay it from the rules at any time.')+
      '</small></span><input type="checkbox" role="switch" aria-label="'+title+'" data-auto-tutorial '+(enabled()?'checked':'')+'></label>'
  }
- function finish(remember=true){
+ function finish(remember=!active?.preview,restoreFocus=true){
    if(!active)return
    const {dialog,key,returnTo,preview}=active
    active=null
-   if(remember&&!preview){
+   // Skipping an automatic lesson dismisses it. A preview only counts on Done.
+   if(key&&remember){
      seen.add(key)
      const keys=read('lessons')
      store('lessons',[key,...(Array.isArray(keys)?keys:[]).filter(k=>typeof k==='string'&&k!==key)].slice(0,256))
@@ -23,20 +24,37 @@ window.createGameLesson=function({t,icon,esc,read,store,resume}){
    dialog.querySelector('.lesson-zoom[open]')?.close()
    dialog.close()
    dialog.remove()
-   if(remember){
+   if(restoreFocus){
      const target=returnTo?.isConnected?returnTo:document.querySelector('[data-go="gameGuide"]')
      target?.focus({preventScroll:true})
    }
+   onClose?.()
    if(!preview)resume()
+ }
+ function back(){
+   if(!active)return false
+   const zoom=active.dialog.querySelector('.lesson-zoom[open]')
+   if(zoom)zoom.close()
+   else active.previous()
+   return true
  }
  function open(context,returnTo){
    if(!context||active)return
    const {g,details,title,key,session,preview}=context
    const visuals=createLessonVisuals(context,t,esc,icon)
-   const pages=LessonContent.pages(g,details,t,context.plainTitle,read('prefs')?.autoMeld===true).slice(0,6)
+   const authored=Array.isArray(details.tutorial)&&GameGuide.validTutorial(details.tutorial)
+   const pages=authored?details.tutorial:LessonContent.pages(g,details,t,context.plainTitle,read('prefs')?.autoMeld===true).slice(0,6)
    if(!pages.length)return
-   LessonPractice.prepare(context,pages,t)
+   if(!authored)LessonPractice.prepare(context,pages,t)
    const tasks=LessonPractice.renderer(t,esc,icon)
+   function renderStep(p,i){
+     const visual=authored?visuals.video(p.example):visuals.visual(p,i)
+     const task=authored?p.quiz:p.exercise
+     const practice=task?visuals.turn+(authored?tasks.quiz(p,i):tasks.render(p,i)):authored?'':visuals.practice(p,i)
+     const tip=!task&&p.tip?'<div class="lesson-tip">'+icon(authored?'info':p.icon)+'<div>'+GameGuide.paragraphs(p.tip,esc,115)+'</div></div>':''
+     return '<section tabindex="0"><h2>'+esc(p.title)+'</h2>'+visual+
+       '<div class="lesson-copy">'+GameGuide.paragraphs(p.text,esc,115)+'</div>'+practice+tip+'</section>'
+   }
    let index=0
    const dialog=document.createElement('dialog')
    dialog.id='game-lesson'
@@ -48,10 +66,7 @@ window.createGameLesson=function({t,icon,esc,read,store,resume}){
      '<div class="lesson-body">'+
      '<div class="lesson-track"><b></b><div aria-hidden="true">'+pages.map(()=>'<i></i>').join('')+'</div></div>'+
      '<div class="lesson-stack" aria-live="polite" aria-atomic="true">'+
-      pages.map((p,i)=>'<section tabindex="0"><h2>'+esc(p.title)+'</h2>'+visuals.visual(p,i)+
-        '<div class="lesson-copy">'+GameGuide.paragraphs(p.text,esc,115)+'</div>'+
-        (p.exercise?tasks.render(p,i):visuals.practice(p,i)+
-         (p.tip?'<div class="lesson-tip">'+icon(p.icon)+'<div>'+GameGuide.paragraphs(p.tip,esc,115)+'</div></div>':''))+'</section>').join('')+
+      pages.map(renderStep).join('')+
      '</div></div><footer>'+button('skip',t('Пропустить','Skip'))+button('prev',icon('back')+t('Назад','Back'))+button('next','','primary')+'</footer>'
    const gameHeading=dialog.querySelector('#lesson-game')
    if(gameHeading.textContent.length>24){
@@ -77,7 +92,8 @@ window.createGameLesson=function({t,icon,esc,read,store,resume}){
    dialog.addEventListener('click',e=>{
      const target=e.target.closest('button')
      const action=target?.dataset.lesson
-     if(action==='skip'||action==='close'||action==='next'&&index===pages.length-1)finish()
+     if(action==='skip'||action==='close')finish()
+     else if(action==='next'&&index===pages.length-1)finish(true)
      else if(action==='next'||action==='prev')step(index+(action==='next'?1:-1))
      else if(target?.closest('.lp-exercise'))LessonPractice.click(target,pages)
      else visuals.click(dialog,target)
@@ -89,21 +105,22 @@ window.createGameLesson=function({t,icon,esc,read,store,resume}){
        step(index+(e.key==='ArrowRight'?1:-1))
      }
    })
-   dialog.addEventListener('cancel',e=>{if(e.target===dialog){e.preventDefault();finish()}})
+   dialog.addEventListener('cancel',e=>{if(e.target===dialog){e.preventDefault();back()}})
    dialog.addEventListener('close',()=>{if(active?.dialog===dialog)finish()})
-   active={dialog,key,returnTo,session,preview}
+   active={dialog,key,returnTo,session,preview,previous:()=>index>0?step(index-1):finish()}
    step(0)
    find('next').autofocus=true
    document.body.append(dialog)
    dialog.showModal()
+   onOpen?.()
  }
  function sync(context){
    if(active?.preview&&!context&&active.returnTo?.closest('dialog[open]'))return
-   if(active&&(!context||active.key!==context.key||active.session!==context.session))finish(false)
+   if(active&&(!context||active.key!==context.key||active.session!==context.session))finish(false,false)
    if(!context||active||!enabled()||seen.has(context.key))return
    const keys=read('lessons')
    if(Array.isArray(keys)&&keys.includes(context.key))return
    if(!document.querySelector('dialog[open]'))open(context)
  }
- return {open,finish,sync,setting,visible:()=>!!active}
+ return {open,finish,back,sync,setting,visible:()=>!!active}
 }

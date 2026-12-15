@@ -13,6 +13,7 @@ window.createLocalGames=function({t,esc,read,store,show,gen,passport,prefs,packK
  function validPack(p){
    try{
      if(!p||typeof p.game!=='string'||!Object.hasOwn(Games,p.game)||!Games[p.game]?.validate?.(p))return false
+     if(p.tutorial!==undefined&&!window.validTutorial(p.tutorial))return false
      const m=p.meta
      if(m!==undefined&&(!m||!publicId(m.id)||!publicId(m.authorId)||!authorName(m.author)||
       !Number.isSafeInteger(m.revision)||m.revision<1||Object.keys(m).length!==4))return false

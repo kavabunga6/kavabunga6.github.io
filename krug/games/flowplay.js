@@ -348,6 +348,7 @@
     const decks=v.decks?.map(d=>({...d,backPhoto:src(d.backPhoto),facePhoto:src(d.facePhoto)}))
     const deckById=id=>decks?.find(d=>d.id===id)
     const targetDeck=deckById(n.deck)
+    const market=u.example==='market'&&!!deckById('d1')&&!!deckById('d2')
     const gallery=()=>'<dialog id="dk-gallery" aria-labelledby="dk-picture-title">'+
       '<header><h2 id="dk-picture-title"></h2><button class="btn round" type="button" aria-label="'+t('Закрыть','Close')+'" data-dk-close>'+icon('close')+'</button></header>'+
       '<img alt=""><nav><button class="btn round" type="button" aria-label="'+t('Предыдущее фото','Previous photo')+'" data-dk-prev>'+icon('arrow')+'</button>'+
@@ -364,7 +365,9 @@
         const hand=available(playable)
         if(!hand.length)return playable?'<button class="btn" '+action('card',{index:-1})+'>'+t('Нет подходящих карт · пропустить','No matching cards · skip')+'</button>':'<small>'+t('В руке нет карт.','Your hand is empty.')+'</small>'
         const tag=playable?'button':'div'
-        return '<div class="fp-hand dk-hand">'+hand.map(c=>{
+        const preview=market&&!playable
+        const hint=preview?'<small>'+t('Только просмотр. Выбирайте карту в блоке «Ваш ход».','Preview only. Choose a card under “Your turn”.')+'</small>':''
+        return hint+'<div class="dk-hand '+(preview?'dk-preview':market?'fp-hand dk-market':'fp-hand')+'">'+hand.map(c=>{
           const deck=deckById(c.deck)
           const photo=src(c.photo)
           return '<'+tag+' class="fp-card '+DeckKit.faceClass(deck)+'" '+(playable?action('card',{index:c.index}):'')+'>'+DeckKit.front({...c,photo},deck,e)+'</'+tag+'>'
@@ -393,7 +396,10 @@
       const prompt=targetDeck?'<div class="dk-prompt">'+DeckKit.back(targetDeck)+'<strong>'+e(targetDeck.name)+'</strong></div>':''
       if(v.decks&&operation==='play'){
         const score='<b class="dk-score">'+stat(n.stat)+' · '+e(me.stats[n.stat])+'</b>'
-        return '<div class="dk-turn">'+progress()+prompt+score+zoom(true)+'</div>'+cards(true)
+        const fees=market&&n.deck==='d1'?v.hand.filter(c=>c.deck==='d2'):[]
+        const rent=fees.length?'<div class="dk-rent">'+t('Аренда','Stall fee')+
+          fees.map(c=>'<b>'+e(signed(c.value))+'</b>').join(t(' или ',' or '))+'</div>':''
+        return '<div class="dk-turn">'+progress()+prompt+score+zoom(true)+'</div>'+rent+cards(true)
       }
       return prompt+'<p>'+hint+'</p>'+zoom(true)+cards(true)
     }
@@ -513,7 +519,8 @@
     const table=!v.done&&!v.paused&&players.length>1&&(kind==='vote'||kind==='scene'||kind==='card')&&u.table?.({
       compact:true,turn:vote?null:active,
       backPhoto:decks?.length&&decks.every(d=>d.backPhoto===decks[0].backPhoto)?decks[0].backPhoto:null,
-      seats:v.seats.map(s=>({id:s.id,count:v.deck?s.hand:null,badge:!vote&&s.id===active,detail:!vote&&s.id===active?actionLabel:''})),
+      seats:v.seats.map(s=>({id:s.id,count:v.deck?s.hand:null,badge:market||!vote&&s.id===active,
+        detail:market?stat(0)+' · '+e(s.stats[0]):!vote&&s.id===active?actionLabel:''})),
       center:'<div class="fp-focus">'+(illustration?'<div class="tc-emblem">'+illustration+'</div>':picture(kind))+
         '<b>'+round+'</b><h2>'+e(n.title)+'</h2></div>'
     })

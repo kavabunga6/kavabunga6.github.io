@@ -1,5 +1,22 @@
 'use strict'
 window.Games=Object.create(null)
+// Tutorial steps are public. Only text, fixed lesson assets and a small
+// multiple-choice question are allowed in the part shared with other seats.
+window.validTutorial=function(steps){
+ const shape=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).every(k=>keys.includes(k))
+ const text=(s,n)=>typeof s==='string'&&s.length<=n&&!!s.trim()&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(s)
+ const examples=['durak','draughts','backgammon','thousand-pass','thousand-declare','thousand-trick']
+ function quiz(q){
+   if(!shape(q,['question','answers','correct','explanation'])||!text(q.question,140)||!text(q.explanation,200))return false
+   const a=q.answers
+   return Array.isArray(a)&&a.length>=2&&a.length<=4&&Array.from(a).every(s=>text(s,60))&&
+     new Set(a.map(s=>s.trim().toLowerCase())).size===a.length&&Number.isInteger(q.correct)&&q.correct>=0&&q.correct<a.length
+ }
+ return Array.isArray(steps)&&steps.length>0&&steps.length<=6&&Array.from(steps).every(s=>
+   shape(s,['title','text','tip','example','quiz'])&&text(s.title,64)&&text(s.text,500)&&
+   (s.tip===undefined||text(s.tip,180))&&(s.example===undefined||examples.includes(s.example))&&
+   (s.quiz===undefined||quiz(s.quiz)))
+}
 window.rollDice=function rollDice(expr){
   const m=/^(\d{1,2})?[dд](\d{1,3})([+-]\d{1,4})?$/i.exec(String(expr).replace(/\s/g,''))
   if(!m)return null
@@ -55,6 +72,7 @@ window.Table={
   usable(s){
     try{
       if(!(s&&s.version===1&&Games[s.game]&&s.players.length>=Games[s.game].min&&s.players.length<=Games[s.game].max&&s.players.every((p,i)=>p.id==='p'+i&&typeof p.name==='string')&&Number.isSafeInteger(s.rev)))return false
+      if(s.pack?.tutorial!==undefined&&!window.validTutorial(s.pack.tutorial))return false
       const owner=s.state.hostId??'p0'
       if(s.hostId!==undefined&&s.hostId!==owner||!s.players.some(p=>p.id===owner))return false
       return s.players.every(p=>!!this.snapshot(s,p.id).v)

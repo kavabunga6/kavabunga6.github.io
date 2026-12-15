@@ -1,7 +1,7 @@
 'use strict'
 // A board is stored in image-relative coordinates, independent of the current
 // zoom, screen orientation and device pixel ratio. Only the editor decodes scans.
-window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,inviteTest,editorActions,library=()=>read('packs',[])}){
+window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back,publish,preview,inviteTest,editorActions,editTutorial,library=()=>read('packs',[])}){
  const $=q=>root.querySelector(q)
  let p,index,sel,tab,insert,zoom,drag,dirty,written,recovered,pending,batch
  let undo=[],redo=[],observer,fileToken=0,draftTimer,processing,sourceKey
@@ -150,6 +150,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    return (draft?.game==='route'&&Array.isArray(draft.board?.points)?
      '<div class="re-note">'+small(t('Есть черновик','Draft available')+' · '+draft.title)+btn('restore',t('Продолжить черновик','Resume draft'),'clock')+'</div>':'')+
      label(t('Название игры','Game title'),'<input type="text" autocomplete="off" maxlength="64" data-re-field="title" value="'+esc(p.title)+'">')+
+     window.editorTutorialButton('data-re="tutorial"',p.tutorial,t,icon)+
      '<div class="re-fields">'+label(t('Кубиков','Dice'),select('count',p.count,[[1,'1'],[2,'2']]))+
        label(t('Граней','Sides'),select('dice',p.dice,dice))+'</div>'+
      label(t('Финиш','Finish'),select('finishRule',p.finishRule??'reach',[
@@ -310,7 +311,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    disabled('undo',!undo.length||pending)
    disabled('redo',!redo.length||pending)
    $('[data-re="crop"]').hidden=p.board.image==='demo'
-   for(const action of ['preview','invite','save','example','upload','crop'])disabled(action,pending)
+   for(const action of ['preview','invite','save','example','upload','crop','tutorial'])disabled(action,pending)
    if(dirty)$('[data-re="restore"]')?.parentNode.remove()
  }
  function paintPanel(scroll=0){
@@ -585,6 +586,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    return true
  }
  function action(k){
+   if(document.querySelector('#tutorial-editor[open]'))return
    if(k==='abortMedia'&&processing){
      processing.abort();processing=null;pending=false;fileToken++
      return refresh($('#re-inspector').scrollTop)
@@ -611,6 +613,15 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
        return
      }
      case 'restore':return restore()
+     case 'tutorial':return editTutorial(p,steps=>{
+       if(JSON.stringify(steps)===JSON.stringify(p.tutorial))return
+       before()
+       if(steps)p.tutorial=steps
+       else delete p.tutorial
+       // Flush the complete edit without rebuilding the scrollable inspector.
+       $('[data-re=tutorial] [data-tutorial-count]').textContent=steps?.length??0
+       changed(true);persist()
+     })
      case 'invite':case 'preview':case 'save':return run(k)
      case 'tab-game':case 'tab-cell':batch='';tab=k.substring(4);insert=false;return refresh()
      case 'undo':return rewind(undo,redo)
@@ -678,6 +689,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    }
  }
  function key(e){
+   if(e.defaultPrevented||e.target.closest?.('#tutorial-editor')||document.querySelector('#tutorial-editor[open]'))return false
    if(!active()||$('.re-dialog[open]')||e.isComposing)return false
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
      e.preventDefault();action('save');return true

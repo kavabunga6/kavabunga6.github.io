@@ -126,19 +126,19 @@ window.LessonContent=(()=>{
    }
    case 'draughts':
     add('grid',t('Как сделать первый ход?','Make your first move'),
-     t('Белые начинают. Нажмите на свою шашку в переднем ряду, затем на пустую тёмную клетку по диагонали вперёд.\nНапример, нажмите на e3, затем на d4.','White moves first. Select a checker in the front row, then an empty dark square one step diagonally forward.\nFor example, tap e3 and then d4.'),
+     t('Белые начинают. Шашка идёт вперёд по диагонали на пустую тёмную клетку.\nВ примере белые ходят с e3 на d4. На следующем шаге попробуйте взять шашку соперника.','White moves first. A checker moves one step diagonally forward to an empty dark square.\nHere White moves from e3 to d4. Try capturing a checker in the next step.'),
      t('Вы победите, если у соперника не останется шашек или ходов.','Win by leaving your opponent without checkers or legal moves.'),
-     t(['Выберите шашку на e3','Нажмите на d4','Теперь ход чёрных'],['Select the checker on e3','Tap d4','Black moves next']))
+     t(['Белая шашка на e3','Она переходит на d4','Теперь ход чёрных'],['White checker on e3','It moves to d4','Black moves next']))
     add('arrow',t('Как взять чужую шашку?','How do I capture a checker?'),
-     t('Найдите белую шашку на d4. По диагонали рядом с ней стоит чёрная шашка на c3.\nЧтобы взять её, нажмите на белую шашку, затем на свободную клетку сразу за чёрной.','Find the white checker on d4. The black checker on c3 is diagonally adjacent.\nTo capture it, tap the white checker and then the empty square just beyond the black one.'),
+     t('Нажмите на белую шашку d4, затем на пустую клетку сразу за чёрной шашкой c3.','Tap the white checker on d4, then the empty square just beyond the black checker on c3.'),
      t('Если можно бить, обычный ход запрещён. Перепрыгивать через чужую шашку можно и назад.','If you can capture, you must. You may jump over an opponent backwards too.'),
      t(['Белая на d4 · Чёрная на c3','Найдите клетку за чёрной','Перепрыгните через c3'],['White on d4 · Black on c3','Find the square beyond black','Jump over c3']))
     add('arrow',t('Как продолжить серию взятий?','How do I keep jumping?'),
-     t('Шашка уже прыгнула на f4. Проверьте, может ли она взять ещё одну чужую шашку.\nЕсли может, продолжайте ею. Переключаться на другую шашку посреди серии нельзя.','Your checker just landed on f4. Look for another capture from that square.\nIf you find one, continue with the same checker. You cannot switch pieces during a series.'),
+     t('Шашка уже прыгнула на f4. Если она может взять ещё одну шашку, продолжайте ею до конца серии.','Your checker just landed on f4. If it can capture again, keep jumping with the same checker.'),
      t('Между прыжками можно менять направление. Если есть несколько путей, выберите любой.','You can change direction between jumps. If several captures are available, choose any one.'),
      t(['Первый прыжок завершён на f4','Проверьте диагонали от f4','Продолжайте той же шашкой'],['Your first jump ends on f4','Check the diagonals from f4','Keep using the same checker']))
     add('crown',t('Чем сильна дамка?','What can a king do?'),
-     t('На дальнем краю доски шашка становится дамкой. Для белых это восьмой ряд.\nДамка может пройти несколько клеток по диагонали и при взятии приземлиться на свободную клетку за соперником.','A checker reaching the far row becomes a king. For White, that is rank eight.\nA king can slide several squares diagonally and land on a free square beyond a captured checker.'),
+     t('На восьмом ряду белая шашка становится дамкой. Дамка ходит по диагонали на несколько клеток и может приземлиться за шашкой соперника.','White crowns a checker on rank eight. A king can slide several squares diagonally and land on a free square beyond a captured checker.'),
      t('Если во время серии шашка стала дамкой, продолжайте взятия по правилам дамки.','If a checker becomes a king during a capture sequence, continue jumping as a king.'),
      t(['Белая шашка на f6','Прыжок через e7','На каком ряду она окажется?'],['White checker on f6','Jump over e7','Which rank does it reach?']))
     break
@@ -150,9 +150,9 @@ window.LessonContent=(()=>{
       t('Начинает тот, у кого самый младший козырь. Для первого хода нажмите на любую карту.','Whoever holds the lowest trump leads. Tap any card to start.'),
      t(['Козырь ♦','В руке есть 9♣','Зайдите с неё, сберегите козырь'],['Diamonds ♦ are trumps','You hold 9♣','Lead it to save your trumps']))
     add('shield',t('Как отбиться?','How do I defend?'),
-     t('У вашего имени «Отбивается»? Нажмите на карту той же масти, но старше.\nПо порядку идут числа от '+low+' до 10, затем валет J, дама Q, король K и туз A.','If you see “Defending” by your name, tap a higher card of the same suit.\nRanks go from '+low+' to 10, then jack J, queen Q, king K and ace A.'),
+     t('Чтобы отбиться, сыграйте старшую карту той же масти.\nПо порядку идут числа от '+low+' до 10, затем валет J, дама Q, король K и туз A.','To defend, use a higher card of the same suit.\nRanks go from '+low+' to 10, then jack J, queen Q, king K and ace A.'),
      t('Любой козырь бьёт любую карту другой масти. На козырь нужен козырь старше.','Any trump beats a non-trump. Only a higher trump can beat a trump.'),
-     t(['На вас пошли с 9♣','Дама Q♣ старше, масть та же','Нажмите Q♣, чтобы отбить 9♣'],['The lead is 9♣','Q♣ is higher in clubs','Tap Q♣ to cover 9♣']))
+     t(['Соперник заходит с 9♣','Дама Q♣ старше, масть та же','Дама Q♣ бьёт 9♣'],['The lead is 9♣','Q♣ is higher in clubs','Q♣ covers 9♣']))
     add('plus',t('Что можно подкинуть?','What can I throw in?'),
      t('Чтобы подкинуть карту, найдите на столе такое же число или букву. Учитывайте и карты, которыми отбились. Масть может быть любой.\nЧтобы закончить, нажмите «Пас» или «Бито».','To throw in, match a number or letter on any card on the table, including the cards used to defend. Any suit will do.\nTap “Pass” to stop adding cards.'),
      o.throwIn==='neighbours'?t('Подкидывают только соседи отбивающегося. Первым решает тот, кто зашёл.','Only the defender’s neighbours can throw in. The player who led decides first.'):

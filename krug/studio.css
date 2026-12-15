@@ -311,6 +311,10 @@
 .st-resource>.stack {gap:var(--ui-gap)}
 .st-resource-heading h3,#st-example h3 {font-size:1.19rem;line-height:1.24;letter-spacing:-.02em}
 .st-resource-heading>.ico {width:2.1rem;height:2.1rem;padding:.48rem;background:var(--tint);border-radius:11px;color:var(--accent)}
+.btn.editor-tutorial {width:100%;border-radius:12px;background:var(--tint);color:var(--accent);border-color:transparent;text-align:start}
+.editor-tutorial-copy {flex:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.editor-tutorial-steps {font-size:.87em;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:550}
+.editor-tutorial-steps b {font-weight:760}
 .st-resource .st-award {display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
 .st-award>.ico {color:var(--gold);flex:none}
 .st-award>div {display:grid;gap:4px;min-width:0}

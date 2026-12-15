@@ -89,6 +89,7 @@
 
   function error(p,t=ru){
     if(!record(p)||p.game!=='flow'||p.version!==1)return t('Неизвестный формат игры.','Unknown game format.')
+    if(p.tutorial!==undefined&&!window.validTutorial(p.tutorial))return t('Проверьте шаги обучения и варианты ответов.','Check the tutorial steps and answers.')
     if(p.difficulty!==undefined&&![-2,0,2].includes(p.difficulty)||p.tieBreak!==undefined&&!['random','host'].includes(p.tieBreak)||
        p.configurable!==undefined&&(!list(p.configurable,3,k=>['difficulty','tieBreak','deal'].includes(k))||new Set(p.configurable).size!==p.configurable.length))
       return t('Проверьте правила партии.','Check game rules.')

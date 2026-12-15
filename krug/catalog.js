@@ -31,6 +31,8 @@
   'pier-clock':[5,0,'первая игра first game'],
   eights:[15,0,'8 восьмерки crazy eights']
  }
+ // These library games have no separate catalog entry.
+ const libraryMeta={town:[30,0],draughts:[20,1],match:[10,0],story:[20,1],rpg:[90,2]}
  // Match the native 480 × 224 jacket format. The three stories have their own
  // art so two adventures never look like the same game in the gallery.
  let serial=0
@@ -96,8 +98,8 @@
   }
   return '<svg class="art" viewBox="0 0 480 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg>'
  }
- const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-z0-9а-я]/gi,'')
- window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,play,tutorial,save,edit,download,has,share,rating,ratingBadge,cmd})=>{
+ const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,'')
+ window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,canBot,canStartBots,play,playBots,rules,tutorial,save,edit,download,builtIn,has,share,rating,ratingBadge,cmd})=>{
   const saved=read('catalogFavorites',[])
   const favorites=new Set(Array.isArray(saved)?saved.filter(k=>typeof k==='string'):[])
   let query='',seats=0,liked=false,current='',scroll=0,items=[],locale=''
@@ -129,8 +131,11 @@
      id==='night-train'?t('Разыгрывайте карты по очереди. Отвечайте на вопросы и вместе сочиняйте историю пассажиров ночного поезда.','Take turns playing cards. Answer the prompts to tell the story of a night train together.'):
      [p.description,p.intro,p.goal].find(x=>typeof x==='string'&&x.trim())||''
     const group=genre(p)
-    const keywords=[id,p.title,group,aliases,summary,...(p.nodes?.[0]?.rules&&!['mafia','backgammon'].includes(p.nodes[0].rules)||p.decks?.length||['cards','match'].includes(p.game)?['карты карточные cards']:[])].map(normalize)
-    return {id,p,min,max,minutes,level,summary,group,keywords,order:ids.includes(id)?ids.indexOf(id):ids.length}
+    const keywords=[id,p.title,group,aliases,...(p.nodes?.[0]?.rules&&!['mafia','backgammon'].includes(p.nodes[0].rules)||p.decks?.length||['cards','match'].includes(p.game)?['карты карточные cards']:[])].map(normalize)
+    // Keep published URLs, but distinguish these adventures from the library's
+    // native games when saving ratings, favourites and tutorial progress.
+    const gameId=id==='story'||id==='rpg'?'catalog-'+id:id
+    return {id,gameId,p,min,max,minutes,level,summary,group,keywords,order:ids.includes(id)?ids.indexOf(id):ids.length}
    }).sort((a,b)=>a.order-b.order)
    locale=lang
   }
@@ -151,30 +156,51 @@
    }
    if(next.has(id))favorites.add(id)
    else favorites.delete(id)
+   const body=element()
+   if(body){
+    const item=items.find(v=>v.gameId===id)
+    const button=item&&body.querySelector('[data-catalog="star:'+item.id+'"]')
+    if(button)button.outerHTML=star(item)
+    refresh()
+   }
    return true
   }
   function star(item){
-   const on=favorites.has(item.id)
+   const on=favorites.has(item.gameId)
    const label=(on?t('Убрать из избранного','Remove from favourites'):t('В избранное','Add to favourites'))+' · '+item.p.title
    return action('star:'+item.id,'heart','','cat-star','aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-pressed="'+on+'"')
   }
-  function facts(item){
-   const {min,max,minutes}=item
+  function facts(g,p,{min,max},minutes,level){
    const n=min===max?min:min+'–'+max
-   return '<span class="cat-meta"><span aria-label="'+t('Игроки','Players')+' · '+n+'">'+icon('users')+n+'</span>'+
-    (minutes?'<span>'+icon('clock')+minutes+t(' мин',' min')+'</span>':'')+'</span>'
+   const bots=max>1&&canBot(g,p)
+   return '<span aria-label="'+t('Игроки','Players')+' · '+n+'">'+icon('users')+n+'</span>'+
+    (minutes?'<span>'+icon('clock')+minutes+t(' мин',' min')+'</span>':'')+
+    (level!==undefined?'<span>'+labels().difficulty[level]+'</span>':'')+
+    (bots?'<span class="game-bots">'+icon('bot')+t('Боты','Bots')+'</span>':'<span>'+t('Без ботов','No bots')+'</span>')
+  }
+  function libraryFacts({id,g,p,r}){
+   load()
+   const item=items.find(v=>v.gameId===id)
+   const [minutes,level]=item?[item.minutes,item.level]:libraryMeta[id]||[]
+   return facts(g,p,r,minutes,level)
+  }
+  function matchesQuery(item,text){
+   // Match a phrase in the description as a whole. A single fragment in the
+   // description (e.g. "our" in "your") should not change a title search.
+   return normalize(item.summary).includes(normalize(text))||
+    text.trim().split(/\s+/).every(token=>item.keywords.some(k=>k.includes(normalize(token))))
   }
   function matches(item){
-   if(liked&&!favorites.has(item.id))return false
+   if(liked&&!favorites.has(item.gameId))return false
    if(seats&&(seats<item.min||seats>item.max))return false
-   return query.trim().split(/\s+/).every(token=>item.keywords.some(k=>k.includes(normalize(token))))
+   return matchesQuery(item,query)
   }
   function card(item){
    const {id,p,level}=item
    return '<article class="cat-tile" data-entry="'+id+'" '+(matches(item)?'':'hidden')+'>'+
     '<button type="button" class="cat-open" data-catalog="open:'+id+'">'+
-    '<span class="cat-picture">'+art(item)+ratingBadge(id)+(level!==undefined?'<span class="cat-level">'+labels().difficulty[level]+'</span>':'')+'</span>'+
-    '<strong>'+esc(p.title)+'</strong>'+facts(item)+'</button>'+star(item)+'</article>'
+    '<span class="cat-picture">'+art(item)+ratingBadge(item.gameId)+(level!==undefined?'<span class="cat-level">'+labels().difficulty[level]+'</span>':'')+'</span>'+
+    '<strong>'+esc(p.title)+'</strong><span class="cat-meta">'+facts(p.game,p,item,item.minutes)+'</span></button>'+star(item)+'</article>'
   }
   function grid(){
    const l=labels()
@@ -192,7 +218,7 @@
   }
   function detail(item){
    const {id,p,summary,group,level}=item
-   const own=has?.(p)
+   const own=has(p)
    const editable=canEdit&&['flow','route','town'].includes(p.game)
    const builder=p.game==='flow'?t('Узлов в схеме','Graph nodes')+' · '+p.nodes.length:
     p.game==='route'?t('Клеток на поле','Board spaces')+' · '+p.board.points.length:
@@ -201,15 +227,21 @@
    return '<section class="cat-detail">'+
     '<div class="cat-panel"><div class="cat-focus">'+art(item)+star(item)+'</div><div class="cat-copy">'+
     '<span class="cat-type">'+esc(group)+'</span><h2 tabindex="-1">'+esc(p.title)+'</h2>'+
-    '<div class="cat-info">'+facts(item)+(level!==undefined?'<span>'+labels().difficulty[level]+'</span>':'')+'</div>'+
-    (summary?'<p>'+esc(summary)+'</p>':'')+
+    '<div class="cat-meta">'+facts(p.game,p,item,item.minutes,level)+'</div>'+
+    (summary?'<p>'+esc(summary)+'</p>':'')+'</div></div>'+
+    '<div class="cat-actions">'+action('play:'+id,'play',t('Играть','Play'),'primary')+
+    (canStartBots(p.game,p)?action('bots:'+id,'bot',t('С ботами','With bots'),'cat-bots'):'')+
+    action('rules:'+id,'book',t('Правила','Rules'),'','aria-haspopup="dialog"')+
+    action('tutorial:'+id,'play',t('Пройти обучение','Start tutorial'),'lesson-repeat','aria-haspopup="dialog"')+'</div>'+
+    rating(item.gameId)+
+    (builtIn(item.gameId)?'':action('save:'+id,own?'check':'plus',own?t('В библиотеке','In library'):t('Добавить в библиотеку','Add to library'),'',own?'disabled':''))+
+    (share?.(id)||'')+
+    '<details class="panel cat-author"><summary>'+icon('nodes')+t('Для авторов','For creators')+'</summary>'+
     (builder?'<small>'+esc(builder)+'</small>':'')+
-    (tutorial?action('tutorial:'+id,'book',t('Пройти обучение','Start tutorial'),'lesson-repeat'):'')+'</div></div>'+
-    rating(id)+'<div class="cat-actions">'+action('play:'+id,'play',t('Играть','Play'),'primary')+
-    action('save:'+id,own?'check':'plus',own?t('В библиотеке','In library'):t('В библиотеку','Add to library'),'',own?'disabled':'')+
+    '<div class="cat-author-actions">'+
     (editable?action('edit:'+id,'edit',t('Изменить','Edit game')):'')+
-    action('download:'+id,'down',t('Скачать JSON','Download JSON'))+'</div>'+(share?.(id)||'')+
-    '<small>'+t('В JSON есть все роли и развязки. Чтобы сохранить интригу, передайте файл только организатору.','The JSON includes all roles and endings. To avoid spoilers, share it only with the host.')+'</small></section>'
+    action('download:'+id,'down',t('Скачать JSON','Download JSON'))+'</div>'+
+    '<small>'+t('В JSON есть все роли и развязки. Чтобы сохранить интригу, передайте файл только организатору.','The JSON includes all roles and endings. To avoid spoilers, share it only with the host.')+'</small></details></section>'
   }
   function render(){
    load()
@@ -273,34 +305,35 @@
     window.scrollTo(0,0)
     body.querySelector('h2').focus({preventScroll:true})
    }else if(key==='star'){
-    if(!toggleFavorite(id))return
-    button.outerHTML=star(item)
-    refresh()
+    if(!toggleFavorite(item.gameId))return
     const focus=body.querySelector('[data-catalog="star:'+id+'"]')
     if(focus?.closest('[hidden]'))body.querySelector('.cat-fav')?.focus({preventScroll:true})
     else focus?.focus({preventScroll:true})
    }else if(key==='play')play(copy(item.p))
-   else if(key==='tutorial')tutorial?.(item.p,button)
+   else if(key==='bots')playBots(item)
+   else if(key==='rules')rules(item,button)
+   else if(key==='tutorial')tutorial(item.p,button)
    else if(key==='download')download(copy(item.p))
    else if(key==='edit'&&canEdit&&['flow','route','town'].includes(item.p.game))edit(copy(item.p))
-   else if(key==='save'&&!has?.(item.p)){
+   else if(key==='save'&&!builtIn(item.gameId)&&!has(item.p)){
     save(copy(item.p))
-    if(button.isConnected&&has?.(item.p))body.innerHTML=detail(item)
+    if(button.isConnected&&has(item.p))body.innerHTML=detail(item)
    }
   }
-  return {render,click,input,back,art,toggleFavorite,
+  return {render,click,input,back,art,toggleFavorite,libraryFacts,
+   list(){load();return items},
+   matching(text){load();return new Set(items.filter(item=>matchesQuery(item,text)).map(item=>item.gameId))},
    current:()=>current,
    game(id){
     load()
-    const item=items.find(v=>v.id===id)
+    const item=items.find(v=>v.gameId===id||v.id===id)
     return item?[item.p.game,null,copy(item.p)]:null
    },
    isFavorite:id=>favorites.has(id),
-   favoriteItems(){load();return items.filter(item=>favorites.has(item.id))},
-   playFavorite(id){
+   playFromLibrary(id){
     load()
     const item=items.find(item=>item.id===id)
-    if(item&&favorites.has(id))play(copy(item.p),true)
+    if(item)play(copy(item.p),true)
    },
    reloadFavorites(){
     favorites.clear()
@@ -310,7 +343,7 @@
    idFor(p,equal){
     if(!p?.title)return ''
     load()
-    return items.find(item=>item.p.game===p.game&&item.p.title===p.title&&equal(item.p,p))?.id||''
+    return items.find(item=>item.p.game===p.game&&item.p.title===p.title&&equal(item.p,p))?.gameId||''
    },
    open(id){
     load()

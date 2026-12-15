@@ -4,6 +4,15 @@
 window.GameGuide=(()=>{
  function describe(game,p){
    const info={}
+   if(p.tutorial!==undefined&&window.validTutorial(p.tutorial)){
+     info.tutorial=p.tutorial
+     // Only changed instructions trigger a new introduction. This local
+     // fingerprint is shared by the library preview, lobby and first turn.
+     const value=JSON.stringify([p.meta?.id||p.title,p.tutorial])
+     let key=2166136261
+     for(let i=0;i<value.length;i++)key=Math.imul(key^value.charCodeAt(i),16777619)
+     info.tutorialKey=(key>>>0).toString(36)
+   }
    if(typeof p.description==='string')info.description=p.description.slice(0,2000)
    if(game==='route')info.options={finishRule:p.finishRule}
    if(game==='town')info.options={firstNight:p.firstNight,nightVote:p.nightVote,doctorRepeat:p.doctorRepeat}
@@ -212,5 +221,5 @@ window.GameGuide=(()=>{
      }))
    }
  }
- return {describe,instructions,overview,paragraphs,formatTable}
+ return {validTutorial:window.validTutorial,describe,instructions,overview,paragraphs,formatTable}
 })()

@@ -166,6 +166,7 @@
   }
   function problem(p,t=ru=>ru){
     if(!record(p)||p.game!=='route'||p.version!==1)return t('Неизвестный формат игры.','Unknown game format.')
+    if(p.tutorial!==undefined&&!window.validTutorial(p.tutorial))return t('Проверьте шаги обучения и варианты ответов.','Check the tutorial steps and answers.')
     if(!label(p.title,64)||!str(p.description,600))return t('Дайте игре название до 64 знаков и описание до 600 знаков.','Give the game a title of up to 64 characters and a description of up to 600.')
     if(!int(p.count,1,2)||!int(p.dice,2,20))return t('Выберите один или два кубика с числом граней от 2 до 20.','Choose one or two dice with 2 to 20 sides.')
     if(![undefined,'reach','exact'].includes(p.finishRule))return t('Проверьте правило финиша.','Check the finish rule.')

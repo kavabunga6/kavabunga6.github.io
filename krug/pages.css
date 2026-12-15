@@ -35,7 +35,7 @@
 #app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .art,
 #catalog-body .cat-picture .art{filter:saturate(.8)}
 #app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .game-guide-button{
- padding-inline:.75rem;min-height:var(--ui-control);font-size:.92rem
+ width:var(--ui-control);height:var(--ui-control);min-height:44px;min-width:44px;padding:0;flex:none
 }
 #app:is([data-page=join],[data-page=gather],[data-page=tools],[data-page=configure],[data-page=config],
  [data-page=group],[data-page=addPerson],[data-page=archive],[data-page=roomAuth],[data-page=renameSave]) .shell
@@ -53,6 +53,9 @@
 #app[data-page=config]>.shell{align-items:start}
 #app[data-page=config] .hero{min-height:0}
 #app[data-page=config] .hero>.stack{gap:.65rem}
+#app .hero .guide-title{display:flex;gap:.8rem;align-items:center;min-width:0;max-width:100%}
+#app .hero .guide-title h2{min-width:0;margin:0;overflow-wrap:anywhere}
+#app .hero .guide-title .ico{width:1.28rem;height:1.28rem}
 #app:is([data-page=configure],[data-page=config]) .rule-settings .fields{column-gap:var(--ui-gap);row-gap:var(--page-step)}
 #app[data-page=config] .sample-controls{gap:var(--page-step);align-items:stretch}
 #app[data-page=config] .sample-controls .btn{min-height:var(--ui-control);border-color:transparent;background:var(--soft)}
@@ -75,7 +78,7 @@
  #app[data-page=configure]>.shell>#setup{padding-inline:10px}
  #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero>.stack{width:82%;padding:14px}
  #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero .art{mask-image:linear-gradient(90deg,transparent 0%,#0002 38%,#000 85%)}
- #app:is([data-page=config],[data-page=menu],[data-page=configure],.lobby-view) .hero .game-guide-button{font-size:min(.94rem,4.7vw);padding-inline:.6rem;gap:6px}
+ #app .hero .guide-title{gap:.55rem}
 }
 #app[data-page=saves]>.shell:not(:has(.save-entry+.save-entry)){grid-template-columns:minmax(0,1fr)}
 #app[data-page=saves]>.shell:has(.save-entry+.save-entry){grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))}
@@ -139,6 +142,8 @@
  #app[data-page=menu] .hero.mini>.stack{display:flex;flex-wrap:wrap;gap:1.15rem}
  #app[data-page=menu] .pause-actions{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
  #app[data-page=menu] .pause-actions>:not(.btn){grid-column:1/-1}
+ #app[data-page=menu] .pause-actions>.btn:last-child:nth-child(odd of .btn:not(.primary,.danger)):not(.danger),
+ #app[data-page=menu] .pause-actions:has(>.copy-notice)>.btn:last-child:not(.danger){grid-column:1/-1}
 }
 @container pause-shell (min-width:21rem) and (max-width:38rem){
  #app[data-page=menu] .pause-actions{padding:12px;gap:8px}

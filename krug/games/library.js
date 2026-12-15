@@ -20,6 +20,7 @@ window.standardMatch=(()=>{
   }
   delete game.meta
   delete game.achievements
+  delete game.tutorial
   if(!game.abilities?.length)delete game.abilities
   return JSON.stringify(game)
  }

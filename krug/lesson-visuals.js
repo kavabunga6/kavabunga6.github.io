@@ -3,7 +3,12 @@
 // used in the lesson. Standalone builds inline the same assets at build time.
 window.createLessonVisuals=function(context,t,esc,icon){
  const media={} // standalone lesson assets
- const asset=name=>media[name]||'lessons/'+name
+ // The Thousand deal and trick show only cards. Its declaration GIF also
+ // shows the translated game action. All other images capture localized UI.
+ const asset=name=>{
+   const file=name.startsWith('thousand-')&&name!=='thousand-declare.gif'?name:t(name,'en-'+name)
+   return media[file]||'lessons/'+file
+ }
  const {g,details,cover}=context
  const kind=details.table||details.example||g
  const screens=['durak','war','ochko','eights','mafia','council','vault','spire','poker','whale','marriage','thousand','backgammon','market','cards','town','draughts','rpg','story','match']
@@ -26,9 +31,14 @@ window.createLessonVisuals=function(context,t,esc,icon){
  const moves={
    durak:t('Дама треф бьёт девятку треф.','The queen of clubs covers the nine of clubs.'),
    draughts:t('Белая шашка идёт с e3 на d4.','White moves from e3 to d4.'),
-   backgammon:t('Выпали 4 и 5. Шашка идёт с 24 на 19 за пятёрку.','A roll of 4 and 5. Use the 5 to move from 24 to 19.')
+   backgammon:t('Выпали 4 и 5. Шашка идёт с 24 на 19 за пятёрку.','A roll of 4 and 5. Use the 5 to move from 24 to 19.'),
+   'thousand-pass':t('Три карты приходят из прикупа. Девятки расходятся по одной каждому сопернику.','Take three cards, then pass a nine to each opponent.'),
+   'thousand-trick':t('На ваш туз треф соперники кладут десятку и девятку треф.','Your ace of clubs is followed by the ten and nine of clubs.'),
+   'thousand-declare':t('Ход с дамы червей после объявления приносит 100 очков. Червы становятся козырем.','Announce, then lead the queen of hearts. Gain 100 and make hearts trumps.')
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const sample='<div class="lesson-mode sample">'+icon('book')+t('Посмотрите пример','Watch the example')+'</div>'
+ const turn='<div class="lesson-mode turn">'+icon('person')+t('Ваш ход','Your turn')+'</div>'
 
  const shotName=t('Пример игрового экрана','Sample game screen')
  const fullShot=shot?asset(shot+'.webp'):''
@@ -64,29 +74,31 @@ window.createLessonVisuals=function(context,t,esc,icon){
    for(const el of hand.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===button))
    hand.nextElementSibling.textContent=reason[button.dataset.rank]
  }
- function video(name,alt){
-   return '<div class="lesson-film"><img data-clip="'+name+'" alt="'+alt+'" src="'+asset(name+'.webp')+'">'+
+ function video(name){
+   if(typeof name!=='string'||!Object.hasOwn(moves,name))return ''
+   return sample+'<div class="lesson-film"><img data-clip="'+name+'" alt="'+esc(moves[name])+'" src="'+asset(name+'.webp')+'">'+
     '<div><button type="button" class="lesson-motion" data-lesson="motion"></button>'+
     '<button type="button" data-lesson="photo">'+icon('zoomIn')+t('Увеличить','Enlarge')+'</button></div></div>'
  }
  function visual(p,i){
    if(kind==='thousand'){
-    if(i===0)return values()
-    if(i===1)return hand()
-    if(i===2)return '<div class="lesson-bid">'+(details.options?.bidStep===10?
+    if(i===0)return sample+values()
+    if(i===1)return turn+hand()
+    if(i===2)return sample+'<div class="lesson-bid">'+(details.options?.bidStep===10?
        '<div class="lesson-sum"><span>A♣<b>11</b></span> + <span>Q♥ K♥<b>100</b></span> = <strong>111</strong></div>':screenshot())+
        '<p>'+t('11 за туза + 100 за марьяж = 111 очков','11 for the ace + 100 for the marriage = 111')+'</p></div>'
-    if(i===3)return video('thousand-pass',t('Три карты приходят из прикупа. Девятки расходятся по одной каждому сопернику.','Take three cards, then pass a nine to each opponent.'))
-    if(i===4)return video('thousand-trick',t('На ваш туз треф соперники кладут десятку и девятку треф.','Your ace of clubs is followed by the ten and nine of clubs.'))
-    if(i===5)return video('thousand-declare',t('Ход с дамы червей после объявления приносит 100 очков. Червы становятся козырем.','Announce, then lead the queen of hearts. Gain 100 and make hearts trumps.'))
+    if(i===3)return video('thousand-pass')
+    if(i===4)return video('thousand-trick')
+    if(i===5)return video('thousand-declare')
    }
-   if(shot&&i===stepForShot)return Object.hasOwn(moves,shot)?video(shot,moves[shot]):screenshot()
+   if(shot&&i===stepForShot)return video(shot)||sample+screenshot()
+   if(!p.exercise&&p.example)return sample
    if(!i&&!shot&&!p.example&&!p.exercise)return '<div class="lesson-cover" aria-hidden="true">'+art(cover||g)+'</div>'
    return ''
  }
  function practice(p,i){
    if(kind==='thousand'&&i===4){
-    return '<div class="lesson-quiz"><strong>'+t('Сколько очков вы заберёте?','How many points do you take?')+
+    return turn+'<div class="lesson-quiz"><strong>'+t('Сколько очков вы заберёте?','How many points do you take?')+
      '</strong><div>'+[11,21,30].map(n=>'<button type="button" class="btn" aria-pressed="false" data-answer="'+n+'">'+n+'</button>').join('')+
      '</div><p role="status">'+t('Сложите стоимость трёх карт.','Add the values of all three cards.')+'</p></div>'
    }
@@ -159,5 +171,5 @@ window.createLessonVisuals=function(context,t,esc,icon){
       t('Девятка стоит 0. Сложите 11 за туза и 10 за десятку.','The nine scores 0. Add 11 for the ace and 10 for the ten.')
    }
  }
- return {visual,practice,click,update}
+ return {visual,video,practice,click,update,turn}
 }

@@ -156,13 +156,25 @@
 #bot-picker h2{display:flex;align-items:center;gap:.55rem;font-size:1.25rem}
 #bot-picker h2 .ico,#bot-picker .bot-list .btn>.ico{color:var(--accent)}
 #bot-picker p{padding:1rem var(--inset);color:var(--muted);font-size:.95rem;line-height:1.45}
+#bot-picker .bot-filter{
+ display:flex;align-items:center;justify-content:space-between;gap:.6rem;overflow-wrap:anywhere;
+ padding:0 var(--inset) 1rem
+}
+#bot-picker .bot-filter .btn{flex:none;padding-inline:.7rem}
 #bot-picker .bot-list{
  padding:0 var(--inset) var(--inset);display:grid;
- grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.65rem
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.65rem
 }
-#bot-picker .bot-list .btn{
- display:grid;grid-template-columns:2.9rem minmax(0,1fr) auto;gap:.72rem;
- text-align:left;padding:.6rem .8rem .6rem .6rem;scroll-margin-block:5rem 1rem
+#bot-picker .bot-option{display:grid;grid-template-columns:minmax(0,1fr) var(--ui-control);gap:.32rem}
+#bot-picker .bot-list .btn{scroll-margin-block:5rem 1rem}
+#bot-picker .bot-list .bot-info{padding:0}
+#bot-picker .bot-list [data-pick]{
+ display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;gap:.56rem;
+ text-align:left;padding:.6rem
+}
+@media(max-width:23rem){
+ #bot-picker .bot-list [data-pick]{grid-template-columns:min(2.4rem,10vw) minmax(0,1fr);padding:.5rem;gap:.4rem}
+ #bot-picker .bot-list [data-pick]>.ico{display:none}
 }
 #bot-picker .bot-list .btn:is(:hover,:focus-visible){background:var(--tint);border-color:var(--accent)}
 #bot-picker .jacket{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:1;border-radius:.6rem}
@@ -236,6 +248,7 @@
 #app .shelf{--space:clamp(10px,.92rem,28px);--thumb:4rem;--help:max(44px,2.7rem);--pad-card:clamp(9px,.74rem,20px)}
 #app[data-page=home] .shelf.rows{gap:1.28rem}
 #app[data-page=home] .shell>.shelf:not(.rows){grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:var(--space);grid-auto-rows:auto}
+#app .shelf .catalog-matches{grid-column:1/-1;font-size:1.25rem}
 #app .game-strip{--space:inherit;--columns:3;scrollbar-width:none}
 .game-strip::-webkit-scrollbar{display:none}
 #app .game-row[data-row=popular] .game-strip{--columns:4}
@@ -336,15 +349,23 @@ button.library-info:active:not(:disabled){transform:translateY(-50%)}
  #app .cover-meta{font-size:min(.81rem,4cqw)}
  #app .shelf{--thumb:3rem}
 }
+#game-guide .cat-meta{justify-content:center;margin-block:.28rem}
 #game-guide .guide-actions{
  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:stretch;
  gap:var(--room-gap,.6rem);padding:var(--dlg-bar) var(--guide-pad);
  position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line)
 }
 #game-guide .guide-actions .btn{min-height:var(--dlg-control);padding:.55rem .4rem;gap:.42rem;font-size:.94rem;line-height:1.24}
+#game-guide .guide-actions:has(.cat-bots){grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr))}
 #game-guide .guide-actions [aria-pressed=true] .ico{fill:currentColor;color:var(--danger)}
+@media(max-width:36rem){
+ #game-guide .guide-actions:has(.cat-bots){grid-template-columns:var(--dlg-control) minmax(0,1.22fr) minmax(0,1fr)}
+ #game-guide .guide-actions:has(.cat-bots) .guide-favorite span{display:none}
+}
 @media(max-width:25rem){
  #game-guide .guide-actions .btn{font-size:min(4vw,.92rem)}
+ #game-guide .guide-actions:has(.cat-bots){gap:.34rem}
+ #game-guide .guide-actions:has(.cat-bots) .btn{gap:.24rem;padding-inline:.22rem}
 }
 @media(max-height:27rem){#game-guide .guide-actions{position:static}}
 

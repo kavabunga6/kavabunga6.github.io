@@ -73,18 +73,19 @@ window.lessonBoards=function({kind,o,title,t,named,pages}){
    }
    break
   }
-  case 'draughts':
+  case 'draughts':{
+   const mistake=(square,reply,label=square)=>({...choice(label,reply),square})
    ask(2,t('Белые ходят. Куда поставить шашку с d4?','White to move. Where must the checker on d4 land?'),
-    scene('draughts',['wd4','bc3'],['wb2'],t('На c3 стоит чёрная шашка. Клетка b2 свободна.','Black occupies c3. Square b2 is free.'),
+    scene('draughts',['wd4','bc3'],['wb2'],t('Сделайте ход на доске или выберите клетку под ней.','Move on the board or choose a square below it.'),
      t('d4 → b2. Белые забрали шашку с c3.','d4 → b2. White captured the checker on c3.')),
-    choice('e5',t('Это обычный ход. Пока есть взятие, так двигаться нельзя.','This is a quiet move. A capture takes priority.')),
+    mistake('e5',t('Это обычный ход. Пока есть взятие, так двигаться нельзя.','This is a quiet move. A capture takes priority.')),
     choice('b2',t('Прыжок назад разрешён. Вы перелетаете через c3 на b2.','Backward jumps are legal. You leap over c3 to b2.'),true),
-    choice('c3',t('Клетка занята. Нажмите на пустую клетку за соперником.','That square is occupied. Tap the empty square beyond it.')))
+    mistake('c3',t('Клетка занята. Нажмите на пустую клетку за соперником.','That square is occupied. Tap the empty square beyond it.')))
    ask(3,t('После прыжка на f4 какой ход обязателен?','You just jumped to f4. Which move must follow?'),
     scene('draughts',['wf4','wb4','bg5','bc5'],['wh6','wb4','bc5'],
      t('Есть два взятия. Первой прыгала шашка на f4.','Two captures are possible. The checker on f4 made the first jump.'),
      t('f4 → h6. Серия завершена.','f4 → h6. The capture sequence is complete.')),
-    choice('b4 → d6',t('Шашка на b4 тоже может бить. Но серию нужно закончить той, которая её начала.','The checker on b4 could capture, but you must finish with the checker that started.')),
+    mistake('b4',t('Шашка на b4 тоже может бить. Но серию нужно закончить той, которая её начала.','The checker on b4 could capture, but you must finish with the checker that started.'),'b4 → d6'),
     choice(t('Закончить ход','End the turn'),t('С f4 можно перепрыгнуть через g5. Продолжение обязательно.','The checker on f4 can still jump over g5. You must continue.')),
     choice('f4 → h6',t('Именно эта шашка начала серию. Она берёт ещё одну шашку через g5.','This checker started the sequence. It captures the checker on g5.'),true))
    ask(4,t('Белые прыгают с f6 через e7. Что изменится?','White jumps from f6 over e7. What changes?'),
@@ -94,6 +95,7 @@ window.lessonBoards=function({kind,o,title,t,named,pages}){
     choice(t('Нужен ещё ход','One more turn'),t('Ждать своего следующего хода не нужно. Достаточно попасть на восьмой ряд.','No need to wait another turn. White only has to reach rank 8.')),
     choice(t('Только взятие','Capture only'),t('Прыжок на дальний ряд даёт дамку так же, как обычный ход.','A jump to the far row earns a king just like an ordinary move.')))
    break
+  }
   case 'backgammon':{
    if(o.variant==='short'){
     ask(3,t('На баре одна шашка. Куда её вернуть на пятёрку?','One checker is on the bar. Where does a 5 bring it in?'),

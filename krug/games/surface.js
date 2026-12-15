@@ -1,5 +1,5 @@
 'use strict'
-// A seat receives only a name and a public card count. Card backs are decorative.
+// Seat details use public information. Card backs are decorative.
 ;(()=>{
  const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
  const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>'
@@ -39,7 +39,7 @@
     '<path d="M32 45Q28 50 26 46M32 45Q36 50 38 46" fill="none" stroke="#382136" stroke-width="1.5" stroke-linecap="round"/>')+
    (p?.bot?'':path('M22 14L20 6L27 10L32 3L37 10L44 6L42 15Q32 12 22 15Z','#ffe489')+circle(32,10,2,'#d96637'))+'</svg>'
  }
- function table(ui,{seats,turn,center,meta='',compact=false,backPhoto}){
+ function table(ui,{seats,turn,center,meta='',compact=false,backPhoto,seatChoice}){
   const {players,t,esc,id,icon}=ui
   function spot(row){
    const p=players.find(p=>p.id===row.id)
@@ -49,10 +49,13 @@
    const cards=count>0&&!me?'<span class="pt-fan" aria-hidden="true">'+
     Array.from({length:Math.min(count,5)},(_,i)=>'<i style="--pt-i:'+(i-(Math.min(count,5)-1)/2)+'"></i>').join('')+'</span>':''
    const tally=count===null?'':'<span class="pt-tally" aria-label="'+t('Карт','Cards')+' '+count+'">'+icon('cards')+count+'</span>'
-   const text=esc(p.name)
-   return '<div data-chair="'+esc(p.id)+'" class="pt-person'+(me?' pt-me':'')+(row.badge?' pt-tagged':'')+(active?' pt-active':'')+'"'+(active?' aria-current="true"':'')+'>'+
-    cards+avatar(p)+'<div class="pt-label"><span class="pt-name" title="'+text+'">'+text+(me?t(' · вы',' · you'):'')+'</span>'+
-    (row.detail?'<span class="pt-detail'+(row.badge?' pt-badge':'')+'">'+row.detail+'</span>':'')+'</div>'+tally+'</div>'
+   const text=esc(p.name),label=text+(me?t(' · вы',' · you'):'')
+   const choice=seatChoice?.(p.id),tag=choice?'button':'div'
+   const action=choice?' type="button" '+choice.action+' aria-label="'+esc(choice.verb)+' · '+label+'"':''
+   return '<'+tag+action+' data-chair="'+esc(p.id)+'" class="pt-person'+(me?' pt-me':'')+(row.badge?' pt-tagged':'')+(active?' pt-active':'')+'"'+(active?' aria-current="true"':'')+'>'+
+    cards+avatar(p)+'<span class="pt-label"><span class="pt-name" title="'+text+'">'+label+'</span>'+
+    (row.detail?'<span class="pt-detail'+(row.badge?' pt-badge':'')+'">'+row.detail+'</span>':'')+'</span>'+tally+
+    (choice?icon('arrow'):'')+'</'+tag+'>'
   }
   const i=seats.findIndex(s=>s.id===id)
   const order=i<0?seats:[...seats.slice(i+1),...seats.slice(0,i)]

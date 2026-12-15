@@ -77,12 +77,17 @@
  bottom:auto;top:calc(1.25em + 9px);border:2px solid #fff3cc;outline:2px solid #ffbd52;box-shadow:inset 0 0 0 3px #534b63,0 3px 4px #001c23}
 .lp-points .lp-tile b{font-size:clamp(11px,3.8cqw,.95rem);font-weight:640}
 .lp-board{
- --cell:min(2.5rem,calc(85cqw / var(--columns)),calc(22dvh / var(--rows)));
+ --cell:min(clamp(44px,6dvh,3rem),calc(84cqw / var(--columns)));
  display:grid;grid-template-columns:repeat(var(--columns),var(--cell));width:max-content;margin:.25rem auto .7rem;
  box-shadow:0 0 0 2px #fbc885,0 0 0 5px #9d5a39;border-radius:1px
 }
 .lp-cell{display:grid;place-items:center;width:var(--cell);aspect-ratio:1;background:#ffe4b6;position:relative}
 .lp-cell.playable{background:#ab5e39}
+.lp-cell:disabled{opacity:1;cursor:default}
+.lp-cell[data-source][aria-pressed=false]::before{content:'';position:absolute;inset:3%;border:2px solid #ffe29b;border-radius:50%}
+.lp-cell[aria-pressed=true]{background:#865124;box-shadow:inset 0 0 0 3px #ffd884}
+.lp-cell[data-target]:enabled::after{content:'';width:38%;aspect-ratio:1;border-radius:50%;background:#fff4af;box-shadow:0 0 0 4px #f6be555e}
+.lp-cell:focus-visible{outline:3px solid white;outline-offset:-3px}
 .lp-cell small{position:absolute;color:#fff4d8;font-size:clamp(10px,2.9cqw,.79rem);font-weight:600;line-height:1}
 .lp-cell small:not([data-file]){left:-1.55em;top:calc(50% - .5em)}
 .lp-cell small[data-file]{top:calc(100% + 6px);left:calc(50% - .3em)}
@@ -107,6 +112,11 @@
 .lp-frame .lp-choice[aria-pressed=true]{outline:3px solid #ff89a1}
 .lp-options .btn[aria-pressed=true] .lesson-card{box-shadow:0 0 0 1px currentColor}
 .lesson-stack .lp-exercise{flex:2 0 auto;align-content:space-around}
+.lesson-stack section:has(.lp-exercise[data-kind=quiz]),.lp-exercise[data-kind=quiz]{gap:clamp(8px,1.1dvh,14px)}
+.lp-exercise[data-kind=quiz] .lp-reset{justify-self:center;min-height:44px;max-width:100%;white-space:normal}
+.lp-exercise[data-kind=quiz] .lp-options .btn{overflow-wrap:anywhere}
+.lp-exercise[data-kind=quiz] .lp-feedback .lesson-tip{align-items:flex-start}
+.lp-exercise[data-kind=quiz] .lp-feedback .lesson-tip:first-child{align-items:center}
 .lp-feedback>.lesson-tip{align-self:stretch}
 .lp-feedback .lesson-tip[aria-hidden=false]:not(:first-child) .ico{color:inherit}
 .lp-exercise[data-state=solved] :is(.lp-options .btn[aria-pressed=true],.lp-feedback .lesson-tip:not(:first-child)){
@@ -120,6 +130,9 @@
  .lp-options .btn{font-size:.91rem}
  .lp-question{font-size:1rem}
  .lp-item{font-size:clamp(13px,3.8cqw,1rem)}
+}
+@container practice (min-width:19rem){
+ .lp-exercise[data-kind=draughts] .lp-options.with-text{grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
 }
 @media (max-height:820px){
  .lesson-stack section:has(.lp-exercise){gap:9px}

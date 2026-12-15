@@ -184,7 +184,12 @@
       s.last={move:'play',id}
       s.passes=0
       if(!hand.length){s.winners=[id];s.done=true;return true}
-      if(rank(a.card)===s.wild){s.choosing=true;return true}
+      if(rank(a.card)===s.wild){
+        s.wildRun=(s.wildRun||0)+1
+        s.choosing=true
+        return true
+      }
+      s.wildRun=0
     }else{
       const match=legal(s,id).length>0
       if(mustDraw(s)==='pass'){
@@ -238,7 +243,12 @@
       return {move:gap>stop?'hit':'stand'}
     }
     const count=k=>cards.filter(c=>rank(c)!==s.wild&&suit(c)===k).length
-    if(s.choosing)return {move:'suit',suit:level==='easy'?suit(cards[0]):[...suits].sort((a,b)=>count(b)-count(a))[0]}
+    if(s.choosing){
+      // When only wilds circulate, the same favourite suit can force the
+      // next player to draw forever. Try every suit over successive laps.
+      if(s.wildRun>s.ids.length)return {move:'suit',suit:suits[Math.floor((s.wildRun-1)/s.ids.length)%suits.length]}
+      return {move:'suit',suit:level==='easy'?suit(cards[0]):[...suits].sort((a,b)=>count(b)-count(a))[0]}
+    }
     const moves=legal(s,id)
     if(!moves.length)return {move:mustDraw(s)}
     const priority=c=>{

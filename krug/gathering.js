@@ -147,7 +147,7 @@ window.createGathering=({t,esc,icon,cmd,short,textField,submit,seg,subhead,gameA
    const selected=!!s.selected||s.restore,n=s.players.length,missing=s.offline.length
    const wait=!local&&s.gather&&!s.restore?s.players.filter(p=>!p.bot&&p.id!==(s.hostId||'p0')&&!s.ready.includes(p.id)).length:0
    const r=s.limits,enough=n>=r.min&&n<=r.max
-   const cover=selected?'<div class="hero mini"><div class="stack"><div class="hero-count">'+icon('users')+(r.min===r.max?r.min:r.min+'–'+r.max)+'</div><h2>'+selectedTitle+'</h2>'+guideTrigger()+'</div>'+gameArt(s.game,s)+'</div>':''
+   const cover=selected?'<div class="hero mini"><div class="stack"><div class="hero-count">'+icon('users')+(r.min===r.max?r.min:r.min+'–'+r.max)+'</div><div class="guide-title"><h2>'+selectedTitle+'</h2>'+guideTrigger()+'</div></div>'+gameArt(s.game,s)+'</div>':''
 
    const action=room&&selected?'<section class="panel stack gc-start">'+
     (missing?'<small>'+(s.restore?t('Отправьте новое приглашение. Подтвердите прежнее место каждого игрока в заявке на вход.','Share the new invitation. Confirm each returning player’s seat in their join request.'):t('Подключите пропавших игроков или продолжите за одним экраном.','Reconnect the missing players or share a device.'))+'</small>'+cmd('offline',t('За одним экраном','Share one screen')):!enough?'<div class="gc-required"><small>'+t('Минимум игроков — ','Players required · ')+r.min+'</small>'+(room.botOK&&!s.restore&&n<r.min?cmd('addbot',t('Добавить бота','Add bot'),'bot'):'')+'</div>':wait?'<small>'+t('Ожидаем готовности · ','Waiting for ready · ')+wait+'</small>':'')+
