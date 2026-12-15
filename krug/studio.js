@@ -7,7 +7,7 @@ window.editorTutorialButton=function(attr,steps,t,icon){
    t('Шаги','Steps')+' <b data-tutorial-count>'+count+'</b> / 6</span></span>'+icon('arrow')+'</button>'
 }
 // A local draft is separate from both the library and any active campaign.
-window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions,editTutorial}){
+window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,library,publish,preview,inviteTest,editorActions,editTutorial,studioProjects}){
  const $=q=>root.querySelector(q),button=(k,label,i='',cls='',extra='')=>'<button type="button" class="btn '+cls+'" data-studio="'+esc(k)+'" '+extra+'>'+(i?icon(i):'')+esc(label)+'</button>'
  const tool=(k,label,i,disabled=false)=>button(k,'',i,'st-tool','aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(disabled?' disabled':''))
  const row=html=>'<div class="st-row">'+html+'</div>', hint=s=>'<small>'+esc(s)+'</small>'
@@ -114,9 +114,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }).join('')
  }
  const gallery=()=>{
-  const saved=library().map((g,i)=>({g,i})).filter(({g})=>['flow','route','town'].includes(g.game))
-  const board=read('routeDraft'),boardDraft=board?.game==='route'&&Array.isArray(board.board?.points)?board:null
-  const count=saved.length+drafts.length+(boardDraft?1:0)
+  const {saved,boardDraft,count}=studioProjects(drafts)
   if(!shelf)shelf=count?'mine':'templates'
   const shelves={mine:t('Мои игры','My games'),templates:t('Шаблоны','Templates'),examples:t('Примеры','Examples')}
   const tabs=Object.entries(shelves).map(([key,label])=>button('shelf:'+key,label,'','quiet st-switch',
@@ -1454,6 +1452,6 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    return false
  }
- return {gallery,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,restoreView,action,key,cancel,header,body,mount}
+ return {gallery,projectCount:()=>studioProjects(drafts).count,resetGallery,edit,fromPack:pack=>open(pack),checkpoint,resumeCheckpoint,restoreView,action,key,cancel,header,body,mount}
 }
 

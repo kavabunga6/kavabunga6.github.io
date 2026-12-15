@@ -4,7 +4,7 @@
 window.createExperience=function({t,esc,icon,read,store,show,root,handle,tabletopArt}){
  const options=read('experience',{})
  const prefs={volume:Number.isInteger(options.volume)?Math.max(0,Math.min(100,options.volume)):32,
-   audio:options.audio===true,motion:options.motion!==false,taught:options.taught===true,
+   audio:options.audio===true,motion:options.motion!==false,
    vibrate:options.vibrate===true,awake:options.awake!==false}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const motion=()=>prefs.motion&&!reduced.matches
@@ -232,7 +232,6 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    })
    d.showModal()
  }
- const intro=()=>prefs.taught?'':'<button type="button" class="ex-start club-last" data-go="tour" aria-haspopup="dialog">'+icon('book')+t('Как начать','Quick start')+icon('arrow')+'</button>'
  function tour(){
    const d=dialog('tour-dialog',t('Как начать','Quick start'))
    if(!d)return
@@ -242,7 +241,7 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      t('Выберите игру в библиотеке. Для первой партии в «Дурака» оставьте два места и включите ботов. Карты для хода будут подсвечены.','Choose a game in the library. For a first game of Durak, keep two seats and turn bots on. Playable cards will be highlighted.'),
      t('Открыть «Дурака»','Open Durak'),'example:durak'],
     ['users',t('Собрать друзей','Invite friends'),t('Создать комнату и выбрать игру','Create a room and pick a game'),
-     t('Выберите способ подключения, введите имя и создайте комнату. Отправьте друзьям приглашение, подтвердите их заявки и выберите игру. Для онлайна нужен адрес игрового сервера.','Choose a connection, enter your name and create a room. Send an invite, approve requests and pick a game. Online play requires a server address.'),
+     t('Выберите способ подключения, введите имя и создайте комнату. Отправьте друзьям приглашение, подтвердите их заявки и выберите игру.','Choose a connection, enter your name and create a room. Send an invite, approve requests and pick a game.'),
      t('Создать комнату','Create room'),'gather'],
     ['link',t('Присоединиться','Join friends'),t('По ссылке или коду ведущего','Use the host’s link or code'),
      t('Откройте ссылку ведущего или введите код комнаты. Выберите роль, укажите имя и дождитесь подтверждения. Для общего экрана выберите режим ТВ.','Open the host’s link or enter the room code. Select a role, enter your name and wait for approval. Choose TV for a shared display.'),
@@ -253,7 +252,7 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
     t('Открыть конструктор','Open builder'),'studio'])
    function list(){
      body.innerHTML='<div class="ex-choices">'+paths.map(([pic,title,desc],i)=>'<button type="button" class="ex-choice" data-path="'+i+'">'+icon(pic)+'<span><b>'+title+'</b><small>'+desc+'</small></span>'+icon('arrow')+'</button>').join('')+'</div>'+
-       button('dismiss',t('Больше не показывать','Don’t show again'),'','quiet')
+       button('dismiss',t('Готово','Done'),'','quiet')
    }
    let selected=0
    function step(){
@@ -268,7 +267,6 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      if(b.dataset.path!==undefined){selected=Number(b.dataset.path);step();return}
      if(b.dataset.ex==='back'){list();body.querySelectorAll('[data-path]')[selected].focus();return}
      if(!['dismiss','start'].includes(b.dataset.ex))return
-     prefs.taught=true;save();root.querySelector('.ex-start')?.remove()
      d.close()
      if(b.dataset.ex==='start')handle(paths[selected][5])
    })
@@ -432,5 +430,5 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
     {rotate:'-6deg',translate:'0 -5px',scale:'1',offset:.78},
     {rotate:'0deg',translate:'0 0',scale:'1'}],450,i*38)
  }
- return {settings,fxLabel,soundIcon,intro,tour,announce,after,rollArt,lobby,screenButton,fullScreen}
+ return {settings,fxLabel,soundIcon,tour,announce,after,rollArt,lobby,screenButton,fullScreen}
 }

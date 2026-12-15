@@ -1,7 +1,7 @@
 'use strict'
 // A local address book, never a public directory. The relay can verify only
 // the pairs we supply. A saved game remains independent of the room it ran in.
-window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfinishedGames})=>{
+window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfinishedGames,onCount})=>{
  const key='myRooms',limit=24,life=12*3600000,valid=id=>/^[a-f0-9]{32}$/.test(id)
  let current=null,last='',deadline=0,controller,timer,checking=false
  const rendered=new WeakMap()
@@ -91,7 +91,7 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfini
    rendered.set(area,html)
    if(focus)Array.from(area.querySelectorAll('button')).find(b=>b.dataset.go===focus)?.focus({preventScroll:true})
   }
-  if(home)return
+  if(home){onCount?.(list().length);return}
   area.setAttribute('aria-busy',String(checking))
   const refresh=document.querySelector('[data-go=refreshRooms]')
   if(refresh)refresh.disabled=checking

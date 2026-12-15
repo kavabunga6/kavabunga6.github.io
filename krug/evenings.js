@@ -9,7 +9,8 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
  const generatedId=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>n.toString(16).padStart(2,'0')).join('')
  function data(){
    const value=read(key)
-   return value?.version===1&&Array.isArray(value.results)&&Array.isArray(value.groups)?value:{version:1,groups:[],results:[]}
+   if(value?.version!==1||!Array.isArray(value.results)||!Array.isArray(value.groups))return {version:1,groups:[],results:[]}
+   return {...value,results:value.results.filter(r=>r?.room)}
  }
  function write(value){
    if(store(key,value))return true
@@ -225,5 +226,6 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
    confirming=''
    refresh(focus)
  }
- return {render,record,resolve,groups,saveGroup,click}
+ const count=()=>new Set(data().results.map(r=>r.room)).size
+ return {render,record,resolve,groups,saveGroup,click,count}
 }

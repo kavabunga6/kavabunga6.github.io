@@ -60,15 +60,20 @@
 .nav-group{gap:3px}
 .nav-group+.nav-group{border-top:1px solid var(--line);padding-top:.95rem}
 .nav-bottom{margin-block-start:auto}
-#app .site-nav :is(.nav-link,.ex-start){
- display:flex;align-items:center;justify-content:start;gap:.8rem;text-align:start;padding:.55rem .8rem;width:100%;
+#app .site-nav .nav-link{
+ display:flex;align-items:center;justify-content:start;gap:.6rem;text-align:start;padding:.55rem .7rem;width:100%;
  font:570 .955rem/1.26 var(--serif);letter-spacing:-.012em;min-height:var(--control);margin:0;
  border:0;border-radius:.82rem;background:transparent;color:var(--ink);box-shadow:none;
  white-space:normal;overflow-wrap:normal
 }
-#app .site-nav :is(.nav-link,.ex-start) .ico{width:1.23rem;height:1.23rem;color:var(--muted);flex:none}
+#app .site-nav .nav-link .ico{width:1.23rem;height:1.23rem;color:var(--muted);flex:none}
 #app .site-nav .nav-link span{display:inline}
-#app .site-nav .ex-start .ico:last-child{display:none}
+#app .site-nav .nav-link .nav-count{
+ flex:none;margin-inline-start:auto;display:inline-grid;place-items:center;min-width:2.08em;height:1.55em;
+ padding-inline:.38em;border-radius:.52em;font-size:.81rem;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;
+ letter-spacing:0;background:var(--soft);color:var(--muted)
+}
+#app .site-nav .nav-link:is([aria-current],[aria-pressed=true]) .nav-count{color:var(--accent);background:var(--surface)}
 #app .site-nav .nav-link:is([aria-current],[aria-pressed=true]){
  background:var(--tint);font-weight:730;color:var(--accent)
 }
@@ -76,7 +81,7 @@
 #app .site-nav .build-link{color:var(--accent);font-weight:680}
 #app .site-nav .nav-bottom .nav-link:not(.nav-settings){color:var(--muted)}
 @media(hover:hover){
- #app .site-nav :is(.nav-link,.ex-start):hover{background:var(--soft);filter:none;color:var(--accent)}
+ #app .site-nav .nav-link:hover{background:var(--soft);filter:none;color:var(--accent)}
 }
 #app #library-drawer{
  inset:env(safe-area-inset-top) auto env(safe-area-inset-bottom) env(safe-area-inset-left);margin:0;
@@ -105,8 +110,8 @@
  #app .club-bar .brand-title{white-space:nowrap;letter-spacing:-.04em}
  #app .club-bar .nav-trigger{display:inline-flex}
  #app .club-bar>.site-nav,#app .club-bar>.site-nav :is(.nav-group,.inline){display:contents}
- #app .club-bar>.site-nav :is(.nav-link,.ex-start):not(.nav-rooms,.nav-settings){display:none}
- #app .club-bar>.site-nav .nav-settings span{display:none}
+ #app .club-bar>.site-nav .nav-link:not(.nav-rooms,.nav-settings){display:none}
+ #app .club-bar>.site-nav .nav-settings span,#app .club-bar>.site-nav .nav-rooms .nav-count{display:none}
  #app .club-bar .nav-trigger,#app .club-bar>.site-nav :is(.nav-settings,.nav-rooms){
   background:var(--soft);padding:0;min-height:var(--control);height:var(--control);width:var(--control);
   border:0;justify-content:center;gap:6px;border-radius:.83rem;box-shadow:none;flex:none
