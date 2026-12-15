@@ -173,10 +173,10 @@
   function facts(g,p,{min,max},minutes,level){
    const n=min===max?min:min+'–'+max
    const bots=max>1&&canBot(g,p)
-   return '<span aria-label="'+t('Игроки','Players')+' · '+n+'">'+icon('users')+n+'</span>'+
-    (minutes?'<span>'+icon('clock')+minutes+t(' мин',' min')+'</span>':'')+
-    (level!==undefined?'<span>'+labels().difficulty[level]+'</span>':'')+
-    (bots?'<span class="game-bots">'+icon('bot')+t('Боты','Bots')+'</span>':'<span>'+t('Без ботов','No bots')+'</span>')
+   return '<span class="game-players" aria-label="'+t('Игроки','Players')+' · '+n+'">'+icon('users')+n+'</span>'+
+    (minutes?'<span class="game-time">'+icon('clock')+minutes+t(' мин',' min')+'</span>':'')+
+    (level!==undefined?'<span class="cat-level" data-level="'+level+'">'+labels().difficulty[level]+'</span>':'')+
+    '<span class="game-bots">'+(bots?icon('bot')+t('Боты','Bots'):t('Без ботов','No bots'))+'</span>'
   }
   function libraryFacts({id,g,p,r}){
    load()
@@ -199,8 +199,8 @@
    const {id,p,level}=item
    return '<article class="cat-tile" data-entry="'+id+'" '+(matches(item)?'':'hidden')+'>'+
     '<button type="button" class="cat-open" data-catalog="open:'+id+'">'+
-    '<span class="cat-picture">'+art(item)+ratingBadge(item.gameId)+(level!==undefined?'<span class="cat-level">'+labels().difficulty[level]+'</span>':'')+'</span>'+
-    '<strong>'+esc(p.title)+'</strong><span class="cat-meta">'+facts(p.game,p,item,item.minutes)+'</span></button>'+star(item)+'</article>'
+    '<span class="cat-picture">'+art(item)+ratingBadge(item.gameId)+'</span>'+
+    '<strong>'+esc(p.title)+'</strong><span class="cat-meta">'+facts(p.game,p,item,item.minutes,level)+'</span></button>'+star(item)+'</article>'
   }
   function grid(){
    const l=labels()

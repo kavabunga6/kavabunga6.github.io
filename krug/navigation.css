@@ -249,9 +249,13 @@
 #app[data-page=home] .shelf.rows{gap:1.28rem}
 #app[data-page=home] .shell>.shelf:not(.rows){grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:var(--space);grid-auto-rows:auto}
 #app .shelf .catalog-matches{grid-column:1/-1;font-size:1.25rem}
-#app .game-strip{--space:inherit;--columns:3;scrollbar-width:none}
+#app .game-strip{
+ --space:inherit;--columns:3;--min-card:calc(var(--thumb) + var(--help) + var(--pad-card) + 10rem);
+ grid-auto-columns:clamp(min(100%,var(--min-card)),calc((100% + var(--space))/var(--columns) - var(--space)),100%);
+ row-gap:0;scrollbar-width:none
+}
 .game-strip::-webkit-scrollbar{display:none}
-#app .game-row[data-row=popular] .game-strip{--columns:4}
+#app .game-row[data-row=popular] .game-strip{--columns:4;--min-card:calc(var(--help) + 10.2rem)}
 #app .game-row-name h3{line-height:1.18;font-weight:730;font-size:1.32rem;letter-spacing:-.036em}
 #app .game-row-name small{font-size:.84rem;line-height:1.25}
 #app .game-row>header{margin-bottom:.22rem}
@@ -273,15 +277,17 @@
 #app .library-tile:is(:hover,:focus-within) .cover{box-shadow:inset 0 0 0 1px var(--accent)}
 #app .shelf .cover .caption{padding:0;gap:.39rem;justify-content:center;align-items:start;min-width:0}
 #app .shelf .cover .caption>b{flex:none;padding:0;line-height:1.22;font-size:1rem;letter-spacing:-.022em;overflow-wrap:anywhere}
-#app .cover-meta{font-size:.84rem;line-height:1.22;gap:.25rem .74rem;align-items:center}
-#app .cover-meta>span{display:inline-flex;gap:.27rem;align-items:center;flex-wrap:nowrap}
-#app .cover-meta :is(.cover-owner,.tile-live,.rated-badge){
+#app .cover-meta,#app .cover-marks{font-size:.84rem;line-height:1.22;row-gap:.25rem;align-items:center}
+#app .cover-marks{display:flex;flex-wrap:wrap;column-gap:.74rem;min-width:0}
+#app .cover-marks:not(:has(>span:not([hidden]))){display:none}
+#app :is(.cover-meta,.cover-marks)>span{display:inline-flex;gap:.27rem;align-items:center;flex-wrap:nowrap}
+#app .cover-marks :is(.cover-owner,.tile-live,.rated-badge){
  position:static;box-shadow:none;background:none;border:0;color:var(--accent);padding:0;max-width:100%;
  font-size:inherit;font-weight:650;line-height:inherit;white-space:normal
 }
-#app .cover-meta .rated-badge{color:var(--gold);font-variant-numeric:tabular-nums}
-#app .cover-meta .rated-badge svg{fill:currentColor}
-#app .cover-meta .ico{width:1.12em;height:1.12em}
+#app .cover-marks .rated-badge{color:var(--gold);font-variant-numeric:tabular-nums}
+#app .cover-marks .rated-badge svg{fill:currentColor}
+#app :is(.cover-meta,.cover-marks) .ico{width:1.12em;height:1.12em}
 #app .cover-meta .game-bots{color:var(--muted)}
 .library-info{
  display:grid;place-items:center;position:absolute;top:50%;right:.31rem;transform:translateY(-50%);
@@ -290,7 +296,7 @@
 .library-info .ico{width:1.31rem;height:1.31rem}
 button.library-info:active:not(:disabled){transform:translateY(-50%)}
 .library-info:is(:focus-visible,:hover){color:var(--accent);background:var(--tint);filter:none}
-#app .cover-meta .library-saved .ico{color:var(--danger);fill:currentColor}
+#app .cover-marks .library-saved .ico{color:var(--danger);fill:currentColor}
 
 #app .game-row[data-row=popular] .cover{
  padding:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch;gap:0
@@ -317,7 +323,7 @@ button.library-info:active:not(:disabled){transform:translateY(-50%)}
 }
 @container games (max-width:39rem){
  #app .game-strip{--columns:2}
- #app .game-row[data-row=popular] .game-strip{--columns:3}
+ #app .game-row[data-row=popular] .game-strip{--columns:3;--min-card:10.1rem}
  #app .shelf{--thumb:3.58rem;--help:44px;--pad-card:.64rem;--space:10px}
  #app[data-page=home] .shelf.rows{gap:.8rem}
  #app .game-row-name{gap:2px;flex-direction:column}
@@ -326,8 +332,8 @@ button.library-info:active:not(:disabled){transform:translateY(-50%)}
  #app .strip-actions .row-more{font-size:min(.86rem,3.8cqw);padding-inline:0}
  #app .strip-actions .strip-arrow{display:none}
  #app .shelf .cover .caption>b{font-size:.95rem}
- #app .cover-meta{gap:.25rem .55rem;font-size:.81rem}
- #app .game-row[data-row=popular] .caption{padding:.73rem .75rem;gap:.4rem}
+ #app .cover-meta,#app .cover-marks{column-gap:.55rem;font-size:.81rem}
+ #app .game-row[data-row=popular] .caption{padding:.73rem .75rem}
  #app .game-row[data-row=popular] .cover .jacket{aspect-ratio:2}
  #app .game-row[data-row=popular] .library-info{top:0;right:0;bottom:auto;color:#fff;background:radial-gradient(circle,#16152edd 42%,transparent 45%)}
 
@@ -346,8 +352,24 @@ button.library-info:active:not(:disabled){transform:translateY(-50%)}
  #app .game-row>header{gap:6px;flex-wrap:wrap}
  #app .strip-actions .row-more{font-size:max(12px,3.8cqw)}
  #app .shelf .cover .caption>b{font-size:min(.95rem,5cqw)}
- #app .cover-meta{font-size:min(.81rem,4cqw)}
+ #app .cover-meta,#app .cover-marks{font-size:min(.81rem,4cqw)}
  #app .shelf{--thumb:3rem}
+}
+/* Share the title, facts and optional marks rows between adjacent cards. */
+@supports (grid-template-rows:subgrid){
+ #app .shelf .library-tile{grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+ #app .game-row[data-row=popular] .library-tile{grid-row:span 4}
+ #app .shelf .library-tile .cover{grid-row:1/-1;grid-template-rows:subgrid;row-gap:0}
+ #app .shelf .cover .jacket{grid-row:1/-1}
+ #app .shelf .cover .caption{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:1/-1;
+  align-self:stretch;row-gap:0
+ }
+ #app .shelf .cover .caption>b{align-self:end}
+ #app .game-row[data-row=popular] .cover .jacket{grid-row:1}
+ #app .game-row[data-row=popular] .cover .caption{grid-row:2/-1}
+ #app .cover-meta{padding-block-start:.39rem}
+ #app .cover-marks{padding-block-start:.25rem}
 }
 #game-guide .cat-meta{justify-content:center;margin-block:.28rem}
 #game-guide .guide-actions{

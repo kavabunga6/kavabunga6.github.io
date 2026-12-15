@@ -718,7 +718,8 @@ function cover(item,row=''){
  const question=gameQuestion(item,'class="library-info" data-inspect="'+esc(jump)+'"')
 
  return '<article class="library-tile" data-game-id="'+esc(id)+'"><button class="cover" data-go="'+esc(prefix+jump)+'"><span class="jacket">'+
-  (extra?catalog.art(extra):gameArt(g,p,key))+'</span><span class="caption"><b>'+esc(title)+'</b><span class="cover-meta">'+catalog.libraryFacts(item)+localGames.ratingBadge(id)+favoriteMark(id)+mark+badge+'</span></span></button>'+question+'</article>'
+  (extra?catalog.art(extra):gameArt(g,p,key))+'</span><span class="caption"><b>'+esc(title)+'</b><span class="cover-meta">'+catalog.libraryFacts(item)+'</span>'+
+  '<span class="cover-marks">'+localGames.ratingBadge(id)+favoriteMark(id)+mark+badge+'</span></span></button>'+question+'</article>'
 }
 function groupGames(){
  collections={all:libraryItems}
