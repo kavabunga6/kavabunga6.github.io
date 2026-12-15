@@ -367,7 +367,7 @@ window.TableRoom=class TableRoom{
       ...(this.awayUntilTurn.size?{awayUntilTurn:[...this.awayUntilTurn]}:{}),
       elapsed:this.party.evening?Math.max(0,(this.party.evening.finishedAt||this.pausedAt||Date.now())-this.party.evening.startedAt-(this.party.evening.pausedMs||0)):0,
       ...(!role&&this.progress?this.progress(this.party,id):{}),
-      ...(!role&&window.GameGuide?{guide:GameGuide.describe(this.party.game,this.party.pack)}:{}),
+      ...(!role&&window.GameGuide?{guide:GameGuide.describe(this.party.game,this.party.pack),gameId:this.party.gameId}:{}),
       ...(role?Audience.snapshot(this.party):Table.snapshot(this.party,id,this.local))}
     const votes={}
     for(const choice of this.votes.values())votes[choice]=(votes[choice]||0)+1

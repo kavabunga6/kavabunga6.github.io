@@ -97,7 +97,7 @@
   return '<svg class="art" viewBox="0 0 480 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg>'
  }
  const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-z0-9а-я]/gi,'')
- window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,play,save,edit,download,has,share,rating,ratingBadge,cmd})=>{
+ window.createCatalog=({root,t,esc,icon,read,store,show,canEdit,play,tutorial,save,edit,download,has,share,rating,ratingBadge,cmd})=>{
   const saved=read('catalogFavorites',[])
   const favorites=new Set(Array.isArray(saved)?saved.filter(k=>typeof k==='string'):[])
   let query='',seats=0,liked=false,current='',scroll=0,items=[],locale=''
@@ -203,7 +203,8 @@
     '<span class="cat-type">'+esc(group)+'</span><h2 tabindex="-1">'+esc(p.title)+'</h2>'+
     '<div class="cat-info">'+facts(item)+(level!==undefined?'<span>'+labels().difficulty[level]+'</span>':'')+'</div>'+
     (summary?'<p>'+esc(summary)+'</p>':'')+
-    (builder?'<small>'+esc(builder)+'</small>':'')+'</div></div>'+
+    (builder?'<small>'+esc(builder)+'</small>':'')+
+    (tutorial?action('tutorial:'+id,'book',t('Пройти обучение','Start tutorial'),'lesson-repeat'):'')+'</div></div>'+
     rating(id)+'<div class="cat-actions">'+action('play:'+id,'play',t('Играть','Play'),'primary')+
     action('save:'+id,own?'check':'plus',own?t('В библиотеке','In library'):t('В библиотеку','Add to library'),'',own?'disabled':'')+
     (editable?action('edit:'+id,'edit',t('Изменить','Edit game')):'')+
@@ -279,6 +280,7 @@
     if(focus?.closest('[hidden]'))body.querySelector('.cat-fav')?.focus({preventScroll:true})
     else focus?.focus({preventScroll:true})
    }else if(key==='play')play(copy(item.p))
+   else if(key==='tutorial')tutorial?.(item.p,button)
    else if(key==='download')download(copy(item.p))
    else if(key==='edit'&&canEdit&&['flow','route','town'].includes(item.p.game))edit(copy(item.p))
    else if(key==='save'&&!has?.(item.p)){

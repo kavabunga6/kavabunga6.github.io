@@ -295,6 +295,7 @@
 }
 @container(max-width:19em){
  .st-wrap.st-reader .st-chapter{--st-unit:9px}
+ .st-wrap.st-reader .st-chapter .st-story:has(p+p){line-height:1.4}
  .st-wrap.st-reader .st-chapter .tc-picture{min-height:60px}
  .st-wrap.st-reader .st-chapter .tc-picture>div{padding-block:8px}
  .st-wrap.st-rpg .st-character .tc-picture{min-height:64px}

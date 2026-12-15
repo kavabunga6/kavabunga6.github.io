@@ -105,6 +105,7 @@
  const compact=typeof matchMedia==='function'?matchMedia('(min-width:480px) and (max-width:1099.98px)'):null
  // Keep one live score table. With no sidebar it follows the player's hand.
  function dockScores(pane,slot){
+  if(slot.closest('[data-panels]'))return
   const area=slot.parentElement
   const scores=area.querySelector('.pt-ledger')
   if(!scores)return
@@ -122,7 +123,7 @@
  function dock(){
   const pane=document.querySelector('.moves'),slot=document.querySelector('.with-moves>aside')
   const bar=document.querySelector('#app[data-page=play]>.bar>.inline')
-  if(!pane||!slot||!bar)return
+  if(!pane||!slot||!bar||slot.closest('[data-panels]'))return
   const title=bar.parentElement.querySelector('.bar-title')
   if(tiny.matches&&title)title.append(pane)
   else if(compact.matches){
@@ -167,7 +168,6 @@
    focus:document.activeElement===ol?'ol':document.activeElement===ol.previousElementSibling?'summary':''}
  }
  function restore(saved){
-  dock()
   if(!saved)return
   const ol=document.querySelector('.moves ol')
   if(!ol)return
@@ -196,14 +196,14 @@
   },true)
   document.addEventListener('click',e=>{
    const pane=document.querySelector('.moves[open]')
-   if(!wide.matches&&pane&&!pane.contains(e.target))pane.open=false
+   if(!wide.matches&&pane&&!pane.inert&&!pane.contains(e.target))pane.open=false
   },true)
   document.addEventListener('keydown',e=>{
    const pane=document.querySelector('.moves[open]')
-   if(!wide.matches&&pane&&e.key==='Escape'){
+   if(!wide.matches&&pane&&!pane.inert&&e.key==='Escape'&&!document.querySelector('dialog[open]')){
     e.preventDefault();e.stopPropagation();pane.open=false;pane.querySelector('summary').focus()
    }
   },true)
  }
- window.TableActivity={record,view,text,render,preserve,restore}
+ window.TableActivity={record,view,text,render,preserve,dock,restore}
 })()

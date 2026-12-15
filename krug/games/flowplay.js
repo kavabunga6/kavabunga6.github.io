@@ -504,7 +504,7 @@
     }
     function journal(){
       const logs=v.logs.slice().reverse()
-      return '<section class="panel stack"><h3 class="inline">'+icon('book')+t('Журнал партии','Game journal')+'</h3>'+logs.slice(0,2).map(log).join('')+
+      return '<section class="panel stack fp-journal"><h3 class="inline">'+icon('book')+t('Журнал партии','Game journal')+'</h3>'+logs.slice(0,2).map(log).join('')+
         (logs.length>2?'<details data-draft="fp-history"><summary>'+t('Ранее','Earlier')+' · '+(logs.length-2)+'</summary><div class="stack">'+logs.slice(2).map(log).join('')+'</div></details>':'')+
         (v.done?'':'<form class="stack" '+action('note')+'><label class="field">'+t('Новая запись','New entry')+'<textarea rows="2" name="text" required maxlength="400" data-draft="fp-note"></textarea></label><label class="inline"><input name="private" type="checkbox" value="yes" checked data-draft="fp-secret">'+t('Только мне','Only me')+'</label><button class="btn" type="submit">'+icon('edit')+t('Записать','Add note')+'</button></form>')+'</section>'
     }
@@ -540,11 +540,11 @@
       (d.top?'<span>'+e(d.top.name)+' · '+e(signed(d.top.value))+'</span>':'')+'</div>'+discard(d)+'</div>').join(''):
       '<div class="split"><b>'+t('Колода · ','Deck · ')+e(v.draw)+'</b><small>'+t('Сброс · ','Discard · ')+e(v.discard)+'</small></div>'+
       (v.top?'<span>'+e(v.top.name)+' · '+e(signed(v.top.value))+'</span>':'')
-    const deck=v.deck?'<section class="panel stack">'+piles+
+    const deck=v.deck?'<section class="panel stack fp-decks">'+piles+
       (can&&kind==='card'&&!noPartner&&!n.blocked&&!targetDeck?'':'<details data-draft="fp-hand"><summary>'+icon('lock')+t('Мои карты · ','My hand · ')+v.hand.length+'</summary>'+zoom(false)+cards(false)+'</details>')+'</section>':''
     const resources=v.variables?.length?'<section class="panel stack fp-resources"><h3 class="inline">'+icon('users')+t('Общие ресурсы','Shared resources')+'</h3>'+
       v.variables.map(x=>'<div class="fp-score"><span>'+e(x.name)+'</span><b>'+sharedValue(x)+'</b></div>').join('')+'</section>':''
-    const sheet=resources+(me.role?role(me.role):'')+'<section class="panel stack"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'+deck+
+    const sheet=resources+(me.role?role(me.role):'')+'<section class="panel stack fp-character"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'+deck+
       (hasBoard&&(kind!=='move'||v.paused)?'<details class="panel" data-draft="fp-board"><summary>'+icon('grid')+t('Игровое поле','Board')+'</summary><div class="stack">'+drawBoard(false)+'</div></details>':'')+
       (v.done&&players.length===1?'':'<details class="panel" data-draft="fp-party"><summary>'+icon('users')+t('Участники · ','Players · ')+players.length+'</summary>'+party()+'</details>')
     if(v.series&&u.shared)return '<div class="fp-play fp-shared">'+scene+'</div>'

@@ -59,36 +59,39 @@ window.GameGuide=(()=>{
     case 'durak':
       add(t('Первый ход','Opening move'),o.opening==='left'?t('Сдаёт последний игрок. Слева от него сидит тот, кто заходит первым. Можно зайти с любой карты.','The last seat deals. The player on the dealer’s left leads any card.'):t('Игрок с младшим козырем заходит с любой карты. Если на руках нет козырей, первого игрока выбирает жребий.','The lowest trump holder leads any card. If nobody has a trump, the first player is chosen at random.'))
       add(t('Как отбиться','Defending'),t('Накройте каждую карту старшей той же масти или побейте некозырную карту козырем. Можно забрать все карты со стола и пропустить следующий ход.','Cover each card with a higher one of the same suit or trump a plain suit. You may instead pick up the table and skip your next turn.'))
-      add(t('Как подкинуть','Throwing in'),(o.throwIn==='neighbours'?t('Подкидывают только соседи отбивающегося. ','Only the defender’s neighbours may throw in. '):t('Подкидывают все, кроме отбивающегося. ','Anyone but the defender may throw in. '))+t('Можно добавить только достоинство, которое уже есть на столе. После отбоя ходит тот, кто отбился.','Add only ranks already on the table. A successful defender leads next.'))
+      add(t('Как подкинуть','Throwing in'),(o.throwIn==='neighbours'?t('Подкидывают только соседи отбивающегося. ','Only the defender’s neighbours may throw in. '):t('Подкидывают все, кроме отбивающегося. ','Anyone but the defender may throw in. '))+t('Подкиньте карту того же достоинства, что и любая карта на столе. После отбоя ходит тот, кто отбился.','Add only ranks already on the table. A successful defender leads next.'))
       add(goal,t('Когда колода опустеет, избавьтесь от всех карт. Последний игрок с картами проигрывает.','Once the deck is empty, get rid of your cards. The last player holding cards loses.'))
       break
     case 'war':
-      add(how,t('У каждого по 18 карт. Старшая карта забирает кон вниз своей стопки. Шестёрка бьёт туза. ','Each starts with 18 cards. The higher card takes the pot to the bottom of its pile. A six beats an ace. ')+
-        (o.warTie==='down'?t('При равенстве игра кладёт по одной карте в закрытую. Откройте следующую. Если осталась одна карта, она сразу идёт в открытую.','On a tie, each stakes a card face down, then flips the next one. A last card is always played face up.'):
+      add(how,t('У каждого по 18 карт. Откройте по одной карте.\nУ кого карта старше, тот забирает обе и кладёт их под низ своей стопки. Шестёрка бьёт туза.\n','Each starts with 18 cards. The higher card takes the pot to the bottom of its pile. A six beats an ace. ')+
+        (o.warTie==='down'?t('Карты равны? Игра отложит по одной карте рубашкой вверх. Откройте следующую. Если карта последняя, покажите её сразу.','On a tie, each stakes a card face down, then flips the next one. A last card is always played face up.'):
           t('При равенстве открывайте ещё по карте.','On a tie, reveal another card each.')))
       add(goal,(o.warGoal==='shed'?t('Первым избавьтесь от карт. ','Empty your hand first. '):t('Соберите всю колоду. ','Collect every card. '))+
         (o.endRule==='all'?t('Если в споре карты кончились у обоих, объявляется ничья.','If both players run out during a tie, the game is drawn.'):
           o.warGoal==='shed'?t('При лимите раундов выигрывает меньшая стопка.','The smaller pile wins at the round limit.'):t('При лимите раундов выигрывает большая стопка.','The larger pile wins at the round limit.')))
       break
     case 'ochko':
-      add(turn,t('Берите по карте или остановитесь. Валет стоит 2, дама 3, король 4, туз 11. Остальные карты дают свой номинал.','Draw one card at a time or stand. Jacks score 2, queens 3, kings 4, aces 11. Number cards score face value.'))
+      add(turn,t('Решите, взять ещё карту или остановиться.\nВалет даёт 2 очка, дама — 3, король — 4, туз — 11. Остальные карты стоят столько, сколько на них написано.','Draw one card at a time or stand. Jacks score 2, queens 3, kings 4, aces 11. Number cards score face value.'))
       add(goal,t('Подойдите как можно ближе к '+(o.threshold??21)+' без перебора. Два первых туза дают победу. ','Get as close to '+(o.threshold??21)+' as possible without going over. Two opening aces win. ')+(o.banker==='yes'?t('Играйте против банкира. Точное попадание или пять фигур сразу дают победу. При равенстве выигрывает банкир.','Play against the banker. Hit the target or collect five face cards to win outright. Ties go to the banker.'):t('Сравните суммы всех игроков.','Compare all players’ totals.')))
       break
     case 'eights':
-      add(turn,t('Совместите масть или достоинство с верхней картой. Особая карта подходит всегда и позволяет выбрать новую масть. Её достоинство — ','Match suit or rank. A wild card always fits and lets you choose a new suit. The wild rank is ')+(o.wild??'8')+'.')
+      add(turn,t('Сыграйте карту той же масти или того же достоинства, что и верхняя карта на столе.\nМожно сменить масть. Для этого сыграйте особую карту — ','Match suit or rank. A wild card always fits and lets you choose a new suit. The wild rank is ')+(o.wild??'8')+'.')
       add(goal,(o.drawRule==='until'?t('Если ходить нечем, доберите до первой подходящей карты и сыграйте её. ','If stuck, draw until you can play and play the match. '):o.drawRule==='choice'?t('Вместо хода можно взять одну карту. ','You may draw one instead of playing. '):t('Если ходить нечем, возьмите карту. Сыграйте её, если подходит. ','If stuck, draw one and play it if possible. '))+t('Первым избавьтесь от всех карт.','Be first to empty your hand.'))
       break
     case 'poker':
-      add(how,t('Каждый получает пять карт. ','Each player gets five cards. ')+(o.drawLimit===0?t('Играем без обмена. ','There is no draw. '):t('Один обмен. Лимит карт — '+(o.drawLimit??3)+'. ','Draw once, up to '+(o.drawLimit??3)+' cards. '))+(o.betting==='fixed'?t('Игра сама берёт по фишке с каждого. Ставка в первом круге — одна фишка, во втором — две. Можно повысить до четырёх раз за круг. Если все пропустили первый круг, банк сохранится, карты раздадут заново.','Everyone antes one chip automatically. Bet one chip in the first round and two in the second, with four raises per round. If everyone checks the opening round, redeal and carry the pot over.'):t('Играем без ставок.','No betting.')))
+      add(how,t('У вас пять карт. ','You get five cards. ')+(o.drawLimit===0?t('В этой партии карты менять нельзя.','There is no draw.'):t('Один раз за сдачу можно заменить '+(o.drawLimit===1?'одну карту':o.drawLimit===2?'до двух карт':'до трёх карт')+'.','Once per deal you may replace up to '+(o.drawLimit??3)+' cards.')))
+      add(t('Ставки','Betting'),o.betting==='fixed'?t('В начале сдачи каждый автоматически кладёт в банк одну фишку.\nВ первом круге ставка равна одной фишке, во втором — двум. За круг ставку можно повысить до четырёх раз.\nЕсли в первом круге никто не сделает ставку, карты раздадут заново. Фишки останутся в банке.','Everyone antes one chip automatically. Bet one chip in the first round and two in the second, with four raises per round. If everyone checks the opening round, redeal and carry the pot over.'):t('В этой партии фишки не нужны. Побеждает игрок с самой сильной комбинацией.','No betting. Compare hands to find the winner.'))
       add(t('Комбинации по возрастанию','Hands from low to high'),t('Старшая карта → пара → две пары → тройка → стрит → флеш → фулл-хаус → каре → стрит-флеш. При равенстве сравнивают достоинства карт, масти равны.','High card → pair → two pair → three of a kind → straight → flush → full house → four of a kind → straight flush. Break ties by card rank. Suits are equal.'))
       break
     case 'mafia':case 'town':
       add(t('Ночью','At night'),info.table==='mafia'?
-        t('Откройте свою роль втайне от остальных. Мафия выбирает цель, Доктор защищает одного игрока, Комиссар проверяет, на чьей стороне один из участников.','Read your role privately. The Mafia picks a target, the Doctor protects one player and the Detective checks someone’s allegiance.')+
+        t('Посмотрите свою роль так, чтобы её не видели другие.\nМафия выбирает, кто выбывает. Доктор может спасти одного игрока. Комиссар узнаёт, связан ли выбранный игрок с мафией.','Read your role privately. The Mafia picks a target, the Doctor protects one player and the Detective checks someone’s allegiance.')+
         (o.firstNight==='peaceful'?t(' В первую ночь действует только Комиссар.',' Only the Detective acts on the first night.'):''):
-        t('Откройте свою роль втайне от остальных. Тени выбирают цель, Хранитель защищает одного игрока, Сыщик проверяет, на чьей стороне один из участников.','Read your role privately. Shadows pick a target, the Guardian protects one player and the Detective checks someone’s allegiance.')+(o.firstNight==='peaceful'?t(' В первую ночь действует только Сыщик.',' Only the Detective acts on the first night.'):''))
-      add(t('Днём','By day'),t('Сравните итоги прошлых голосований в журнале. Боты комментируют открытые события. Обсудите подозрения и выберите, кто должен выбыть. Голоса отдельных игроков остаются в тайне.','Compare past vote totals in the log. Bots comment on public events. Discuss suspicions and vote on who should leave. Individual ballots stay private.'))
-      add(goal,t('Городу нужно найти всех противников. Их команда побеждает, когда сравняется с горожанами по численности.','The town must find every opponent. The opposing team wins when it equals the town in number.'))
+        t('Нажмите на замок и узнайте свою роль. Сверните панель, прежде чем передать устройство.\nТени решают, кто выбывает. Хранитель может спасти одного игрока. Сыщик узнаёт, на чьей стороне выбранный игрок.','Read your role privately. Shadows pick a target, the Guardian protects one player and the Detective checks someone’s allegiance.')+(o.firstNight==='peaceful'?t(' В первую ночь действует только Сыщик.',' Only the Detective acts on the first night.'):''))
+      add(t('Днём','By day'),t('Обсудите, кого вы подозреваете и почему. Затем проголосуйте за того, кто покинет игру.\nВ журнале видны итоги голосования. Кто за кого голосовал, останется в тайне.','Compare past vote totals in the log. Bots comment on public events. Discuss suspicions and vote on who should leave. Individual ballots stay private.'))
+      add(goal,info.table==='mafia'?
+        t('Мирным жителям нужно вычислить всю мафию.\nЕсли мафиози останется столько же, сколько мирных жителей, победит мафия.','Find all the Mafia members to win. The Mafia wins if it equals the town in number.'):
+        t('Жители победят, если найдут всех Теней.\nТени победят, если их останется столько же, сколько жителей.','Find all the Shadows to win. The Shadows win if they equal the town in number.'))
       break
     case 'draughts':
       add(turn,t('Белые начинают. Ходите по диагонали вперёд на одну клетку. На последнем ряду шашка сразу становится дамкой и может двигаться вдоль всей диагонали.','White starts. Move one square diagonally forward. Reaching the far rank immediately crowns a king that can slide along the diagonal.'))
@@ -170,5 +173,44 @@ window.GameGuide=(()=>{
      t('Объясняйте задания шестью разными способами. За верные ответы получайте очки. Победит команда, которая первой наберёт выбранную сумму.','Give clues in six ways. Earn points for correct guesses and reach the chosen score first.')
    return info.description
  }
- return {describe,instructions,overview}
+ // Preserve author breaks. Wrap long prose only at sentence boundaries.
+ function blocks(value,limit=115){
+   const parts=[]
+   for(const line of String(value??'').split(/\r?\n/)){
+     let block=''
+     for(const sentence of line.trim().replace(/([.!?…])\s+(?=[А-ЯЁA-Z«“])/gu,'$1\n').split('\n')){
+       if(block&&block.length+1+sentence.length>limit){parts.push(block);block=''}
+       block+=(block?' ':'')+sentence
+     }
+     if(block)parts.push(block)
+   }
+   return parts
+ }
+ function paragraphs(value,escape,limit){
+   return blocks(value,limit).map(part=>'<p>'+escape(part)+'</p>').join('')
+ }
+ // Legacy games render their own rules and scenes. Preserve structured
+ // content, including buttons, links, highlights, and explicit line breaks.
+ function formatTable(root){
+   const prose='.kc-info p,details[data-draft$="-rules"] p,.fp-body>p.fp-prose,.private p,.st-story'
+   for(const p of root.querySelectorAll(prose)){
+     if(p.childElementCount||p.id)continue
+     const parts=blocks(p.textContent,145)
+     if(parts.length<2)continue
+     if(p.matches('.st-story')){
+       p.replaceChildren(...parts.map(text=>{
+         const paragraph=document.createElement('p')
+         paragraph.textContent=text
+         return paragraph
+       }))
+       continue
+     }
+     p.replaceWith(...parts.map(text=>{
+       const next=p.cloneNode(false)
+       next.textContent=text
+       return next
+     }))
+   }
+ }
+ return {describe,instructions,overview,paragraphs,formatTable}
 })()

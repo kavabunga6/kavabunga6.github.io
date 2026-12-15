@@ -65,10 +65,19 @@
 }
 #game-guide header strong {display:flex;align-items:center;gap:8px;color:var(--accent);line-height:1.25}
 #game-guide header .ico {flex:none}
+#game-guide #guide-heading{justify-content:center;text-align:center;padding-left:calc(var(--dlg-control) + 12px)}
+#game-guide #guide-heading .ico{position:absolute;left:var(--dlg-pad);width:var(--dlg-control);height:1.3rem}
 #game-guide .guide-body {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:var(--guide-pad);line-height:1.52}
 #game-guide .guide-body section {display:grid;gap:6px}
 #game-guide .guide-body section:first-child {background:var(--tint);padding:16px;border-radius:14px}
 #game-guide .guide-body h3 {color:var(--accent)}
+#game-guide .guide-body>section:first-child h2{text-align:center;text-wrap:balance}
+#game-guide .guide-body p{text-wrap:pretty}
+.st-story p+p{margin-top:.5em}
+#game-guide .guide-body>section:first-child p:only-of-type{text-align:center;text-wrap:balance}
+#game-guide .guide-body section:has(p+p){gap:.58em}
+.shell.play :is(.kc-info,details[data-draft$="-rules"]) p{max-width:72ch;line-height:1.55;text-wrap:pretty}
+.shell.play :is(.kc-info,details[data-draft$="-rules"])>p+p{margin-top:.6em}
 #game-guide .rule-settings {background:var(--soft);box-shadow:none}
 #game-guide .rule-settings section {background:none;padding:0}
 #game-guide .rule-settings .fields {align-items:stretch}

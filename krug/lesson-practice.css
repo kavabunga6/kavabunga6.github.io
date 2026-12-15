@@ -1,0 +1,140 @@
+/* These practice tables are local miniatures. The game surface below the
+   dialog and the answer area keep their geometry when a piece moves. */
+.lp-exercise{
+ --lp-good:#066853;--lp-good-bg:#dcf7ed;--lp-bad:#a32349;--lp-bad-bg:#fff0f3;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(10px,1.6dvh,18px);
+ container:practice / inline-size
+}
+:root[data-theme=dark] .lp-exercise{--lp-good:#80f0d7;--lp-good-bg:#193d3b;--lp-bad:#ff9bb4;--lp-bad-bg:#472536}
+.lp-scene{
+ --lp-felt:#095347;--lp-glow:#177567;
+ display:grid;grid-template-columns:minmax(0,1fr);color:#fff;
+ border-radius:15px;background:radial-gradient(ellipse at 50% 105%,var(--lp-glow),var(--lp-felt));
+ box-shadow:inset 0 0 0 1px #ffffff18;isolation:isolate
+}
+.lp-exercise:is([data-kind=people],[data-kind=dice]) .lp-scene{--lp-felt:#282252;--lp-glow:#56439a}
+.lp-exercise[data-kind=clues] .lp-scene{--lp-felt:#253254;--lp-glow:#485e91}
+.lp-exercise[data-kind=coins] .lp-scene{--lp-felt:#472138;--lp-glow:#803d51}
+.lp-exercise[data-kind=draughts] .lp-scene{--lp-felt:#30233d;--lp-glow:#604967}
+.lp-exercise[data-kind=route] .lp-scene{--lp-felt:#153f58;--lp-glow:#26716e}
+.lp-exercise [aria-hidden=true]:is(.lp-frame,.lp-caption strong,.lesson-tip){visibility:hidden;pointer-events:none}
+.lp-caption{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;margin-inline:.8rem .25rem;gap:.3rem}
+.lp-caption>div,.lp-feedback,.lp-stage{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-width:0}
+.lp-caption strong,.lp-feedback>.lesson-tip,.lp-frame{grid-area:1/1;min-width:0}
+.lp-caption strong{font-size:.94rem;line-height:1.26;padding-block:.4rem;font-weight:650;text-wrap:pretty}
+.lp-caption strong+strong{color:#ffdc91}
+.lp-again{min-height:44px;display:grid;place-items:center;position:relative;color:white}
+.lp-again .ico{width:1.2rem;height:1.2rem}
+.lp-again:before{content:'';position:absolute;inset:6px;border-radius:10px;background:#ffffff1a}
+.lp-again:disabled{opacity:0}
+.lp-again:focus-visible{outline:2px solid white;outline-offset:-5px}
+.lp-again:hover:before{background:#ffffff36}
+.lp-frame{padding:0 .65rem .85rem}
+.lp-strip{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2cqw,14px);min-height:4.15rem;perspective:700px}
+.lp-item{display:grid;justify-items:center;align-content:center;gap:.38em;text-align:center;min-width:0;line-height:1.2;font-size:clamp(.84rem,3.8cqw,1.06rem);text-wrap:balance}
+.lp-item b{font-weight:680;max-width:100%}
+[data-kind=cards] .lp-item{flex:0 1 clamp(48px,16.3cqw,4rem)}
+.lp-item :is(.lesson-card,.lp-back){width:100%;aspect-ratio:5/7;border-radius:8%;box-shadow:0 3px 4px #0317264a}
+.lp-back{display:grid;place-items:center;border:2px solid #fff9ed;background:repeating-linear-gradient(45deg,#5945b9 0 5px,#725bdf 5px 7px);box-shadow:inset 0 0 0 3px #ab93ff}
+.lp-back .ico{color:#ffda8b;width:55%;height:auto}
+[data-kind=people] .lp-item{flex:1 1 0}
+.lp-item .pt-avatar{width:clamp(35px,14cqw,3.7rem);border:2px solid #f3edff;box-shadow:0 2px 6px #160c3966}
+[data-kind=clues] .lp-item{
+ background:linear-gradient(160deg,#fffcf2,#ffedc9);box-shadow:0 4px #d6b77c;
+ color:#33223a;align-self:stretch;border-radius:10px;flex:0 1 9rem;
+ grid-template-rows:auto 1fr;align-items:center;padding:.5rem .3rem;hyphens:auto
+}
+[data-kind=clues] .lp-item .ico{color:#996032;width:1.25rem;height:1.25rem}
+[data-kind=clues] .lp-item:nth-child(2){background:#e8fafa;box-shadow:0 4px #82c9ca}
+[data-kind=clues] .lp-item:nth-child(2) .ico{color:#046659}
+[data-kind=coins] .lp-item{flex:1 1 0}
+.lp-coin{
+ width:clamp(34px,11cqw,3rem);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+ background:linear-gradient(135deg,#fff1ad 10%,#ffb938 60%,#ffdb68);
+ box-shadow:inset 0 0 0 3px #ffe19a,inset 0 0 0 5px #ea9328,0 3px 0 #c66e25,0 6px 6px #1e0e2e77
+}
+.lp-coin:after{content:'';background:#ffed9f;width:30%;height:45%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+[data-kind=dice] .lp-item{font-size:clamp(1rem,5cqw,1.35rem)}
+.lp-die{position:relative;display:grid;place-items:center;width:clamp(42px,18cqw,4.2rem)}
+.lp-die svg,.lp-die b{grid-area:1/1}
+.lp-die svg{width:100%;height:auto;filter:drop-shadow(0 3px 2px #1a103e77)}
+.lp-die b{z-index:1;font-size:1.1em}
+[data-kind=dice] .lp-item:last-child>b{color:#ffda8b}
+.lp-trail{position:relative;height:clamp(86px,26cqw,7.2rem);margin-bottom:-.6rem}
+.lp-trail>svg{position:absolute;width:100%;height:100%;inset:0}
+.lp-tile{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;
+ background:#fff4d8;color:#292042;box-shadow:0 3px #c48a51;width:min(11cqw,2.4rem);aspect-ratio:1;
+ border-radius:50%;font-weight:730;font-size:clamp(12px,4cqw,1rem)}
+.lp-pawn{position:absolute;bottom:94%;width:96%;z-index:1}
+.lp-pawn .pt-avatar{width:100%;outline:2px solid #ffe4a0}
+.lp-tile:has(.lp-pawn){background:#ffcf6a;z-index:1}
+.lp-points{display:flex;justify-content:center;gap:3px;max-width:23rem;margin:auto}
+.lp-points .lp-tile{position:relative;transform:none;width:auto;aspect-ratio:auto;background:#04302f;border-radius:4px;box-shadow:none;
+ flex:1 1 0;grid-template-rows:auto 3.8rem;align-items:start;gap:3px;padding-top:3px;color:#ffefcf}
+.lp-points .lp-tile:after{content:'';width:88%;height:100%;clip-path:polygon(0 0,100% 0,50% 100%);background:#d78847}
+.lp-points .lp-tile:nth-child(even):after{background:#45a48c}
+.lp-points .lp-pawn{position:absolute;width:min(78%,2.6rem);aspect-ratio:1;border-radius:50%;background:#272136;
+ bottom:auto;top:calc(1.25em + 9px);border:2px solid #fff3cc;outline:2px solid #ffbd52;box-shadow:inset 0 0 0 3px #534b63,0 3px 4px #001c23}
+.lp-points .lp-tile b{font-size:clamp(11px,3.8cqw,.95rem);font-weight:640}
+.lp-board{
+ --cell:min(2.5rem,calc(85cqw / var(--columns)),calc(22dvh / var(--rows)));
+ display:grid;grid-template-columns:repeat(var(--columns),var(--cell));width:max-content;margin:.25rem auto .7rem;
+ box-shadow:0 0 0 2px #fbc885,0 0 0 5px #9d5a39;border-radius:1px
+}
+.lp-cell{display:grid;place-items:center;width:var(--cell);aspect-ratio:1;background:#ffe4b6;position:relative}
+.lp-cell.playable{background:#ab5e39}
+.lp-cell small{position:absolute;color:#fff4d8;font-size:clamp(10px,2.9cqw,.79rem);font-weight:600;line-height:1}
+.lp-cell small:not([data-file]){left:-1.55em;top:calc(50% - .5em)}
+.lp-cell small[data-file]{top:calc(100% + 6px);left:calc(50% - .3em)}
+.lp-checker{display:grid;place-items:center;aspect-ratio:1;width:80%;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff60,inset 0 0 0 4px #1f153033,0 2px 1px #180d2a80}
+.lp-checker.white{background:radial-gradient(ellipse at top,#fffef0,#f1c378);color:#823518}
+.lp-checker.black{background:radial-gradient(ellipse at top,#554967,#130f24);color:#ffda8b}
+.lp-checker .ico{height:60%;width:60%}
+.lp-stage{position:relative}
+.lp-ghost{position:absolute}
+.lp-cell .lp-checker{z-index:1}
+.lp-question{text-align:center;line-height:1.32;font-size:1.035rem;text-wrap:balance}
+.lp-options{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));align-items:stretch;gap:clamp(6px,1.9cqw,.75rem)}
+.lp-options .btn{width:100%;min-width:0;white-space:normal;line-height:1.23;min-height:44px;padding:.47rem .33rem;font-weight:640;font-size:.96rem;text-wrap:balance;border-radius:12px}
+.lp-options .btn:hover{border-color:var(--accent)}
+.lp-options.with-cards{display:flex;justify-content:center;gap:clamp(.65rem,4cqw,1.4rem)}
+.lp-options.with-cards .btn{width:min(20.8cqw,4.7rem);padding:4px;background:var(--soft);border:2px solid var(--line);border-radius:10%}
+.lp-options.with-cards .lesson-card{width:100%;pointer-events:none}
+.lp-frame .lp-options.with-cards{gap:clamp(4px,1.8cqw,10px)}
+.lp-frame .lp-options.with-cards .btn{flex:0 1 4.65rem;min-width:0;padding:2px;background:#fff9ed;border-color:#fff9ed}
+.lp-frame .lp-options.with-cards .btn:focus-visible{outline:2px solid #ffdc84}
+.lp-frame .lp-options.with-cards .btn:hover{border-color:#ffcf61;transform:translateY(-3px)}
+.lp-frame .lp-choice[aria-pressed=true]{outline:3px solid #ff89a1}
+.lp-options .btn[aria-pressed=true] .lesson-card{box-shadow:0 0 0 1px currentColor}
+.lesson-stack .lp-exercise{flex:2 0 auto;align-content:space-around}
+.lp-feedback>.lesson-tip{align-self:stretch}
+.lp-feedback .lesson-tip[aria-hidden=false]:not(:first-child) .ico{color:inherit}
+.lp-exercise[data-state=solved] :is(.lp-options .btn[aria-pressed=true],.lp-feedback .lesson-tip:not(:first-child)){
+ background:var(--lp-good-bg);color:var(--lp-good);border-color:var(--lp-good)
+}
+.lp-exercise[data-state=retry] :is(.lp-options .btn[aria-pressed=true],.lp-feedback .lesson-tip:not(:first-child)){
+ background:var(--lp-bad-bg);color:var(--lp-bad);border-color:var(--lp-bad)
+}
+@container practice (max-width:25rem){
+ .lp-options.with-text{grid-template-columns:1fr}
+ .lp-options .btn{font-size:.91rem}
+ .lp-question{font-size:1rem}
+ .lp-item{font-size:clamp(13px,3.8cqw,1rem)}
+}
+@media (max-height:820px){
+ .lesson-stack section:has(.lp-exercise){gap:9px}
+ .lp-exercise{gap:9px}
+ .lp-strip{min-height:3.75rem}
+ .lp-item .lesson-card,.lp-item .lp-back{max-width:3.5rem}
+ .lp-frame{padding-bottom:.65rem}
+ .lp-options.with-cards .btn{max-width:4rem}
+ .lp-options.with-cards .lesson-card{max-width:3.35rem}
+}
+@media (prefers-reduced-motion:no-preference){
+ .lesson-stack section[aria-hidden=false] .lp-exercise[data-state=ready] .lp-item{animation:lp-place .48s var(--lp-delay,0s) both}
+ .lp-item:nth-child(2){--lp-delay:.11s}
+ .lp-item:nth-child(3){--lp-delay:.22s}
+ .lp-item:nth-child(4){--lp-delay:.33s}
+ .lp-item:nth-child(5){--lp-delay:.44s}
+ @keyframes lp-place{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:none}}
+}

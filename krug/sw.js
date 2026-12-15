@@ -1,11 +1,49 @@
 'use strict'
 const editor=new URL(self.location.href).searchParams.has('editor')
-const cache='circle-1e9fb2e90b75-v0.30.0-'+(editor?'full':'play')
+const cache='circle-587d3cac3e5a-v0.31.0-'+(editor?'full':'play')
 const files=['./navigation.css','./pages.css','./dialogs.css','./table-chat.css','./table-chat.js','./my-rooms.js','./my-rooms.css','./games/card-skins.css','./games/card-outfit.css','./games/card-looks.js','./games/card-outfit.js','./games/card-activity.js','./games/activity.js','./games/activity.css','./experience.css','./experience.js','./finale.css','./finale.js','./passport.js','./passport.css','./sources.js','./sources.css','./progress.js','./local.css','./problem.css','./problem.js','./games/deck-kit.js','./games/deck-kit.css','./photo-editor.js','./photo-editor.css','./games/backgammon.js','./games/backgammon.css','./archive.js','./continuity.js','./handover.js','./online-config.js','./catalog-data.js','./catalog.js','./audience.js','./evenings.js','./gathering.js','./catalog.css','./audience.css','./evenings.css','./gathering.css','./games/route.js','./games/route-map.js','./games/route-play.js','./games/route-play.css','./route.css','./clips.js','./clips.css','./saves.css','./save-info.js','./room-code.js','./preferences.css','./room-code.css','./games/thousand.js','./games/thousand-ui.js','./games/thousand.css','./games/surface.js','./games/surface.css','./games/marriage.js','./games/marriage.css','./games/poker.js','./games/poker.css','./games/classics.js','./games/classics.css','./games/durak.js','./games/tables.js','./games/quests.js','./games/library.js','./games/play.css','./games/tables.css','./club.css','./features.css','./features.js','./covers.js','./hero.js','./onest-en.woff2','./onest-ru.woff2','./games/flow.js','./games/flowplay.js','./games/flowplay.css','./device.js','./','./index.html','./style.css','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png','./app.webmanifest','./app.js','./network.js','./qr.js','./art.js','./room.js','./game-data.js','./core.js','./games/boards.js','./games/boards.css','./games/town.js','./games/stories.js','./games/stories.css']
 if(editor)files.push('./clip-import.js','./route-editor.js','./route-editor.css','./games/flowpacks.js','./workshop.js','./workshop.css','./simulator.js','./simulator.css','./studio.js','./studio.css')
 const revision=cache.match(/^circle-([a-f0-9]{12})-v/)?.[1]
 files.push('./games/park-map.js')
-files.push('./game-guide.js','./game-guide.css')
+files.push('./lesson-practice.js','./lesson-practice.css','./lesson-cards.js','./lesson-boards.js','./lesson-adventures.js')
+files.push('./game-guide.js','./game-guide.css','./lesson-content.js','./lesson-visuals.js','./game-lesson.js','./game-lesson.css','./play-layout.js','./play-layout.css')
+files.push(
+ './lessons/backgammon.gif',
+ './lessons/backgammon.webp',
+ './lessons/beacon.webp',
+ './lessons/cards.webp',
+ './lessons/council.webp',
+ './lessons/draughts.gif',
+ './lessons/draughts.webp',
+ './lessons/durak.gif',
+ './lessons/durak.webp',
+ './lessons/eights.webp',
+ './lessons/lighthouse-islands.webp',
+ './lessons/mafia.webp',
+ './lessons/market.webp',
+ './lessons/marriage.webp',
+ './lessons/match.webp',
+ './lessons/night-train.webp',
+ './lessons/observatory.webp',
+ './lessons/ochko.webp',
+ './lessons/pier-clock.webp',
+ './lessons/poker.webp',
+ './lessons/rpg.webp',
+ './lessons/seven-minutes.webp',
+ './lessons/spire.webp',
+ './lessons/story.webp',
+ './lessons/thousand-declare.gif',
+ './lessons/thousand-declare.webp',
+ './lessons/thousand-pass.gif',
+ './lessons/thousand-pass.webp',
+ './lessons/thousand-trick.gif',
+ './lessons/thousand-trick.webp',
+ './lessons/thousand.webp',
+ './lessons/town.webp',
+ './lessons/vault.webp',
+ './lessons/war.webp',
+ './lessons/whale.webp'
+)
 const precache=files.map(file=>{
  const url=new URL(file,self.location.href)
  if(revision&&/\.(js|css|html)$|\/$/.test(url.pathname))url.searchParams.set('build',revision)

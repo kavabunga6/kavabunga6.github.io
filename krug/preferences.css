@@ -5,6 +5,10 @@
 }
 #app[data-page=settings]>.bar{margin-block:0}
 #app[data-page=settings]>.shell{container:settings / inline-size;flex:1 0 auto;padding-bottom:clamp(16px,2.4dvh,3rem)}
+@media(max-height:860px){
+ #app[data-page=settings]>.shell{padding-block:0 .625rem}
+ #app[data-page=settings]:has(>.shell)>.bar{padding-block:.65rem}
+}
 .preferences{
  --pref-gap:clamp(.875rem,2dvh,1.4rem);--pref-pad:clamp(1rem,min(2vw,2.6dvh),1.85rem);
  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--pref-gap)
@@ -48,7 +52,11 @@ body:has(#profile-dialog[open]){overflow:hidden}
 .pref-language .lang{width:min(100%,24rem);justify-self:end}
 .preferences .pref-play{align-content:space-between}
 .pref-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem}
-.pref-play .pt-pref{border:0;padding:0;background:transparent}
+/* Keep switches beside their titles. Both descriptions use the full row. */
+.pref-play .pt-pref{border:0;padding:0;background:transparent;gap:.25rem .5rem}
+.pref-play .pt-pref>span{display:contents}
+.pref-play .pt-pref input{grid-area:1/2}
+.pref-play .pt-pref small{grid-column:1/-1;margin-block:0;line-height:1.3}
 .preferences .pref-links{display:grid;grid-template-columns:minmax(0,1fr);padding-block:.25rem}
 .pref-links .pref-link{display:flex;width:100%;background:none;color:var(--ink);border:0;box-shadow:none;padding:.75rem 0;gap:.75rem;text-align:left;justify-content:start;min-height:max(58px,4rem);border-radius:0}
 .pref-links .pref-link+.pref-link{border-top:1px solid var(--line)}
@@ -56,12 +64,6 @@ body:has(#profile-dialog[open]){overflow:hidden}
 .pref-link>small,.pref-link>.ico{color:var(--muted);white-space:nowrap;flex-shrink:0}
 .pref-update{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-block:.75rem;border-top:1px solid var(--line);min-width:0}
 .pref-update .btn{flex:none;padding-inline:.75rem;background:var(--tint);color:var(--accent);border-color:transparent;min-height:max(44px,2.75rem)}
-@container settings (max-width:26rem) or (39rem <= width < 53rem){
- .pref-play .pt-pref{gap:.5rem}
- .pref-play .pt-pref>span{display:contents}
- .pref-play .pt-pref input{grid-area:1/2}
- .pref-play .pt-pref small{grid-column:1/-1}
-}
 .theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
 .theme-card{display:grid;position:relative;align-content:start;justify-items:stretch;gap:.5rem;padding:.5rem;border:1px solid var(--line);border-radius:16px;color:var(--muted);background:var(--bg);font-size:.92rem;font-weight:650}
 .theme-card[aria-pressed=true]{color:var(--accent);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--tint)}
@@ -79,7 +81,7 @@ body:has(#profile-dialog[open]){overflow:hidden}
 /* Pair the profile and appearance rows. A long help message grows its
    shared row without moving either of the controls in the next row. */
 @container settings (min-width:39rem){
- .preferences{grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);grid-template-rows:max-content auto auto max-content auto}
+ .preferences{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:max-content auto auto max-content auto}
  .preferences :is(#profile,.pref-appearance){grid-row:span 4;grid-template-rows:subgrid;align-items:center}
  .preferences #profile button[type=submit]{align-self:stretch}
  .preferences .panel>h3.subhead{font-size:1.35rem}
@@ -92,19 +94,21 @@ body:has(#profile-dialog[open]){overflow:hidden}
  .preferences .gc-avatars .pt-avatar{max-width:2.5rem}
 }
 @container settings (min-width:53rem){
+ .preferences{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr)}
  .pref-scale{grid-template-columns:1fr auto}
  .pref-scale .uiScale{grid-column:1/-1}
  #interface-size{grid-area:1/2}
  .preferences .pref-links{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--pref-pad);padding-block:.625rem}
  .pref-links .pref-link:nth-child(2){border-top:0}
- @media(max-height:860px){
-  .preferences{--pref-gap:.625rem;--pref-pad:.875rem}
+ @media(max-height:960px){
+  .preferences{--pref-gap:.5rem;--pref-pad:.75rem}
   .preferences .pref-links{padding-block:.25rem}
   .pref-links .pref-link,.pref-update{min-height:3.625rem;padding-block:.375rem}
-  .preferences .theme-sample{height:clamp(3.375rem,5vw,4rem)}
+  .preferences .theme-sample{height:clamp(2.5rem,5.75dvh,4rem);padding:.375rem}
+  .preferences .theme-card{gap:.25rem}
   .preferences .glyph,.pref-person svg{width:40px;height:40px}
-  .preferences .pt-pref{gap:.5rem}
-  .preferences .pt-pref small{font-size:.84rem;line-height:1.35}
+  .preferences .pt-pref{row-gap:.15rem}
+  .preferences .pt-pref small{font-size:.84rem;line-height:1.25}
   .preferences .switcher .btn,.preferences .pref-update .btn{min-height:44px}
   .pref-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .preferences .pref-shortcuts .btn{min-height:44px;font-size:.875rem;padding-inline:.15rem;gap:.3rem}
