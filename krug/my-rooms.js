@@ -1,7 +1,7 @@
 'use strict'
 // A local address book, never a public directory. The relay can verify only
 // the pairs we supply. A saved game remains independent of the room it ran in.
-window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfinishedGames,onCount})=>{
+window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,onCount,onRoomsChanged})=>{
  const key='myRooms',limit=24,life=12*3600000,valid=id=>/^[a-f0-9]{32}$/.test(id)
  let current=null,last='',deadline=0,controller,timer,checking=false
  const rendered=new WeakMap()
@@ -59,39 +59,41 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfini
    '<div class="my-room-actions">'+action+(mine||active?'':cmd('hideRoom:'+r.session,'','close','round',
      'title="'+t('Убрать из списка','Hide room')+'" aria-label="'+esc(t('Убрать из списка','Hide room')+' · '+label+' · '+r.room.slice(-4))+'"'))+'</div></article>'
  }
- function content(){
-  const rows=list()
+ function content(rows=list()){
   return rows.length?rows.map(roomRow).join(''):
     '<div class="my-empty panel">'+icon('users')+'<div><h3>'+t('Открытых комнат пока нет','No open rooms yet')+'</h3>'+
-    '<p>'+t('Здесь появятся комнаты, в которые вы вошли с этого устройства.','Rooms you join on this device will appear here.')+'</p></div></div>'
+    '<p>'+t('Здесь появятся онлайн-комнаты, которые вы создадите или в которые войдёте с этого устройства.','Online rooms you host or join on this device will appear here.')+'</p></div></div>'
  }
  function page(playing){
   return '<div class="my-rooms stack"><section class="stack" aria-labelledby="open-rooms"><div class="my-rooms-heading"><h2 id="open-rooms">'+
-   t('Открытые комнаты','Open rooms')+'</h2>'+cmd('refreshRooms','','clock','round','title="'+t('Обновить','Refresh')+'" aria-label="'+t('Обновить','Refresh')+'"')+'</div>'+
+   t('Открытые онлайн-комнаты','Open online rooms')+'</h2>'+cmd('refreshRooms','','clock','round','title="'+t('Обновить','Refresh')+'" aria-label="'+t('Обновить','Refresh')+'"')+'</div>'+
    '<div id="room-list" class="stack">'+content()+'</div><small id="room-issue" role="status"></small>'+
-   (playing?(!list().some(r=>r.session===current?.session)?cmd('resumeTable',t('К игре','Back to game'),'play','primary'):'')+'</section></div>':
-   '<div class="my-rooms-create">'+cmd('gather',t('Создать комнату','Create room'),'plus')+cmd('join',t('Войти по коду','Join by code'),'link')+'</div></section>'+
-   '<section class="stack" aria-labelledby="my-unfinished">'+savedSection()+'</section></div>')
- }
- function savedSection(){
-  const games=unfinishedGames()
-  return '<div class="my-rooms-heading"><h2 id="my-unfinished">'+t('Незавершённые партии','Unfinished games')+'</h2></div>'+
-   (games?'<small>'+t('Партии сохранены на этом устройстве. Для сетевой партии будет создана комната с новым кодом.','Saved on this device. Resuming a network game creates a room with a new code.')+'</small>'+games:
-    '<p>'+t('Нет незавершённых автосохранений.','No unfinished autosaves.')+'</p>')+
-   cmd('saves',t('Все сохранения','All saves'),'folder')
+   (playing?(!list().some(r=>r.session===current?.session)?cmd('resumeTable',t('К игре','Back to game'),'play','primary'):''):
+   '<div class="my-rooms-create">'+cmd('gather',t('Создать комнату','Create room'),'plus','primary')+cmd('join',t('Войти по коду','Join by code'),'link')+'</div>'+
+   cmd('saves',t('Мои партии','My games'),'folder','flat'))+'</section></div>'
  }
  function redraw(error=false){
+  const rows=list()
+  onCount(rows.length)
+  // A hosted game can become resumable on close, expiry or a change in another tab.
+  const saved=document.getElementById('saved-games')
+  if(saved){
+   const ids=JSON.stringify(rows.filter(r=>r.role==='host'&&r.uid).map(r=>r.uid).sort())
+   if(rendered.has(saved)&&rendered.get(saved)!==ids)onRoomsChanged()
+   rendered.set(saved,ids)
+   return
+  }
   const home=document.querySelector('[data-page=home] .club-content')
   const area=home||document.getElementById('room-list')
   if(!area)return
   const focus=area.contains(document.activeElement)?document.activeElement.dataset.go:null
-  const html=home?roomHero():content()
+  const html=home?roomHero():content(rows)
   if(rendered.get(area)!==html){
    area.innerHTML=html
    rendered.set(area,html)
    if(focus)Array.from(area.querySelectorAll('button')).find(b=>b.dataset.go===focus)?.focus({preventScroll:true})
   }
-  if(home){onCount?.(list().length);return}
+  if(home)return
   area.setAttribute('aria-busy',String(checking))
   const refresh=document.querySelector('[data-go=refreshRooms]')
   if(refresh)refresh.disabled=checking
@@ -105,7 +107,7 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfini
  }
  async function refresh(){
   stop()
-  const area=document.querySelector('#room-list,[data-page=home] .club-content')
+  const area=document.querySelector('#room-list,[data-page=home] .club-content,#saved-games')
   if(!area)return
   const entries=list()
   if(!entries.length||document.hidden){redraw();return}
@@ -122,10 +124,6 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfini
     if(values[i]==='closed')remove(session,room)
     else states.set(session,values[i])
    })
-   const unfinished=document.querySelector('[aria-labelledby=my-unfinished]')
-   if(unfinished&&entries.some((r,i)=>r.uid&&values[i]==='closed')){
-    unfinished.innerHTML=savedSection()
-   }
   }catch{
    if(controller!==task)return
    error=true
@@ -139,10 +137,14 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfini
   }
  }
  function watch(){
-  if(document.querySelector('#room-list,[data-page=home] .club-content'))refresh()
+  if(document.querySelector('#room-list,[data-page=home] .club-content,#saved-games'))refresh()
+  else onCount(list().length)
  }
  document.addEventListener('visibilitychange',watch)
  window.addEventListener('online',watch)
- window.addEventListener('storage',e=>{if(e.key==='circle.'+key)watch()})
+ window.addEventListener('storage',e=>{
+  if(e.key!==null&&e.key!=='circle.'+key)return
+  watch()
+ })
  return {list,find,start,remember,finish,clock,page,refresh,redraw,stop,remove,away:id=>states.get(id)==='away'}
 }

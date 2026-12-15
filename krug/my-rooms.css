@@ -7,7 +7,7 @@
 .my-rooms-heading h2{font-size:1.25rem}
 .my-rooms-heading .round,.my-room-actions .round{border-radius:14px}
 .my-rooms #room-issue:empty{display:none}
-.my-rooms :is(.my-room,.my-game,.my-empty){padding:clamp(14px,2.4vw,20px)}
+.my-rooms :is(.my-room,.my-empty){padding:clamp(14px,2.4vw,20px)}
 .my-room{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
 .my-room-info{display:grid;min-width:0;gap:5px}
 .my-room-info small{overflow-wrap:anywhere}
@@ -36,42 +36,4 @@
  .my-room-actions small{max-width:none}
  .my-rooms-create{grid-template-columns:minmax(0,1fr);gap:8px}
  .my-rooms-heading h2{font-size:1.12rem}
-}
-
-/* Keep the date on the card's right edge even when the actions move below it. */
-.my-rooms section[aria-labelledby=my-unfinished]{container-type:inline-size}
-.my-game{
- display:grid;align-items:center;gap:6px 16px;
- grid-template-columns:96px minmax(0,1fr) auto;
- grid-template-areas:"meta meta meta" "art info actions" "art players actions"
-}
-.my-game .save-summary,.my-game .save-main{display:contents}
-.my-game .save-id{grid-area:meta;margin-bottom:8px}
-.my-game .save-id :is(strong,small){white-space:nowrap}
-.my-game .save-main>.art{grid-area:art;align-self:center}
-.my-game .save-main>div:not(.art){grid-area:info;align-self:end;min-width:0}
-.my-game .save-players{grid-area:players;align-self:start;gap:4px 12px}
-.my-game .save-players>span{display:inline-flex;align-items:baseline;gap:.28em;min-width:0;max-width:100%}
-.my-game .save-players bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.my-game .save-players b{margin:0;white-space:nowrap}
-.my-game-actions{grid-area:actions;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:8px}
-.my-game-actions .btn{min-height:46px;padding-inline:12px;gap:7px;white-space:nowrap}
-.my-game-actions [data-go^="resume:"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
-@container(max-width:42rem){
- .my-game{
-  grid-template-columns:80px minmax(0,1fr);
-  grid-template-areas:"meta meta" "art info" "art players" "actions actions"
- }
- .my-game-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));margin-top:8px}
-}
-@container(max-width:26rem){
- .my-game{
-  gap:10px 12px;grid-template-columns:64px minmax(0,1fr);
-  grid-template-areas:"meta meta" "art info" "players players" "actions actions"
- }
- .my-game .save-main>.art{aspect-ratio:1}
- .my-game .save-main>div:not(.art){align-self:center}
- .my-game .save-id{margin-bottom:2px}
- .my-game-actions{margin-top:2px}
- .my-game-actions .btn{padding-inline:6px}
 }

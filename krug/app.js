@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.33.0'
+const version='0.33.1'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -227,7 +227,7 @@ function finishTrial(){
  ;({stack,game,pack,mode,members,editing,who}=ctx)
  go(ctx.page,false)
 }
-const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Вход в комнату','Join a room'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Сохранения','Saved games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
+const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Вход в комнату','Join a room'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Мои партии','My games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
  if(next==='join'){
@@ -605,7 +605,7 @@ function navCounts(){
 function navSection(){
  if(page==='home')return category==='favorites'?'filter:favorites':'libraryHome'
  if(['forge','editor','routeEdit','mcp'].includes(page)||trial||onlineTrial)return 'studio'
- if(['drop','archive','renameSave'].includes(page))return 'saves'
+ if(['drop','archive','renameSave'].includes(page)||atTable.includes(page)&&room?.local&&room.running)return 'saves'
  if(['rooms','join','gather','waiting','roomAuth','resumeSite'].includes(page)||atTable.includes(page))return 'myRooms'
  if(page==='about')return 'settings'
  if(page==='config')return gamePath.startsWith('catalog/')?'catalog':'libraryHome'
@@ -628,7 +628,7 @@ function railContents(title){
      section(link('libraryHome',t('Библиотека','Library'),'library','nav-library')+
        link('filter:favorites',t('Избранное','Favourites'),'heart','library-favorites')+
        link('myRooms',title.rooms,'users','nav-rooms')+
-       link('evenings',t('Встречи','History'),'clock')+link('saves',title.saves,'folder'))+
+       link('saves',title.saves,'folder')+link('evenings',t('Встречи','History'),'clock'))+
      section(link('catalog',title.catalog,'globe')+(canEdit?link('studio',title.studio,'nodes','build-link'):'')+
        link('import',t('Импорт игры','Import game'),'upload'))+
      '<div class="nav-group nav-bottom">'+link('features',t('Возможности','Features'),'spark','features-link')+
@@ -1041,17 +1041,20 @@ function searchGames(force=false){
 function gameFinished(s){
  return !!(s.state.done||(s.state.table?.done||s.state.node==='n4')&&standardMatch(s.pack))
 }
+function hostedGames(){
+ return new Set(myRooms.list().filter(r=>r.role==='host'&&r.uid).map(r=>r.uid))
+}
+function saveGroup(s,active){
+ if(s.manual)return 'copies'
+ if(gameFinished(s))return 'finished'
+ return active.has(s.uid)?'active':'unfinished'
+}
 function unfinished(){
- const active=new Set(myRooms.list().filter(r=>r.role==='host').map(r=>r.uid))
- return saves.filter(s=>!s.manual&&!gameFinished(s)&&!active.has(s.uid)).sort((a,b)=>b.time-a.time)
+ const active=hostedGames()
+ return saves.filter(s=>saveGroup(s,active)==='unfinished').sort((a,b)=>b.time-a.time)
 }
 function myRoomsPage(){
  return myRooms.page(!!snapshot||browsingRoom)
-}
-function unfinishedGames(){
- return unfinished().map(s=>'<article class="my-game panel">'+saveSummary(s)+
-  '<div class="my-game-actions">'+cmd('resume:'+s.uid,t('Продолжить','Continue'),'play')+
-  cmd('drop:'+s.uid,t('Удалить','Delete'),'trash','danger','aria-label="'+esc(t('Удалить','Delete')+' · '+saveNumber(s))+'"')+'</div></article>').join('')
 }
 function updateRoomHero(){
  if(page==='home'&&browsingRoom)myRooms.redraw()
@@ -1381,7 +1384,7 @@ function help(){
  [t('Один экран','One device'),t('Выберите игру и число мест. Играйте с ботами или передавайте устройство по очереди. В личном режиме перед передачей карты и роли закрываются.','Select a game and seat count. Play bots or pass the device. Private views are covered between turns.')],
  [t('Разные экраны','Separate screens'),t('В режиме «Онлайн» отправьте гостям ссылку или код комнаты. Подойдёт любая сеть с интернетом. Укажите число мест вместе с собой и подтвердите каждую заявку. Когда все собрались, можно закрыть вход. В режиме Wi-Fi гости и хозяин подключаются к общей локальной сети.','For online play, share the room link or code. Any internet connection will do. Set the number of seats including your own and review each request. You can lock the room after everyone joins. Wi-Fi mode requires a shared local network.')],
  [t('Поле по фото','Board from a photo'),t('На ПК или планшете откройте «Конструктор игр» → «Поле по фото». Загрузите скан и отметьте маршрут от старта до финиша. На клетке можно оставить одно событие, несколько на выбор случая или ни одного. После броска фишка переместится сама. Если играете с бумажными картами, прочтите карту перед передачей хода.','On a computer or tablet open Game builder → Board from a photo. Upload a scan and mark the path from start to finish. Give a space one event, several to draw at random, or none. Tokens move automatically. With a physical deck, read the card before passing the turn.')],
- [t('Сохранения','Saves'),t('Автосохранение после каждого хода хранится у хозяина. Для отдельной копии откройте меню партии и нажмите «Сохранить». Нажмите «Назвать» сразу или в списке сохранений. Для возврата в сетевую игру откройте приглашение в том же браузере.','The host automatically saves every turn. Use Save in the game menu for a separate copy. Choose Name copy now or later in Saved games. To rejoin, open the invite in the same browser.')],
+ [t('Комнаты и партии','Rooms and games'),t('В «Моих комнатах» можно вернуться в открытую онлайн-комнату. После каждого хода партия сохраняется на устройстве ведущего в разделе «Мои партии». Там можно продолжить игру после закрытия комнаты или открыть отдельную копию.','Rejoin open online rooms in My rooms. Each turn is saved on the host’s device in My games. From there you can resume after the room closes or open a separate copy.')],
  [t('Свои игры','Custom games'),canEdit?t('В библиотеке выберите «Подкидного дурака» и нажмите «Открыть схему». Меняйте узлы, проверяйте игру и сохраняйте свою копию. С помощью кнопки «Скачать JSON» можно изучить исходный файл. Чтобы поделиться игрой, выберите «Экспорт» на экране настройки партии. Для каждого стола достаточно одного экземпляра у хозяина.','Open Durak in the library and choose Open graph. Edit nodes, test the game and save your copy. Download JSON lets you inspect the source file. Use Export on the game setup screen to share. Only the host needs the pack.'):t('Создайте игру на компьютере или планшете и экспортируйте её в JSON. На телефоне нажмите «Импорт игры», откройте файл и создайте комнату. Остальным игрокам достаточно приглашения.','Build and export a JSON game on a computer or tablet. On the phone, tap Import game, choose the file and host a room. Everyone else just needs the invitation.')]]
  .map(([l,s],i)=>'<details class="panel guide" '+(!i?'open':'')+'><summary>'+badge(['book','device','wifi','frame','folder','nodes'][i])+l+'</summary><p class="text">'+s+'</p></details>').join('')
 }
@@ -1775,8 +1778,8 @@ async function useMcpGame(action){
 // choose another relay, and the home page contacts none before the first use.
 const nativeRelay=native?'https://krug-online.onrender.com':''
 const savedServer=()=>installedServer||relayOrigin(read('onlineServer',''))
-const myRooms=createMyRooms({t,esc,icon,cmd,read,store,net,origin:savedServer,show,roomHero,unfinishedGames,
- onCount:n=>setNavCount('myRooms',n)})
+const myRooms=createMyRooms({t,esc,icon,cmd,read,store,net,origin:savedServer,show,roomHero,
+ onCount:n=>setNavCount('myRooms',n),onRoomsChanged:updateSavedGames})
 let closing=false,switchTo='',browsingRoom=false,afterExit=null,discardTarget=null
 const closingRoom=()=>host&&mode!=='local'&&!!room&&page!=='waiting'&&!!(ticket||mode==='bt'||address)
 function rememberRoom(){
@@ -1817,7 +1820,7 @@ function roomNavigation(){
  const saved=localGame&&savedTurn()
  const home=localGame?cmd('exit','<span>'+t('Сохранить и выйти','Save and exit')+'<small>'+
    (!saved?t('Проверить сохранение перед выходом','Check your save before leaving'):
-    gameFinished(room.party)?t('Итоги останутся в сохранениях','Results are available in Saves'):
+    gameFinished(room.party)?t('Итоги останутся в разделе «Мои партии»','Results will be available in My games'):
     t('Партия сохранена на устройстве','Game saved on this device'))+'</small></span>','save'):
    cmd('roomHome','<span>'+t('На главную','Home')+'<small>'+
    t('Остаться в комнате и сохранить своё место','Stay connected and keep your seat')+'</small></span>','home')
@@ -2238,8 +2241,8 @@ async function processArchive(form,values){
  }finally{submit.disabled=false;submit.textContent=caption;form.removeAttribute('aria-busy')}
 }
 function archiveUpload(){
- return '<section class="panel archive-upload"><div>'+subhead('folder',t('Партии в этом браузере','Games on this device'))+
- '<p>'+t('Чтобы продолжить на другом устройстве, скачайте копию по кнопке со стрелкой вниз.','Use the download arrow to continue a game on another device.')+'</p></div>'+
+ return '<section class="panel archive-upload"><div>'+subhead('folder',t('Перенос партии','Transfer a game'))+
+ '<p>'+t('Скачайте партию по стрелке на её карточке и загрузите файл на другом устройстве.','Use the download arrow on a game, then load the file on another device.')+'</p></div>'+
  cmd('loadArchive',t('Загрузить партию','Load save'),'upload')+'</section>'
 }
 $('#archive-file').addEventListener('change',e=>{
@@ -2250,12 +2253,35 @@ $('#archive-file').addEventListener('change',e=>{
  portable={file}
  go('archive')
 })
-function saved(){
- if(!saves.length)return archiveUpload()+'<section class="panel empty stack center">'+badge('folder')+'<h2>'+t('Пока нет сохранённых партий','No saved games yet')+'</h2><p>'+t('Начните игру. После каждого хода партия сохраняется автоматически.','Start playing. Each turn is saved automatically.')+'</p>'+cmd('home',t('Выбрать игру','Choose game'),'library','primary')+'</section>'
- return archiveUpload()+saves.map(s=>'<article class="panel save-entry">'+saveSummary(s)+'<div class="row">'+
-  cmd('resume:'+s.uid,t('Открыть','Open'),'play','primary')+(s.manual?copyAction(s):'')+
+function saveCard(s,group){
+ const action=group==='active'?cmd('roomsList',t('К комнатам','My rooms'),'users','primary'):
+  cmd('resume:'+s.uid,group==='unfinished'?t('Продолжить','Continue'):group==='finished'?t('Итоги','Results'):t('Открыть','Open'),'play','primary')
+ return '<article class="panel save-entry">'+saveSummary(s)+'<div class="row">'+action+(s.manual?copyAction(s):'')+
   short('archive:'+s.uid,t('Скачать партию','Download save')+' · '+saveNumber(s),'down','save-file')+
-  short('drop:'+s.uid,t('Удалить','Delete')+' · '+saveNumber(s),'trash','danger')+'</div></article>').join('')
+  short('drop:'+s.uid,t('Удалить','Delete')+' · '+saveNumber(s),'trash','danger')+'</div></article>'
+}
+function savedGroups(){
+ if(!saves.length)return '<section class="panel empty stack center">'+badge('folder')+'<h2>'+t('Пока нет сохранённых партий','No saved games yet')+'</h2><p>'+t('Партия сохраняется на устройстве ведущего после каждого хода.','Each turn is saved on the host’s device.')+'</p>'+cmd('home',t('Выбрать игру','Choose game'),'library','primary')+'</section>'
+ const active=hostedGames()
+ const groups={unfinished:[],active:[],copies:[],finished:[]}
+ for(const s of saves)groups[saveGroup(s,active)].push(s)
+ const headings={unfinished:t('Незавершённые партии','Unfinished games'),active:t('В открытых комнатах','In open rooms'),
+  copies:t('Сохранённые копии','Saved copies'),finished:t('Завершённые партии','Finished games')}
+ return Object.entries(groups).filter(([,items])=>items.length).map(([key,items])=>{
+  const hint=key==='unfinished'&&items.some(s=>s.mode!=='local')?'<p>'+t('При продолжении сетевой партии создаётся комната с новым кодом.','Resuming a network game creates a room with a new code.')+'</p>':''
+  return '<section class="save-group" aria-labelledby="saved-'+key+'"><header><h2 id="saved-'+key+'">'+headings[key]+' <span>'+items.length+'</span></h2>'+hint+'</header>'+
+   items.sort((a,b)=>b.time-a.time).map(s=>saveCard(s,key)).join('')+'</section>'
+ }).join('')
+}
+function saved(){
+ return '<div id="saved-games">'+savedGroups()+'</div>'+archiveUpload()
+}
+function updateSavedGames(){
+ const list=$('#saved-games')
+ if(!list)return
+ const focus=list.contains(document.activeElement)&&document.activeElement.dataset.go
+ list.innerHTML=savedGroups()
+ if(focus)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.go===focus)?.focus({preventScroll:true})
 }
 function townSource(){
  return editing===null?(['@file','@mcp'].includes(sampleKey)&&game==='town'?pack:{}):packs[editing]||{}
@@ -3347,7 +3373,7 @@ function paint(){
  }
  if(page==='home'){searchGames();syncCount()}
  if(page==='settings'){fitInterface();mountUpdate(current!==page)}
- if(page==='rooms'||page==='home')myRooms.refresh()
+ if(page==='rooms'||page==='home'||page==='saves')myRooms.refresh()
  syncDisconnectChoice()
  if(!host&&(waiting||botInControl(snapshot)))markBusy()
  if(root.querySelector('#pm-pot'))PlayModes.splitPot(root.querySelector('#pm-pot'))
@@ -3413,6 +3439,8 @@ window.addEventListener('storage',e=>{
  if(e.key!==null&&e.key!=='circle.saves')return
  saves=saveList()
  setNavCount('saves',saves.length)
+ if(page==='saves')updateSavedGames()
+ if(page==='home')myRooms.redraw()
 })
 function changedElsewhere(s){
  return mode==='local'&&localWrite?.uid===s.uid&&localWrite.time!==saves.find(x=>x.uid===s.uid)?.time

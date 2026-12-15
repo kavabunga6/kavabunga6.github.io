@@ -107,8 +107,17 @@
   mask-composite:intersect
  }
 }
-#app[data-page=saves]>.shell:not(:has(.save-entry+.save-entry)){grid-template-columns:minmax(0,1fr)}
-#app[data-page=saves]>.shell:has(.save-entry+.save-entry){grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))}
+#app[data-page=saves]>.shell.thin{grid-template-columns:minmax(0,1fr);align-content:start}
+#saved-games{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(1.6*var(--ui-gap))}
+.save-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:var(--ui-gap)}
+#app[data-page=saves]:not(:has(.save-entry+.save-entry)) .save-group{grid-template-columns:minmax(0,1fr)}
+.save-group>header{grid-column:1/-1;display:grid;gap:.45rem}
+.save-group h2{font-size:clamp(1.05rem,2vw,1.25rem);line-height:1.35;text-wrap:balance}
+.save-group h2 span{display:inline-block;padding:.12em .52em;margin-inline-start:.15em;font-size:.8em;vertical-align:middle;border-radius:.55rem;color:var(--accent);background:var(--tint);font-variant-numeric:tabular-nums}
+.save-group>header p{font-size:.94rem;color:var(--muted)}
+.save-group .save-players>span{display:inline-flex;align-items:baseline;gap:.2em;min-width:0;max-width:100%}
+.save-group .save-players bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save-group .save-players b{white-space:nowrap}
 #app[data-page=saves] .save-entry{gap:var(--page-step);padding:var(--page-inset)}
 #app[data-page=saves] .save-entry>.row{align-items:stretch}
 @container(min-width:26rem){
@@ -122,8 +131,6 @@
 #app[data-page=rooms] .my-rooms .btn{min-height:var(--ui-control)}
 #app[data-page=rooms] .my-rooms .btn.round{min-width:var(--ui-control);padding:0}
 @media(min-width:1150px){
- #app[data-page=rooms]:has(.my-game){--page-width:84rem}
- #app[data-page=rooms] .my-rooms:has(.my-game){grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
  #app[data-page=rooms] .my-rooms-heading{min-height:var(--ui-control)}
 }
 #app[data-page=help]>.shell{grid-template-columns:minmax(0,1fr);gap:var(--page-step)}
