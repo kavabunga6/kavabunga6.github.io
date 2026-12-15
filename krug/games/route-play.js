@@ -33,12 +33,13 @@
   }
   if(!v.done){
    const roll=t(v.count===1?'Бросить кубик':'Бросить кубики',v.count===1?'Roll die':'Roll dice')
-   const next=last?.event?.kind==='again'||players.length===1?t('Следующий бросок','Next roll'):t('Передать ход','End turn')
+   const again=v.nextTurn===v.turn||last?.event?.kind==='again'||players.length===1
+   const next=again?t('Следующий бросок','Next roll'):t('Передать ход','End turn')
    const canSkip=!rolling&&auto&&v.clip&&(u.host||shared)
    button=canSkip?'<button type="button" class="btn primary rp-action" data-go="finishBotClip:'+v.step+'">'+t('Продолжить','Continue')+icon('arrow')+'</button>':
     mine?'<button type="button" class="btn primary rp-action" '+data({type:rolling?'roll':'next',step:v.step})+'>'+
     (rolling?icon('dice')+roll:next+icon('arrow'))+'</button>':
-    '<div class="rp-wait">'+icon('clock')+t(rolling?'Ждём броска':'Ждём передачи хода',rolling?'Waiting for the roll':'Waiting for the turn to end')+'</div>'
+    '<div class="rp-wait">'+icon('clock')+t(rolling||again?'Ждём броска':'Ждём передачи хода',rolling||again?'Waiting for the roll':'Waiting for the turn to end')+'</div>'
   }
   if(v.done)button='<button type="button" class="btn primary rp-action" data-rp-open aria-haspopup="dialog" aria-controls="rp-results">'+icon('flag')+t('Итоги партии','Game results')+'</button>'
   const details=message+(v.hostOnly?'<small>'+t('Только у ведущего','Host device only')+'</small>':'')+(v.hasClips?RouteClips.controls(v.clip,u):'')

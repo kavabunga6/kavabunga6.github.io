@@ -54,7 +54,10 @@
  function* branches(s){
   const {board,turn:id,variant,dice}=s,foe=other(id),side=sign(id)
   const long=variant==='long',onBar=s.bar[id]>0
-  const headLimit=s.round<=2&&s.rolled[0]===s.rolled[1]&&[3,4,6].includes(s.rolled[0])?2:1
+  // The opening roll always contains two different dice. A preset starter
+  // is a house option: keep the same two-checker exception on their first roll.
+  const firstRoll=s.round===2||(!s.drawn&&s.round===1)
+  const headLimit=firstRoll&&s.rolled[0]===s.rolled[1]&&[3,4,6].includes(s.rolled[0])?2:1
   let earliest=24
   for(let i=onBar?BAR:0;i<=(onBar?BAR:23);i++){
    const from=onBar?BAR:point(variant,id,i)
@@ -207,12 +210,24 @@
   return action
  }
  const counts=x=>({p0:Number(x.p0),p1:Number(x.p1)})
+ function gamePoints(s){
+  const winner=s.winners[0],loser=other(winner)
+  if(s.off[loser])return 1
+  // A checker in the winner's home, or on the bar, makes a backgammon.
+  // In long narde a shutout always scores two.
+  if(s.variant==='short'){
+   if(s.bar[loser])return 3
+   for(let p=18;p<24;p++)if(s.board[point('short',winner,p)]*sign(loser)>0)return 3
+  }
+  return 2
+ }
  function view(s,id){
   const mine=can(s,id)
   return {kind:'backgammon',variant:s.variant,turn:s.turn,board:s.board.slice(),bar:counts(s.bar),off:counts(s.off),
    round:s.round,rev:s.rev,rolled:s.rolled.slice(),dice:s.dice.slice(),opening:s.drawn&&s.round===1,
    last:s.last?.pass?{skipped:true}:s.last?{from:s.last.from,to:s.last.to,die:s.last.die}:null,
-   ...(id==null?{}:{moves:mine?legal(s).map(x=>x.move):[],undo:mine&&s.history.length>0}),done:s.done,winners:s.winners.slice()}
+   ...(id==null?{}:{moves:mine?legal(s).map(x=>x.move):[],undo:mine&&s.history.length>0}),done:s.done,winners:s.winners.slice(),
+   ...(s.done&&s.winners.length?{points:gamePoints(s)}:{})}
  }
  const dots=['','4','08','048','0268','02468','023568']
  function dieFace(num,spent,dark,t){
@@ -266,14 +281,14 @@
     recent?'bg-recent':'',n<=6?'bg-home':''].filter(Boolean).join(' ')
    let stack=''
    for(let j=0;j<count;j++)stack+='<i class="bg-disc'+(value<0?' bg-onyx':'')+'" style="--j:'+j+'">'+(nStones>5&&j===4?nStones:'')+'</i>'
-   return '<button type="button" class="bg-point '+flags+'" data-point="'+n+'" aria-label="'+e(label)+'" '+attr+'>'+
+   return '<button type="button" class="bg-point '+flags+'" data-bg-index="'+i+'" data-point="'+n+'" aria-label="'+e(label)+'" '+attr+'>'+
     '<span class="bg-num">'+n+'</span><span class="bg-pile">'+stack+'</span>'+
     (hints&&target?'<span class="bg-to">'+Number(target.die)+'</span>':'')+'</button>'
   }
   const row=bottom=>'<div class="bg-row'+(bottom?' bg-bottom':'')+'">'+Array.from({length:12},(_,i)=>
     cell(point(v.variant,side,bottom?12+i:11-i))).join('')+'</div>'
-  const bar=k=>'<span class="bg-bar'+(onBar&&k===side&&active?' bg-enter':'')+'" aria-label="'+barLabel+' · '+color(k)+' · '+Number(v.bar[k])+'">'+
-    disc(k)+'<span>'+t('Бар','Bar')+'</span> '+Number(v.bar[k])+'</span>'
+  const bar=k=>'<span class="bg-bar'+(onBar&&k===side&&active?' bg-enter':'')+'" data-bg-bar="'+k+'" aria-label="'+barLabel+' · '+color(k)+' · '+Number(v.bar[k])+'">'+
+    disc(k)+'<span>'+t('Бар','Bar')+'</span><b>'+Number(v.bar[k])+'</b></span>'
   const left=v.dice.slice(),all=v.rolled[0]&&v.rolled[0]===v.rolled[1]?Array(4).fill(v.rolled[0]):v.rolled
   const dice=all.map((n,j)=>{
    const i=left.indexOf(n)
@@ -286,7 +301,10 @@
    (short?bar(black):'<span>'+t('Дом','Home')+' 6–1</span>')+'</div>'
   let status='',buttons=''
   const cmd=(m,label,cls)=>'<button type="button" class="btn '+cls+'" '+u.data(m)+'>'+label+'</button>'
-  if(v.done)status=t('Победитель · ','Winner · ')+name(v.winners[0])
+  if(v.done){
+   const outcome=[null,t('Оин · 1 очко','Single · 1 point'),t('Марс · 2 очка','Gammon · 2 points'),t('Кокс · 3 очка','Backgammon · 3 points')][v.points]
+   status=(outcome||t('Победитель','Winner'))+' · '+name(v.winners[0])
+  }
   else if(!active)status=t('Ходит · ','To play · ')+name(v.turn)
   else if(!v.rolled.length){
    status=t('Ваш ход','Your turn')
@@ -310,7 +328,9 @@
    short?t('Пока на баре есть шашки, возвращайте их в дом соперника. Единица ведёт на пункт 24, шестёрка на пункт 19.','Enter all checkers from the bar before moving others. A one enters on point 24, a six on point 19.'):
     t('Пункт с чужой шашкой закрыт. Нельзя даже на один шаг запереть все 15 шашек соперника за шестью пунктами подряд.','Even one opposing checker blocks a point. You cannot trap all 15 of your opponent’s checkers behind six consecutive occupied points, even temporarily.'),
    t('Сыграйте обе кости, если возможно. Если можно сыграть любую, но лишь одну, используйте большую. Дубль даёт четыре шага. После последнего шага ход переходит сопернику.','Play both dice if possible. If either die can be used but both cannot, play the larger. Doubles give four moves. The turn passes automatically after the last move.'),
-   t('Соберите все шашки в доме на пунктах 1–6. Снимайте их по значению кости. Если оно выше номера самой дальней шашки, снимайте самую дальнюю. Кто первым снимет 15 шашек, победит.','Bring every checker home to points 1–6. Bear off from the point matching the die, or from the farthest occupied point if the roll exceeds it. First to bear off all 15 wins.')
+   t('Соберите все шашки в доме на пунктах 1–6. Снимайте их по значению кости. Если оно выше номера самой дальней шашки, снимайте самую дальнюю. Можно вместо снятия сделать обычный ход в доме. Кто первым снимет 15 шашек, победит.','Bring every checker home to points 1–6. Bear off from the point matching the die, or from the farthest occupied point if the roll exceeds it. You may instead make a legal move within home. First to bear off all 15 wins.'),
+   t('Играем одну партию без куба удвоения. Если соперник снял хотя бы одну шашку, победа приносит 1 очко (оин). Если ни одной — 2 очка (марс).','One game without doubling. If the opponent has borne off any checkers, earn 1 point. If none, earn 2 points (gammon).')+
+    (short?t(' Если при этом у соперника осталась шашка на баре или в вашем доме, это кокс и 3 очка.',' If they also have a checker on the bar or in your home, earn 3 points (backgammon).'):'')
   ]
   // The number pad and the board dispatch the same move, including a bar entry.
   // Without hints, keep all 24 points equally available for a manual choice.

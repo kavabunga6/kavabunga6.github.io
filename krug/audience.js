@@ -45,16 +45,19 @@
     v.faces=s.face.map(text);v.round=s.round+(s.face.length===2?0:1);v.pot=s.pot.length
     break
    case 'eights':
-    v.faces=[text(s.discards.at(-1))];v.suit='CDSH'.indexOf(s.suit);v.stock=s.deck.length
+    v.faces=[text(s.discards.at(-1))];v.suit=s.choosing?null:'CDSH'.indexOf(s.suit);v.stock=s.deck.length
+    if(s.done)v.penalties=players.map(p=>Classics.penalty(s,p.id))
     break
    case 'ochko':
     v.stock=s.deck.length;v.target=s.threshold;v.stood=s.stood.map(text)
-    if(s.done)v.score=players.map(p=>s.hands[p.id].reduce((sum,c)=>{
-     const r=c.slice(0,-1)
-     return sum+({J:2,Q:3,K:4,A:11}[r]||Number(r))
-    },0))
+    if(s.banker)v.banker=s.banker
+    if(s.done){
+     v.score=players.map(p=>Classics.points(s.hands[p.id]))
+     v.special=players.map(p=>Classics.aces(s.hands[p.id])?'aces':s.banker&&Classics.pictures(s.hands[p.id])?'pictures':'')
+    }
     break
    case 'poker':
+    if(s.bet){v.pot=s.bet.pot;v.betting=s.bet.round}
     v.exchanged=values(s.exchanged)
     break
   }
@@ -133,6 +136,7 @@
   if(v.deal)meta.push(t('Раздача ','Deal ')+v.deal)
   if(Number.isInteger(v.trump))meta.push(t('Козырь ','Trump ')+suits[v.trump])
   if(Number.isInteger(v.suit))meta.push(t('Масть ','Suit ')+suits[v.suit])
+  else if(v.kind==='eights')meta.push(t('Выбор масти','Suit pending'))
   if(v.bid)meta.push(v.contract?t('Заказ ','Contract ')+v.contract:t('Ставка ','Bid ')+v.bid)
   if(v.target)meta.push(t('Цель ','Target ')+v.target)
   if(v.pot!=null)meta.push(t('На кону ','Pot ')+v.pot)
@@ -144,7 +148,7 @@
   const pile=v.pairs?.map(([a,b])=>'<div class="au-pair">'+card(a,v.kind)+(b===null?'':card(b,v.kind))+'</div>').join('')||
     v.faces.map(c=>card(c,v.kind)).join('')
   let empty=t('Ждём первую карту','Waiting for the first card')
-  if(v.kind==='poker')empty=t('Обмен карт','Card exchange')
+  if(v.kind==='poker')empty=v.betting?t('Торги · ','Betting · ')+v.betting+' / 2':t('Обмен карт','Card exchange')
   if(v.kind==='ochko')empty=t('Карты закрыты','Cards are face down')
   if(v.kind==='thousand')empty=({ready:t('Ждём начала торгов','Waiting to start'),bid:t('Торги','Bidding'),pass:t('Снос карт','Passing cards'),contract:t('Объявление заказа','Setting the contract')})[v.phase]||empty
   const content=pile?'<div class="au-cards'+(v.pairs?' au-pairs':'')+(count>10?' au-many':'')+'" style="--n:'+count+'">'+pile+'</div>':
@@ -236,6 +240,7 @@
    headline=t('Партия завершена','Game over');info=''
    if(social)headline=t('Итоги игры','Final result')
    else if(v.kind==='ochko'&&!win.length)headline=t('Все перебрали','Everyone went over')
+   else if(win.length>1&&(v.kind==='war'||v.kind==='eights'||v.kind==='ochko'&&!v.banker))headline=t('Ничья','Draw')
    else if(v.kind==='durak')headline=v.loser?t('С картами остался ','Left with cards · ')+name(v.loser):t('Ничья','Draw')
    else if(win.length)headline=t(win.length>1?'Победители · ':'Победитель · ',win.length>1?'Winners · ':'Winner · ')+win.map(name).join(', ')
    else if(['match','draughts'].includes(v.kind))headline=t('Ничья','Draw')
@@ -248,7 +253,10 @@
    if(v.exchanged?.[i]!=null)detail.push(t('Обмен · ','Drew · ')+v.exchanged[i])
    if(v.stood?.includes(p.id)&&!v.done)detail.push(t('Хватит','Stood'))
    if(v.points)detail.push(t('Всего ','Total ')+v.points[i])
-   if(v.score)detail.push(v.score[i]+t(' очк.',' pts'))
+   if(v.penalties)detail.push(t('Штраф · ','Penalty · ')+v.penalties[i])
+   if(v.banker===p.id)detail.push(t('Банкир','Banker'))
+   else if(v.special?.[i])detail.push(v.special[i]==='aces'?t('Два туза','Two aces'):t('Пять фигур','Five pictures'))
+   else if(v.score)detail.push(v.score[i]+t(' очк.',' pts'))
    if(v.values)v.values[i].forEach((value,k)=>detail.push(e(v.stats[k])+' '+value))
    if(v.cells)detail.push(t('Клетка ','Cell ')+v.cells[i])
    if(v.kind==='rpg')detail.push(e(v.heroes[i].name))

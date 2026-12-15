@@ -8,7 +8,7 @@ window.TableRoom=class TableRoom{
   static hasStrategy(game,pack){
     if(game!=='flow')return ['draughts','town','match'].includes(game)
     return pack?.bots!=='off'&&pack?.nodes?.some(n=>n.type==='table'&&n.rules!=='war'&&
-        !(n.rules==='poker'&&n.drawLimit===0)||['card','move'].includes(n.type))
+        !(n.rules==='poker'&&n.drawLimit===0&&n.betting!=='fixed')||['card','move'].includes(n.type))
   }
   constructor(options){
     Object.assign(this,{seats:new Map(),pending:new Map(),online:new Map(),acked:new Map(),boardPeers:new Set(),

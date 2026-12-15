@@ -19,7 +19,7 @@ window.openAdventures = function openAdventures(t){
    source,op,amount,key,stat:0,next:id(next),otherwise:id(otherwise)
  })
  const turn=(i,x,y,next)=>node(i,x,y,'turn',t('Передать ход','Pass the turn'),'',{next:id(next)})
- const end=(i,x,y,title,text)=>node(i,x,y,'end',title,text)
+ const end=(i,x,y,title,text,victory='none')=>node(i,x,y,'end',title,text,{victory})
  const stat=(name,value=0)=>({name,value})
  const role=(name,secret)=>({name,secret,team:t('Отряд','Party'),visibility:'owner',count:1})
  const base=()=>({game:'flow',version:1,start:'n1',bots:'high',cards:[],deal:0,board:{kind:'none',w:3,h:3}})
@@ -65,7 +65,7 @@ window.openAdventures = function openAdventures(t){
        t('Страж перечисляет всё, чего вы боитесь. Сохраните спокойствие. При результате от 15 получите две жемчужины и сможете открыть чашу, если у вас есть ключ.','The guardian whispers your fears. Stand firm. A 15 or higher earns two pearls and a chance to open the cup if you have the key.'),3,15,14,18),
      effect(14,3,5,t('Награда за смелость','Reward for courage'),'add',2,15),
      check(15,4,5,t('Чешуйка в замке?','Key in the lock?'),'item','eq',1,16,17,scale),
-     end(16,5,5,t('Небо вернулось','The sky returns'),t('Чешуйка поворачивается в замке. На остров обрушивается тёплый ливень. Утром снова забьют родники. Полная победа отряда!','The moonscale turns. A warm downpour sweeps the island. By morning the springs will flow again. A full victory for the party!')),
+     end(16,5,5,t('Небо вернулось','The sky returns'),t('Чешуйка поворачивается в замке. На остров обрушивается тёплый ливень. Утром снова забьют родники. Полная победа отряда!','The moonscale turns. A warm downpour sweeps the island. By morning the springs will flow again. A full victory for the party!'),'all'),
      end(17,5,4,t('Дождь до рассвета','Rain until dawn'),t('Страж поднимает край чаши. До утра над полями идёт дождь. Урожай спасён, но казна всё ещё хранит тайну вечных родников.','The guardian tips the cup. Rain falls over the fields until dawn. The harvest is saved, though the vault keeps the secret of the eternal springs.')),
      end(18,3,7,t('Следующий отлив','The next low tide'),t('Страж закрывает двери. Волна поднимает лодку и выносит вас к берегу. Сегодня тучи останутся в казне.','The guardian closes the gates. The tide carries your boat back to shore. Today the clouds stay in the vault.')),
      effect(19,3,4,t('Плата за дождь','Payment for rain'),'add',-1,17)
@@ -103,7 +103,7 @@ window.openAdventures = function openAdventures(t){
      effect(10,5,3,t('Передышка','Rest'),'add',2,11,'',1,'turn'),
      check(11,7,1,t('Два голоса?','Two voices?'),'stat','ge',2,13,14),
      effect(12,6,2,t('Дуэт','Duet'),'add',2,11),
-     end(13,8,0,t('Первый удар','First chime'),t('Два голоса сливаются в звон. Часы в городе делают первый шаг, и птицы продолжают свой полёт. Отряд победил!','Two voices blend into a chime. The town clock ticks and the birds resume their flight. Victory!')),
+     end(13,8,0,t('Первый удар','First chime'),t('Два голоса сливаются в звон. Часы в городе делают первый шаг, и птицы продолжают свой полёт. Отряд победил!','Two voices blend into a chime. The town clock ticks and the birds resume their flight. Victory!'),'all'),
      turn(14,7,3,15),
      check(15,6,4,t('Три раунда прошли?','Three rounds over?'),'round','ge',4,16,4),
      check(16,7,5,t('Один голос?','One voice?'),'stat','ge',1,17,18),
@@ -146,9 +146,9 @@ window.openAdventures = function openAdventures(t){
        t('Проведите Лиру под аркой из льда. Нужно 10 с учётом курса. Перед броском можно применить «Звёздный атлас».','Guide Lyra under an ice arch. You need 10 including Navigation. You can use the Star atlas before rolling.'),2,10,10,11),
      roll(9,5,2,t('Сквозь кольца','Through the rings'),
        t('Найдите просвет между льдинами. Нужно 15 с учётом курса. Перед броском можно применить «Звёздный атлас».','Find a gap in the drifting ice. You need 15 including Navigation. You can use the Star atlas before rolling.'),2,15,12,11),
-     end(10,6,0,t('Бухта фонарей','Lantern Cove'),t('Лира в безопасности. Смотрители маяка зажигают фонари в такт её сердцу. К утру стая найдёт дорогу в бухту.','Lyra is safe. The keepers blink their lanterns in time with her heart. By morning the pod will find the cove.')),
+     end(10,6,0,t('Бухта фонарей','Lantern Cove'),t('Лира в безопасности. Смотрители маяка зажигают фонари в такт её сердцу. К утру стая найдёт дорогу в бухту.','Lyra is safe. The keepers blink their lanterns in time with her heart. By morning the pod will find the cove.'),'all'),
      end(11,6,1,t('Вахта до рассвета','The dawn watch'),t('Лёд смыкается впереди. Лира сворачивается вокруг тёплого камня. Вы остаётесь с ней на ночную вахту. На рассвете кольца разойдутся и можно будет повторить попытку.','The ice closes ahead. Lyra curls around a warm rock. You stay with her through the night. At dawn the rings will part and you can try again.')),
-     end(12,6,2,t('Хор созвездий','A choir of stars'),t('Лира вырывается из колец. Ей отвечает целая стая. Изнутри вы слышите, как киты вплетают в песню имена всех членов экипажа.','Lyra clears the rings. Her whole pod answers. From inside you hear the whales weaving every crew member’s name into their song.'))
+     end(12,6,2,t('Хор созвездий','A choir of stars'),t('Лира вырывается из колец. Ей отвечает целая стая. Изнутри вы слышите, как киты вплетают в песню имена всех членов экипажа.','Lyra clears the rings. Her whole pod answers. From inside you hear the whales weaving every crew member’s name into their song.'),'all')
    ]
  }
  return {vault,spire,whale}

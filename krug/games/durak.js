@@ -13,7 +13,10 @@
     const ids=rotate(playersWithCards(s),attacker)
     s.lead=s.turn=attacker
     s.guard=ids[1]
-    s.limit=Math.min(6,s.hands[s.guard].length)
+    // The limit counts cards led or thrown in, including those already covered.
+    // In a neighbours-only bout the right to throw in never moves mid-bout.
+    s.limit=Math.min(s.round===0?s.firstLimit:6,s.hands[s.guard].length)
+    s.neighbour=ids[2]??null
     s.phase='lead'
     s.queue=[]
     s.taking=false
@@ -38,7 +41,10 @@
     for(const p of players)for(const c of hands[p.id]){
       if(suit(c)===trump&&rank(c)<lowest){lowest=rank(c);first=p.id}
     }
-    const s={trump,deckSize,handSize,stock,hands,table:[],discard:[],winners:[],done:false,round:0,last:null}
+    if(lowest===13)first=players[Math.floor(Math.random()*players.length)].id
+    const firstLimit=n.firstLimit===6?6:5,throwIn=n.throwIn==='neighbours'?'neighbours':'all'
+    const s={trump,deckSize,handSize,firstLimit,throwIn,stock,hands,table:[],discard:[],winners:[],done:false,round:0,last:null}
+    if(!stock.length)s.shown=bottom
     startBout(s,first)
     return s
   }
@@ -50,6 +56,7 @@
       if(pair.cover!==null)destination.push(pair.cover)
     }
     s.last={guard:s.guard,taken:s.taking,count:s.table.length}
+    s.pickups=s.taking&&!s.stock.length?(s.pickups||0)+1:0
     s.table=[]
     s.queue=[]
     // Draw leader first, then the remaining attackers clockwise, defender last.
@@ -72,7 +79,8 @@
   function extras(s){
     if(s.table.length>=s.limit)return finishBout(s)
     // Primary attacker always gets the first chance after a new card.
-    s.queue=rotate(Object.keys(s.hands),s.lead).filter(id=>id!==s.guard&&s.hands[id].length)
+    const order=s.throwIn==='neighbours'?[s.lead,s.neighbour]:rotate(Object.keys(s.hands),s.lead)
+    s.queue=order.filter(id=>id!==s.guard&&s.hands[id]?.length)
     if(!s.queue.length)return finishBout(s)
     s.phase='extra'
     s.turn=s.queue.shift()
@@ -106,6 +114,7 @@
       s.table.at(-1).cover=a.card
       extras(s)
     }else{
+      if(s.phase==='lead')delete s.shown
       s.table.push({attack:a.card,cover:null})
       if(s.taking)extras(s)
       else{
@@ -137,6 +146,11 @@
       return n
     }
     const card=cards.sort((a,b)=>cost(a)-cost(b))[0]
+    // Three or more deterministic bots can pass the same cards around forever.
+    // Break the pattern by varying the lead, without ending a real game early.
+    if(s.phase==='lead'&&s.pickups>=6&&cards.length>1){
+      return {kind:'play',card:cards[1+Math.floor(Math.random()*(cards.length-1))]}
+    }
     if(s.stock.length){
       if(s.phase==='extra'&&((!bold||s.taking)&&trump(card)||careful&&rank(card)>=10))return {kind:'pass'}
       if(s.phase==='defend'&&careful&&trump(card)&&rank(card)>=10&&s.table.length===1&&rank(s.table[0].attack)<8)return {kind:'take'}
@@ -148,6 +162,7 @@
     const sort=c=>(suit(c)===s.trump?4:suit(c))*13+rank(c)
     return {
       lead:s.lead,guard:s.guard,turn:s.turn,phase:s.phase,round:s.round,limit:s.limit,
+      firstLimit:s.firstLimit??6,throwIn:s.throwIn??'all',shown:s.shown??null,
       stock:s.stock.length,bottom:s.stock[0]??null,trump:s.trump,discard:s.discard.length,
       counts:Object.fromEntries(Object.entries(s.hands).map(([k,v])=>[k,v.length])),
       table:s.table.map(p=>({...p})),taking:s.taking,handSize:s.handSize,deckSize:s.deckSize??36,
@@ -186,7 +201,7 @@
       return {id:p.id,count:v.counts[p.id],badge:guard,detail}
     })
     const center='<div class="du-felt">'+stock+'<div class="du-pairs" data-size="'+v.table.length+'">'+(pairs||empty)+'</div>'+discard+'</div>'
-    const meta='<span>'+t('Раунд ','Round ')+v.round+'</span>'+'<span class="du-trump">'+t('Козырь','Trump')+' <b>'+suits[v.trump]+'</b></span>'
+    const meta='<span>'+t('Раунд ','Round ')+v.round+'</span>'+'<span class="du-trump">'+t('Козырь','Trump')+' <b>'+(v.shown!=null?ranks[rank(v.shown)]:'')+suits[v.trump]+'</b></span>'
     let hint=''
     if(!v.done){
      if(v.winners.includes(id))hint=t('Вы вышли без карт. Оставшиеся игроки продолжают партию.','You are out of cards. The remaining players are still playing.')
@@ -194,7 +209,7 @@
      else if(active&&hints){
       if(v.phase==='lead')hint=t('Начните с любой карты','Lead with any card')
       else if(defending)hint=v.legal.length?t('Побейте карту или заберите карты со стола','Cover the card or pick up'):t('Побить нечем. Заберите карты.','No covering card. Pick up.')
-      else hint=v.legal.length?t('Можно подкинуть карту того же достоинства','Add a matching rank'):t('Подходящих карт нет','No matching cards')
+      else hint=v.legal.length?t('Подкиньте по достоинству · ','Add a matching rank · ')+v.table.length+'/'+v.limit:t('Подходящих карт нет','No matching cards')
      }
     }
     const passLabel=v.taking||players.length>2?t('Пас','Pass'):t('Бито','Pass')
@@ -206,8 +221,13 @@
       (v.hand.length?'<div class="du-hand" role="group" aria-label="'+t('Ваши карты','Your hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div>':'')+
 
       '<details class="kc-info" data-draft="du-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary><p>'+
-      t('Колода · '+v.deckSize+'. Ходит владелец младшего козыря. Каждый раз кладите по одной карте. Старшая карта той же масти бьёт младшую, козырь бьёт любую карту другой масти. Подкидывать можно по очереди, начиная с первого игрока, даже после решения взять. Вместе с первой картой можно подкинуть до шести карт. Их число не должно превышать размер руки отбивающегося в начале хода. После отбоя ходит тот, кто отбился. Если он взял карты, ходит следующий игрок. Добор до '+v.handSize+' карт, защитник берёт последним. Проигрывает последний с картами.',
-        'Deck · '+v.deckSize+'. The lowest trump leads. Play one card at a time. A higher card of the same suit or a trump over a plain suit beats the card on the table. Throw in by rank clockwise from the lead player, even after a pickup is announced. Each bout allows at most six cards, limited by the defender’s starting hand. The defender leads next after a successful defence, otherwise the next player leads. Draw to '+v.handSize+', defender last. The last player holding cards loses.')+'</p></details></section>'
+      t('В колоде '+v.deckSize+' карт. Первым ходит владелец младшего козыря, при отсутствии козырей на руках решает жребий. Можно зайти с любой карты. Старшая карта той же масти бьёт младшую, козырь бьёт любую другую масть.',
+        'The deck has '+v.deckSize+' cards. The lowest trump holder leads, or a random player if nobody holds a trump. Lead any card. Cover with a higher card of the same suit or trump a plain suit.')+'</p><p>'+
+      (v.throwIn==='neighbours'?t('Подкидывают только соседи отбивающегося. ','Only the two neighbours of the defender may throw in. '):t('Подкидывать могут все, кроме отбивающегося. ','Anyone except the defender may throw in. '))+
+      t('Первым подкидывает тот, кто зашёл. Кладите по одной карте того достоинства, которое уже есть на столе, в том числе после решения взять. В первый заход до '+v.firstLimit+' карт вместе с первой, затем до 6. Предел также зависит от числа карт у отбивающегося в начале захода.',
+        'The player who led has priority. Add one card at a time, matching any rank on the table, even after a pickup is announced. Including the lead, the first bout allows up to '+v.firstLimit+' cards and later bouts up to 6, always limited by the defender’s starting hand.')+'</p><p>'+
+      t('Добирают до '+v.handSize+' карт по часовой стрелке. Начинает тот, кто ходил, последним берёт отбивавшийся. После отбоя он ходит сам, после взятия ход переходит к следующему. Игроки без карт при пустой колоде выходят. Проигрывает последний с картами. Если в конце захода карт не осталось ни у кого, это ничья.',
+        'Draw back to '+v.handSize+' clockwise, starting with the leader and ending with the defender. A successful defender leads next. After a pickup the next player leads. Skip empty hands once the deck runs out. The last player with cards loses. If everyone is out at the end of a bout, the game is drawn.')+'</p></details></section>'
   }
   window.Durak={init,act,can,bot,view,render,face}
 })()

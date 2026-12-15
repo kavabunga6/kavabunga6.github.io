@@ -41,13 +41,14 @@
 #card-looks [data-skin][aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
 #card-looks .look-custom{display:grid;gap:12px}
 #card-looks .look-pair,#card-looks footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
-#card-looks .look-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
-#card-looks .look-upload:has([data-pick=batch]){grid-template-columns:1fr}
+#card-looks .look-upload{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-columns:44px;grid-auto-flow:column;gap:6px;min-width:0}
 #card-looks .look-upload .btn{min-width:0;padding:7px 8px;border-radius:12px;gap:6px;font-size:.9rem;overflow-wrap:normal}
-#card-looks .look-upload .look-remove{width:44px;color:var(--danger)}
-#card-looks .look-remove:disabled{color:var(--muted)}
+#card-looks [data-look-edit]{background:var(--tint);color:var(--accent)}
+#card-looks [data-remove]{color:var(--danger)}
 #card-looks [data-pick]{background:var(--soft)}
-#card-looks :is([data-pick],.look-remove) .ico{width:18px;height:18px;flex:none}
+#card-looks .look-upload .ico{width:18px;height:18px;flex:none}
+#card-looks .look-single .look-pair{grid-template-columns:minmax(110px,2fr) minmax(0,3fr)}
+#card-looks #look-code{min-width:0;width:100%}
 #card-looks .look-single{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
 #card-looks .look-label{font-size:.9rem;font-weight:650}
 #card-looks select{line-height:1.25;font-weight:650}
@@ -62,20 +63,21 @@
 #card-looks .look-bottom{padding:12px var(--gutter) 16px;border-top:1px solid var(--line)}
 #card-looks [role=status]{padding-bottom:10px;font-weight:580}
 #card-looks .look-error{color:var(--danger)}
-@media(max-width:500px){
+@media(min-width:541px){
+ #card-looks .look-custom>.look-pair .look-upload:has(.look-tool:not([hidden])) [data-pick] .ico{display:none}
+}
+@media(max-width:540px){
+ #card-looks .look-custom>.look-pair{grid-template-columns:1fr}
  #card-looks .look-skins{gap:4px}
  #card-looks [data-skin]{font-size:min(.85rem,3.3vw);min-height:59px}
  #card-looks .look-custom,#card-looks .look-body{gap:10px}
  #card-looks .look-pair{gap:7px}
- #card-looks .look-upload [data-pick]:not([data-pick=batch]) .ico{display:none}
- #card-looks .look-upload .btn{padding-inline:4px;font-size:.84rem}
- #card-looks .look-pair .look-remove{width:40px}
+ #card-looks .look-upload .btn{padding-inline:4px;font-size:.86rem}
  #card-looks .look-label{flex-wrap:wrap;gap:4px}
 }
-@media(max-width:425px){
- #card-looks .look-custom>.look-pair{grid-template-columns:1fr}
- #card-looks .look-custom>.look-pair [data-pick] .ico{display:block}
- #card-looks .look-single .look-pair{grid-template-columns:minmax(96px,2fr) minmax(0,3fr)}
+@media(max-width:500px){
+ #card-looks .look-single .look-pair{grid-template-columns:minmax(0,1fr) 144px}
+ #card-looks .look-single .look-upload:has(.look-tool:not([hidden])) [data-pick] span{display:none}
 }
 @media(max-width:375px){
  #card-looks .look-skins{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}

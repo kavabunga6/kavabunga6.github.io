@@ -100,7 +100,7 @@ window.flowPacks = function flowPacks(t) {
     check('n5',4,1,t('Три раунда сыграны?','Three rounds played?'),'round','ge',4,'n6','n1'),
     node('n6',5,1,'end',t('Сверяем узлы','Count the knots'),
       t('Победил тот, кто ближе всех к семи. При равном счёте победу делят.',
-        'Closest to seven wins. Tied players share victory.'))
+        'Closest to seven wins. Tied players share victory.'),{victory:'score'})
   ],{
     roles:pair(),cards:[
       card(t('Петля','Loop'),1),card(t('Бант','Bow'),2),card(t('Коса','Braid'),3),
@@ -125,7 +125,7 @@ window.flowPacks = function flowPacks(t) {
     effect('n5',3,0,t('Вручить кубок','Award the trophy'),'add',1,'n6'),
     node('n6',4,0,'end',t('Финиш!','Finish!'),
       t('Кубок у первого на последней крыше. Остальным пора спускаться к завтраку.',
-        'First to the last rooftop takes the trophy. Time to climb down for breakfast.')),
+        'First to the last rooftop takes the trophy. Time to climb down for breakfast.'),{victory:'turn'}),
     turn('n7',3,2,'n8'),
     check('n8',4,2,t('Уже рассвет?','Sunrise yet?'),'round','ge',6,'n9','n1'),
     node('n9',5,2,'end',t('Рассвет','Daybreak'),
@@ -174,5 +174,7 @@ window.flowPacks = function flowPacks(t) {
     stats:[stat(t('Почёт','Honour'))],bots:'off'
   })
 
+  council.minPlayers=3
+  council.nodes.filter(n=>n.type==='end').forEach((n,i)=>n.victory='team:'+council.roles[i].team)
   return {blank,quest,cards,race,council}
 }

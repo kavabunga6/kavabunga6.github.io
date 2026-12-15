@@ -305,6 +305,37 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      {translate:x*.45+'px '+(y*.45-14)+'px',scale:'1.09',offset:.43},
      {translate:'0px 0px',scale:'1'}],250)
  }
+ // Moves use absolute indices 0..23. The human-facing labels depend on the
+ // viewer and label 24 is a real point, even when move.to === 24 means off.
+ function jumpChecker(before,after){
+   if(!motion()||!before||after.rev!==before.rev+1||before.variant!==after.variant)return
+   const {from,to}=after.last
+   if(!Number.isInteger(to)||to<0||to>=24)return
+   const side=before.turn==='p0'?1:-1
+   const dest=after.board[to]*side
+   // Undo restores a previous last move. Require the actual stack changes
+   // before animating, and never move the badge representing a tall pile.
+   if(dest!==Math.max(0,before.board[to]*side)+1||dest>5)return
+   const checker=root.querySelector('.bg-point[data-bg-index="'+to+'"] .bg-disc:last-child')
+   if(!checker||checker.classList.contains('bg-onyx')!==(side<0))return
+   if(from===-1){
+     if(before.bar[before.turn]===after.bar[before.turn]+1)
+       jump(root.querySelector('.bg-bar[data-bg-bar="'+before.turn+'"] .bg-disc'),checker,checker)
+     return
+   }
+   if(!Number.isInteger(from)||from<0||from>=24||before.board[from]*side<=0||
+      before.board[from]-after.board[from]!==side)return
+   const pile=root.querySelector('.bg-point[data-bg-index="'+from+'"] .bg-pile')
+   if(!pile)return
+   // The old HTML is already gone. Measure the previous top checker at
+   // the current zoom and orientation, including an otherwise empty source.
+   const origin=document.createElement('i')
+   origin.className='bg-disc'
+   origin.style.setProperty('--j',Math.min(4,Math.abs(before.board[from])-1))
+   origin.style.visibility='hidden'
+   pile.append(origin)
+   try{jump(origin,checker,checker)}finally{origin.remove()}
+ }
  function rollArt(dice){
    if(!Array.isArray(dice))return ''
    return '<div class="ex-roll" aria-hidden="true">'+dice.slice(0,8).map(n=>'<b>'+esc(n)+'</b>').join('')+'</div>'
@@ -333,7 +364,8 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    const lastRoll=v.logs?.findLast?.(x=>x.type==='roll')
    const roll=lastRoll?JSON.stringify([lastRoll.round,lastRoll.id,lastRoll.value,lastRoll.dice]):''
    const finish=!!(s.done||v.table?.done)
-   previous={key,rev:s.rev,dice,result,handKeys,roll,finish,step:v.step,move:table.rev}
+   previous={key,rev:s.rev,dice,result,handKeys,roll,finish,step:v.step,move:table.rev,
+     position:table.kind==='backgammon'||kind==='draughts'?table:null}
    if(page==='tools'){
      if(prior&&result&&s.rev!==prior.rev){
        root.querySelectorAll('.ex-roll b').forEach((el,i)=>spin(el,i))
@@ -368,20 +400,20 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
        effect=newCards.length>1?'deal':'card'
      }else if(rest.length)effect='card'
    }
-   if(prior&&kind==='draughts'&&table.last?.length>=2){
+   if(prior?.position?.board&&kind==='draughts'&&table.last?.length>=2){
      const [a,b]=table.last.slice(-2)
-     const from=root.querySelector('.kd-square[data-square="'+a+'"]')
-     const to=root.querySelector('.kd-square[data-square="'+b+'"]')
-     jump(from,to,to?.querySelector('.kd-piece'));effect='move'
+     if(prior.position.board[a]&&!prior.position.board[b]&&!table.board[a]&&table.board[b]){
+       const from=root.querySelector('.kd-square[data-square="'+a+'"]')
+       const to=root.querySelector('.kd-square[data-square="'+b+'"]')
+       jump(from,to,to?.querySelector('.kd-piece'));effect='move'
+     }
    }
    if(table.kind==='backgammon'){
      if(dice&&!prior?.dice){
        root.querySelectorAll('.bg-dice .bg-die').forEach(spin)
        effect='dice'
      }else if(prior&&table.rev!==prior.move&&table.last?.from!==undefined){
-       const from=root.querySelector('.bg-point[data-point="'+table.last.from+'"] .bg-pile')
-       const to=root.querySelector('.bg-point[data-point="'+table.last.to+'"] .bg-disc:last-child')
-       jump(from,to,to);effect='move'
+       jumpChecker(prior.position,table);effect='move'
      }
    }
    if(prior&&s.game==='route'&&v.last&&v.phase!=='roll'&&v.step!==prior.step){

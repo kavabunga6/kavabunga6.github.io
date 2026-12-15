@@ -54,6 +54,146 @@
     if(button)inspect(button)
   })
 
+  // A turn may span several draws. Keep one local deadline per server view
+  // so repainting the same card never restarts its clock.
+  const deadlines=new WeakMap()
+  if(globalThis.customElements&&!customElements.get('party-clock')){
+    customElements.define('party-clock',class extends HTMLElement{
+      connectedCallback(){
+        const tick=()=>{
+          const left=Math.max(0,Math.ceil((Number(this.dataset.until)-Date.now())/1000))
+          this.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+          this.toggleAttribute('urgent',left<=10)
+          this.style.setProperty('--time',left/Number(this.dataset.seconds))
+          if(!left)clearInterval(this.timer)
+        }
+        this.timer=setInterval(tick,250)
+        tick()
+      }
+      disconnectedCallback(){clearInterval(this.timer)}
+    })
+  }
+  const festivalSky='<defs><linearGradient id="fest43sky" x2="0" y2="1"><stop stop-color="#221856"/><stop offset=".49" stop-color="#7b4ab3"/><stop offset="1" stop-color="#fa9478"/></linearGradient><linearGradient id="fest43land" x2=".28" y2="1"><stop stop-color="#43346f"/><stop offset=".56" stop-color="#374073"/><stop offset="1" stop-color="#262553"/></linearGradient><linearGradient id="fest43lake" x2=".32" y2="1"><stop stop-color="#205a91"/><stop offset=".65" stop-color="#3088a5"/><stop offset="1" stop-color="#485faf"/></linearGradient><radialGradient id="fest43lit"><stop stop-color="#ffbf52" stop-opacity=".85"/><stop offset="1" stop-color="#ff9d67" stop-opacity="0"/></radialGradient><pattern id="fest43dust" width="157" height="119" patternUnits="userSpaceOnUse"><path stroke="#dbcaea" stroke-width="1.8" stroke-linecap="round" opacity=".58" d="M25 14h1m91 80h1m-47-58h1m28 38h1M64 87h1m28-65h1M44 59h1m-20 23h1m-9 22h1m109-74h1"/></pattern><pattern id="fest43win" width="22" height="22" patternUnits="userSpaceOnUse"><path fill="#d97896" d="M3 3h4v6H3zm0 10h4v6H3z"/><path fill="#ffb466" d="M11 3h4v6h-4z"/></pattern><path id="fest43s" d="M0-6Q1-1 5 0Q1 1 0 6Q-1 1-5 0Q-1-1 0-6" fill="#fff3ba"/><g id="fest43l"><circle r="23" fill="url(#fest43lit)" opacity=".8"/><path stroke="#45204d" stroke-width="2" d="M0-13V1"/><rect x="-5" y="-6" width="10" height="13" rx="4" fill="currentColor"/><path d="M-1-3V3" stroke="#fff9cd" stroke-width="2" stroke-linecap="round"/></g><g id="fest43g"><path d="M0 0Q111 71 230 0" fill="none" stroke="#321b50" stroke-width="3"/><g color="#ffce69"><use href="#fest43l" x="16" y="19"/><use href="#fest43l" x="47" y="33" color="#ff896c"/><use href="#fest43l" x="80" y="42" color="#6ee5d8"/><use href="#fest43l" x="114" y="45"/><use href="#fest43l" x="148" y="42" color="#ff82be"/><use href="#fest43l" x="181" y="34"/><use href="#fest43l" x="213" y="20" color="#ff836f"/></g></g><g id="fest43t"><ellipse rx="23" ry="7" fill="#181837" opacity=".5"/><path d="M-3 0L-1-41H2L4 0Z" fill="#412243"/><path d="M0-82Q12-54 21-45L13-46L25-30L16-32L31-18Q0-5-31-18L-16-32L-25-30L-13-46L-21-45Q-12-54 0-82" fill="#122d46"/><path d="M0-82Q-6-43 0-17L-23-21L-9-36L-19-34L-7-51L-14-50Z" fill="#255365"/><path fill="#347072" d="M0-82L-12-52L-5-56L-14-37L-2-44Z"/></g><g id="fest43h"><ellipse rx="23" ry="8" fill="#191a43" opacity=".5"/><path stroke="#3b2246" stroke-width="6" d="M0 0V-21"/><path fill="currentColor" d="M-12-9Q-36-14-25-38Q-30-62-8-64Q9-79 22-53Q37-35 22-24Q24-6-12-9"/><path fill="#c6f5c1" opacity=".2" d="M-8-64Q-28-63-25-38Q-38-16-12-9Q-19-28-9-35Q-18-51 8-66Q2-73-8-64"/><path fill="none" stroke="#171e44" stroke-width="3" d="M0-8V-45M0-21L12-34M0-27L-10-39"/></g><g id="fest43p" color="#ffcf79"><ellipse rx="23" ry="8" fill="url(#fest43lit)" opacity=".4"/><path d="M0 0V-45M-5-2H5" fill="none" stroke="#241640" stroke-width="4"/><use href="#fest43l" y="-46"/><path d="M-9-52L0-60L9-52Z" fill="#291949"/></g><g id="fest43c"><path fill="#dd546b" d="M-8 0H8V4Q8 10-1 10T-8 4Z"/><path d="M-8 0Q0-14 8 0" fill="#8f416e"/><rect x="-6" y="-1" width="12" height="5" rx="2" fill="#ffdf91"/></g><g id="fest43r"><path stroke="#ffd186" stroke-width="1.6" d="M0 0V-74"/><use href="#fest43c" y="-74"/></g><g id="fest43f"><ellipse rx="86" ry="18" fill="#1e173f" opacity=".56"/><path d="M0-130V-103" stroke="#edb46e" stroke-width="3"/><path d="M2-128Q18-132 31-123L2-117Z" fill="#ffae4d"/><path d="M-68-63H68V-4Q0 21-68-4Z" fill="#b75873"/><path d="M-51-62H51V0Q1 12-51 0Z" fill="#4a285c"/><path d="M-46-5Q-4-84 46-5Q3 13-46-5Z" fill="#e57264"/><path d="M-27 4Q-4-64 27 4Q1 10-27 4Z" fill="#ffbb6e"/><path d="M-67-61H-22Q-27-30-55-26L-38 2L-66-5ZM67-61H22Q27-30 55-26L38 2L66-5Z" fill="currentColor"/><path d="M0-108Q-26-73-82-56Q0-37 82-56Q28-73 0-108" fill="#efb68b"/><path d="M0-108Q-26-73-82-56L-55-51Q-20-77 0-108Q-10-72-27-48H0ZM0-108Q10-72 27-48L55-51Q20-77 0-108" fill="currentColor"/><path d="M0-108Q28-73 82-56Q33-44 0-47Z" fill="#612557" opacity=".28"/><path d="M-82-56Q0-37 82-56" fill="none" stroke="currentColor" stroke-width="10" stroke-dasharray="16 5" stroke-linecap="round"/><path d="M-82-56Q0-37 82-56" fill="none" stroke="#ffdfa1" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/></g><g id="fest43k"><ellipse rx="45" ry="10" fill="#1d1842" opacity=".62"/><path fill="#583060" d="M-33-4V-63H33V-4Z"/><path fill="#f3af69" d="M-30-20V-48H30V-20Z"/><path fill="currentColor" d="M-33-20H33V-5H-33Z"/><path stroke="#f8bc6f" stroke-width="4" d="M-37-22H37"/><path fill="#ffda91" d="M-40-48L-30-65H30L40-48Z"/><path fill="currentColor" d="M-40-48L-30-65H-20L-25-48V-44Q-32-37-40-44ZM-13-48L-9-65H3L1-48V-44Q-6-36-13-44ZM14-48L14-65H25L28-48V-44Q21-36 14-44Z"/><path stroke="#29163d" stroke-width="9" stroke-linecap="round" d="M-23-4h1M21-4h1"/></g></defs><path fill="url(#fest43sky)" d="M0 0H700V185H0Z"/><path fill="url(#fest43dust)" d="M0 0H700V181H0Z"/><circle cx="298" cy="65" r="75" fill="url(#fest43lit)" opacity=".6"/><path d="M307 38A27 27 0 1 0 324 80A25 25 0 0 1 307 38" fill="#ffdf91"/><g fill="#e1afdb" opacity=".19"><path d="M34 92Q54 86 85 85Q98 62 127 77Q153 73 176 92ZM257 106Q290 93 316 98Q335 80 372 97L424 106ZM478 72Q494 63 533 63Q558 42 585 64Q601 64 619 72Z"/></g><use href="#fest43s" x="30" y="58"/><use href="#fest43s" x="181" y="53"/><use href="#fest43s" x="244" y="90"/><use href="#fest43s" x="335" y="53"/><use href="#fest43s" x="452" y="56"/><use href="#fest43s" x="651" y="76"/><path fill="#724586" d="M0 124Q120 44 221 123Q331 99 405 129Q605 53 700 113V193H0Z"/><path fill="#512f77" d="M0 76Q53 83 92 116Q120 120 128 138Q245 107 320 144Q443 89 509 119Q585 141 700 91V192H0Z"/><path fill="#432969" d="M0 121H30V104L45 92L59 104V136H91V153H127V134H144V113L155 96L166 113V134H188V153H240V131H268V162H315V133L337 116L360 133V144H391V119L408 98L425 119V146H462V120H497V139H542V157H612V134H622V112L637 90L653 112V139H700V194H0Z"/><path fill="url(#fest43win)" opacity=".65" d="M0 126H23V170H0ZM33 112H56V170H33ZM128 144H163V170H128ZM146 117H165V140H146ZM246 132H264V170H246ZM322 137H355V169H322ZM398 124H418V176H398ZM469 128H489V164H469ZM627 117H648V169H627ZM666 144H698V163H666Z"/><use href="#fest43g" x="0" y="-6"/><use href="#fest43g" x="230" y="-8"/><use href="#fest43g" x="460" y="-5"/><path fill="url(#fest43land)" d="M0 160Q49 139 190 161T441 163Q580 152 700 151V790H0Z"/><path fill="#52427f" d="M0 178Q178 147 355 190T700 175V260Q615 247 469 281T132 263L0 297Z"/><path fill="#2c4464" d="M0 267Q38 236 115 255T311 247Q374 217 490 256T700 216V363Q595 351 502 376Q381 419 279 373T63 369L0 343Z"/><path fill="#2e3563" d="M0 360Q62 342 181 385T406 394Q506 333 700 388V524Q607 472 553 517Q484 558 413 513T177 499Q81 475 0 535Z"/><path fill="#263759" d="M0 476Q88 505 194 524T460 476Q599 413 700 491V718H0Z"/><path fill="#393465" d="M0 637Q168 524 332 598Q478 635 579 594T700 602V790H0Z"/><path fill="url(#fest43dust)" d="M0 162H700V790H0Z" opacity=".36"/><g fill="none" stroke="#432e62" stroke-width="4"><path d="M45 191V164M73 189V140M107 183V105M145 179V124M182 176V149M222 176V127M260 175V155M45 171L106 104L145 179L182 148L220 175"/><path stroke="#e88a97" stroke-width="8" d="M9 159Q40 197 84 120T167 139Q183 156 203 136T260 152Q281 173 347 157"/><path stroke="#ffda91" stroke-dasharray="2 7" d="M9 159Q40 197 84 120T167 139Q183 156 203 136T260 152Q281 173 347 157"/></g><path d="M86 100L116 85L123 94L91 110Z" fill="#ff8965"/><path d="M92 101L114 90" stroke="#ffd484" stroke-width="3" stroke-dasharray="3"/><use href="#fest43t" transform="translate(40 206) scale(1.13)"/><use href="#fest43t" transform="translate(5 231) scale(.96)"/><use href="#fest43f" transform="translate(304 193) scale(.53)" color="#ce6179"/><use href="#fest43f" transform="translate(392 189) scale(.66)" color="#429ea5"/><g transform="translate(568 153)"><ellipse cy="97" rx="74" ry="15" fill="#34204c" opacity=".55"/><path fill="none" stroke="#352856" stroke-width="10" d="M-50 97L0-7L50 97M-41 74H41"/><path fill="none" stroke="#976479" stroke-width="3" d="M-50 97L0-7L50 97"/><g fill="none" stroke="#f1979b"><circle r="74" stroke-width="4"/><circle r="65" stroke-width="2"/><circle r="57" stroke="#ffd48c" stroke-dasharray="1 9" stroke-linecap="round" stroke-width="4"/><path d="M0-74V74M-74 0H74M-37-64L37 64M-64-37L64 37M37-64L-37 64M64-37L-64 37" stroke-width="2"/></g><circle r="17" fill="#683d79" stroke="#ffb663" stroke-width="4"/><path fill="#ffda82" d="M0-14L4-5L14-4L7 3L9 12L0 7L-9 12L-7 3L-14-4L-4-5Z"/><use href="#fest43c" y="-74"/><use href="#fest43c" x="37" y="-64"/><use href="#fest43c" x="-37" y="-64"/><use href="#fest43c" x="64" y="-37"/><use href="#fest43c" x="-64" y="-37"/><use href="#fest43c" x="-74"/><use href="#fest43c" x="74"/><use href="#fest43c" x="64" y="37"/><use href="#fest43c" x="-64" y="37"/><use href="#fest43c" x="37" y="64"/><use href="#fest43c" x="-37" y="64"/><use href="#fest43c" y="74"/></g><use href="#fest43t" transform="translate(678 198) scale(1.24)"/><use href="#fest43t" x="639" y="240"/><use href="#fest43p" x="205" y="209"/><use href="#fest43p" x="461" y="200"/><use href="#fest43h" x="75" y="274" color="#27556c"/><use href="#fest43k" transform="translate(149 286) scale(.85)" color="#be5282"/><use href="#fest43k" transform="translate(225 280) scale(.73)" color="#39a4a2"/><use href="#fest43g" transform="translate(111 216) scale(.63)"/><use href="#fest43h" x="290" y="282" color="#184361"/><use href="#fest43t" transform="translate(320 316) scale(.74)"/><use href="#fest43f" transform="translate(465 316) scale(.73)" color="#7f54c9"/><use href="#fest43f" transform="translate(597 360) scale(1.07)" color="#d85779"/><use href="#fest43p" x="527" y="324"/><use href="#fest43h" x="656" y="334" color="#29656c"/><use href="#fest43h" x="700" y="318" color="#1e405b"/><use href="#fest43t" x="14" y="350"/><use href="#fest43t" x="207" y="379"/><use href="#fest43h" x="43" y="394" color="#336576"/><g transform="translate(154 383)"><ellipse cy="44" rx="112" ry="25" fill="#191a43" opacity=".7"/><path fill="#f3a978" d="M-95 34H95V44Q0 77-95 44Z"/><ellipse cy="34" rx="95" ry="20" fill="#773966"/><path fill="#2c1e49" d="M-84-50H84V34H-84Z"/><path fill="#ffa86d" opacity=".36" d="M-72-45L-18 33L33 41L-65-45ZM72-45L18 33L-33 41L65-45Z"/><path fill="#d95279" d="M-82-52H-28Q-23-20-64 4L-41 37H-82ZM82-52H28Q23-20 64 4L41 37H82Z"/><path d="M-75-36Q-73-7-84 0H-63M75-36Q73-7 84 0H63M-64 4L-41 37M64 4L41 37" fill="none" stroke="#f29379" stroke-width="4"/><path d="M-93-35Q-93-80 0-91Q93-80 93-35Z" fill="#823f7a" stroke="#43234f" stroke-width="6"/><path d="M-85-39Q-85-74 0-81Q85-74 85-39" fill="none" stroke="#ffe691" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/><path d="M-92-37Q-72-6-44-35Q0 6 44-35Q72-6 92-37Z" fill="#a83461" stroke="#f78166" stroke-width="3"/><path d="M-1-76L6-65L20-64L9-54L12-41L-1-48L-13-41L-11-54L-21-64L-7-65Z" fill="#ffdb78"/><path d="M0-5V34M-10 34H10" fill="none" stroke="#1b193a" stroke-linecap="round" stroke-width="4"/><circle cy="-5" r="6" fill="#fad78d"/><path d="M-88 38Q0 65 88 38" stroke-width="4" stroke="#ffce76" stroke-linecap="round" stroke-dasharray="1 10" fill="none"/></g><use href="#fest43p" x="61" y="444"/><use href="#fest43p" x="250" y="444"/><use href="#fest43h" x="5" y="453" color="#376371"/><use href="#fest43h" x="33" y="475" color="#164257"/><use href="#fest43h" x="294" y="393" color="#41657c"/><use href="#fest43h" x="334" y="408" color="#164356"/><use href="#fest43t" x="391" y="443"/><use href="#fest43t" x="420" y="411"/><use href="#fest43t" x="652" y="438"/><use href="#fest43t" x="692" y="397"/><use href="#fest43k" transform="translate(552 419) scale(.8)" color="#bf4a83"/><use href="#fest43k" transform="translate(484 423) scale(.83)" color="#349fa7"/><use href="#fest43p" x="610" y="444"/><use href="#fest43g" transform="translate(450 341) scale(.7)"/><path d="M363 482Q388 440 461 459Q512 475 553 456Q607 427 661 476C709 529 627 573 580 549Q549 539 480 562C393 587 308 546 363 482" fill="url(#fest43lake)" stroke="#497294" stroke-width="9"/><path fill="none" stroke="#68b7c8" stroke-linecap="round" stroke-width="3" d="M384 491h19m2-18h22m70 73h19m23-34h32m-10 7h30m15-33h23m-57-15h30m-236 43h10m31 29h32m2-34h31m2 20h15"/><path fill="none" stroke="#fcdc8f" stroke-linecap="round" stroke-width="3" opacity=".8" d="M607 463h25m-13 6h21m-33 7h19m-223 14h25m-15 7h25m-29 7h12m157 36h12"/><g transform="translate(486 500)"><ellipse rx="39" ry="9" fill="#244879" opacity=".84"/><path fill="#ffd491" d="M-38-11L-28 1Q0 8 28 1L38-11Z"/><path fill="#f47e79" d="M-32-3H32L28 1Q0 8-28 1Z"/><path stroke="#301f4b" stroke-width="3" d="M-3-60V-11"/><path fill="#fce4b5" d="M0-54L27-15H0Z"/><path d="M-6-43L-30-15H-6Z" fill="#d86988"/></g><g transform="translate(583 524) scale(.73)"><ellipse rx="26" ry="6" fill="#31558b"/><path fill="#ffbb75" d="M-27-10L-17 1Q0 5 17 1L27-10Z"/><path d="M-11-11L-2-26L11-11" fill="#ee7083"/><use href="#fest43l" y="-25" color="#ffcc72"/></g><use href="#fest43t" x="682" y="539"/><use href="#fest43h" x="655" y="571" color="#25566e"/><use href="#fest43p" x="364" y="542"/><use href="#fest43t" x="317" y="555"/><use href="#fest43h" x="277" y="532" color="#206370"/><use href="#fest43f" transform="translate(126 562) scale(.88)" color="#6558ba"/><use href="#fest43f" transform="translate(217 563) scale(.62)" color="#e55c66"/><use href="#fest43p" x="43" y="552"/><use href="#fest43t" x="7" y="576"/><use href="#fest43h" x="78" y="609" color="#265168"/><use href="#fest43h" x="44" y="654" color="#194364"/><use href="#fest43g" transform="translate(321 543) scale(.87)"/><use href="#fest43t" x="414" y="639"/><use href="#fest43h" x="448" y="657" color="#2a5b70"/><use href="#fest43h" x="636" y="614" color="#1e405b"/><use href="#fest43t" x="678" y="659"/><use href="#fest43f" transform="translate(573 691) scale(1.02)" color="#448ea2"/><use href="#fest43p" x="486" y="667"/><use href="#fest43p" x="664" y="691"/><use href="#fest43k" x="121" y="653" color="#d95d82"/><use href="#fest43k" x="201" y="653" color="#409998"/><use href="#fest43k" x="284" y="654" color="#b779bd"/><path d="M88 608L69 551M88 608L93 532M88 608L111 552" stroke="#f4b39b" fill="none"/><g fill="#e35488"><ellipse cx="70" cy="550" rx="11" ry="15"/><ellipse cx="95" cy="537" rx="12" ry="15" fill="#ffb765"/><ellipse cx="110" cy="553" rx="12" ry="16" fill="#4fc6c2"/><ellipse cx="89" cy="560" rx="11" ry="14" fill="#9c5fd1"/></g><use href="#fest43p" x="341" y="659"/><path d="M0 700Q72 751 145 729T289 721Q379 749 437 718T700 729V790H0Z" fill="#1e2049"/><use href="#fest43t" transform="translate(14 771) scale(1.4)"/><use href="#fest43h" x="87" y="777" color="#204e62"/><use href="#fest43p" x="135" y="771"/><use href="#fest43h" x="672" y="760" color="#336471"/><use href="#fest43t" transform="translate(696 751) scale(1.3)"/><use href="#fest43f" transform="translate(551 820) scale(1.09)" color="#c04b73"/><use href="#fest43f" transform="translate(390 795) scale(.7)" color="#4d8ea0"/><use href="#fest43g" transform="translate(122 710) scale(1.28)"/><use href="#fest43g" transform="translate(408 704) scale(1.26)"/><use href="#fest43h" transform="translate(252 809) scale(1.22)" color="#285776"/><use href="#fest43t" transform="translate(188 815) scale(1.28)"/><use href="#fest43t" transform="translate(624 834) scale(1.68)"/><path fill="#1e1947" opacity=".15" d="M0 0H700V790H0Z"/>'
+  function festivalBoard(v,u){
+    const {esc:e,players,t}=u,{track,from}=v.node
+    const points=track.finish===30?[
+      [64,696],[178,648],[303,689],[422,718],[548,674],[638,590],
+      [510,542],[376,584],[231,554],[87,564],[67,445],
+      [197,412],[317,460],[460,438],[605,461],[630,343],
+      [496,318],[364,353],[234,297],[105,339],[71,223],
+      [176,180],[296,232],[415,206],[530,234],[637,175],
+      [577,76],[452,99],[323,106],[189,72],[62,102]
+    ]:[
+      [69,689],[225,646],[372,709],[535,666],[632,561],
+      [503,517],[361,560],[200,494],[66,531],[94,385],
+      [266,366],[405,418],[550,374],[631,260],[484,238],
+      [329,273],[168,199],[66,98],[232,78],[418,127],[610,82]
+    ]
+    const finish=points.length-1
+    const limit=x=>Math.max(0,Math.min(finish,Math.round(Number(x)||0)))
+    const point=i=>points[limit(i)]
+    // Use the very same Catmull–Rom segments for the painted trail and
+    // motion in either direction. A chip passes through every stop.
+    function path(start,end,ox=0,oy=0){
+      const xy=([x,y])=>Math.round(x-ox)+' '+Math.round(y-oy)
+      const dir=Math.sign(end-start)
+      let d='M'+xy(point(start))
+      for(let i=start;i!==end;i+=dir){
+        const prev=point(i-dir),a=point(i),b=point(i+dir),next=point(i+dir*2)
+        const c=a.map((n,k)=>n+(b[k]-prev[k])*.24)
+        const h=b.map((n,k)=>n-(next[k]-a[k])*.24)
+        d+='C'+xy(c)+' '+xy(h)+' '+xy(b)
+      }
+      return d
+    }
+    const symbols={jump:'+2',retry:'↻',bonus:'×2'}
+    const tones={jump:'#8eead8',retry:'#ffc6df',bonus:'#ffda80'}
+    const groups=Array.from({length:points.length},()=>[])
+    for(const seat of v.seats)groups[limit(seat.stats[0])].push(seat.id)
+    const marks=[]
+    const stops=groups.map((ids,i)=>{
+      const [x,y]=point(i)
+      const kind=Object.keys(symbols).find(k=>track[k].includes(i))
+      const marker=kind?'<g transform="translate('+x+' '+y+')"><g transform="translate(26 -33)"><rect x="-22" y="-15" width="44" height="30" rx="13" fill="'+tones[kind]+'" stroke="#33245e" stroke-width="3"/><text y="8" font-size="24">'+symbols[kind]+'</text></g></g>':''
+      marks.push(marker)
+      const label=i===finish?'★':i===0?'⚑':i
+      return '<g transform="translate('+x+' '+y+')"><circle r="35" stroke="#382251" stroke-width="5" fill="'+
+        (tones[kind]||(i===0||i===finish?'#ffcd68':'#fff4d8'))+'"/><text y="11" font-size="34">'+label+'</text></g>'
+    }).join('')
+    const pins=groups.map((ids,i)=>{
+      if(!ids.length)return ''
+      const [x,y]=point(i)
+      const active=ids.includes(v.turn)
+      const order=active?[...ids.filter(id=>id!==v.turn),v.turn]:ids
+      return order.slice(-2).map((id,j,shown)=>{
+        const pl=players.find(p=>p.id===id)
+        const offset=shown.length===1?0:j?16:-16
+        const avatar=(u.avatar?.(pl)||'').replace('<svg ','<svg x="-30" y="-30" width="60" height="60" ')
+        const start=limit(from)
+        let motion=''
+        if(id===v.turn&&from!==undefined&&start!==i&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+          const steps=Math.abs(i-start)
+          motion='<animateMotion dur="'+Math.min(1.9,steps*.32)+'s" path="'+path(start,i,x,y)+'" calcMode="paced"/>'
+        }
+        const badge=ids.length>2&&j===0?'<circle cx="-15" cy="21" r="17" fill="#3c2562"/><text x="-15" y="29" font-size="21" fill="white">+'+(ids.length-2)+'</text>':''
+        return '<g transform="translate('+(x+offset)+' '+(y-3)+')"><g>'+motion+'<title>'+e(pl?.name)+' · '+i+'</title>'+
+          '<circle r="34" fill="#39235b" stroke="'+(id===v.turn?'#ffe678':'#f8f6ff')+'" stroke-width="5"/>'+avatar+badge+'</g></g>'
+      }).join('')
+    }).join('')
+    const line=path(0,finish)
+    const progress=v.seats.map(s=>players.find(p=>p.id===s.id)?.name+' · '+limit(s.stats[0])+'/'+finish).join(', ')
+    return '<div class="party-track"><svg role="img" aria-label="'+e(progress)+'" viewBox="0 0 700 790">'+festivalSky+
+      '<path d="'+line+'" fill="none" stroke="#2a174e" stroke-width="28" stroke-linejoin="round" opacity=".8"/>'+
+      '<path d="'+line+'" fill="none" stroke="#ffbf66" stroke-width="19"/>'+
+      '<path d="'+line+'" fill="none" stroke="#fff4ba" stroke-width="6" stroke-dasharray="4 14" stroke-linecap="round"/>'+
+      '<g fill="#301d50" text-anchor="middle" font-weight="850">'+stops+pins+marks.join('')+'</g></svg></div>'+
+      '<details class="party-key"><summary><span>+2 '+t('Салют','Fireworks')+'</span><span>↻ '+t('Дубль','Retake')+'</span><span>×2 '+t('Прожектор','Spotlight')+'</span></summary>'+
+      '<p>'+t('Салют при попадании после верного ответа сразу даёт два шага. Дубль позволяет один раз перебросить кубик в начале хода. Прожектор даёт четыре шага за первое задание вместо двух. На бис действуют только салюты.',
+        'Land on fireworks after a correct answer to advance two extra spaces. Start a turn on retake to reroll once, or on spotlight to earn four steps instead of two. Only fireworks apply to encores.')+'</p></details>'
+  }
+
+  function playPartyCards(v,u,action){
+    const {esc:e,icon,t,players}=u
+    const n=v.node,draw=n.type==='card',roll=n.type==='roll'
+    const hand=v.can&&draw?v.hand[0]:null
+    const current=players.find(p=>p.id===v.turn)
+    const teams=v.seats.map(s=>{
+      const player=players.find(p=>p.id===s.id)
+      return '<div class="party-team"'+(v.turn===s.id?' aria-current="true"':'')+'>'+
+        (u.avatar?.(player)||'')+'<span>'+e(player?.name)+'</span><b>'+e(s.stats[0])+'</b></div>'
+    }).join('')
+    const counters=(v.step?v.variables||[]:[]).filter(x=>x.kind!=='flag'||x.value)
+      .map(x=>'<span>'+e(x.name)+(x.kind==='flag'?'':' <b>'+e(x.value)+'</b>')+'</span>').join('')
+    let clock=''
+    if(draw&&n.seconds){
+      if(!deadlines.has(v))deadlines.set(v,Date.now()+n.remaining)
+      clock='<party-clock role="timer" data-until="'+deadlines.get(v)+'" data-seconds="'+n.seconds+'"></party-clock>'
+    }
+    const waiting=n.mode==='host'?t('Ведущий выбирает цель','The host is choosing a goal'):
+      t('Ход команды','Team turn')+' · '+e(current?.name)
+    const choices=roll?[t('Бросить кубик','Roll the die')]:draw?n.answers:n.options
+    const controls=v.done?'':v.can?'<div class="party-options'+(draw?' party-judge':'')+'">'+choices.map((label,i)=>{
+      const attrs=roll?action('roll'):draw?action('card',{index:0,answer:i}):action('choice',{index:i})
+      return '<button type="button" class="btn'+(!i&&(draw||choices.length===1)?' primary':'')+'" '+attrs+'>'+
+        (roll?icon('dice'):draw?icon(['check','close','clock'][i]||'play'):'')+e(label)+'</button>'
+    }).join('')+'</div>':'<div role="status" class="party-wait">'+icon('clock')+waiting+'</div>'
+    const deck=hand?v.decks?.findIndex(d=>d.id===hand.deck):-1
+    const counts='<div class="party-counts"><span>'+t('Раунд','Round')+' <b>'+e(v.round)+'</b></span>'+counters+'</div>'
+    if(n.track&&!draw)return '<section class="party-play party-festival"><div class="party-teams">'+teams+'</div>'+
+      '<div class="festival-field">'+festivalBoard(v,u)+'</div><div class="festival-turn">'+
+      '<div class="festival-title"><h2>'+e(n.title)+'</h2>'+counts+'</div><p>'+e(n.text)+'</p>'+controls+'</div></section>'
+    const content=draw?'<div class="party-paper" data-tone="'+(deck??-1)+'">'+
+      '<div class="party-line"><strong>'+e(n.title)+'</strong>'+clock+'</div>'+
+      '<h2>'+ (hand?e(hand.name):icon('lock')+' '+t('Задание скрыто','Secret prompt'))+'</h2>'+
+      '<p>'+e(n.tip||n.text)+'</p></div>':
+      '<div class="party-scene">'+picture(roll?'roll':n.options.length===3?'card':'scene')+
+      '<h2>'+e(n.title)+'</h2><p>'+e(n.text)+'</p></div>'
+    return '<section class="party-play">'+
+      '<div class="party-teams">'+teams+'</div>'+
+      '<div class="party-stage">'+counts+
+      content+'</div>'+controls+'</section>'
+  }
+
   function render(v,u){
     const {t,esc:e,id,data,icon,players}=u
     const n=v.node,me=v.seats.find(s=>s.id===id)
@@ -62,6 +202,8 @@
     const vote=n.type==='scene'&&n.mode==='vote'
     const kind=v.done?'end':vote?'vote':n.type
     const can=v.can&&!v.done&&!v.paused
+    if(n.party&&!v.paused&&(kind==='end'&&n.track||kind==='roll'||kind==='scene'&&n.mode!=='vote'||
+       kind==='card'&&(!can||n.answers&&v.hand.length===1)))return playPartyCards(v,u,action)
     // Only the original built-in series use this two-choice scores node.
     // A custom graph keeps its own scene text, branch labels and character sheet.
     if(v.series&&!v.paused&&(kind==='scene'||kind==='end')){

@@ -13,6 +13,7 @@
 .bg-person{flex:1;min-width:0;display:grid;gap:3px}
 .bg-person strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bg-person small,.bg-bar{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.bg-bar b{width:2ch;font-variant-numeric:tabular-nums;text-align:center}
 .bg-person b{color:var(--accent);font-weight:700}
 .bg-count{display:grid;justify-items:end;line-height:1.32;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bg-board{

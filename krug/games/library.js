@@ -15,13 +15,13 @@ window.standardMatch=(()=>{
  let originals
  return pack=>{
   if(!pack?.cover||pack.nodes?.[0]?.type!=='table'||pack.nodes[0].rules!==pack.cover||!TableNode.valid(pack.nodes[0]))return false
-  originals??=new Set([(ru,en)=>ru,(ru,en)=>en].flatMap(localize=>Object.values(window.gameExamples(localize))
-   .filter(g=>g.nodes[0]?.type==='table').map(signature)))
+  originals??=new Set([(ru,en)=>ru,(ru,en)=>en].flatMap(localize=>[false,true].flatMap(legacy=>Object.values(window.gameExamples(localize,legacy))
+   .filter(g=>g.nodes[0]?.type==='table').map(signature))))
   return originals.has(signature(pack))
  }
 })()
 // A fresh copy of the complete public graph is used for play, export and remix.
-window.gameExamples=function gameExamples(t){
+window.gameExamples=function gameExamples(t,legacy=false){
  const node=(i,col,row,type,title,fields={},text='')=>({id:'n'+i,x:40+270*col,y:40+165*row,type,title,text,...fields})
  const option=(label,to)=>({label,next:'n'+to})
  const role=(name,count=1,secret='')=>({name,team:'',count,secret,visibility:'owner'})
@@ -29,6 +29,18 @@ window.gameExamples=function gameExamples(t){
    roles:[role(t('Игрок','Player'),count)],stats:[{name:t('Победы','Wins'),value:0}],items:[],cards:[],deal:0,
    board:{kind:'none',w:5,h:5},bots:'high',nodes:[]})
  function match(key,title,desc,options,count=2){
+   // Keep exact recognition of existing saves. A changed description in a
+   // user remix must not turn it back into a standard game.
+   if(!legacy){
+     options={...options,...window.TableNode?.standardOptions[key]}
+     desc=({
+       war:t('Соберите все 36 карт. Шестёрка бьёт туза, при равенстве открывают ещё по карте.','Collect all 36 cards. Six beats ace. On a tie, turn up another card each.'),
+       ochko:t('Наберите 21 без перебора. Против банкира два туза или пять фигур сразу дают победу. При равном счёте выигрывает банкир.','Aim for 21 without going over. Against the banker, two aces or five face cards win outright. The banker wins ties.'),
+       eights:t('Сбросьте все карты, играя в масть или по достоинству. Восьмёрка меняет масть. При доборе по выбору можно взять карту вместо хода.','Shed your hand by matching suit or rank. An eight changes the suit. Optional drawing lets you draw instead of playing.'),
+       poker:t('Соберите лучшую пятёрку за один обмен. Играйте с двумя кругами торгов на фишки или без ставок.','Build the best five-card hand in one draw. Play two betting rounds with chips or skip betting.'),
+       mafia:t('Горожане ищут мафию. Комиссар проверяет игроков, доктор может спасти одного человека за ночь.','Find the mafia. The detective investigates players and the doctor can protect one person per night.')
+     })[key]??desc
+   }
    const g=base(key,title,desc,count)
    g.nodes=[
     node(1,0,0,'table',title,{rules:key,stat:0,amount:1,next:'n2',...options,configurable:Object.keys(options)},desc),
@@ -48,9 +60,11 @@ window.gameExamples=function gameExamples(t){
   role(t('Свидетель','Witness'),1,t('У похитителя на плаще серебряная пыль. Вы видели её у гостя в чёрном.','Silver dust marks the thief. You saw dust on the guest in black.')),
   role(t('Гость','Guest'),2,t('Сопоставьте показания. Выиграйте вместе со Свидетелем.','Compare the stories. Win with the witness.'))
  ]
+ const thief=t('Похититель','Thief'),guests=t('Гости дворца','Palace guests')
+ council.roles.forEach((r,i)=>r.team=i?guests:thief)
  const vote=(i,c,r,title,text,options)=>node(i,c,r,'scene',title,{mode:'vote',options},text)
  const clue=(i,c,r,title,key)=>node(i,c,r,'effect',title,{action:'note',audience:'all',key,stat:0,amount:1,next:'n4'})
- const end=(i,c,r,title,text)=>node(i,c,r,'end',title,{},text)
+ const end=(i,c,r,title,text)=>node(i,c,r,'end',title,{victory:'team:'+(i===8?guests:thief)},text)
  council.nodes=[
   vote(1,0,1,t('Пропажа ключа','The missing key'),t('Откройте свои роли. Ключ исчез во время танца. До полуночи вы успеете проверить одну улику.','Check your role. The key vanished during a dance. You have time for one clue.'),[option(t('Открыть шкатулку','Open the box'),2),option(t('Проверить перчатки','Inspect the gloves'),3)]),
   clue(2,1,0,t('Шкатулка','The box'),t('Серебряная пыль со шкатулки липнет к ткани.','Silver dust from the box sticks to fabric.')),
@@ -84,7 +98,7 @@ window.gameExamples=function gameExamples(t){
   draw(6,2,t('Ещё прилавок','Another stall'),'d2','n7'),
   node(7,1,2,'turn',t('Следующий торговец','Next trader'),{next:'n8'}),
   node(8,0,2,'check',t('Прошло три круга?','Three rounds played?'),{source:'round',stat:0,key:'',op:'ge',amount:4,next:'n9',otherwise:'n1'}),
-  node(9,0,3,'end',t('Ярмарка закрывается','Market closed'),{},t('Побеждает тот, у кого больше монет. При равенстве победа общая.','Most coins wins. Tied traders share the win.'))
+  node(9,0,3,'end',t('Ярмарка закрывается','Market closed'),{victory:'score'},t('Побеждает тот, у кого больше монет. При равенстве победа общая.','Most coins wins. Tied traders share the win.'))
  ]
  const games={
   backgammon:match('backgammon',t('Нарды','Backgammon'),t('Длинные или короткие нарды на двоих. Проведите все 15 шашек в свой дом и первым снимите их с доски.','Long Narde or classic backgammon for two. Bring all 15 checkers home and be first to bear them off.'),{variant:'long',first:'roll'}),

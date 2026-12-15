@@ -12,6 +12,10 @@
 .mr-final strong{color:#ffdc89;font-size:1.28rem}
 .mr-close summary,.mr-declare summary{color:var(--accent)}
 .mr-game .pt-meta{overflow-wrap:anywhere}
+@container(max-width:34rem){
+ #app .mr-game.cl-game .cl-head.mr-choice:has(>.cl-rows){display:grid;grid-template-columns:minmax(0,1fr)}
+ #app .mr-game .cl-head.mr-choice strong{text-align:center}
+}
 @container(max-width:23rem){
  .mr-stack{font-size:.8rem}
  .mr-stack .cl-card{padding:4px}

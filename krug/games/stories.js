@@ -157,6 +157,7 @@
   function validateStory(pack) {
     try {
       if(!pack || pack.game!=='story'|| !valid(pack.title,100) || !Array.isArray(pack.scenes) ||
+        ![undefined,'host','random'].includes(pack.storyTie) ||
         pack.scenes.length<2 || pack.scenes.length>180 || wireBytes(pack)>220000) return false
       const byId=new Map(pack.scenes.map(x=>[x.id,x]))
       if(byId.size!==pack.scenes.length) return false
@@ -183,7 +184,12 @@
   }
   function enterScene(s,node,players) {
     s.path.push(node.id)
-    if(node.private) s.notes.push({scene:node.id,recipient:players[s.notes.length%players.length].id,shared:false})
+    if(node.private){
+      // Start at the host's actual seat. A host transfer must not restart the rotation.
+      const last=s.notes.at(-1)?.recipient
+      const index=last?players.findIndex(p=>p.id===last)+1:players.findIndex(p=>p.id===(s.hostId??'p0'))
+      s.notes.push({scene:node.id,recipient:players[Math.max(0,index)%players.length].id,shared:false})
+    }
     s.votes={}
     s.tie=[]
     s.done=!node.choices.length
@@ -191,8 +197,8 @@
   const step = (s,pack)=>chapter(pack,s.path[s.path.length-1])
   Games.story={
     min:1,max:8,bots:false,validate:validateStory,
-    init(players,pack) {
-      const s={path:[],notes:[]}
+    init(players,pack,hostId='p0') {
+      const s={path:[],notes:[],decisions:[],hostId}
       enterScene(s,(pack?.scenes||ferry)[0],players)
       return s
     },
@@ -222,6 +228,10 @@
         if(top.length!==1&&pack?.storyTie!=='random'){s.tie=top; return true}
         next=top.length===1?top[0]:top[Math.floor(Math.random()*top.length)]
       }
+      // Several different pieces of evidence can lead to the same ending.
+      // Record the group's actual decision, without storing individual ballots.
+      s.decisions??=[]
+      s.decisions[s.path.length-1]=next
       enterScene(s,chapter(pack,node.choices[next].to),players)
       return true
     },
@@ -230,8 +240,15 @@
       const node=step(s,pack)
       const history=s.path.map((x,i)=>{
         const n=chapter(pack,x)
-        const decision=n.choices.find(c=>c.to===s.path[i+1])
-      return {id:x,title:n.title,text:n.text,clue:n.clue,decision:decision?.title}
+        const target=s.path[i+1]
+        let decision=n.choices[s.decisions?.[i]]
+        if(target&&decision?.to!==target){
+          // A legacy save contains only scene IDs. Infer a label only when unique.
+          const before={path:s.path.slice(0,i+1)}
+          const candidates=n.choices.filter(c=>c.to===target&&available(before,c))
+          decision=candidates.length===1?candidates[0]:null
+        }
+        return {id:x,title:n.title,text:n.text,clue:n.clue,decision:decision?.title}
       })
       const notes=s.notes.filter(c=>c.shared||c.recipient===id)
         .map(c=>({id:c.scene,text:chapter(pack,c.scene).private,shared:c.shared}))
@@ -546,12 +563,14 @@
       '</div><div class="panel st-layout-grid">'+cap(icon('book')+t('События кампании','Campaign events'))+
         (v.feed.map(e=>'<article class="st-feed">'+feedEntry(e,v,ui)+'</article>').join('')||'<div class="st-empty-journal">'+(window.art?.('rpg')||'')+note(t('Здесь появятся записи, броски и сообщения.','Entries, rolls and messages will appear here.'))+'</div>')+'</div></div>'
   }
+  const startingHp=[6,8,10,12,15,18,20,24,30]
   Games.rpg={
     min:1,max:8,bots:false,
-    validate:pack=>pack?.game==='rpg'&&valid(pack.title,100)&&valid(pack.goal,320),
+    validate:pack=>pack?.game==='rpg'&&valid(pack.title,100)&&valid(pack.goal,320)&&
+      (pack.startHp===undefined||startingHp.includes(pack.startHp)),
     init(players,pack) {
       const party={}
-      const hp=[6,8,10,12,15,18,20,24,30].includes(pack?.startHp)?pack.startHp:12
+      const hp=startingHp.includes(pack?.startHp)?pack.startHp:12
       for(const p of players)party[p.id]={...blankHero(p.name),hp,max:hp}
       return {done:false,party,feed:[],journal:[],goal:valid(pack?.goal,320)?pack.goal:'',round:0,cursor:0,order:[],extras:[],serial:0,seq:0}
     },

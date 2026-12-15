@@ -39,10 +39,9 @@
   }
   throw Error('type')
  }
- async function readPhoto(file,maxChars=30000){
+ // Boards and card photos share the same bounded raster decoder.
+ async function withRaster(file,render){
   if(!file?.size||file.size>16*1024*1024)throw Error('size')
-  if(!Number.isInteger(maxChars)||maxChars<1)throw Error('fit')
-  maxChars=Math.min(maxChars,30000)
   const [width,height]=dimensions(await file.slice(0,512*1024).arrayBuffer(),file.type)
   const check=(w,h)=>{if(!w||!h||w*h>32000000||Math.max(w,h)>16384)throw Error('size')}
   check(width,height)
@@ -58,6 +57,16 @@
    await img.decode()
    const w=img.naturalWidth,h=img.naturalHeight
    check(w,h)
+   return await render(img,w,h)
+  }finally{img.removeAttribute('src')}
+ }
+ function readPhoto(file,maxChars=30000){
+  return withRaster(file,img=>encodePhoto(img,maxChars))
+ }
+ function encodePhoto(img,maxChars){
+  if(!Number.isInteger(maxChars)||maxChars<1)throw Error('fit')
+  maxChars=Math.min(maxChars,30000)
+   const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
    const scale=Math.min(1,640/Math.max(w,h))
    for(let s=scale;s>scale*.1;s*=.76){
@@ -73,7 +82,6 @@
     }
    }
    throw Error('fit')
-  }finally{img.removeAttribute('src')}
  }
  const photo=(src,personal=false)=>typeof src==='string'&&Games.flow.validPhoto(src)?
   '<img class="dk-photo'+(personal?' dk-personal':'')+'" alt="" draggable="false" src="'+src+'">':''
@@ -110,7 +118,7 @@
   return (own||photo(d.facePhoto))+'<b class="dk-value">'+value+'</b><span class="dk-content">'+
     (own?'':symbol(c.symbol))+label+'</span><small>'+escape(d.name)+'</small>'
  }
- const kit={preset,sizes,faceClass,back,front,symbols,readPhoto,photo}
+ const kit={preset,sizes,faceClass,back,front,symbols,readPhoto,photo,withRaster,encodePhoto}
  if(typeof window!=='undefined')window.DeckKit=kit
  if(typeof module!=='undefined'&&module.exports)module.exports=kit
 })()

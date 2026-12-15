@@ -43,7 +43,7 @@ window.createEvenings=function createEvenings({root,t,esc,icon,read,store,show,a
      if(kind==='ochko'&&!winners.length)return {result:'bust',won:[]}
    }
    const won=players.flatMap((p,i)=>winners.includes(p.id)?[i]:[])
-   if(won.length>1&&!['durak','town','mafia'].includes(kind))return {result:'draw',won:[]}
+   if(won.length>1&&!['durak','town','mafia'].includes(kind)&&!(kind==='ochko'&&s.banker))return {result:'draw',won:[]}
    return {result:won.length?'win':'end',won}
  }
  function resolve(party){

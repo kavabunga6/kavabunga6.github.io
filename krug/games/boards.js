@@ -10,7 +10,7 @@
   function initialBoard(players,pack={}) {
     const board = Array.from({length:64},(_,i) =>
       (i%2+(i>>3))%2 === 0 ? 0 : i<24 ? -1 : i>=40 ? 1 : 0);
-    const s = {board, quietLimit:[10,15,20,25].includes(pack.quietLimit)?pack.quietLimit:15, turn:0, chain:null, taken:[], last:[], plies:0, quiet:0, seen:{}, result:null, done:false};
+    const s = {board, quietLimit:[10,15,20,25].includes(pack.quietLimit)?pack.quietLimit:0, turn:0, chain:null, taken:[], last:[], plies:0, quiet:0, seen:{}, result:null, done:false};
     s.seen[positionKey(s)] = 1;
     return s;
   }
@@ -81,6 +81,60 @@
     });
     return jumps.length ? jumps : steps;
   }
+  const bigRoad=i=>(i>>3)+i%8===7; // a1–h8
+  // The fifth move must not stop a live capture or a forced finish. With
+  // just one king left, a capture by the other side would end the game.
+  function roadIsQuiet(s,replies) {
+    if(replies[0].capture>=0)return false;
+    let escape=false;
+    for(const {from,to} of replies){
+      const board=s.board.slice();
+      board[to]=board[from];
+      board[from]=0;
+      const answers=boardMoves({...s,board,turn:1-s.turn});
+      if(!answers.length)return false;
+      if(answers[0].capture<0)escape=true;
+    }
+    return escape;
+  }
+  // Russian draughts §6.1.8. A pair of moves is two plies. The deadlines
+  // against a lone king instead count only moves by the stronger side.
+  function endgameDraw(s,{capture,from,to},piece,replies) {
+    if(s.quietLimit!==0)return s.quiet>=2*(s.quietLimit??15);
+    if(capture>=0){
+      s.stable=s.solo=s.road=0;
+      return false;
+    }
+    const pieces=[0,0],kings=[0,0],road=[0,0];
+    for(let i=0;i<64;i++){
+      const p=s.board[i];
+      if(!p)continue;
+      const side=Number(p<0);
+      pieces[side]++;
+      if(Math.abs(p)===2)kings[side]++;
+      if(bigRoad(i))road[side]++;
+    }
+    const total=pieces[0]+pieces[1],crowned=piece!==s.board[to];
+    if(total<=7){
+      s.stable=!crowned&&kings[0]&&kings[1]?(s.stable||0)+1:0;
+      if(s.stable>=(total<=3?10:total<=5?60:120))return true;
+      if(total>=4&&s.quiet>=(total<=5?30:50))return true;
+    }
+    const weak=pieces[0]===1?0:1,strong=1-weak;
+    if(pieces[weak]!==1||!kings[weak]||pieces[strong]<3)return false;
+    // A move establishing the ending starts the count at zero.
+    const moved=s.turn===weak;
+    if((pieces[strong]>3||kings[strong]===3)&&
+       !(crowned&&(!moved||pieces[strong]===3))){
+      s.solo=(s.solo||0)+Number(moved);
+      if(s.solo>=15)return true;
+    }
+    if(pieces[strong]===3&&road[weak]&&!road[strong]){
+      s.road=moved&&bigRoad(from)?0:(s.road||0)+Number(moved);
+      if(moved&&s.road>=5&&roadIsQuiet(s,replies))return true;
+    }else s.road=0;
+    return false;
+  }
   function pushMove(s,move) {
     const {from,to,capture} = move;
     const piece=s.board[from];
@@ -104,8 +158,9 @@
     s.turn=1-s.turn;
     const key=positionKey(s);
     s.seen[key]=(s.seen[key] || 0)+1;
-    if (!boardMoves(s).length) s.result=1-s.turn;
-    else if(s.seen[key]>=3 || s.quiet>=2*(s.quietLimit??15)) s.result=-1;
+    const replies=boardMoves(s);
+    if (!replies.length) s.result=1-s.turn;
+    else if(s.seen[key]>=3 || endgameDraw(s,move,piece,replies)) s.result=-1;
     s.done=s.result!==null;
   }
 
@@ -387,8 +442,18 @@
       cells.join('')+'</div>'+seat(self)+
       (last?'<div class="kc-note kd-last">'+(v.chain===null?t('Последний ход','Last move'):t('Текущий ход','Current move'))+' <bdi>'+last+'</bdi></div>':'')+
       '<details class="kc-info"><summary>'+(ui.icon?.('book')||'')+t('Правила шашек','Draughts rules')+'</summary><p>'+
-      t('Первыми ходят белые. Простая шашка ходит на одну клетку по диагонали вперёд, а бьёт и вперёд, и назад. Бить обязательно. Если после взятия можно побить ещё, продолжайте той же шашкой. На последнем ряду шашка сразу становится дамкой и может ходить по всей диагонали. Вы побеждаете, когда сопернику нечем ходить. Ничья наступает при троекратном повторении позиции или если оба игрока сделали по '+v.quietLimit+' ходов только дамками без взятий.',
-        'White starts. Men step diagonally forward and can jump either way. On reaching the last rank, a man immediately becomes a king and slides along diagonals. Complete every capture sequence. Win by leaving the other player with no legal move. Three repetitions or '+v.quietLimit+' king-only moves per side without a capture result in a draw.')+
+      t('Белые начинают. Простая шашка ходит на одну клетку по диагонали вперёд, а бьёт и назад. Дамка ходит на любое расстояние по диагонали. На последнем ряду шашка сразу становится дамкой, даже в процессе боя.',
+        'White starts. Men step diagonally forward and jump either way. Kings slide along diagonals. Reaching the last rank crowns a man immediately, even during a capture.')+
+      '</p><p>'+t('Бить обязательно. Направление боя выбираете вы, независимо от числа взятых шашек. Продолжайте бой той же шашкой, пока возможно. Взятые шашки остаются на доске до конца хода. Через одну шашку нельзя прыгнуть дважды.',
+        'You must capture. Choose any capture direction, regardless of how many pieces it takes. Continue with the same piece until no further capture is possible. Captured pieces stay in place until the end of the move and cannot be jumped twice.')+
+      '</p><p>'+t('Если сопернику нечем ходить, вы победили. Третье повторение позиции с той же очередью хода даёт ничью. ',
+        'Win by leaving the opponent with no legal move. Three occurrences of the same position with the same side to move draw the game. ')+
+      (v.quietLimit?t('Лимит ходов только дамками без взятий для каждой стороны — '+v.quietLimit+'.',
+        'The limit for king-only moves without a capture is '+v.quietLimit+' per side.'):
+        t('Когда у обоих есть дамки, без взятий и превращений даётся по 5 ходов при 2–3 фигурах, по 30 при 4–5 и по 60 при 6–7. При игре одними дамками без взятий лимит для 4–5 фигур — по 15 ходов, для 6–7 — по 25.',
+          'With kings on both sides, the limit without captures or promotions is 5 moves each for 2–3 pieces, 30 for 4–5 and 60 for 6–7. With only quiet king moves the limits for 4–5 and 6–7 pieces are 15 and 25 moves each.')+
+        '</p><p>'+t('Против одинокой дамки у трёх дамок или четырёх и более шашек есть 15 ходов. Если одинокая дамка держит большую дорогу a1–h8, а все три шашки соперника вне неё, срок сокращается до 5 ходов. Решающий бой доигрывается.',
+          'Three kings or four or more pieces have 15 moves to defeat a lone king. If it holds a1–h8 against three pieces off that diagonal, the stronger side has 5 moves. A decisive capture is played out.'))+
       '</p></details></section>';
   }
 
@@ -434,8 +499,9 @@
     const notes=cards=>cards.filter(c=>v.labels?.[c]).map(c=>
       '<div class="kc-cardnote"><b>'+cardLabel(c,t)+'</b> · '+esc(v.labels[c])+'</div>').join('');
     const heading=v.done?resultText(v,ui):turn?t('Ваш ход','Your turn'):t('Ходит ','To play · ')+esc(players[v.turn].name);
-    const mustPass=match&&!v.stock&&!v.bin;
-    const stockTitle=mustPass?t('Пас','Pass'):t('Взять карту','Draw card');
+    const mustPass=match&&canDraw&&!v.stock&&!v.bin;
+    const refill=match&&canDraw&&!v.stock&&v.bin>0;
+    const stockTitle=mustPass?t('Пас','Pass'):refill?t('Замешать и взять','Shuffle and draw'):t('Взять карту','Draw card');
     const draw=canDraw?data({type:'draw'}):turn&&!hints?
       reject(ui,match?t('У вас есть подходящая карта. Сыграйте её.','You have a matching card. Play it instead.'):
         t('В колоде не осталось карт.','The deck is empty.')):'disabled';
@@ -457,9 +523,11 @@
       if(match){
         if(hasCard)hint=t('Нажмите «Сыграть», чтобы сделать ход.','Press Play to make your move.');
         else if(allowed.length)hint=t('Сыграйте карту той же масти или того же достоинства.','Play a card of the same suit or rank.');
-        else hint=mustPass?t('Ходить нечем. Нажмите «Пас».','No cards match and the deck is empty. Press Pass.'):
+        else hint=refill?t('Колода пуста. Замешайте сброс и возьмите одну карту.','The stock is empty. Shuffle the discards and draw one card.'):
+          mustPass?t('Ходить нечем. Нажмите «Пас».','No cards match and the deck is empty. Press Pass.'):
           t('Подходящих карт нет. Возьмите карту из колоды.','No cards match. Draw a card from the deck.');
       }else if(!v.hand.length&&!v.table.length)hint=v.stock?t('Возьмите карту или передайте ход.','Draw a card or end your turn.'):
+        v.bin?t('Замешайте сброс или передайте ход.','Shuffle the discards or end your turn.'):
         t('Можно передать ход следующему игроку.','You can pass the turn to the next player.');
       else if(onTable)hint=t('Заберите открытую карту или отправьте её в сброс.','Take the face-up card or discard it.');
       else if(!v.table.length)hint=t('Выберите карту в руке.','Select a card in your hand.');

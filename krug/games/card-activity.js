@@ -40,11 +40,18 @@
      else if(move.kind==='pass')log('noSwap')
      else if(move.kind==='deal')log('deal',{number:after.number})
      else if(move.kind==='close')log('close')
+     else if(move.kind==='draw')log('draw')
+     else if(move.kind==='claim'&&after.claim)log('claim',{count:after.claim.count,points:after.claim.points})
      else if(move.kind==='meld')log('meld',{suit:after.pending,points:after.pending===after.trump?40:20})
      break
     case 'poker':
      // Toggling a discard is private. Only the committed exchange count is public.
      if(move.kind==='draw')log('exchange',{count:after.exchanged[id]})
+     else if(before.bet?.round){
+       if(move.kind==='check'||move.kind==='fold')log(move.kind)
+       else log(move.kind==='call'?'call':before.bet.target?'raise':'bet',{count:after.bet.pot-before.bet.pot})
+       if(after.bet.deal!==before.bet.deal)log('redeal',{count:after.bet.pot},'')
+     }
      break
     case 'ochko':
      if(move.move==='hit')log('draw')
@@ -111,12 +118,19 @@
      case 'card.clear':return t('Отбой · карт ','Cleared the table · ')+e.count
      case 'card.pass':return t('Пас','Passes')
      case 'card.play':return t('Играет ','Plays ')+face(e.card)
+     case 'card.claim':return t('Забирает взятки · ','Claims tricks · ')+e.count+' · +'+e.points
      case 'card.trick':return t('Берёт взятку · +','Takes the trick · +')+e.points
      case 'card.swap':return t('Меняет девятку на ','Trades the nine for ')+face(e.card)
      case 'card.noSwap':return t('Без обмена девятки','Skips the exchange')
      case 'card.deal':return t('Новая раздача · ','New deal · ')+e.number
      case 'card.close':return t('Закрывает колоду','Closes the stock')
      case 'card.meld':return t('Объявляет марьяж ','Declares a marriage ')+suits[e.suit]+' · '+e.points
+     case 'card.fold':return t('Пас','Folds')
+     case 'card.check':return t('Чек','Checks')
+     case 'card.raise':return t('Повышает · +','Raises · +')+e.count
+     case 'card.call':return t('Уравнивает · +','Calls · +')+e.count
+     case 'card.bet':return t('Ставит · ','Bets · ')+e.count
+     case 'card.redeal':return t('Пересдача · банк ','Redeal · pot ')+e.count
      case 'card.exchange':return e.count?t('Меняет карты · ','Exchanges cards · ')+e.count:t('Без обмена','Stands pat')
      case 'card.draw':return t('Берёт карту из колоды','Draws a card')
      case 'card.stand':return t('Останавливается','Stands')

@@ -94,6 +94,14 @@
       return t('Проверьте правила партии.','Check game rules.')
     if(p.minPlayers!==undefined&&!int(p.minPlayers,1,12))return t('Число игроков от 1 до 12.','Choose 1–12 players.')
     if(!label(p.title,64)||!str(p.description,500))return t('Укажите название до 64 знаков и описание до 500 знаков.','Enter a title up to 64 characters and a description up to 500 characters.')
+    if(p.partyTrack!==undefined){
+      const route=p.partyTrack,keys=['jump','retry','bonus']
+      if(p.presentation!=='party'||!record(route)||![undefined,20,30].includes(route.finish)||
+         !keys.every(k=>list(route[k],29,x=>int(x,1,(route.finish??20)-1))))
+        return t('Проверьте маршрут и номера клеток.','Check the track and its spaces.')
+      const stops=keys.flatMap(k=>route[k])
+      if(new Set(stops).size!==stops.length)return t('Два события на одной клетке.','Two events on one space.')
+    }
     if(!list(p.roles,12,r=>record(r)&&label(r.name,40)&&str(r.team,40)&&str(r.secret,400)&&int(r.count,1,12)&&['owner','team','all','host'].includes(r.visibility)))
       return t('Проверьте роли, их названия, тираж и видимость.','Check roles, names, copies and visibility.')
     if(!list(p.stats,8,x=>record(x)&&label(x.name,40)&&int(x.value,-999,999))||!p.stats.length)
@@ -153,6 +161,9 @@
     for(const n of p.nodes){
       if(!label(n.title,64)||!str(n.text,2000)||!int(n.x,0,10000)||!int(n.y,0,10000))
         return at(n,'Проверьте название, текст и координаты.','Check the title, text and position.')
+      if(p.presentation==='party'&&((n.seconds!==undefined&&!int(n.seconds,5,600))||
+         (n.tip!==undefined&&!str(n.tip,400))))
+        return at(n,'Проверьте время и подсказку карточки.','Check the card timer and hint.')
       const amount=int(n.amount,-999,999)
       const missing=()=>at(n,'Выберите узел для каждого перехода.','Select a destination for every link.')
       if(n.deck!==undefined&&(n.type==='card'||n.type==='effect'&&n.action==='draw'||n.type==='check'&&n.source==='hand')&&
@@ -213,7 +224,9 @@
           break
         case 'turn':break
         case 'end':
-          if(n.victory!==undefined&&(!['none','all','turn','table'].includes(n.victory)||n.victory==='table'&&!p.nodes.some(x=>x.type==='table')))
+          if(n.victory!==undefined&&!['none','all','turn','score'].includes(n.victory)&&
+             !(n.victory==='table'&&p.nodes.some(x=>x.type==='table'))&&
+             !p.roles.some(r=>r.team.trim()&&n.victory==='team:'+r.team.trim()))
             return at(n,'Выберите, кто побеждает в финале.','Choose who wins at this ending.')
           break
         default:return at(n,'Неизвестный тип узла.','Unknown node type.')
@@ -254,6 +267,7 @@
     if(!table?.done)return []
     const ids=table.winners
     if(rules==='durak')return table.loser==null?[]:ids.slice()
+    if(rules==='ochko'&&table.banker)return ids.slice()
     return rules==='mafia'||ids.length===1?ids.slice():[]
   }
   function victors(s,players,p){
@@ -265,7 +279,13 @@
       const leaders=players.filter(pl=>s.seats[pl.id].stats[0]===best)
       return leaders.length===1?[leaders[0].id]:[]
     }
-    switch(victoryMode(p,n)){
+    const mode=victoryMode(p,n)
+    if(mode.startsWith('team:'))return players.filter(pl=>team(s,p,pl.id)===mode.slice(5)).map(pl=>pl.id)
+    switch(mode){
+      case 'score':{
+        const best=Math.max(...players.map(pl=>s.seats[pl.id].stats[0]))
+        return players.filter(pl=>s.seats[pl.id].stats[0]===best).map(pl=>pl.id)
+      }
       case 'all':return players.map(pl=>pl.id)
       case 'turn':return [s.turn]
       case 'table':return s.lastVictors?.slice()||[]
@@ -407,6 +427,11 @@
       onVisit?.(n)
       capture(s,p)
       if(n.type==='table'){s.table=TableNode.init(n,players);return}
+      if(p.presentation==='party'){
+        // A run of cards shares one timer. A handoff or a new roll starts a fresh attempt.
+        if(n.type==='turn'||n.type==='roll'||n.type==='end')delete s.promptSince
+        if(n.type==='card'&&n.seconds)s.promptSince??=Date.now()
+      }
       if(n.type==='turn'){
         const idx=(players.findIndex(x=>x.id===s.turn)+1)%players.length
         s.turn=players[idx].id
@@ -543,6 +568,13 @@
     const available=remaining>0&&used?.step!==s.step&&s.turn===id&&can(s,id,n)&&players.some(x=>x.id===id&&!x.bot)
     return {name:a.name,stat:a.stat,amount:a.amount,remaining,can:available}
   }
+  // A party card can be discarded and judged in one tap. The ordinary two
+  // steps remain playable in the editor, simulator and older clients.
+  function responseScene(n,p){
+    if(p.presentation!=='party'||n.type!=='card'||n.operation!=='discard')return
+    const response=p.nodes.find(x=>x.id===n.next)
+    if(response?.type==='scene'&&response.mode==='turn')return response
+  }
   function act(s,id,a,players,p){
     if(s.done||!Object.hasOwn(s.seats,id)||a.step!==s.step)return false
     if(a.type==='note'){
@@ -570,6 +602,7 @@
       return true
     }
     if(!can(s,id,n)||a.type!==(n.type==='scene'?'choice':n.type))return false
+    const previousPosition=p.partyTrack?me.stats[0]:null
     let next=n.next
     if(n.type==='table'){
       if(s.table.done){
@@ -603,6 +636,10 @@
       log(s,{type:'roll',id,value:s.last,dice,mod,stat:n.stat,bonus})
       if(s.last<n.amount+(p.difficulty??0))next=n.otherwise
     }else if(n.type==='card'){
+      if(a.answer!==undefined){
+        const scene=responseScene(n,p)
+        if(!scene||!int(a.answer,0,scene.options.length-1)||!int(a.index,0,me.hand.length-1))return false
+      }
       if(!playCard(s,id,a.index,n,players,p))return false
     }else return false
     s.botSteps=players.find(x=>x.id===id).bot?s.botSteps+1:0
@@ -610,6 +647,9 @@
     if(next!==true){
       s.step++
       enter(s,p,players,next)
+      if(p.partyTrack&&previousPosition!==me.stats[0])s.trackMove={id,step:s.step,from:previousPosition}
+      if(n.type==='card'&&a.answer!==undefined)
+        return act(s,id,{type:'choice',step:s.step,index:a.answer},players,p)
     }
     if(s.botSteps>=24&&!s.done&&!nextSeat(s,players,p))s.paused=true
     return true
@@ -664,6 +704,24 @@
   function view(s,id,players,p){
     const n=node(s,p),me=s.seats[id],active=can(s,id,n)
     const shown={type:n.type,title:n.title,text:n.text}
+    if(p.presentation==='party'){
+      shown.party=true
+      if(p.partyTrack){
+        const {jump,retry,bonus}=p.partyTrack
+        shown.track={jump,retry,bonus}
+        if(p.partyTrack.finish)shown.track.finish=p.partyTrack.finish
+        if(s.trackMove?.step===s.step&&s.trackMove.id===s.turn)shown.from=s.trackMove.from
+      }
+      if(n.type==='card'){
+        const scene=responseScene(n,p)
+        if(scene&&active)shown.answers=scene.options.map(o=>o.label)
+        if(n.tip)shown.tip=n.tip
+        if(n.seconds){
+          shown.seconds=n.seconds
+          shown.remaining=Math.max(0,n.seconds*1000-Math.max(0,Date.now()-(s.promptSince??Date.now())))
+        }
+      }
+    }
     const series=window.standardMatch?.(p)?{series:true}:{}
     if(n.type==='table'&&!s.paused)return {...series,step:s.step,node:{...shown,rules:n.rules},table:TableNode.view(s.table,id,players,n)}
     if(n.type==='scene'){

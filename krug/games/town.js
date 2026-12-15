@@ -16,19 +16,26 @@
       (!p.shadows||['1','2','auto'].includes(p.shadows))
   }
   function init(players,p){
-    const count=Math.min(Math.floor((players.length-1)/2),p.shadows==='3'?3:p.shadows==='2'?2:p.shadows==='1'?1:players.length>=7?2:1)
+    const count=Math.min(Math.floor((players.length-1)/2),p.shadows==='3'?3:p.shadows==='2'?2:p.shadows==='1'?1:p.shadows==='balanced'&&players.length>=9?3:players.length>=7?2:1)
     const deck=[...Array(count).fill('shadow'),'scout','doctor']
     while(deck.length<players.length)deck.push('citizen')
     const map={}
     for(const pl of players)map[pl.id]=deck.splice(Math.floor(Math.random()*deck.length),1)[0]
-    return {roles:map,live:players.map(pl=>pl.id),turn:1,phase:'night',choices:{},results:[],news:{},seen:{},runoff:[],done:false}
+    return {roles:map,peaceful:p.firstNight==='peaceful',rotateDoctor:p.doctorRepeat==='no',
+      unanimous:p.nightVote==='unanimous',live:players.map(pl=>pl.id),turn:1,phase:'night',choices:{},results:[],news:{},seen:{},runoff:[],done:false}
+  }
+  const opening=s=>s.peaceful&&s.turn===1&&s.phase==='night'
+  function teamPicks(s,id){
+    if(!s.unanimous||s.roles[id]!=='shadow'||!s.live.includes(id)||s.done||s.phase!=='night'||opening(s))return []
+    return s.live.filter(k=>k!==id&&s.roles[k]==='shadow'&&s.choices[k]).map(k=>s.choices[k])
   }
   function targets(s,id){
     if(!s.live.includes(id)||s.done||s.phase==='talk'||Object.hasOwn(s.choices,id))return []
     const r=s.roles[id]
     if(s.phase==='vote')return (s.runoff.length?s.runoff:s.live).filter(x=>x!==id)
-    if(r==='citizen')return ['rest']
-    return s.live.filter(x=>r==='doctor'||(x!==id&&(r!=='shadow'||s.roles[x]!=='shadow')))
+    if(r==='citizen'||opening(s)&&r!=='scout')return ['rest']
+    if(r==='doctor')return s.live.filter(x=>!s.rotateDoctor||x!==s.lastSaved)
+    return s.live.filter(x=>x!==id&&(r!=='shadow'||s.roles[x]!=='shadow'))
   }
   function tops(list){
     const counts={}
@@ -40,7 +47,9 @@
     let out=''
     if(night){
       const ids=r=>s.live.filter(id=>s.roles[id]===r)
-      const focus=pick(tops(ids('shadow').map(i=>s.choices[i])))
+      const votes=ids('shadow').map(i=>s.choices[i])
+      const focus=opening(s)||s.unanimous&&new Set(votes).size!==1?'':pick(tops(votes))
+      if(s.rotateDoctor&&!opening(s))s.lastSaved=s.choices[ids('doctor')[0]]??null
       if(!ids('doctor').some(i=>s.choices[i]===focus))out=focus
       for(const i of ids('scout'))s.seen[s.choices[i]]=s.roles[s.choices[i]]==='shadow'
       s.results=[]
@@ -75,7 +84,8 @@
     const mine=s.roles[id]
     const revealed=Object.fromEntries(Object.entries(s.roles).filter(([i,r])=>s.done||i===id||
       (r==='shadow'&&mine==='shadow')||(!s.live.includes(i)&&p.reveal==='yes')))
-    return {live:s.live,role:mine,revealed,publicReveal:p.reveal==='yes',seen:mine==='scout'?s.seen:{},labels:p.roles||{},intro:p.intro||'',
+    return {live:s.live,role:mine,revealed,opening:!!opening(s),rotateDoctor:!!s.rotateDoctor,
+      unanimous:!!s.unanimous,alliedTargets:teamPicks(s,id),publicReveal:p.reveal==='yes',seen:mine==='scout'?s.seen:{},labels:p.roles||{},intro:p.intro||'',
       done:s.done,turn:s.turn,phase:s.phase,winner:s.winner,news:s.news,results:s.results,options:targets(s,id),
       waiting:Object.hasOwn(s.choices,id),total:Object.keys(s.choices).length,runoff:s.runoff.length>0}
   }
@@ -84,6 +94,8 @@
     if(!opts.length)return null
     const {botLevel:level,botStyle:style}=players?.find(p=>p.id===id)||{}
     const role=s.roles[id],night=s.phase==='night'
+    const partner=teamPicks(s,id).find(x=>opts.includes(x))
+    if(partner)return {type:'choose',target:partner}
     if(level==='easy'||opts.length===1)return {type:'choose',target:pick(opts)}
     let pool=opts
     if(role==='scout'){
@@ -100,7 +112,7 @@
       if(outsiders.length)pool=outsiders
     }
     if(role==='doctor'&&night){
-      if(style==='careful')pool=[id]
+      if(style==='careful'&&opts.includes(id))pool=[id]
       else if(style==='bold')pool=opts.filter(x=>x!==id)
     }
     if(level==='hard'&&pool.length>1){
@@ -125,7 +137,7 @@
     const night=v.phase==='night',talk=v.phase==='talk',alive=v.live.includes(id)
     const mafia=v.labels.shadow===t('Мафия','Mafia')
     const label=v.done?(v.winner==='city'?t('Город победил','The town wins'):mafia?t('Мафия победила','Mafia wins'):v.labels.shadow?t('Победа команды «','Winning team · “')+title('shadow')+t('»','”'):t('Победили Тени','The shadows win')):night?t('Ночь','Night'):talk?t('Обсуждение','Discussion'):v.runoff?t('Второй тур','Runoff'):t('Голосование','Vote')
-    const intro=v.turn===1&&night&&v.intro?'<p>'+e(v.intro)+'</p>':''
+    const intro=v.opening?'<p>'+t('Ночь знакомства. Комиссар проверяет одного игрока. До утра никто не выбывает.','Introductions. The detective checks one player. Everyone survives until morning.')+'</p>':v.turn===1&&night&&v.intro?'<p>'+e(v.intro)+'</p>':''
     const news=v.news.phase==='tie'?t('Голоса разделились поровну. Во втором туре выбираем только среди лидеров.','Tied vote. Only the leading candidates go to the runoff.'):
       v.news.out?(v.news.phase==='night'?t('Ночью из игры выбывает ','Out overnight · '):t('По решению города выбывает ','Voted out · '))+who(v.news.out)+'.':
       v.news.phase==='night'?t('Наступило утро. Все остались в игре.','Morning comes. Everyone is still in the game.'):v.news.phase==='vote'?t('Голоса разделились поровну. Никто не выбыл.','Tied vote. Nobody was eliminated.'):''
@@ -156,15 +168,19 @@
     }
     if(news||intro)html+='<div class="stack compact tc-news">'+intro+(news?'<p>'+news+'</p>':'')+(v.results.length?'<small>'+v.results.map(([i,n])=>who(i)+' · '+n).join(' &nbsp; ')+'</small>':'')+'</div>'
     if(!v.done){
-      const help=v.labels.shadow&&v.role==='citizen'?t('Ночью вы отдыхаете. Днём ищите тех, кто играет против города.','Rest at night. During the day, look for the enemies of the town.'):t(r[2],r[3])
+      const help=v.role==='doctor'&&v.rotateDoctor?t('Можно лечить себя. Две ночи подряд защищать одного игрока нельзя.','You can protect yourself. You must switch targets each night.'):
+        v.role==='shadow'&&v.unanimous?t('Выбирайте одну цель вместе. При разногласии никто не выбывает. Для победы сравняйтесь с городом по численности.','Agree on one target each active night. If you disagree, nobody leaves. Match the town in number to win.'):
+        v.labels.shadow&&v.role==='citizen'?t('Ночью вы отдыхаете. Днём ищите тех, кто играет против города.','Rest at night. During the day, look for the enemies of the town.'):t(r[2],r[3])
       html+='<details class="panel private"><summary><span class="tc-seal">'+icon('lock')+'</span>'+t('Моя роль и подсказки','My role and clues')+'</summary><div class="stack tc-secret"><h3 class="row">'+icon(r[4])+title(v.role)+'</h3><p>'+help+'</p>'+(allies.length?'<p>'+t('Союзники · ','Allies · ')+allies.join(', ')+'</p>':'')+(clues.length?'<p>'+clues.join('<br>')+'</p>':'')+'</div></details>'
       if(talk){
         const prompt=alive?t('Обсудите, кого вы подозреваете и почему.','Discuss who you suspect and why.'):t('Вы выбыли. Остальные игроки обсуждают, кого подозревают.','You’re out. The remaining players are discussing their suspicions.')
         const next=u.host?t('Когда все выскажутся, откройте голосование.','Open the vote once everyone has spoken.'):t('Затем ведущий откроет голосование.','The host will then open the vote.')
         html+='<div class="panel stack tc-talk"><p>'+prompt+' '+next+'</p>'+(u.host?'<button class="btn primary" '+data({type:'discuss'})+'>'+t('Открыть голосование','Open voting')+'</button>':'')+'</div>'
       }
+      else if(v.opening&&v.options[0]==='rest')html+='<div class="tc-talk"><button class="btn primary" '+data({type:'choose',target:'rest'})+'>'+icon('check')+t('Я готов','Ready')+'</button></div>'
       else if(v.options[0]==='rest')html+='<div class="panel stack tc-talk"><p>'+t('Ночью вы отдыхаете. Утром узнайте, что случилось в городе.','Rest through the night. At dawn you’ll learn what happened in town.')+'</p><button class="btn primary" '+data({type:'choose',target:'rest'})+'>'+icon('moon')+t('Уснуть до утра','Rest until dawn')+'</button></div>'
       else if(v.options.length){
+        if(v.alliedTargets?.length)html+='<p>'+t('Выбор сообщников · ','Partners chose · ')+v.alliedTargets.map(who).join(', ')+'</p>'
         const prompt=night?({doctor:mafia?t('Кого вылечите этой ночью?','Who will you heal tonight?'):t('Кого защитите до утра?','Who will you protect tonight?'),scout:t('Кого проверите этой ночью?','Who will you investigate tonight?'),shadow:t('Кого выберете этой ночью?','Who will you target tonight?')})[v.role]:t('Против кого голосуете?','Who do you vote out?')
         html+='<div class="stack tc-action"><h3>'+prompt+'</h3><div class="pick-grid">'+v.options.map(i=>'<button class="btn" '+data({type:'choose',target:i})+'>'+marker(i)+'<span>'+who(i)+(i===id?t(' · вы',' · you'):'')+'</span>'+icon('arrow')+'</button>').join('')+'</div></div>'
       }else html+='<p class="tc-wait">'+icon(alive?'check':'users')+(alive?(night?t('Вы сделали ход. Ждём остальных.','You’ve played. Waiting for the others.'):t('Ваш голос учтён. Ждём остальных.','Your vote is in. Waiting for the others.')):t('Вы выбыли и наблюдаете за игрой.','You’re out. You can still watch the game.'))+'</p>'

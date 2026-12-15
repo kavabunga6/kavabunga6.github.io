@@ -156,7 +156,7 @@
   }
   const bust=kind==='ochko'&&!winners.length
   if(kind==='durak')draw=x.loser==null
-  else if(!team&&(kind!=='flow'||series)&&winners.length>1)draw=true
+  else if(!team&&(kind!=='flow'||series)&&winners.length>1&&!(kind==='ochko'&&x.banker))draw=true
   const won=winners.includes(id)
   const state=bust?'bust':draw&&(shared||won||!winners.length)?'draw':
     winners.length?(won||shared?'win':'loss'):'end'
@@ -178,13 +178,19 @@
    const counts=(Array.isArray(x.counts)?x.counts[players.findIndex(p=>p.id===pid)]:x.counts?.[pid])??x.seats?.find(s=>s.id===pid)?.count
    if(kind==='durak')return counts?t('Осталось карт · ','Cards left · ')+counts:t('Без карт','Out of cards')
    if(series)return t('Победы · ','Wins · ')+score(pid)
-   if(kind==='backgammon')return t('Снято · ','Off · ')+x.off[pid]+'/15'
+   if(kind==='backgammon')return t('Снято · ','Off · ')+x.off[pid]+'/15'+(x.points&&winners.includes(pid)?' · +'+x.points:'')
    if(kind==='thousand')return t('Очки · ','Points · ')+x.total[pid]
    if(kind==='marriage')return t('Очки · ','Points · ')+x.match[pid]
    if(kind==='ochko'){
     const seat=x.seats.find(s=>s.id===pid)
-    return seat.pair?t('Два туза','Two aces'):t('Очки · ','Points · ')+seat.points
+    if(seat.banker)return t('Банкир','Banker')
+    if(seat.pair)return t('Два туза','Two aces')
+    if(seat.pictures)return t('Пять фигур','Five pictures')
+    const vs=seat.duel
+    return t('Очки · ','Points · ')+seat.points+(vs?.bankPoints==null?'':
+      t(' · банк ',' · bank ')+(vs.bankPair?t('два туза','two aces'):vs.bankPictures?t('пять фигур','five pictures'):vs.bankPoints))
    }
+   if(kind==='eights')return t('Штраф · ','Penalty · ')+x.seats.find(s=>s.id===pid).penalty
    if(team)return x.revealed[pid]==='shadow'?esc(kind==='mafia'?t('Мафия','Mafia'):x.labels.shadow||t('Тени','Shadows')):t('Город','Town')
    return Number.isInteger(counts)?t('Карт · ','Cards · ')+counts:''
   }

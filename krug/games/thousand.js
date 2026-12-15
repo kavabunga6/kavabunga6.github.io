@@ -27,7 +27,7 @@
   const hands=map(()=>cards.splice(0,7).sort(byCard))
   Object.assign(s,{number:s.number+1,phase:'bid',first,turn:next(first),bidder:first,bid:100,
    passed:[],declarer:null,contract:null,hands,talon:cards,revealedTalon:[],recipient:null,trump:null,
-   pending:null,trick:[],last:null,tricks:zero(),score:zero(),melds:map(()=>[]),result:null})
+   pending:null,trick:[],played:[],last:null,tricks:zero(),score:zero(),melds:map(()=>[]),result:null})
  }
  function init(players,n={}){
   if(players.length!==3||players.some((p,i)=>p.id!==ids[i]))throw Error('Three seats required')
@@ -66,6 +66,31 @@
   return forced
  }
 
+ // Prove the sweep against every split of the outstanding cards. On a
+ // fresh lead their union is determined by the deck, our hand and past
+ // tricks. Never use who holds a particular card to decide the offer.
+ function sweep(s,id){
+  if(s.phase!=='play'||!can(s,id)||s.trick.length||s.pending!==null)return null
+  const hand=s.hands[id]
+  if(!hand.length||pairs(hand,s.rules).length)return null
+  if(ids.some(k=>s.hands[k].length!==hand.length))return null
+  // A legacy mid-deal save has no public card history. Offer the shortcut
+  // again next deal rather than inspecting either opponent's hidden hand.
+  if(s.played?.length!==24-3*hand.length)return null
+  const outstanding=Array.from({length:24},(_,i)=>i).filter(c=>!hand.includes(c)&&!s.played.includes(c))
+  const leads=[]
+  // Pull trumps before leading plain suits. After i leads of a suit, any
+  // player still holding it must already have followed it i times.
+  for(const k of suits.slice().sort((a,b)=>(b===s.trump)-(a===s.trump))){
+   const ours=hand.filter(c=>suit(c)===k).sort((a,b)=>b-a)
+   const rest=outstanding.filter(c=>suit(c)===k)
+   if(k===s.trump&&ours.length<hand.length&&rest.length>ours.length)return null
+   const high=Math.max(...rest)
+   if(ours.some((c,i)=>i<rest.length&&high>c))return null
+   leads.push(...ours)
+  }
+  return leads
+ }
  function settle(s,writeOff=false){
   const made=!writeOff&&s.score[s.declarer]>=s.contract,old={...s.total}
   const goal=s.target-1,ledge=goal-120
@@ -130,6 +155,7 @@
   }
   s.hands[id].splice(s.hands[id].indexOf(card),1)
   s.trick.push({id,card,meld})
+  s.played?.push(card)
   if(s.trick.length<3){s.turn=next(id);return}
   const winner=highest(s).id,points=s.trick.reduce((sum,c)=>sum+value(c.card),0)
   s.tricks[winner]++
@@ -199,6 +225,17 @@
     s.phase='play'
     return true
    case 'play':
+    if(a.kind==='claim'){
+     const leads=sweep(s,id)
+     if(!leads)return false
+     const before=s.score[id]
+     for(const card of leads){
+      play(s,id,card)
+      for(let i=0;i<2;i++)play(s,s.turn,legal(s,s.turn)[0])
+     }
+     s.result.claim={id,count:leads.length,points:s.score[id]-before}
+     return true
+    }
     if(a.kind==='meld'&&available(s,id).includes(a.suit))s.pending=a.suit
     else if(a.kind==='play'&&legal(s,id).includes(a.card)){
      // The player still chooses the card. Only the matching legal declaration is implicit.
@@ -224,7 +261,7 @@
   return {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
    trick,last,score,tricks,melds,total,barrel,bolts,rules:{aceMeld:1,...rules},target,done,winners,result,
    hand:s.hands[id].slice(),counts:map(k=>s.hands[k].length),talon:bid===100&&id!==declarer?[]:phase==='pickup'?s.talon.slice():phase==='pass'?(s.revealedTalon?.length?s.revealedTalon:s.talon).slice():[],
-   legal:legal(s,id),pairs:available(s,id)}
+   legal:legal(s,id),pairs:available(s,id),claim:sweep(s,id)?.length||0}
  }
 
 

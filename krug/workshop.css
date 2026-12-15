@@ -63,6 +63,7 @@ body:has(#workshop-dialog[open]){overflow:hidden}
 .wk-preview .dk-back,.wk-preview .fp-card.dk-face{width:min(46%,9rem);min-width:0;aspect-ratio:5/7}
 .wk-preview .fp-card.dk-face{font-size:.92rem;min-height:0}
 .wk-form{gap:12px}
+.wk-upload{align-items:stretch}
 .wk-upload .btn:first-child{flex:1}
 .wk-count{margin-right:auto;flex:1 1 11rem}
 @media(min-width:590px) and (max-width:740px){

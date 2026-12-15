@@ -35,7 +35,11 @@
    case 'pass':push({id,kind:'give',target:before.recipient});break
    case 'contract':push({id,kind:'contract',n:after.contract});break
    case 'play':
-    if(move.kind==='meld')push({id,kind:'meld',n:after.pending})
+    if(move.kind==='claim'){
+     const {count,points}=after.result.claim
+     push({id,kind:'card.claim',count,points})
+     push({id:after.declarer,kind:after.result.made?'made':'missed',n:after.contract})
+    }else if(move.kind==='meld')push({id,kind:'meld',n:after.pending})
     else{
      if(!before.trick.length&&before.pending==null&&after.trick[0]?.meld!=null)push({id,kind:'meld',n:after.trick[0].meld})
      push({id,kind:'play',n:move.card})

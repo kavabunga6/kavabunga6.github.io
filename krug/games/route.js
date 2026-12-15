@@ -198,19 +198,21 @@
     s.phase=s.done?'done':'landed'
     if(s.done)s.winners=[id]
   }
-  function next(s,players){
-    if(s.last.event?.kind!=='again'){
-      let i=players.findIndex(p=>p.id===s.turn)
-      // Each skipped seat loses one turn. Even if everyone skips (including
-      // a solo player), the next pass always finds an available seat.
-      do{
-        i=(i+1)%players.length
-        s.turn=players[i].id
-        if(!s.skips[s.turn])break
-        s.skips[s.turn]=0
-        s.skipped.push(s.turn)
-      }while(true)
+  // Preview and commit the same order. A bonus does not spend pending skips.
+  function successor(s,players){
+    const skipped=[]
+    if(s.last.event?.kind==='again')return {turn:s.turn,skipped}
+    let i=players.findIndex(p=>p.id===s.turn)
+    for(;;){
+      i=(i+1)%players.length
+      const turn=players[i].id
+      if(!s.skips[turn]||skipped.length===players.length)return {turn,skipped}
+      skipped.push(turn)
     }
+  }
+  function next(s,players){
+    Object.assign(s,successor(s,players))
+    for(const seat of s.skipped)s.skips[seat]=0
     s.phase='roll'
   }
   function act(s,id,a,players,p){
@@ -239,6 +241,7 @@
     return {turn,step,phase,done,positions:visible(s.positions),scores:visible(s.scores),skips:visible(s.skips),
       ...(s.rolls?{rolls:visible(s.rolls)}:{}),
       skipped:s.skipped.slice(),winners:s.winners.slice(),dice:p.dice,count:p.count,
+      ...(phase==='landed'?{nextTurn:successor(s,players).turn}:{}),
       board:{image,w,h,points:points.map(({x,y})=>({x,y}))},
       ...(p.clips&&points.some(allowed)?{hasClips:true}:{}),
       ...(key?{clip:{...p.clips[key]},...(points[last.landed].playback==='host'?{hostOnly:true}:{})}:{}),

@@ -252,9 +252,11 @@ window.createWorkshop=function({t,esc,icon,show,create,apply}){
   const face=c=>'<span class="fp-card '+DeckKit.faceClass(deck)+'">'+DeckKit.front(c,deck,esc)+'</span>'
   const tile=(c,i)=>'<button data-wk="pick:'+i+'" '+pressed(i===current)+' aria-label="'+esc((i+1)+' · '+c.name+' × '+c.count)+'">'+
    face(c)+'<small>'+(i+1)+' · ×'+esc(c.count)+'</small></button>'
+  const photoTitle=k=>k==='backPhoto'?t('Фото рубашки','Back photo'):k==='facePhoto'?t('Общее фото','Shared face photo'):t('Фото карты','Card photo')
   const upload=(k,title,has,multi=false)=>'<div class="wk-upload">'+button('upload:'+k,title,'upload')+
    '<input hidden data-wk-photo="'+k+'" type="file" accept="image/jpeg,image/png,image/webp"'+(multi?' multiple':'')+'>'+
-   (has?tool('clear:'+k,t('Убрать фото · ','Remove · ')+title,'trash'):'')+'</div>'
+   (has?tool('editPhoto:'+k,t('Редактировать · ','Edit · ')+photoTitle(k),'edit')+
+    tool('clear:'+k,t('Убрать · ','Remove · ')+photoTitle(k),'trash'):'')+'</div>'
   function draw(all=false){
    const sum=total(deck)
    const warning=sum<deck.deal*players
@@ -279,7 +281,7 @@ window.createWorkshop=function({t,esc,icon,show,create,apply}){
     pair(number('copies',t('Комплекты','Sets'),deck.copies,1,8)+number('deal',t('На руку','Hand size'),deck.deal,0,10))+
     pair(select('face',t('Фон','Face'),deck.face,{paper:t('Бумага','Paper'),mint:t('Мята','Mint'),night:t('Ночь','Night'),ivory:t('Пергамент','Ivory')})+
      select('back',t('Рубашка','Back'),deck.back,{violet:t('Аметист','Violet'),ruby:t('Рубин','Ruby'),teal:t('Бирюза','Teal'),gold:t('Янтарь','Gold')}))+
-    upload('facePhoto',t('Общее фото','Shared face photo'),deck.facePhoto)+upload('backPhoto',t('Фото рубашки','Back photo'),deck.backPhoto)
+    upload('facePhoto',photoTitle('facePhoto'),deck.facePhoto)+upload('backPhoto',photoTitle('backPhoto'),deck.backPhoto)
    if(tab==='bulk')form.innerHTML='<label class="field">'+t('Новые карты по одной на строку','New cards, one per line')+
     '<textarea id="wk-lines" maxlength="4000" rows="3" placeholder="'+t('Ключ\nЗеркало','Key\nMirror')+'"></textarea></label>'+
     pair(number('value',t('Очки','Points'),1,-99,99)+number('count',t('Копии','Copies'),1,1,40))+
@@ -331,6 +333,7 @@ window.createWorkshop=function({t,esc,icon,show,create,apply}){
    if(cmd==='tab'){tab=key;return editor()}
    if(cmd==='apply')return commit()
    if(cmd==='upload')return $('[data-wk-photo="'+key+'"]').click()
+   if(cmd==='editPhoto')return importPhotos(key,[(key==='photo'?item():deck)[key]],true)
    const changed=()=>{m.dirty=true;refresh(true)}
    if(cmd==='clear'){
     delete (key==='photo'?item():deck)[key]
@@ -371,12 +374,15 @@ window.createWorkshop=function({t,esc,icon,show,create,apply}){
    changed()
    $('[data-wk-field=name]').select()
   }
-  m.d.addEventListener('change',async e=>{
+  m.d.addEventListener('change',e=>{
    const field=e.target.dataset.wkPhoto
    if(!field||busy)return
    const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))
    e.target.value=''
-   if(!files.length)return
+   importPhotos(field,files)
+  })
+  async function importPhotos(field,files,edit=false){
+   if(!files[0]||busy)return
    const many=field==='multiple',attr=many?'photo':field
    const targets=attr==='photo'?cards.slice(current,current+files.length):[deck]
    if(targets.length!==files.length)return m.error(t('С выбранной карты помещается фото · ','Photo slots from this card · ')+targets.length)
@@ -391,8 +397,10 @@ window.createWorkshop=function({t,esc,icon,show,create,apply}){
    try{
     for(const file of files){
      m.error(t('Обработка фото · ','Processing · ')+(result.length+1)+' / '+files.length)
-     const photo=await DeckKit.readPhoto(file,Math.floor(free/(files.length-result.length+reserve)))
+     const budget=Math.floor(free/(files.length-result.length+reserve))
+     const photo=files.length===1?await PhotoEditor.card(file,budget,{t,icon,title:photoTitle(attr)}):await DeckKit.readPhoto(file,budget)
      if(!m.d.open)return
+     if(!photo||edit&&photo===file)return m.error('')
      result.push(photo)
      free-=photo.length
     }
@@ -407,8 +415,9 @@ window.createWorkshop=function({t,esc,icon,show,create,apply}){
     controls.forEach(b=>b.disabled=false)
     $('[data-wk="apply"]').disabled=false
     busy=false
+    if(m.d.open)$('[data-wk="'+(edit?'editPhoto:':'upload:')+field+'"]')?.focus({preventScroll:true})
    }
-  })
+  }
   m.body.addEventListener('input',e=>{if(e.target.id==='wk-lines')m.dirty=true})
   refresh()
   m.start()

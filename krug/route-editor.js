@@ -131,6 +131,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
      '<section class="re-panel re-work"><div class="re-toolbar">'+
        '<div class="re-tools">'+btn('upload',t('Загрузить поле','Upload board'),'upload','re-upload',
          'aria-label="'+t('Загрузить поле','Upload board')+'" title="'+t('Выберите JPG, PNG или WebP','Choose a JPG, PNG or WebP file')+'"')+
+       tool('crop',t('Редактировать фото поля','Edit board photo'),'crop')+
        btn('example',t('Пример','Example'),'grid','re-example',
          'aria-label="'+t('Открыть пример','Open example')+'" title="'+t('Открыть пример','Open example')+'"')+'</div>'+
        '<div class="re-tools">'+tool('minus',t('Отдалить','Zoom out'),'minus')+tool('fit',t('Всё поле','Fit board'),'frame')+tool('plus',t('Приблизить','Zoom in'),'plus')+'</div>'+
@@ -304,7 +305,8 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    for(const el of root.querySelectorAll('[data-re^="clip-"],[data-re-field="clip"],[data-re-field="playback"]'))el.disabled=!!pending
    disabled('undo',!undo.length||pending)
    disabled('redo',!redo.length||pending)
-   for(const action of ['preview','invite','save','example','upload'])disabled(action,pending)
+   $('[data-re="crop"]').hidden=p.board.image==='demo'
+   for(const action of ['preview','invite','save','example','upload','crop'])disabled(action,pending)
    if(dirty)$('[data-re="restore"]')?.parentNode.remove()
  }
  function paintPanel(scroll=0){
@@ -442,25 +444,14 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
    Object.assign(pts()[sel],d.at)
    changed()
  }
- async function compress(file){
-   if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
-   // The LAN host restricts images to self and data: URLs. Use the browser's
-   // image decoder (including EXIF orientation) before taking the raster copy.
-   const img=new Image()
-   try{
-     img.src=await new Promise((resolve,reject)=>{
-       const reader=new FileReader()
-       reader.onload=()=>resolve(reader.result)
-       reader.onerror=reader.onabort=()=>reject(reader.error)
-       reader.readAsDataURL(file)
-     })
-     await img.decode()
-     const factor=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight))
+ async function compress(img,positions){
+     const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height
+     const factor=Math.min(1,2048/Math.max(width,height))
      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
      ctx.imageSmoothingEnabled=true
      for(let scale=factor;scale>factor*.15;scale*=.78){
-       const w=canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
-       const h=canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+       const w=canvas.width=Math.max(1,Math.round(width*scale))
+       const h=canvas.height=Math.max(1,Math.round(height*scale))
        ctx.imageSmoothingQuality='high'
        ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h)
        for(const quality of [.91,.79,.64]){
@@ -468,26 +459,29 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
          if(!blob||blob.type!=='image/jpeg')throw Error()
          if(blob.size>149980)continue
          const image=canvas.toDataURL('image/jpeg',quality)
-         if(image.length<=200000)return {image,w,h}
+         if(image.length<=200000)return {image,w,h,positions}
        }
      }
      throw Error()
-   }finally{img.removeAttribute('src')}
  }
- async function loadFile(file){
+ async function loadFile(file,edit=false){
    if(!file||pending)return
    const token=++fileToken
    pending=true;updateStatus()
    try{
-     const result=await compress(file)
-     if(!active()||token!==fileToken)return
+     const result=await PhotoEditor.board(file,{t,icon,title:t('Фото поля','Board photo'),
+       active:()=>active()&&token===fileToken,points:edit?pts():[],encode:compress})
+     if(!result||!active()||token!==fileToken)return
      before()
-     Object.assign(p.board,result)
-     tab='cell';insert=false
+     const {positions,...image}=result
+     Object.assign(p.board,image)
+     if(edit)positions.forEach(({x,y},i)=>Object.assign(pts()[i],{x:coord(x),y:coord(y)}))
+     else tab='cell'
+     insert=false
      changed();replaceImage()
-     if(pts().length)show(t('Поле заменено, путь сохранён. Его можно очистить на вкладке «Игра».','Board replaced. To clear the existing path, open the Game tab.'))
-   }catch{
-     if(active()&&token===fileToken)show(t('Файл не открылся. Выберите изображение JPG, PNG или WebP.','Cannot open file. Choose a JPG, PNG or WebP image.'))
+     if(!edit&&pts().length)show(t('Поле заменено, путь сохранён. Его можно очистить на вкладке «Игра».','Board replaced. To clear the existing path, open the Game tab.'))
+   }catch(err){
+     if(active()&&token===fileToken)show(err.message==='size'?t('Выберите поле до 16 МиБ и 32 Мп. Длинная сторона до 16 384 пикселей.','Choose a board up to 16 MiB, 32 MP and 16,384 px per side.'):t('Файл не открылся. Выберите изображение JPG, PNG или WebP.','Cannot open file. Choose a JPG, PNG or WebP image.'))
    }finally{
      if(active()&&token===fileToken){pending=false;updateStatus()}
    }
@@ -605,6 +599,7 @@ window.createRouteEditor=function({root,t,esc,icon,read,store,show,clone,go,back
        return
      }
      case 'upload':$('#re-file').click();return
+     case 'crop':if(p.board.image!=='demo')loadFile(p.board.image,true);return
      case 'example':{
        const load=()=>open(window.routeExample(t),null)
        if(dirty||pts().length||p.board.image!=='demo')ask(t('Открыть пример вместо текущей игры?','Open the example in place of this game?'),t('Открыть','Open'),load)

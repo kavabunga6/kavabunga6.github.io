@@ -13,7 +13,12 @@
       ;[stock[i],stock[j]]=[stock[j],stock[i]]
     }
     for(let i=0;i<5;i++)for(const id of order)hands[id].push(stock.pop())
-    return {hands,order,turn:order[0],stock,discard:[],drawLimit,picks:[],exchanged:{},winners:[],done:false}
+    const s={hands,order,turn:order[0],stock,discard:[],drawLimit,picks:[],exchanged:{},winners:[],done:false}
+    if(n.betting==='fixed'){
+      s.bet={pot:players.length,folded:[],deal:1}
+      begin(s,1,order[0])
+    }
+    return s
   }
   // Score in tie-break order. Group sizes take precedence over rank.
   function score(hand){
@@ -39,8 +44,15 @@
   // Use only public hands at showdown. The first different element of score()
   // is exactly the criterion the engine used, even for an ace-low straight.
   function showdown(v,t){
-    if(!v.done||!v.seats?.every(p=>p.hand?.length===5))return null
-    const hands=v.seats.map(p=>({id:p.id,value:score(p.hand)})).sort((a,b)=>compare(b.value,a.value))
+    if(!v.done||!v.seats)return null
+    const folded=v.seats.filter(p=>p.folded)
+    const playing=v.seats.filter(p=>!p.folded)
+    const foldedDetails=Object.fromEntries(folded.map(p=>[p.id,{label:t('Пас','Folded')}]))
+    if(playing.length===1&&v.bet)return {order:[playing[0].id,...folded.map(p=>p.id)],
+      details:{...foldedDetails,[playing[0].id]:{label:t('Банк · ','Pot · ')+v.bet.pot}},
+      reason:t('Все соперники сбросили карты. Вскрытия нет.','All opponents folded. No showdown.')}
+    if(!playing.length||!playing.every(p=>p.hand?.length===5))return null
+    const hands=playing.map(p=>({id:p.id,value:score(p.hand)})).sort((a,b)=>compare(b.value,a.value))
     const best=hands[0].value,second=hands.find(h=>compare(h.value,best))?.value
     const labels=categories(t)
     const singular=t(['двойка','тройка','четвёрка','пятёрка','шестёрка','семёрка','восьмёрка','девятка','десятка','валет','дама','король','туз'],
@@ -74,7 +86,7 @@
       if(kind===2||kind===7)return t('Кикер','Kicker')
       return t(['Первый кикер','Второй кикер','Третий кикер'],['First kicker','Second kicker','Third kicker'])[i-2]
     }
-    const details={}
+    const details=foldedDetails
     for(const {id,value} of hands){
       // Compare every losing hand with first place, not the player before it.
       // The winner's own line uses the closest challenger.
@@ -102,13 +114,72 @@
         reason=lead+comparison[0].toUpperCase()+comparison.slice(1)+'.'
       }
     }
-    return {order:hands.map(h=>h.id),details,reason:[tie,reason].filter(Boolean).join(' ')}
+    for(const id of v.winners)if(v.payout)details[id].note=[details[id].note,t('Банк · +','Pot · +')+v.payout[id]].filter(Boolean).join(' · ')
+    return {order:[...hands,...folded].map(h=>h.id),details,reason:[tie,reason].filter(Boolean).join(' ')}
+  }
+  // Fixed-limit California draw. Every seat has enough play chips to call
+  // the cap. The chips belong to this hand only, so no side pots are needed.
+  const playing=s=>s.order.filter(k=>!s.bet?.folded.includes(k))
+  function begin(s,round,start){
+    const live=playing(s),b=s.bet
+    b.round=round
+    b.target=0
+    b.paid=Object.fromEntries(live.map(k=>[k,0]))
+    b.waiting=live.slice()
+    s.turn=live.includes(start)?start:live[0]
+  }
+  function following(s,id,options){
+    const i=s.order.indexOf(id)
+    return [...s.order.slice(i+1),...s.order.slice(0,i)].find(k=>options.includes(k))
+  }
+  function wager(s,id,kind){
+    const b=s.bet,owed=b.target-b.paid[id],unit=b.round
+    if(kind==='fold'&&owed)b.folded.push(id)
+    else if(kind==='raise'&&b.target<5*unit){
+      if(!b.target&&unit===1)b.opener=id
+      b.target+=unit
+      b.waiting=playing(s)
+    }else if(kind!==(owed?'call':'check'))return false
+    if(kind!=='fold'){
+      b.pot+=b.target-b.paid[id]
+      b.paid[id]=b.target
+    }
+    b.waiting=b.waiting.filter(k=>k!==id)
+    const live=playing(s)
+    if(live.length===1)return finish(s)
+    if(b.waiting.length)s.turn=following(s,id,b.waiting)
+    else if(unit===2)return finish(s)
+    else if(!b.target){
+      // A checked opening round rolls the pot forward. Rotate the dealer.
+      const fresh=init([...s.order.slice(1),s.order[0]].map(id=>({id})),{betting:'fixed',drawLimit:s.drawLimit})
+      fresh.bet.pot+=b.pot
+      fresh.bet.deal=b.deal+1
+      Object.assign(s,fresh)
+    }else if(!s.drawLimit)begin(s,2,b.opener)
+    else begin(s,0,live[0])
+    return true
+  }
+  function finish(s){
+    s.turn=null
+    s.done=true
+    let best=null
+    for(const seat of playing(s)){
+      const value=score(s.hands[seat]),diff=best?compare(value,best):1
+      if(diff>0){best=value;s.winners=[seat]}
+      else if(diff===0)s.winners.push(seat)
+    }
+    if(s.bet){
+      const size=s.winners.length
+      s.payout=Object.fromEntries(s.winners.map((id,i)=>[id,Math.floor(s.bet.pot/size)+(i<s.bet.pot%size?1:0)]))
+    }
+    return true
   }
   function can(s,id){
     return !s.done&&id===s.turn&&Object.hasOwn(s.hands,id)
   }
   function act(s,id,a){
     if(!can(s,id)||!a||typeof a!=='object'||Array.isArray(a))return false
+    if(s.bet?.round)return wager(s,id,a.kind)
     const hand=s.hands[id]
     if(a.kind==='toggle'){
       if(!Number.isInteger(a.card)||!hand.includes(a.card))return false
@@ -125,28 +196,35 @@
     }
     s.exchanged[id]=s.picks.length
     s.picks=[]
-    s.turn=s.order[s.order.indexOf(id)+1]??null
+    s.turn=playing(s).find(k=>s.exchanged[k]===undefined)??null
     if(s.turn===null){
-      s.done=true
-      let best=null
-      for(const seat of s.order){
-        const value=score(s.hands[seat]),diff=best?compare(value,best):1
-        if(diff>0){best=value;s.winners=[seat]}
-        else if(diff===0)s.winners.push(seat)
-      }
+      if(!s.bet)return finish(s)
+      begin(s,2,s.bet.opener)
     }
     return true
   }
   function view(s,id){
     if(!Object.hasOwn(s.hands,id))throw Error('Unknown poker seat')
     const hand=s.hands[id].slice(),picks=can(s,id)?s.picks.slice():[]
-    const seats=s.order.map(k=>s.done?{id:k,hand:s.hands[k].slice()}:{id:k,exchanged:s.exchanged[k]})
+    const show=s.done&&playing(s).length>1
+    const seats=s.order.map(k=>s.bet?.folded.includes(k)?{id:k,folded:true,exchanged:s.exchanged[k]}:
+      show?{id:k,hand:s.hands[k].slice()}:{id:k,exchanged:s.exchanged[k]})
+    const b=s.bet
+    if(b)return {turn:s.turn,done:s.done,hand,picks,drawLimit:s.drawLimit,seats,winners:s.winners.slice(),
+      bet:{round:b.round,pot:b.pot,deal:b.deal,target:b.target,paid:{...b.paid}},payout:s.payout&&{...s.payout}}
     return {turn:s.turn,done:s.done,hand,picks,drawLimit:s.drawLimit,seats,winners:s.winners.slice()}
   }
   function bot(s,id,players=[]){
     const seat=players.find(p=>p.id===id)
     if(!can(s,id)||!seat?.bot)return null
     const hand=s.hands[id],type=score(hand)[0]
+    if(s.bet?.round){
+      const b=s.bet,owed=b.target-b.paid[id],bold=seat.botStyle==='bold'
+      if(!b.target&&b.round===1&&b.waiting.length===1)return {kind:'raise'}
+      if(b.target<5*b.round&&type>=(bold?1:2)+(b.target?1:0))return {kind:'raise'}
+      if(!owed)return {kind:'check'}
+      return {kind:!type&&!bold&&(b.round===2||owed>1)?'fold':'call'}
+    }
     if(type>=4||s.picks.length===s.drawLimit)return {kind:'draw'}
     const {botLevel:level,botStyle:style}=seat
     const bold=style==='bold',careful=style==='careful'
@@ -204,44 +282,52 @@
     }
     const row=(hand,play=false)=>'<div class="pk-hand">'+hand.map(c=>card(c,play)).join('')+'</div>'
     let board='',control='',hand=''
+    const b=v.bet,betting=!!b?.round
     if(v.done){
+      const summary=showdown(v,t)
       const champions=v.winners.map(name).join(', ')
       board='<div class="cl-head"><strong role="status">'+
         (v.winners.length>1?t('Делят победу · ','Tie · '):t('Победитель · ','Winner · '))+champions+
-        '</strong><span>'+combination(v.seats.find(p=>p.id===v.winners[0]).hand)+'</span></div>'
+        '</strong><span>'+summary.details[v.winners[0]].label+'</span></div>'
       hand='<div class="pk-results">'+v.seats.map(p=>{
         const won=v.winners.includes(p.id)
         return '<div class="cl-seat'+(won?' active':'')+'"><span>'+name(p.id)+'</span><b>'+
-          (won?icon('crown'):'')+combination(p.hand)+'</b>'+row(p.hand)+'</div>'
+          (won?icon('crown'):'')+summary.details[p.id].label+'</b>'+(p.hand?row(p.hand):'')+'</div>'
       }).join('')+'</div>'
     }else{
-      const header=active?t('Ваш ход','Your turn'):name(v.turn)+(v.drawLimit?t(' решает, что обменять',' is deciding what to draw'):t(' подтверждает карты',' is confirming the hand'))
-      if(active)control='<button type="button" class="btn'+(hints?' primary':'')+'" '+data({kind:'draw'})+'>'+
+      const header=betting?(active?t('Ваш ход','Your turn'):name(v.turn)):active?t('Ваш ход','Your turn'):name(v.turn)+(v.drawLimit?t(' решает, что обменять',' is deciding what to draw'):t(' подтверждает карты',' is confirming the hand'))
+      if(active&&betting){
+        const owed=b.target-b.paid[id],canRaise=b.target<5*b.round
+        const action=(kind,title,primary=false)=>'<button type="button" class="btn'+(primary?' primary':'')+'" '+data({kind})+'>'+title+'</button>'
+        control='<div class="pk-bets">'+(owed?action('fold',t('Пас','Fold')):'')+
+         (owed?action('call',t('Колл · ','Call · ')+owed,true):action('check',t('Чек','Check'),true))+
+         (canRaise?action('raise',(b.target?t('Рейз','Raise'):t('Ставка','Bet'))+' · '+(owed+b.round)):'')+'</div>'
+      }else if(active)control='<button type="button" class="btn'+(hints?' primary':'')+'" '+data({kind:'draw'})+'>'+
         (count?t('Обменять ','Exchange ')+count+t(count===1?' карту':' карты',count===1?' card':' cards'):t('Оставить все карты','Keep all cards'))+'</button>'
       const seats=v.seats.map(p=>{
-        const detail=p.id===v.turn?(v.drawLimit?t('На обмене','Drawing'):t('Ходит','Playing')):
+        const detail=p.folded?t('Пас','Folded'):betting?(b.paid[p.id]?t('Внесено · ','In · ')+b.paid[p.id]:p.id===v.turn?t('Ходит','Acting'):''):p.id===v.turn?(v.drawLimit?t('На обмене','Drawing'):t('Ходит','Playing')):
           p.exchanged===undefined?'':p.exchanged?t('Обмен · ','Drew · ')+p.exchanged:t('Без обмена','Kept all')
-        return {id:p.id,count:5,detail,badge:!!detail}
+        return {id:p.id,count:p.folded?0:5,detail,badge:!!detail}
       })
       const exchanged=v.seats.reduce((n,p)=>n+(p.exchanged||0),0)
       const pile=(caption,empty)=>'<div class="cl-pile"><span class="cl-card '+(empty?'pk-empty':'cl-back')+'">'+
         icon('cards')+'</span><span>'+caption+'</span></div>'
-      const center='<div class="cl-center"><div class="cl-spread">'+
+      const center=betting?'<div class="pk-pot"><span>'+t('Банк','Pot')+'</span><strong>'+b.pot+'</strong><span>'+t('Ставка · ','Bet · ')+b.target+'</span></div>':'<div class="cl-center"><div class="cl-spread">'+
         pile(t('Колода · ','Deck · ')+(52-v.seats.length*5-exchanged),false)+
         pile(t('Сброс · ','Discard · ')+exchanged,!exchanged)+'</div></div>'
-      const meta=v.drawLimit===0?t('Без обмена','No draw'):v.drawLimit===1?t('Обмен одной карты','One-card draw'):
+      const meta=betting?t('Торги · ','Betting · ')+b.round+' / 2'+(b.deal>1?t(' · Сдача ',' · Deal ')+b.deal:''):v.drawLimit===0?t('Без обмена','No draw'):v.drawLimit===1?t('Обмен одной карты','One-card draw'):
         t('Обмен до ','Draw up to ')+v.drawLimit+t(' карт',' cards')
       board='<div class="cl-head"><strong role="status">'+header+'</strong>'+control+'</div>'+
         (ui.table?ui.table({turn:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>')
       hand='<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+(hints?' · '+combination(v.hand):'')+'</h3>'+
-        row(v.hand,active&&(v.drawLimit>0||!hints))+'</div>'
+        row(v.hand,active&&!betting&&(v.drawLimit>0||!hints))+'</div>'
     }
-    const rules=t('Игра без ставок. Каждому достаётся пять карт из колоды в 52 карты. ',
-      'No betting. Each player receives five cards from a 52-card deck. ')+
+    const rules=(b?t('Каждому по пять карт из колоды в 52 карты. Анте — одна фишка. В первом круге ставка и каждое повышение стоят одну фишку, во втором — две. Можно повысить до четырёх раз за круг. Кнопки показывают, сколько фишек вы добавите. Чек — пропустить без ставки, колл — уравнять, рейз — повысить, пас — выйти из раздачи. Если сначала все сказали чек, пересдаём с новым анте и сохраняем банк. После обмена торги начинает открывший их игрок. Последний оставшийся забирает банк без вскрытия. При равенстве банк делится, остаток — по порядку раздачи. Фишки действуют одну партию. ','Five cards each from a 52-card deck. Ante one chip. Bets and raises cost one chip before the draw, two after it. Up to four raises per round. Buttons show the amount to add. Check to pass, call to match, raise to increase or fold to leave. If everyone checks the opening round, ante again and redeal with the same pot. The opener starts the second round. The last player standing wins without showing. Split tied pots with odd chips in deal order. Chips are for this hand only. '):t('Игра без ставок. Каждому достаётся пять карт из колоды в 52 карты. ',
+      'No betting. Each player receives five cards from a 52-card deck. '))+
       (v.drawLimit?t('За один ход можно заменить от 0 до '+v.drawLimit+' карт. ',
         'On your only turn, exchange between 0 and '+v.drawLimit+' cards. '):'')+
-      t('После всех ходов карты открываются. При одинаковых комбинациях сравниваются их достоинства, затем оставшиеся карты по старшинству. Масти равны. При полном равенстве победа общая. Туз в стрите бывает младшим перед двойкой или старшим после короля.',
-        'All hands are shown after the last turn. Compare ranks within the combination, then remaining cards from highest to lowest. Suits are equal. Identical hands share the win. An ace can count low before a two or high after a king in a straight.')
+      t('На вскрытии карты открывают оставшиеся в игре. При одинаковых комбинациях сравниваются их достоинства, затем оставшиеся карты по старшинству. Масти равны. При полном равенстве победа общая. Туз в стрите бывает младшим перед двойкой или старшим после короля.',
+        'Remaining hands are compared at showdown. Compare ranks within the combination, then remaining cards from highest to lowest. Suits are equal. Identical hands share the win. An ace can count low before a two or high after a king in a straight.')
     return '<section class="cl-game pk-game">'+board+hand+'<details class="panel" data-draft="poker-rules"><summary>'+
       icon('book')+t('Правила и комбинации','Rules and hand rankings')+'</summary><p>'+rules+'</p><p>'+
       t('От слабой к сильной','Weakest to strongest')+' · '+labels.join(' → ')+'.</p></details></section>'

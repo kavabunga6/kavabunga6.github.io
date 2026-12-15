@@ -153,7 +153,7 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
    height:max(44px,2.4rem);padding:0
  }
  #app .shell.play .ts-game:has([data-fan])>.cl-head strong{text-align:center;line-height:1.2;font-size:min(1rem,4.55cqw)}
- #app .shell.play .ts-game:has([data-fan])>.cl-head:has(.ts-declare,.ts-auto){grid-template-columns:minmax(0,1fr) auto}
+ #app .shell.play .ts-game:has([data-fan])>.cl-head:has(.ts-declare,.ts-auto,.ts-actions>.ts-key){grid-template-columns:minmax(0,1fr) auto}
  #app .ts-game .cl-head:has(.ts-amount) strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #app .ts-game .ts-amount{width:auto}
  #app .ts-game.cl-game .cl-pocket>h3{display:flex;min-height:1.2em;font-size:min(.9rem,4.6cqw)}

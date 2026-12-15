@@ -71,6 +71,8 @@
       t('От старшей карты к младшей — A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Отвечайте в масть. Нет масти — кладите козырь. Если нет и его, можно любую карту. Взятку забирает старший козырь, а без козырей — старшая карта первой масти. Победитель ходит снова.',
         'Cards rank A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Follow suit if you can. Otherwise play a trump if you have one, or any card if you don’t. The highest trump wins, or the highest card of the suit led. The winner leads next.')+
         (mustBeat?t(' Если можете перебить старшую карту, вы обязаны это сделать.',' You must beat the winning card if possible.'):t(' Перебивать не обязательно.',' You need not beat the winning card.')),
+      t('Оставшиеся взятки','Remaining tricks'),
+      t('Если вы ходите первым и гарантированно берёте все оставшиеся взятки, можно забрать их одной кнопкой. Если в руке есть марьяж, сначала решите, объявлять ли его.','When you lead and can take every remaining trick for certain, you can claim them in one move. Play out any marriage decisions first.'),
       t('Марьяжи','Marriages'),
       t('В начале козыря нет. Начиная взятку с королём и дамой одной масти на руке, нажмите «Объявить марьяж». Зайдите с короля или дамы. Масть определяется по сыгранной карте. Вы получите очки за марьяж, а выбранная масть станет козырем. Без объявления козырь не меняется.',
         'There is no trump at first. When leading with a king and queen of one suit in hand, choose “Declare marriage”, then lead its king or queen. The card determines the suit. You earn the marriage points and that suit becomes trump. Playing without declaring leaves trump unchanged.')+
@@ -202,6 +204,10 @@
       actions=offer&&ui.autoMeld&&!declaring?ui.autoMeldField(true):
         '<button type="button" class="btn ts-declare'+(offer&&!declaring?' primary ts-key':'')+'" data-ts-meld aria-pressed="'+declaring+'" '+attrs+'>'+
         icon(declaring?'close':'crown')+label+(offer?'':icon('help'))+'</button>'
+    }
+    if(play&&mine&&v.claim){
+      status=v.claim===1?t('Взятка ваша','Your trick'):t('Все взятки ваши','All tricks are yours')
+      actions=button({kind:'claim'},icon('cards')+t('Забрать · ','Take · ')+v.claim,true)
     }
     if(result&&mine)actions=button({kind:'next'},t('Следующая сдача','Next deal')+icon('arrow'),true)
 

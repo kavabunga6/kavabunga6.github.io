@@ -79,4 +79,9 @@
 @container(max-width:16rem){
  .cl-head .cl-rows:has(>:nth-child(n)){grid-template-columns:minmax(0,1fr)}
 }
+@container(max-width:42rem){
+ .cl-game .cl-head .cl-rows:has(.cl-suit){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .cl-head .btn:has(.cl-suit){min-height:44px;padding:5px}
+ .cl-head .cl-suit+span{display:none}
+}
 

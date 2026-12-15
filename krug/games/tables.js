@@ -7,10 +7,25 @@
    for(const n of p.nodes||[])if(n.type==='table'){
      if(n.rules==='thousand'){min=Math.max(min,3);max=Math.min(max,3);continue}
      const mafia=n.rules==='mafia'
-     min=Math.max(min,mafia?Math.max(4,(n.mafiaCount??1)*2+1):2)
+     min=Math.max(min,mafia?Math.max(4,(n.mafiaCount==='auto'?1:n.mafiaCount??1)*2+1):2)
      max=Math.min(max,mafia?12:['war','marriage','backgammon'].includes(n.rules)?2:6)
    }
    return {min,max}
+ }
+ const choices=t=>({
+  firstLimit:[t('Первый заход','First bout limit'),{5:t('5 карт','5 cards'),6:t('6 карт','6 cards')},5],
+  throwIn:[t('Кто подкидывает','Who may throw in'),{all:t('Все игроки','Everyone'),neighbours:t('Только соседи','Neighbours only')},'all'],
+  endRule:[t('Конец партии','Game ends'),{all:t('Вся колода','One pile takes all'),limit:t('Лимит раундов','Round limit')},'limit'],
+  banker:[t('Соперники','Opponents'),{yes:t('Против банкира','Vs. banker'),no:t('Каждый за себя','Free for all')},'no'],
+  drawRule:[t('Добор карт','Drawing cards'),{choice:t('По желанию','Optional'),forced:t('Нет хода','Only if blocked')},'forced'],
+  betting:[t('Торги','Betting'),{fixed:t('На фишки','Play chips'),off:t('Без ставок','No betting')},'off'],
+  firstNight:[t('Первая ночь','First night'),{peaceful:t('Знакомство','Introductions'),active:t('С выбыванием','Full night')},'active'],
+  doctorRepeat:[t('Лечить одного игрока две ночи подряд','Protect the same player twice in a row'),{no:t('Нельзя','No'),yes:t('Можно','Yes')},'yes'],
+  nightVote:[t('Выбор мафии','Mafia decision'),{unanimous:t('Единогласно','Unanimous'),majority:t('Большинством','Most votes')},'majority']
+ })
+ const standardOptions={
+  durak:{firstLimit:5,throwIn:'all'},war:{endRule:'all'},ochko:{banker:'yes'},eights:{drawRule:'choice'},poker:{betting:'fixed'},
+  mafia:{mafiaCount:'auto',firstNight:'peaceful',doctorRepeat:'no',nightVote:'unanimous'}
  }
  function valid(n){
    if(n.configurable!==undefined&&(!Array.isArray(n.configurable)||new Set(n.configurable).size!==n.configurable.length||
@@ -20,19 +35,20 @@
     case 'backgammon':return window.Backgammon.valid(n)
     case 'thousand':return window.Thousand.valid(n)
     case 'marriage':return num(n.matchPoints,1,11)
-    case 'poker':return num(n.drawLimit,0,3)
-    case 'war':return num(n.limit,10,500)
-    case 'mafia':return num(n.mafiaCount,1,3)&&(n.tie===undefined||['again','skip'].includes(n.tie))&&(n.reveal===undefined||['yes','no'].includes(n.reveal))
-    case 'durak':return num(n.handSize,4,8)&&[undefined,24,32,36,52].includes(n.deckSize)
-    case 'ochko':return num(n.threshold,15,25)
-    case 'eights':return n.wild===undefined||['2','3','4','5','6','7','8','9','10','J','Q','K','A'].includes(n.wild)
+    case 'poker':return num(n.drawLimit,0,3)&&[undefined,'off','fixed'].includes(n.betting)
+    case 'war':return num(n.limit,10,500)&&[undefined,'all','limit'].includes(n.endRule)
+    case 'mafia':return (n.mafiaCount==='auto'||num(n.mafiaCount,1,3))&&[undefined,'peaceful','active'].includes(n.firstNight)&&
+      [undefined,'yes','no'].includes(n.doctorRepeat)&&[undefined,'unanimous','majority'].includes(n.nightVote)&&(n.tie===undefined||['again','skip'].includes(n.tie))&&(n.reveal===undefined||['yes','no'].includes(n.reveal))
+    case 'durak':return num(n.handSize,4,8)&&[undefined,5,6].includes(n.firstLimit)&&[undefined,'all','neighbours'].includes(n.throwIn)&&[undefined,24,32,36,52].includes(n.deckSize)
+    case 'ochko':return num(n.threshold,15,25)&&[undefined,'yes','no'].includes(n.banker)
+    case 'eights':return [undefined,'choice','forced'].includes(n.drawRule)&&(n.wild===undefined||['2','3','4','5','6','7','8','9','10','J','Q','K','A'].includes(n.wild))
    }
    return false
  }
  // The graph author can expose individual fields for the host to set before play.
  const optionKeys=kind=>kind==='thousand'?Object.keys(Thousand.options):({
-  backgammon:['variant','first'],marriage:['matchPoints'],poker:['drawLimit'],durak:['handSize','deckSize'],war:['limit'],
-  ochko:['threshold'],eights:['wild'],mafia:['mafiaCount','tie','reveal']
+  backgammon:['variant','first'],marriage:['matchPoints'],poker:['drawLimit','betting'],durak:['handSize','deckSize','firstLimit','throwIn'],war:['endRule','limit'],
+  ochko:['threshold','banker'],eights:['wild','drawRule'],mafia:['mafiaCount','tie','reveal','firstNight','doctorRepeat','nightVote']
  })[kind]||[]
  function publicRules(pack,game='flow',lobby=false){
   if(game!=='flow'){
@@ -61,7 +77,7 @@
   })
   return groups
  }
- const mafiaConfig=n=>({tie:n.tie??'again',reveal:n.reveal??'yes',shadows:String(n.mafiaCount??1),intro:n.text})
+ const mafiaConfig=n=>({tie:n.tie??'again',reveal:n.reveal??'yes',shadows:n.mafiaCount==='auto'?'balanced':String(n.mafiaCount??1),intro:n.text,firstNight:n.firstNight,doctorRepeat:n.doctorRepeat,nightVote:n.nightVote})
  const mafia={
    init(players,n){return Games.town.init(players,mafiaConfig(n))},
    can(s,id,hostId){return !s.done&&(s.phase==='talk'?id===hostId:s.live.includes(id)&&!Object.hasOwn(s.choices,id))},
@@ -89,7 +105,7 @@
   return '<div class="table-round stack">'+board+note+'</div>'
  }
  window.TableNode={
-  valid,limits,optionKeys,publicRules,
+  valid,limits,optionKeys,publicRules,choices,standardOptions,
   init(n,players){return engine(n.rules).init(players,n)},
   can(s,id,n,hostId='p0'){return s.done?id===hostId:engine(n.rules).can(s,id,hostId)},
   act(s,id,a,players,n,hostId='p0'){

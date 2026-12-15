@@ -315,12 +315,13 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   const many=key==='batch',single=Number.isInteger(key),thumb=src?DeckKit.photo(src):''
   const label=many?title:(thumb?t('Заменить фото','Replace photo'):t('Загрузить фото','Upload photo'))+' · '+title
   const text=many?title:single?'':thumb?t('Заменить','Replace'):t('Добавить','Upload')
+  const edit=t('Редактировать фото','Edit photo')+' · '+title
   const clear=t('Убрать фото','Remove photo')+' · '+title
   return '<div class="dk-pick">'+
     '<input type="file" data-photo="'+key+'" hidden accept="image/jpeg,image/png,image/webp"'+(many?' multiple':'')+'>'+
     '<button type="button" class="btn dk-upload" data-studio="dkPick:'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+
      (thumb||icon('upload'))+esc(text)+'</button>'+
-    (thumb?tool('dkClear:'+key,clear,'close'):'')+'</div>'
+    (thumb?tool('dkEdit:'+key,edit,'edit')+tool('dkClear:'+key,clear,'close'):'')+'</div>'
  }
  const photoStatus=()=>'<small class="dk-photo-status" role="status" hidden></small>'
  function photoSettings(d){
@@ -332,12 +333,16 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    hint(t('У всех карт одна рубашка. Для лицевой стороны можно выбрать общее фото и заменить его на отдельных картах. Подойдут JPG, PNG и WebP до 16 МБ.',
           'A card’s own photo overrides the default. Remove it to use the default again. Choose JPG, PNG or WebP up to 16 MB.'))
  }
- async function importPhotos(input){
-  const files=Array.from(input.files)
-  input.value=''
-  if(!files.length)return
+ async function importPhotos(input,edit=false){
+  if(!input||input.disabled)return
   const key=input.dataset.photo,bulk=key==='batch',start=bulk?0:Number(key)
   const d=decks()[deckIndex],cards=Number.isInteger(start)
+  const files=edit?[cards?d.cards[start].photo:d[key]]:Array.from(input.files)
+  input.value=''
+  if(!files[0])return
+  const title=cards?t('Фото карты','Card photo')+' · '+(start+1):
+   key==='backPhoto'?t('Фото рубашки','Back photo'):t('Общее фото','Shared face photo')
+  const trigger='[data-studio="'+(edit?'dkEdit:':'dkPick:')+key+'"]'
   const status=input.closest('.dk-entry,.dk-photos,.dk-batch').querySelector('.dk-photo-status')
   const report=(msg,error=true)=>{
     status.hidden=false;status.classList.toggle('danger',error);status.textContent=msg
@@ -358,8 +363,9 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     const budget=Math.min(30000,Math.floor(free/(files.length-result.length+unfilled)))
     if(budget<1024)return report(noSpace)
     report(t('Обработка фото · ','Processing photo · ')+(result.length+1)+' / '+files.length,false)
-    const src=await DeckKit.readPhoto(file,budget)
+    const src=files.length===1?await PhotoEditor.card(file,budget,{t,icon,title}):await DeckKit.readPhoto(file,budget)
     if(!input.isConnected)return
+    if(!src||edit&&src===file){status.hidden=true;return}
     if(src.length>budget)return report(noSpace)
     free-=src.length
     result.push(src)
@@ -367,8 +373,11 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   }catch(err){
    const msg=err.message==='size'?t('До 16 МБ и 32 мегапикселей на фото.','Each photo must be under 16 MB and 32 megapixels.'):
     err.message==='fit'?noSpace:t('Не удалось прочитать фото. Выберите JPG, PNG или WebP.','Cannot read the photo. Choose JPG, PNG or WebP.')
-   return report(files[result.length].name+' · '+msg)
-  }finally{controls.forEach(el=>el.disabled=false)}
+   return report((files[result.length].name||title)+' · '+msg)
+  }finally{
+   controls.forEach(el=>el.disabled=false)
+   if(input.isConnected)$(trigger)?.focus({preventScroll:true})
+  }
   before();materialize()
   const target=p.decks[deckIndex]
   if(cards){
@@ -376,7 +385,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    chooseDeck(deckIndex,start)
   }else target[key]=result[0]
   changed()
-  $('[data-studio="dkPick:'+key+'"]')?.focus({preventScroll:true})
+  $(trigger)?.focus({preventScroll:true})
   if(bulk&&ok)show(t('Загружено фото · ','Photos added · ')+result.length)
  }
  function deckPanel(){
@@ -440,6 +449,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  function deckAction(k,i,key){
   const list=decks(),d=list[deckIndex]
   if(k==='dkPick')return $('[data-photo="'+key+'"]')?.click()
+  if(k==='dkEdit')return importPhotos($('[data-photo="'+key+'"]'),true)
   if(k==='dkClear'){
    before()
    if(Number.isInteger(i))delete d.cards[i].photo
@@ -536,6 +546,12 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  function winnersField(n,label){
    const modes={none:t('Без победителя','No winner'),all:t('Все игроки','All players'),turn:t('Активный игрок','Active player')}
+   modes.score=t('Больше всех · ','Highest · ')+(p.stats[0]?.name||t('Очки','Points'))
+   for(const role of p.roles){
+     const team=role.team.trim()
+     if(team)modes['team:'+team]=t('Команда · ','Team · ')+team
+   }
+   if(n.victory?.startsWith('team:')&&!modes[n.victory])modes[n.victory]=t('Выберите другую команду','Choose another team')
    if(p.nodes.some(x=>x.type==='table'))modes.table=t('Победители последнего стола','Last table winners')
    return field('nodes.'+p.nodes.indexOf(n)+'.victory',label,modes,Games.flow.victoryMode(p,n))
  }
@@ -654,7 +670,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
  const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
  const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча · 1001','Thousand · 1001'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
- const numericSelects=new Set(['stat','variable','amount','value','deckSize','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','difficulty'])
+ const numericSelects=new Set(['stat','variable','amount','value','deckSize','firstLimit','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
    return ruleControls('',p,scenarioKeys,{
@@ -676,10 +692,11 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     drawLimit:[t('Карт на обмен','Draw limit'),[0,3],3],
     limit:[t('Лимит раундов','Round limit'),[10,500],60],
     threshold:[t('Цель в очках','Score target'),[15,25],21],
-    mafiaCount:[t('Игроков за мафию','Mafia players'),[1,3],1],
+    mafiaCount:[t('Игроков за мафию','Mafia players'),{auto:t('Авто · 1–3','Auto · 1–3'),1:'1',2:'2',3:'3'},1],
     tie:[t('При равенстве голосов','Tied votes'),{again:t('Второй тур','Runoff'),skip:t('Без выбывания','No elimination')},'again'],
     reveal:[t('Раскрывать роли выбывших','Reveal eliminated players’ roles'),{yes:t('Да','Yes'),no:t('Нет','No')},'yes'],
     deckSize:[t('Размер колоды','Deck size'),{24:t('24 · от девятки','24 · 9 to ace'),32:t('32 · от семёрки','32 · 7 to ace'),36:t('36 · от шестёрки','36 · 6 to ace'),52:t('52 · от двойки','52 · 2 to ace')},36],
+    ...TableNode.choices(t),
     handSize:[t('Карт в руке','Hand size'),[4,8],6],
     wild:[t('Карта смены масти','Wild rank'),Object.fromEntries(['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map(x=>[x,x])),'8'],
     target:[t('Формат партии','Game length'),{501:t('501 · Короткая','501 · Short'),1001:t('1001 · Полная','1001 · Full')},1001,
@@ -752,7 +769,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
       eights:t('Смена масти','Wild card')+' · '+(n.wild??'8'),
       ochko:t('Цель','Target')+' · '+(n.threshold??21),
       war:t('Лимит раундов','Round limit')+' · '+(n.limit??60),
-      mafia:t('Игроков за мафию','Mafia players')+' · '+(n.mafiaCount??1)
+      mafia:t('Игроков за мафию','Mafia players')+' · '+(n.mafiaCount==='auto'?t('Авто','Auto'):n.mafiaCount??1)
     }
     return hint[n.rules]
    }
@@ -1288,7 +1305,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    before(path)
    if(path.startsWith('decks.'))materialize()
    const keys=path.split('.'),key=keys.pop(),obj=keys.reduce((a,k)=>a[k],p)
-   obj[key]=el.type==='number'||numericSelects.has(key)?el.value===''?null:Number(el.value):el.value
+   obj[key]=el.type==='number'||numericSelects.has(key)||key==='mafiaCount'&&el.value!=='auto'?el.value===''?null:Number(el.value):el.value
    if(path.startsWith('roles.'))testSeats=Math.max(1,Math.min(12,total()))
    if(path==='bots')testBots=p.bots!=='off'
    if(el.tagName==='SELECT'){
@@ -1316,7 +1333,10 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
      }
      if((key==='deck'||key==='symbol')&&el.value==='')delete obj[key]
      if(key==='symbol'){write();check();refreshDeck();return}
-     if(key==='rules'&&obj.type==='table')delete obj.configurable
+     if(key==='rules'&&obj.type==='table'){
+       delete obj.configurable
+       for(const [option,value] of Object.entries(TableNode.standardOptions[obj.rules]||{}))obj[option]??=value
+     }
      if(key==='action'||key==='source'){
        delete obj.deck
        obj.stat??=0

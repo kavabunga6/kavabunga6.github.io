@@ -59,11 +59,16 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
   const labels=t(['Классика','Ночь','Мята','Бумага','Свои'],['Classic','Night','Mint','Paper','Custom'])
   const cancel=t('Отмена','Cancel'),title=t('Оформление карт','Card style')
   const sources={back:t('Рубашка','Back'),face:t('Лицевая сторона','Default face'),one:t('Выбрать фото','Choose image'),batch:t('Загрузить набор','Import set')}
+  const photoTitles={back:t('Фото рубашки','Card back'),face:t('Лицевая сторона','Default face'),one:t('Фото карты','Card photo')}
   function upload(key){
    const label=sources[key]
+   const tool=(cmd,text,symbol)=>{
+    const name=text+' · '+photoTitles[key]
+    return '<button type="button" class="btn look-tool" data-'+cmd+'="'+key+'" title="'+name+'" aria-label="'+name+'">'+icon(symbol)+'</button>'
+   }
    return '<div class="look-upload"><input hidden type="file" accept="image/png,image/jpeg,image/webp" data-photo="'+key+'"'+(key==='batch'?' multiple':'')+'>'+
-    '<button type="button" class="btn" data-pick="'+key+'">'+icon('upload')+'<span>'+label+'</span></button>'+
-    (key==='batch'?'':'<button type="button" class="btn look-remove" data-remove="'+key+'" aria-label="'+t('Убрать','Remove')+' · '+label+'">'+icon('close')+'</button>')+'</div>'
+    '<button type="button" class="btn" data-pick="'+key+'" aria-label="'+label+'" title="'+label+'">'+icon('upload')+'<span>'+label+'</span></button>'+
+    (key==='batch'?'':tool('look-edit',t('Редактировать','Edit'),'edit')+tool('remove',t('Убрать','Remove'),'close'))+'</div>'
   }
   d.id='card-looks'
   d.setAttribute('aria-labelledby','look-title')
@@ -93,6 +98,7 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
   }
   select.value='AH'
   const code=()=>select.value
+  const sourceFor=key=>key==='one'?draft?.cards[code()]:draft?.[key]
   function message(text='',error=false){
    status.textContent=text
    status.hidden=!text
@@ -113,13 +119,14 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
    for(const option of select.options)option.textContent=option.textContent.replace(/ ✓$/,'')+(draft?.cards[option.value]?' ✓':'')
    find('[data-clear]').hidden=!(count||draft?.face||draft?.back)
    for(const b of d.querySelectorAll('button,select')){
-    const key=b.dataset.remove
-    const hasPhoto=key==='one'?draft?.cards[code()]:draft?.[key]
-    b.disabled=saving||((reading||!draft)&&!b.matches('[data-look-close],[data-cancel]'))||!!key&&!hasPhoto
+    const key=b.dataset.remove||b.dataset.lookEdit
+    if(key)b.hidden=!sourceFor(key)
+    b.disabled=saving||((reading||!draft)&&!b.matches('[data-look-close],[data-cancel]'))||b.hidden
    }
   }
   async function importFiles(side,files){
-   if(!files.length||!draft||reading)return
+   if(!files.length||!draft||reading||saving)return
+   const editing=typeof files[0]==='string'
    reading=true
    refresh()
    try{
@@ -137,8 +144,12 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
      message(t('Добавлено карт · ','Cards added · ')+files.length)
     }else{
      message(t('Обработка фото…','Reading image…'))
-     const photo=await CardLooks.read(files[0])
-     if(side==='one')draft.cards[code()]=photo
+     const target=code()
+     const title=photoTitles[side]+(side==='one'?' · '+select.selectedOptions[0].textContent.replace(/ ✓$/,''):'')
+     const photo=await PhotoEditor.card(files[0],30000,{t,icon,title})
+     if(d!==dialog)return
+     if(photo===null)return message()
+     if(side==='one')draft.cards[target]=photo
      else draft[side]=photo
      message()
     }
@@ -146,7 +157,13 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
    }catch(e){
     message(e.message==='names'?t('Проверьте имена. Для каждой карты нужен один файл, например AS.png.','Use one file per card with a name like AS.png.'):
      t('Не удалось прочитать фото. Выберите JPG, PNG или WebP до 16 МБ и 32 Мп.','Choose a valid JPG, PNG or WebP up to 16 MB and 32 MP.'),true)
-   }finally{reading=false;if(d===dialog)refresh()}
+   }finally{
+    reading=false
+    if(d===dialog){
+     refresh()
+     find('[data-'+(editing?'look-edit':'pick')+'="'+side+'"]')?.focus({preventScroll:true})
+    }
+   }
   }
   async function commit(){
    if(reading||saving||!draft)return
@@ -187,6 +204,7 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
    if(b.matches('[data-look-close],[data-cancel]'))return close()
    if(b.matches('[data-look-apply]'))return commit()
    if(b.dataset.pick)return find('[data-photo="'+b.dataset.pick+'"]').click()
+   if(b.dataset.lookEdit)return importFiles(b.dataset.lookEdit,[sourceFor(b.dataset.lookEdit)])
    message()
    if(b.dataset.skin)choice=b.dataset.skin
    else if(b.dataset.remove){
@@ -198,6 +216,7 @@ window.createCardOutfit=({root,prefs,store,show,t,icon})=>{
     dirty=true
    }
    refresh()
+   if(b.dataset.remove)find('[data-pick="'+b.dataset.remove+'"]')?.focus({preventScroll:true})
   })
   d.addEventListener('cancel',e=>{e.preventDefault();close()})
   refresh()

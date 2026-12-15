@@ -94,7 +94,12 @@
  .re-toolbar .btn{padding-inline:9px}
  .re-toolbar .re-upload .ico{display:none}
 }
-@container re-work (max-width:24rem){
+@container re-work (max-width:30rem){
+ .re-toolbar .re-example .ico{display:inline}
+ .re-toolbar .re-example span{display:none}
+ .re-toolbar .re-example{width:var(--re-size)}
+}
+@container re-work (max-width:26rem){
  .re-toolbar .re-upload .ico{display:inline}
  .re-toolbar .re-upload span{display:none}
  .re-toolbar .re-upload{width:var(--re-size)}

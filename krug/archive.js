@@ -2,6 +2,7 @@
 // A local, password-encrypted checkpoint. Only its owner should keep the file.
 // No DOM, network access, device identity, or saved password.
 ;(()=>{
+ const GameDataPolicy=typeof module!=='undefined'&&module.exports?require('./game-data.js'):window.GameData
  const maxBytes=6*1024*1024,plainLimit=4*1024*1024
  const saveHeader={format:'krug-save',version:1,kdf:'PBKDF2-SHA256',iterations:600000,cipher:'AES-256-GCM'}
  const profileHeader={...saveHeader,format:'krug-profile'}
@@ -134,7 +135,7 @@
    const key=await derive(password,salt,'decrypt')
    let plain
    try{plain=await globalThis.crypto.subtle.decrypt(algorithm(header,iv),key,data)}catch{fail('unlock')}
-   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain))}catch{fail('snapshot')}
+   try{return GameDataPolicy.decode(plain,plainLimit,400000)}catch{fail('snapshot')}
  }
  async function seal(snapshot,password){
    checkPassword(password)
@@ -143,7 +144,7 @@
      text=JSON.stringify(portable(snapshot),(key,v)=>transport.test(key)?undefined:v)
    }catch{fail('snapshot')}
    if(text.length>plainLimit)fail('size')
-   checkpoint(JSON.parse(text))
+   checkpoint(GameDataPolicy.parse(text,400000))
    return encrypt(saveHeader,text,password)
  }
  async function open(text,password){

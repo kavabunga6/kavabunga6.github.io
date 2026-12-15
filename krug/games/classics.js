@@ -25,13 +25,16 @@
     return cards.reduce((sum,c)=>sum+(values[rank(c)]||Number(rank(c))),0)
   }
   const aces=cards=>cards.length===2&&cards.every(c=>rank(c)==='A')
+  const pictures=cards=>cards.length===5&&cards.every(c=>['J','Q','K'].includes(rank(c)))
+  const special=(s,cards)=>aces(cards)||(s.banker&&pictures(cards))
   function finishPoints(s){
     // A natural pair outranks a normal hand. If everybody busts there is no winner.
     const score=cards=>aces(cards)?s.threshold+1:points(cards)>s.threshold?-1:points(cards)
     results(s,id=>score(s.hands[id]))
     if(score(s.hands[s.winners[0]])<0)s.winners=[]
   }
-  const autoStand=(s,id)=>aces(s.hands[id])||points(s.hands[id])>=s.threshold
+  const autoStand=(s,id)=>special(s,s.hands[id])||points(s.hands[id])>=s.threshold||
+    (s.banker===id&&points(s.hands[id])===17)
   function ready(s){
     while(s.stood.includes(s.turn)){
       if(s.stood.length===s.ids.length||!s.deck.length){finishPoints(s);return}
@@ -42,24 +45,43 @@
     const type=n.rules,ids=players.map(p=>p.id)
     if(ids.length<2||ids.length>(type==='war'?2:6)||!['war','ochko','eights'].includes(type))throw Error('classic table')
     const deck=shuffle(ranks.slice(type==='eights'?0:4).flatMap(r=>suits.map(s=>r+s)))
-    const count=type==='war'?18:type==='ochko'?2:ids.length===2?7:5
+    const bank=type==='ochko'&&n.banker==='yes'
+    const count=type==='war'?18:type==='ochko'?(bank?1:2):ids.length===2?7:5
     const hands=Object.fromEntries(ids.map(id=>[id,deck.splice(0,count)]))
     const s={type,ids,hands,deck,turn:ids[0],done:false,winners:[],last:null}
-    if(type==='war')Object.assign(s,{round:0,limit:n.limit??60,pot:[],face:[]})
+    if(type==='war'){
+      Object.assign(s,{round:0,limit:n.endRule==='all'?0:n.limit??60,pot:[],face:[]})
+      if(!s.limit)s.cycle={key:warKey(s),distance:0,span:1}
+    }
     if(type==='ochko'){
       s.threshold=n.threshold??21
       s.stood=[]
+      if(bank)Object.assign(s,{banker:ids[ids.length-1],duels:{}})
       ready(s)
     }
     if(type==='eights'){
       s.wild=n.wild??'8'
-      const first=deck.findIndex(c=>rank(c)!==s.wild)
+      s.freeDraw=n.drawRule==='choice'
+      const first=s.freeDraw?0:deck.findIndex(c=>rank(c)!==s.wild)
       s.discards=deck.splice(first,1)
       Object.assign(s,{suit:suit(top(s)),choosing:false,passes:0})
+      if(rank(top(s))===s.wild){
+        s.choosing=true
+        s.turn=ids[ids.length-1]
+      }
     }
     return s
   }
   function can(s,id){return !s.done&&id===s.turn}
+  // Suits never affect a comparison. With fixed collection order the same
+  // two rank sequences, right after a capture, imply an infinite cycle.
+  function warKey(s){return s.ids.map(id=>s.hands[id].map(rank).join('')).join('/')}
+  function repeatWar(s){
+    // Brent's algorithm keeps only one checkpoint in a saved game.
+    const key=warKey(s),c=s.cycle
+    if(key===c.key){s.done=true;s.repetition=true;s.winners=s.ids.slice()}
+    else if(++c.distance===c.span){c.distance=0;c.span*=2;c.key=key}
+  }
   function flip(s,id){
     const pile=s.hands[id]
     if(!pile.length)return false
@@ -81,20 +103,60 @@
       if(s.hands[l].length!==s.hands[r].length)winner=s.hands[l].length?l:r
     }
     s.last={move:winner?'won':'tie',id:winner,count:s.pot.length}
-    if(winner)s.hands[winner].push(...s.pot.splice(0))
+    // In a full game the winner's card goes first. A fixed seat order
+    // artificially favours one side and produces many more loops.
+    if(winner&&!s.limit){
+      const own=winner===l?0:1
+      for(let i=s.pot.length-2;i>=0;i-=2)s.hands[winner].push(s.pot[i+own],s.pot[i+1-own])
+      s.pot=[]
+    }else if(winner)s.hands[winner].push(...s.pot.splice(0))
     s.turn=l
-    if(s.round>=s.limit||s.ids.some(k=>!s.hands[k].length))results(s,k=>s.hands[k].length)
+    if(s.ids.some(k=>!s.hands[k].length)||(s.limit&&s.round>=s.limit&&winner))results(s,k=>s.hands[k].length)
+    else if(winner&&s.cycle)repeatWar(s)
     return true
+  }
+  // A single, stake-free circle of Ochko (Rozaliev 11b). Each player
+  // faces the same banker, who retains only the original card between duels.
+  function bankTurn(s,id){
+    const bank=s.banker,player=id===bank?s.stood[s.stood.length-1]:id
+    const cards=s.hands[player],house=s.hands[bank]
+    const instant=special(s,cards)||points(cards)===s.threshold
+    if(id!==bank){
+      s.stood.push(player)
+      if(!instant&&points(cards)<s.threshold&&s.deck.length){s.turn=bank;return}
+    }
+    const bankPlayed=id===bank
+    const won=instant||!!(bankPlayed&&!special(s,house)&&
+      (points(house)>s.threshold||points(cards)>points(house)))
+    s.duels[player]={won,bankPoints:bankPlayed?points(house):null,
+      bankPair:bankPlayed&&aces(house),bankPictures:bankPlayed&&pictures(house)}
+    s.last.duel={player,banker:bank,winner:won?player:bank}
+    if(s.stood.length===s.ids.length-1){
+      s.stood.push(bank)
+      s.winners=s.ids.filter(k=>s.duels[k]?.won)
+      if(!s.winners.length)s.winners=[bank]
+      s.done=true
+    }else{
+      s.deck.unshift(...house.splice(1))
+      s.turn=s.ids[s.stood.length]
+    }
   }
   function hitOrStand(s,id,move){
     if(move==='hit'&&s.deck.length&&!autoStand(s,id))s.hands[id].push(s.deck.pop())
     else if(move!=='stand')return false
     s.last={move,id}
     if(move==='stand'||autoStand(s,id)||!s.deck.length){
+      if(s.banker){bankTurn(s,id);return true}
       s.stood.push(id)
       ready(s)
     }
     return true
+  }
+  function penalty(s,id){
+    return s.hands[id].reduce((cost,c)=>{
+      const r=rank(c)
+      return cost+(r===s.wild?50:r==='A'?1:['K','Q','J'].includes(r)?10:Number(r))
+    },0)
   }
   function playEight(s,id,a){
     const hand=s.hands[id]
@@ -113,16 +175,17 @@
       if(!hand.length){s.winners=[id];s.done=true;return true}
       if(rank(a.card)===s.wild){s.choosing=true;return true}
     }else{
-      if(legal(s,id).length)return false
-      if(!s.deck.length&&s.discards.length===1){
+      const match=legal(s,id).length>0
+      if(mustDraw(s)==='pass'){
+        if(match)return false
         if(a.move!=='pass')return false
-        if(++s.passes===s.ids.length)results(s,k=>-s.hands[k].length)
+        if(++s.passes===s.ids.length)results(s,k=>-penalty(s,k))
       }else{
-        if(a.move!=='draw')return false
+        if(a.move!=='draw'||(match&&!s.freeDraw))return false
         if(!s.deck.length)s.deck=shuffle(s.discards.splice(0,s.discards.length-1))
         hand.push(s.deck.pop())
         s.passes=0
-        if(legal(s,id).length){s.last={move:'again',id};return true}
+        if(!s.freeDraw&&legal(s,id).length){s.last={move:'again',id};return true}
       }
       s.last={move:a.move,id}
     }
@@ -148,8 +211,8 @@
       if(level==='hard'){
         // Estimate the risk from the standard 36 cards minus our own hand.
         // The stock order and the opponents' cards are unknown.
-        const safe=ranks.slice(4).filter(r=>(values[r]||Number(r))<=gap).length*4-
-          cards.filter(c=>points([c])<=gap).length
+        const safeRank=r=>(values[r]||Number(r))<=gap||special(s,[...cards,r+'S'])
+        const safe=ranks.slice(4).filter(safeRank).length*4-cards.filter(c=>safeRank(rank(c))).length
         const minimum=careful?0.55:bold?0.33:0.45
         return {move:safe/(36-cards.length)>=minimum?'hit':'stand'}
       }
@@ -179,21 +242,31 @@
     const play=can(s,id)
     const base={type:s.type,done:s.done,turn:s.turn,can:play,winners:s.winners.slice(),last:s.last&&{...s.last},
       seats:s.ids.map(k=>({id:k,count:s.hands[k].length}))}
-    if(s.type==='war')return {...base,round:s.round,limit:s.limit,face:s.face.slice(),pot:s.pot.length}
+    if(s.type==='war')return {...base,round:s.round,limit:s.limit,face:s.face.slice(),pot:s.pot.length,repetition:!!s.repetition}
     const hand=s.hands[id].slice()
     if(s.type==='ochko'){
+      if(base.last?.duel)base.last.duel={...base.last.duel}
       for(const row of base.seats){
         row.stood=s.stood.includes(row.id)
+        if(s.banker){
+          row.banker=s.banker===row.id
+          if(s.duels[row.id])row.won=s.duels[row.id].won
+          if(s.done&&s.duels[row.id])row.duel={...s.duels[row.id]}
+        }
         if(s.done||id===row.id){
           row.pair=aces(s.hands[row.id])
           row.points=points(s.hands[row.id])
+          if(s.banker)row.pictures=pictures(s.hands[row.id])
         }
       }
-      return {...base,threshold:s.threshold,hand,deck:s.deck.length}
+      return {...base,threshold:s.threshold,hand,deck:s.deck.length,banker:s.banker||null,
+        hit:play&&s.deck.length>0&&!autoStand(s,id)}
     }
     const allowed=play&&!s.choosing?legal(s,id):[]
+    if(s.done)for(const row of base.seats)row.penalty=penalty(s,row.id)
     return {...base,wild:s.wild,card:top(s),suit:s.suit,deck:s.deck.length,hand,allowed,
-      choosing:play&&s.choosing,draw:play&&!s.choosing&&!allowed.length?mustDraw(s):null}
+      choosing:play&&s.choosing,picking:!!s.choosing,freeDraw:!!s.freeDraw,
+      draw:play&&!s.choosing&&(!allowed.length||s.freeDraw&&mustDraw(s)==='draw')?mustDraw(s):null}
   }
 
 
@@ -204,7 +277,8 @@
     const mark={S:'♠',H:'♥',C:'♣',D:'♦'}
     const labels={S:t('Пики','Spades'),H:t('Червы','Hearts'),C:t('Трефы','Clubs'),D:t('Бубны','Diamonds')}
     const color=s=>['H','D'].includes(s)?' red':''
-    const btn=(move,text,css='',payload={},error='')=>'<button type="button" class="btn '+css+'" '+
+    const btn=(move,text,css='',payload={},error='',label='')=>'<button type="button" class="btn '+css+'" '+
+      (label?'aria-label="'+e(label)+'" ':'')+
       (error?reject(error):data({move,...payload}))+'>'+text+'</button>'
     const tile=(c,mode='face')=>{
       if(!c)return '<span class="cl-card cl-back" aria-hidden="true">'+icon('cards')+'</span>'
@@ -217,67 +291,94 @@
     }
     const mine=v.seats.find(x=>x.id===id)
     const war=v.type==='war',ochko=v.type==='ochko'
-    const total=row=>row.pair?t('Два туза','Two aces'):row.points+' / '+v.threshold
+    const total=row=>row.pair?t('Два туза','Two aces'):row.pictures?t('Пять фигур','Five pictures'):row.points+' / '+v.threshold
     let table='',rules='',actions='',note='',hand=''
     const last=v.last
-    const choosing=v.type==='eights'&&last?.move==='play'&&rank(v.card)===v.wild&&!v.done
+    const choosing=v.type==='eights'&&(v.picking??(last?.move==='play'&&rank(v.card)===v.wild&&!v.done))
     const picked=v.can?t('Ваш ход','Your turn'):name(v.turn)+(choosing?t(' выбирает масть',' is choosing a suit'):
       war?t(' открывает карту',' is turning over a card'):t(' ходит',' is playing'))
-    const win=v.winners.length>1?t('Ничья','Tie'):v.winners.length?t('Победитель · ','Winner · ')+name(v.winners[0]):t('Все перебрали','Everyone went over')
+    const win=v.winners.length>1?(v.banker?t('Обыграли банкира · ','Beat the banker · ')+v.winners.length:t('Ничья','Tie')):
+      v.winners.length?t('Победитель · ','Winner · ')+name(v.winners[0]):t('Все перебрали','Everyone went over')
     let status=v.done?win:picked
     const deck=()=>'<div class="cl-pile">'+tile()+'<span>'+t('Колода · ','Deck · ')+v.deck+'</span></div>'
     const row=(body)=>'<div class="cl-rows">'+body+'</div>'
     if(war){
       table='<div class="cl-spread">'+v.seats.map((seat,i)=>'<div class="cl-pile">'+tile(v.face[i])+'<span>'+name(seat.id)+'</span></div>').join('')+'</div>'
-      if(last?.move==='won')note=name(last.id)+t(' забирает карты · ',' collects · ')+last.count
+      if(v.repetition)note=t('Порядок карт повторился. Ничья.','The same card order recurred. Draw.')
+      else if(last?.move==='won')note=name(last.id)+t(' забирает карты · ',' collects · ')+last.count
       else if(last?.move==='tie')note=v.done?t('Спор остался нерешённым','The pot is unresolved'):t('Спор! Карты остаются на кону.','Tie! The pot carries over.')
       else if(hints)note=t('Шестёрка бьёт туза.','Six beats ace.')
       if(v.can)actions=btn('flip',t('Открыть карту','Flip a card'),hints?'primary':'')
-      rules=t('По 18 карт каждому. Сравните верхние карты, старшая забирает обе вниз своей стопки. Шестёрка побеждает туза. При равенстве карты остаются на кону. Если у одного игрока закончились карты, другой забирает кон. После последнего раунда побеждает самая большая стопка.','Each starts with 18 cards. The higher card wins both for the bottom of its pile. Six beats ace. Ties stay in the pot for the next pair. If one player runs out, the other takes the pot. The larger pile wins at the round limit.')
+      rules=t('По 18 карт каждому. Откройте верхние карты. Старшая забирает кон вниз стопки. Шестёрка бьёт только туза. При равенстве откройте ещё по карте. Если карты кончились в споре, побеждает тот, у кого остались карты. Если у обоих не осталось карт, это ничья.',
+        'Each starts with 18 cards. Flip the top cards. The higher card takes the pot to the bottom of its pile. A six beats only an ace. On a tie flip another pair. Running out during a tie loses the game. If both run out together it is a draw.')+
+        (v.limit?t(' Лимит раундов — ',' Round limit is ')+v.limit+t('. Завершите начатый спор и сравните размеры стопок.','. Resolve a final tie before comparing pile sizes.'):
+          t(' Соберите все 36 карт. Если расклад зациклился, партия завершается вничью.',' Collect all 36 cards. A repeating cycle ends in a draw.'))
     }else if(ochko){
-      const bust=!mine.pair&&mine.points>v.threshold
+      const bust=!mine.pair&&!mine.pictures&&mine.points>v.threshold
       table='<div class="cl-spread">'+deck()+'<div class="cl-total"><small>'+t('Ваши очки','Your score')+'</small><b>'+total(mine)+'</b></div></div>'
       note=bust?t('Перебор','Bust'):!mine.pair&&mine.points===v.threshold?t('Ровно ','Exactly ')+v.threshold:''
+      if(v.banker&&!v.done){
+        if(mine.won!==undefined)note=mine.won?t('Вы обыграли банкира','You beat the banker'):t('Выиграл банкир','Banker won')
+        else if(v.banker===v.turn){
+          const other=v.seats.find(p=>p.stood&&p.won===undefined)
+          if(other)note=t('Против банкира · ','Facing the banker · ')+name(other.id)
+        }else if(last?.duel)note=t('Выиграл · ','Winner · ')+name(last.duel.winner)
+      }
       status+=t(' · Цель ',' · Target ')+v.threshold
       if(v.can){
-        const hit=!mine.pair&&mine.points<v.threshold
+        const hit=v.hit??(!mine.pair&&mine.points<v.threshold)
         actions=row((hit||!hints?btn('hit',t('Взять карту','Hit'),hints?'primary':'',{},
           hit?'':t('Больше брать нельзя.','You cannot take another card.')):'')+btn('stand',t('Хватит','Stand')))
       }
-      rules=t('Цель — подойти как можно ближе к ','Get as close as possible to ')+v.threshold+t(' без перебора. В колоде 36 карт. Валет даёт 2, дама 3, король 4, туз 11. Два туза на старте сильнее любой суммы. После добора при достижении цели или переборе ход заканчивается.',' without going over. A 36-card deck. Jack is 2, queen 3, king 4 and ace 11. Two aces on the deal beat any total. Hitting or passing the target ends your turn after a draw.')
+      rules=t('Цель — подойти как можно ближе к ','Get as close as possible to ')+v.threshold+
+        t(' без перебора. В колоде 36 карт. Валет даёт 2, дама 3, король 4, туз 11. Остальные карты дают свой номинал.',
+          ' without going over. In a 36-card deck jacks count 2, queens 3, kings 4 and aces 11. Other cards count face value.')+
+        (v.banker?t(' Играем один круг без ставок. Всем по одной карте. По очереди играйте против банкира. Точное попадание в цель, два первых туза или пять фигур сразу дают победу. Перебор сразу проигрывает. Если вы остановились раньше, добирает банкир. На 17 он останавливается. При равенстве выигрывает банкир. Перед следующим соперником он сохраняет только первую карту. Победу получают все, кто обыграл банкира. Банкир побеждает, если обыграл всех.',
+          ' Play one round without stakes. Each starts with one card. Face the banker in turn. Hitting the target, two opening aces or a hand of five pictures wins immediately. Going over loses. If you stand below target the banker plays next, stopping on exactly 17 and winning ties. The banker keeps only the first card for each new opponent. Each player beating the banker wins. The banker wins by beating everyone.'):
+        t(' По две карты каждому. Победит наибольшая сумма без перебора. Два туза на старте сильнее любой суммы.',' Deal two cards each. The highest total within target wins. Two opening aces beat any total.'))
     }else{
-      table='<div class="cl-spread">'+deck()+'<div class="cl-pile">'+tile(v.card)+'<span>'+labels[v.suit]+' '+mark[v.suit]+'</span></div></div>'
+      table='<div class="cl-spread">'+deck()+'<div class="cl-pile">'+tile(v.card)+'<span>'+(choosing?t('Выбор масти','Suit pending'):labels[v.suit]+' '+mark[v.suit])+'</span></div></div>'
       if(v.choosing){
         status=t('Выберите масть','Choose a suit')
-        actions=row(suits.map(s=>btn('suit','<i class="cl-suit'+color(s)+'">'+mark[s]+'</i>'+labels[s],'',{suit:s})).join(''))
+        actions=row(suits.map(s=>btn('suit','<i class="cl-suit'+color(s)+'">'+mark[s]+'</i><span>'+labels[s]+'</span>','',{suit:s},'',labels[s])).join(''))
       }else if(v.can&&(v.draw||!hints)){
         const label=!hints&&!v.deck?t('Взять или пропустить','Draw or pass'):
           v.draw==='pass'?t('Пропустить ход','Pass'):t('Взять карту','Draw a card')
-        actions=btn(v.draw,label,hints?'primary':'',{},v.draw?'':t('У вас есть ход. Брать карту нельзя.','You have a matching card. You cannot draw.'))
+        actions=btn(v.draw,label,hints&&!v.allowed.length?'primary':'',{},v.draw?'':t('У вас есть ход. Брать карту нельзя.','You have a matching card. You cannot draw.'))
       }
       if(hints&&v.can&&last?.move==='again')note=t('Новая карта подходит. Сыграйте её.','Your new card matches. Play it.')
-      rules=t('Первым избавьтесь от всех карт. Кладите карту той же масти или достоинства. Карта ','Empty your hand first. Match the suit or rank. Any ')+e(v.wild)+t(' позволяет выбрать масть. Нет хода — возьмите карту. Если она подходит, сыграйте её, иначе ход перейдёт дальше. Когда колода кончается, сброшенные карты перемешиваются. Если все пропустили ход, побеждает тот, у кого меньше карт.',' can change the suit. If stuck, draw one and play it if possible, otherwise the turn passes. Reshuffle discards when needed. If everyone passes, the player with the fewest cards wins.')
+      rules=t('Колода из 52 карт. Вдвоём получите по 7 карт, иначе по 5. Первым избавьтесь от всех карт. Совместите масть или достоинство. Особая карта ',
+        'Use 52 cards. Deal 7 each for two players or 5 each otherwise. Empty your hand first. Match the suit or rank. The wild rank ')+e(v.wild)+
+        t(' подходит всегда и позволяет назвать масть.',' can always be played to name a suit.')+
+        (v.freeDraw?t(' Если раздача началась с особой карты, масть выбирает сдающий. Вместо хода можно взять одну карту. Ход перейдёт дальше.',
+          ' If the opening card is wild, the dealer names a suit. You may draw one card instead of playing. This ends your turn.'):
+          t(' Нет хода — возьмите одну карту. Если она подходит, сыграйте её, иначе ход перейдёт дальше.',' If stuck, draw one and play it if possible, otherwise the turn passes.'))+
+        t(' Последняя карта отмечается автоматически. В пустую колоду вернутся перемешанные сбросы, кроме верхней карты. Если ходов и добора нет у всех, выигрывает наименьший штраф. Особая карта стоит 50, фигуры 10, туз 1, остальные по номиналу.',
+          ' The last card is flagged automatically. When the stock runs out, reshuffle all but the top discard. If nobody can draw or play, lowest penalty wins. Wild cards count 50, pictures 10, aces 1 and others face value.')
     }
     if(!war&&v.hand.length){
       const mode=c=>ochko||!v.can?'face':!hints||v.allowed.includes(c)?'play':v.choosing?'face':'blocked'
-      hand='<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+'</h3><div class="cl-hand">'+
+      hand='<div class="cl-pocket"><h3 class="pt-hand-label">'+icon('cards')+t('Мои карты','My hand')+'</h3><div class="cl-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+
         v.hand.map(c=>tile(c,mode(c))).join('')+'</div></div>'
     }
     const seats=v.seats.map(p=>{
       let detail=''
-      if(v.done)detail=ochko?total(p):''
+      if(v.done)detail=ochko?total(p):!war?t('Штраф · ','Penalty · ')+p.penalty:''
+      else if(p.banker)detail=t('Банкир','Banker')
+      else if(p.won!==undefined)detail=p.won?t('Победа','Won'):t('Проигрыш','Lost')
       else if(p.stood)detail=t('Хватит','Stood')
+      else if(v.type==='eights'&&p.count===1&&!(choosing&&p.id===v.turn))detail=t('Последняя','Last card')
       else if(p.id===v.turn)detail=war?t('Открывает','Flipping'):ochko?t('Решает','Deciding'):
         choosing?t('Выбор масти','Choosing suit'):t('Ходит','Playing')
       return {id:p.id,count:p.count,detail,badge:!!detail&&!v.done}
     })
-    const meta=war?t('Раунд ','Round ')+Math.min(v.limit,v.round+(v.face.length===2?0:1))+' / '+v.limit+t(' · На кону ',' · In play ')+v.pot:
-      ochko?'':v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
+    const meta=war?t('Раунд ','Round ')+(v.round+(v.face.length===2?0:1))+(v.limit?' / '+v.limit:'')+t(' · На кону ',' · In play ')+v.pot:
+      ochko||choosing?'':v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
     const center='<div class="cl-center">'+table+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const board=ui.table?ui.table({turn:v.done?null:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>'
     return '<section class="cl-game"><div class="cl-head"><strong role="status">'+status+'</strong>'+actions+'</div>'+board+hand+
       '<details class="panel" data-draft="classic-rules"><summary>'+icon('book')+t('Правила стола','Table rules')+'</summary><p>'+rules+'</p></details></section>'
   }
-  window.Classics={init,act,can,view,bot,render}
+  window.Classics={init,act,can,view,bot,render,penalty,points,aces,pictures}
 })()
 
