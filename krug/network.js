@@ -134,6 +134,28 @@ window.Transport=(()=>{
   }
   window.addEventListener('online',wake)
   window.addEventListener('offline',()=>{if(active?.base&&active.id)interrupt(active)})
+  // Only an online host on a supporting relay announces a built-in game.
+  // Coalesce repaints. A failed report never interrupts gameplay: retry the
+  // latest value after a successful long poll, without a separate heartbeat.
+  function playing(gameId){
+    const c=active
+    if(!c?.base||!c.host||!Array.isArray(c.gameIds))return
+    const next=c.gameIds.includes(gameId)?gameId:''
+    if(c.wanted===next)return
+    c.wanted=next
+    reportGame(c)
+  }
+  async function reportGame(c){
+    const gameId=c.wanted
+    if(gameId===undefined||gameId===c.reported||c.reporting||c.closing||c.outage||c.resync)return
+    c.reporting=true
+    try{
+      await request('playing','POST',c.id,JSON.stringify({gameId}),'',c.base,c.cancel.signal)
+      c.reported=gameId
+    }catch{c.reported=undefined}
+    finally{c.reporting=false}
+    if(c===active&&c.wanted!==gameId)reportGame(c)
+  }
   async function poll(c){
     if(c!==active||c.polling)return
     c.polling=true
@@ -165,6 +187,7 @@ window.Transport=(()=>{
           if(c.deferred){fire(c.deferred);c.deferred=null}
           else if(!c.host)send('host',{kind:'sync'})
         }
+        if(c.host)reportGame(c)
         if(c.host&&'delegate' in data)fire({type:'delegation',value:data.delegate})
         if(!c.host&&'offer' in data)fire({type:'offer',value:data.offer})
       }
@@ -210,6 +233,7 @@ window.Transport=(()=>{
         return reportLoss(c,'gone')
       }
       c.id=result.id;c.session=result.session;c.deadline=Date.now()+(host?(result.remainingMs??1800000):90000)
+      if(host&&base){c.gameIds=result.gameIds;c.reported=result.playing}
       if(base&&Number.isFinite(result.ttlMs))fire({type:'clock',ttlMs:result.ttlMs})
       const opened=host?{type:session?'resuming':'ready',room:result.room,session:result.session,remembered:result.remembered,protected:result.protected}:
            {type:'open',id:'host',session:result.session,protected:result.protected}
@@ -246,7 +270,7 @@ window.Transport=(()=>{
       if(!data.promotion||data.session!==c.session||data.id!==c.id)throw Error()
       // Cancel only the previous receive loop, retaining the promoted connection.
       stop(false)
-      const next=active={id:data.id,session:data.session,host:true,base,resync:true,fails:0,
+      const next=active={id:data.id,session:data.session,host:true,base,resync:true,fails:0,gameIds:data.gameIds,reported:data.playing,
         deadline:Date.now()+data.remainingMs,lanes:new Map(),cancel:new AbortController()}
       window.Native?.online?.(true)
       fire({type:'promoted',data})
@@ -349,7 +373,7 @@ window.Transport=(()=>{
     if(active?.native)receive(active,event)
     else if(event.type==='back'||active?.base&&event.type==='suspend')fire(event)
   }
-  return {listen(fn){listener=fn},session:()=>active?.session,http,send,native,stop,rotate,revoke,wake,closeRoom,nominate,claim,
+  return {listen(fn){listener=fn},session:()=>active?.session,http,send,native,stop,rotate,revoke,wake,closeRoom,nominate,claim,playing,
    rooms:(base,rooms,signal)=>request('rooms','POST','',JSON.stringify({rooms}),'',base,signal),
-   stats:(base,signal)=>request('stats','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
+   stats:(base,signal)=>request('stats?games=1','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
 })()

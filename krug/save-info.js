@@ -20,11 +20,11 @@ window.saveInfo=(save,t)=>{
    parts.push(v.variant==='short'?t('Короткие нарды','Backgammon'):t('Длинные нарды','Long Narde'),t('Снято · ','Off · ')+v.off.p0+' / '+v.off.p1)
    break
   case 'thousand':
-   parts.push(target(v.target),deal(v.number),({
+   parts.push(target(Thousand.displayTarget(v.target)),deal(v.number),({
     ready:t('До торгов','Before bidding'),bid:t('Торги','Bidding'),pickup:t('Прикуп','Talon'),pass:t('Передача карт','Passing cards'),contract:t('Заказ','Contract'),
     play:t('Розыгрыш','Trick play'),result:t('Итоги раздачи','Deal result')
    })[v.phase])
-   scores=v.total
+   scores=Thousand.displayScores(v).total
    break
   case 'marriage':
    parts.push(target(v.target),deal(v.number),v.result?t('Итоги раздачи','Deal result'):t('Розыгрыш','Trick play'))
@@ -77,7 +77,7 @@ window.saveRecap=save=>{
   if(kind==='route'&&v.last&&name(v.last.id))add(name(v.last.id)+' · '+t('Клетка ','Space ')+(v.last.from+1)+' → '+(v.last.to+1))
   if(kind==='story'||kind==='flow'&&node?.mode==='vote'){
    add(v.tie?.length?t('Ничья. Ждём решения ведущего.','Tie. Waiting for the host.'):
-    t('Проголосовали · ','Votes in · ')+Object.keys(s.votes||{}).length+' / '+players.length)
+    (Object.values(s.votes||{}).some(v=>v===null||v===-1)?t('Готовы · ','Ready · '):t('Проголосовали · ','Votes in · '))+Object.keys(s.votes||{}).length+' / '+players.length)
   }
   if(kind==='rpg')add(t('Записей в общем журнале · ','Shared journal entries · ')+v.journal.length)
   const turn=kind==='rpg'?v.order[v.cursor]?.id:['match','cards','draughts'].includes(kind)?players[v.turn]?.id:

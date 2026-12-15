@@ -63,15 +63,17 @@
   else CardActivity.record(rule,before,after,id,move,push)
   after.activity=events.slice(-limit)
  }
- function view({game,state,pack}){
+ function view({game,state,pack},id=state.hostId||'p0'){
   const rule=ruleOf(game,pack,state)
   if(!supported.has(rule)||state.paused)return
-  return history(rule,active(game,state))
+  const table=active(game,state),events=history(rule,table)
+  return rule==='backgammon'?events.map(event=>Backgammon.orientStep(event,table.variant,id)):events
  }
  const suits='♣♦♠♥',ranks=['9','J','Q','K','10','A']
  function text(e,t,name){
   switch(e.kind){
    case 'start':return t('Партия началась','Game started')
+   case 'abstain':return t('Ход пропущен ведущим','Turn skipped by host')
    case 'deal':return t('Раздача ','Deal ')+e.n+t(' · по 7 карт',' · 7 cards each')
    case 'auto':return t('Ставка 100 · автоматически','Opening bid 100 · automatic')
    case 'bid':return t('Ставка ','Bids ')+e.n
@@ -135,13 +137,14 @@
    const player=players.find(p=>p.id===e.id)
    const by=player?name(e.id)+(e.standIn?t(' · бот',' · bot'):e.id===id?t(' · вы',' · you'):''):system
    const detail=text(e,t,name)
-   return detail?{by,detail,player} : null
+   const step=e.kind==='card.step'&&player?' data-bg-from="'+Number(e.from)+'" data-bg-to="'+Number(e.to)+'" data-bg-side="'+esc(player.id)+'" tabindex="-1"':''
+   return detail?{by,detail,player,step} : null
   }).filter(Boolean)
   if(!rows.length)return body
   const latest=rows[0],desktop=wide.matches
   // Only moves in the seat's public journal may be highlighted.
   const rival=rows.findIndex(r=>r.player&&r.player.id!==id)
-  const list=rows.map(({by,detail,player},i)=>(i===rival?'<li class="moves-rival">':'<li>')+(player?avatar(player):'<span class="moves-system">'+icon('flag')+'</span>')+
+  const list=rows.map(({by,detail,player,step},i)=>'<li'+(i===rival?' class="moves-rival"':'')+step+'>'+(player?avatar(player):'<span class="moves-system">'+icon('flag')+'</span>')+
     '<div><bdi>'+esc(by)+'</bdi><span>'+esc(detail)+'</span></div></li>').join('')
   return '<div class="with-moves"><aside aria-label="'+title+'"><details class="moves" data-draft="moves-'+(desktop?'wide':'small')+'"'+(desktop?' open':'')+'>'+
     '<summary title="'+title+'" aria-label="'+title+'">'+icon('clock')+'<b>'+title+'</b><span class="moves-short">'+t('Журнал','Log')+'</span>'+

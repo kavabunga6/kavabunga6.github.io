@@ -669,7 +669,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
  const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
- const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча · 1001','Thousand · 1001'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
+ const games=()=>({backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча','Thousand'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
  const numericSelects=new Set(['stat','variable','amount','value','deckSize','firstLimit','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
  function scenarioRules(){
@@ -699,8 +699,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     ...TableNode.choices(t),
     handSize:[t('Карт в руке','Hand size'),[4,8],6],
     wild:[t('Карта смены масти','Wild rank'),Object.fromEntries(['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map(x=>[x,x])),'8'],
-    target:[t('Формат партии','Game length'),{501:t('501 · Короткая','501 · Short'),1001:t('1001 · Полная','1001 · Full')},1001,
-      t('Для победы нужно набрать '+(target-1)+' очков. Победителю записывают '+target+'.','Reach '+(target-1)+' points to win. The winner scores '+target+'.')],
+    target:[t('Формат партии','Game length'),{501:t('501 · Короткая','501 · Short'),1001:t('1000 · Полная','1000 · Full')},1001,
+      t('Для победы нужно набрать '+(target-1)+' очков.','Reach '+(target-1)+' points to win.')],
     bidStep:[t('Шаг торгов','Bid increment'),{5:t('5 очков','5 points'),10:t('10 очков','10 points')},5],
     barrelDeals:[t('Раздач на бочке','Deals on the barrel'),{0:t('Без бочки','No barrel'),3:t('3 раздачи','3 deals'),5:t('5 раздач','5 deals')},3],
     bolts:[t('Штраф за болты','Bolt penalty'),{0:t('Без штрафа','No penalty'),3:t('−120 за 3 болта','−120 per 3 bolts')},3,
@@ -760,7 +760,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(n.type==='table'){
     if(n.rules==='backgammon')return n.variant==='short'?t('Короткие нарды','Backgammon'):t('Длинные нарды','Long Narde')
     const title=games()[n.rules]
-    if(title?.toLowerCase()!==n.title.toLowerCase())return n.rules==='thousand'?t('Тысяча · ','Thousand · ')+(n.target??1001):title
+    if(title?.toLowerCase()!==n.title.toLowerCase())return n.rules==='thousand'&&n.target===501?t('Тысяча · 501','Thousand · 501'):title
     const hint={
       durak:t('Колода','Deck')+' · '+(n.deckSize??36)+' · '+t('На руку','Hand')+' · '+(n.handSize??6),
       marriage:t('Цель матча','Match target')+' · '+(n.matchPoints??7),

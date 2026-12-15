@@ -13,6 +13,7 @@
 .au-announcement.au-final{background:#ffdf91;color:#382557;border-color:#ffc969;font-size:1.1em}
 .au-side{padding:.9em}
 .au-side h3,.au-body h3{font-size:1.04em}
+.au-body h3:has(bdi){display:block;text-wrap:pretty}
 .au-roster{display:grid;grid-template-columns:minmax(0,1fr);gap:.55em}
 .au-seat{display:flex;align-items:center;gap:.55em;min-width:0;background:var(--soft);border:2px solid transparent;padding:.6em;border-radius:1em}
 .au-seat .pt-avatar{width:2.4em}
@@ -32,6 +33,18 @@
 .au-banner>.art{position:absolute;inset:0 0 0 auto;width:80%;height:100%;z-index:-2}
 .au-banner::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#302174 20%,#302174cc 46%,#30217411 85%)}
 .au-banner h2{color:#fff;font-size:clamp(1.48em,2.4vw,2.65em);max-width:80%;line-height:1.16;letter-spacing:-.03em;text-shadow:0 2px 6px #180b3b99}
+.au-prompt{display:flex;align-items:center;gap:1em;flex-wrap:wrap;min-width:0}
+.au-prompt>div{flex:1 1 11em;min-width:0}
+.au-prompt small{display:block;color:#ffdf91;font-size:.95em;font-weight:650;letter-spacing:.04em;margin-bottom:.3em}
+.au-prompt h2{max-width:100%}
+.au-prompt :is(party-clock,.au-duration){
+ --band:#116853;display:inline-flex;align-items:center;justify-content:center;flex:none;
+ min-width:3.85em;padding:.35em .5em;border-radius:.5em;line-height:1.15;
+ font-size:clamp(1.35em,3.8vw,2.6em);font-weight:750;font-variant-numeric:tabular-nums;box-shadow:0 .08em .4em #16083355
+}
+.au-prompt .au-duration{background:#fff7e2;color:#332065}
+.au-banner:has(.au-prompt){min-height:clamp(10em,29dvh,20em)}
+.au-scene:has(.au-prompt) .au-body h3{font-size:1.3em}
 .au-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.8em;padding:1.3em}
 .au-body p{font-size:1.08em;white-space:pre-line;line-height:1.55}
 .au-body ol{display:grid;grid-template-columns:minmax(0,1fr);gap:.45em;list-style-position:inside;margin:0;padding:0}
@@ -84,6 +97,8 @@
  .au-felt{min-height:clamp(15em,44dvh,26em)}
 }
 @media(max-width:540px){
+ #app:has(.au-view)>.bar .bar-title :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app:has(.au-view)>.bar .bar-title b{font-size:.92rem}
  .au-view,.au-layout,.au-stage{gap:.7em}
  .au-banner,.au-body,.au-side,.au-announcement{padding:.83em}
  .au-banner h2{max-width:100%}
@@ -93,4 +108,8 @@
  .au-pair{width:31%;padding-bottom:8%}
  .au-pair:only-child{width:45%}
  .au-felt::before{inset:.45em}
+}
+@media(max-width:26rem){
+ #app:has(.au-prompt)>.bar #gc-elapsed{display:none}
+ .au-banner:has(.au-prompt)::after{background:linear-gradient(90deg,#302174 12%,#302174db 48%,#30217459)}
 }

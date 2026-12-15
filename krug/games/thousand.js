@@ -255,6 +255,16 @@
   }
   return false
  }
+ // Keep the original format ID and winner marker in saves and on the wire.
+ const displayTarget=target=>target===1001?1000:target
+ function displayScores(s){
+  const {total,result}=s
+  const id=s.winners?.[0]
+  if(!s.done||!id||s.target!==1001||total[id]!==s.target)return {total,result}
+  const points=displayTarget(s.target)
+  return {total:{...total,[id]:points},result:result&&{...result,
+   delta:{...result.delta,[id]:result.delta[id]+points-s.target}}}
+ }
  function view(s,id){
   const {number,phase,turn,first,bidder,bid,passed,declarer,recipient,contract,trump,pending,
    trick,last,score,tricks,melds,total,barrel,bolts,rules,target,done,winners,result}=s
@@ -364,5 +374,5 @@
   }
   return null
  }
- window.Thousand={init,prepare,inPair,valid,options,act,view,bot,can}
+ window.Thousand={init,prepare,inPair,valid,options,act,view,bot,can,displayTarget,displayScores}
 })()

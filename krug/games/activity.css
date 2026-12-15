@@ -82,3 +82,11 @@
  .pt-ledger+.moves ol{border-top:0;border-radius:0 0 18px 18px;max-height:calc(100cqh - 48px)}
  .pt-ledger+.moves li{padding-block:calc(10px * var(--logScale,1))}
 }
+@media(min-width:1600px) and (min-height:960px){
+ .with-moves:has(.moves:where([open])){grid-template-columns:clamp(13rem,calc(17rem * var(--logScale,1)),28%) minmax(0,1fr)}
+ .with-moves:has(>aside>.pt-ledger){grid-template-columns:clamp(16rem,calc(21rem * var(--side-scale)),34%) minmax(0,1fr)}
+ .with-moves>aside:has(>.pt-ledger){height:calc(100dvh - 7.5rem)}
+ .moves li{--avatar-size:calc(1.9rem * var(--logScale,1))}
+ .moves summary{min-height:2.8rem}
+ .pt-ledger+.moves ol{max-height:calc(100cqh - 2.8rem)}
+}

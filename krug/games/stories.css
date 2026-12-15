@@ -237,6 +237,18 @@
 .choice-shortcut .ico{transform:rotate(90deg)}
 .st-wrap.st-reader .st-reader-actions .st-decisions{padding:clamp(10px,1.6dvh,20px);gap:8px}
 .st-wrap.st-reader .st-reader-actions .st-decisions>.btn{padding:9px 12px;min-height:46px}
+@media(min-width:1600px) and (min-height:960px){
+ .st-wrap.st-reader,.st-wrap.st-rpg{max-width:108rem;gap:1.15rem;--st-unit:1.2rem}
+ .st-reader .st-chapter .tc-picture{min-height:min(35svh,30rem)}
+ .st-reader .st-chapter .st-story{font-size:1.32rem;line-height:1.6}
+ .st-wrap.st-reader .st-reader-actions .st-decisions{padding:1.2rem;gap:.75rem}
+ .st-wrap.st-reader .st-reader-actions .st-decisions>.btn{padding:.75rem 1rem;min-height:3.3rem}
+ .st-wrap.st-reader .st-proof{padding:1.2rem;gap:1rem}
+ .st-wrap.st-reader .st-proof .st-clue{padding:1rem;font-size:1.09rem}
+ .st-wrap.st-rpg .st-character .tc-picture{min-height:15svh}
+ .st-wrap.st-rpg .st-sheet-pair,.st-wrap.st-rpg .st-initiative{--st-unit:1rem}
+ .st-wrap.st-rpg .st-initiative .pt.pt-compact,.st-wrap.st-reader .pt.pt-compact{--pt-h:30svh;--pt-scale:2.9rem}
+}
 @container(min-width:32em){
  .st-wrap.st-rpg .st-character .st-stats .btn{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;gap:7px;min-height:46px;padding:8px 12px;text-align:left;justify-items:start}
  .st-wrap.st-rpg .st-character .st-evidence{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px}
@@ -293,4 +305,44 @@
  .st-wrap.st-rpg .st-character .st-inline{grid-template-columns:minmax(0,1fr) max-content}
  .st-wrap.st-rpg .st-character .st-inline .st-field{grid-row:1/3}
  .st-wrap.st-rpg .st-character .st-inline .btn{grid-column:2;grid-row:2}
+}
+
+/* The case file spans both columns. Its pinned pair remains local to this reader. */
+.st-reader .st-exhibit{position:absolute;inset:5% 1.5% 5% auto;height:90%;width:40%;filter:drop-shadow(0 .4rem .4rem #11092855)}
+.st-reader .st-spread .st-case-file,.st-reader .st-spread .st-index,.st-reader .st-comparison{grid-column:1/-1}
+.st-reader .st-findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.75rem}
+.st-reader .st-find{display:grid;grid-template-rows:auto 1fr auto;gap:.65rem;min-width:0;padding:clamp(.8rem,1.4cqw,1.4rem)}
+.st-reader .st-find .st-cap{align-items:flex-start}
+.st-reader .st-pinned{background:var(--tint);border-color:var(--accent)}
+.st-reader .st-find-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.5rem}
+.st-reader .st-find-actions .btn{min-height:44px;font-size:.92rem;padding:8px;line-height:1.28}
+.st-reader .st-find-actions [aria-pressed=true]{background:var(--surface);color:var(--accent);border-color:var(--accent)}
+.st-reader:has(.st-case-file,.st-index)>.st-tabs{position:sticky;top:.25rem;z-index:2;box-shadow:var(--shadow)}
+.st-reader .st-find,.st-reader .st-entry{scroll-margin-block-start:5rem}
+.st-reader .st-spread .st-index{grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));align-items:start}
+.st-reader .st-index>.st-entry{padding:.75rem 1rem}
+.st-reader .st-index>.st-entry summary{line-height:1.4}
+@supports(grid-template-rows:subgrid){
+ .st-reader .st-find{grid-row:span 3;grid-template-rows:subgrid}
+}
+@container(max-width:23em){
+ .st-reader .st-exhibit{width:31%;right:.8%}
+ .st-reader .st-tabs button{font-size:.875rem}
+}
+
+.town-stack .tc-reasons,.town-stack .tc-poll{display:grid;gap:.55rem}
+.town-stack .tc-poll>div{display:flex;gap:.35rem;flex-wrap:wrap}
+.town-stack .tc-poll span{padding:.22rem .55rem;background:var(--tint);border-radius:.7rem;font-size:.92em;overflow-wrap:anywhere}
+.town-stack .tc-poll span b{margin-inline-start:.35rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.town-stack .tc-reasons>div{display:grid;grid-template-columns:2.1rem minmax(0,1fr);align-items:start;gap:.6rem}
+.town-stack .tc-reasons .pt-avatar{width:2.1rem;height:2.1rem}
+.town-stack .tc-reasons p{font-size:.95em;line-height:1.4}
+.town-stack .tc-reasons b{color:var(--accent)}
+.town-stack .tc-reasons p b{display:block}
+.town-stack .tc-talk:has(.tc-reasons)>p{font-size:.9em;color:var(--muted)}
+.town-stack .tc-talk:has(.tc-reasons){gap:.8rem}
+@media(max-width:600px){
+ .town-stack .tc-talk:has(.tc-reasons){padding:.75rem;gap:.6rem}
+ .town-stack .tc-talk .tc-reasons,.town-stack .tc-talk .tc-poll{gap:.4rem}
+ .town-stack .tc-talk .tc-reasons p{line-height:1.36}
 }

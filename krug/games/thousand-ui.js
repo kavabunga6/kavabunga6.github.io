@@ -59,8 +59,8 @@
     const goal=target-1,barrel=goal-120
     return [
       t('Цель','Goal'),
-      t('Наберите '+goal+' очков. Победителю записывают '+target+'. Играют трое. Каждому раздают по семь карт, ещё три кладут в прикуп.',
-        'Reach '+goal+' points to win. A win is recorded as '+target+'. Three players get seven cards each. The remaining three cards form the kitty.'),
+      t('Наберите '+goal+' очков. '+(target===501?'В короткой партии победителю записывают 501. ':'')+'Играют трое. Каждому раздают по семь карт, ещё три кладут в прикуп.',
+        'Reach '+goal+' points to win. '+(target===501?'A short game win is recorded as 501. ':'')+'Three players get seven cards each. The remaining three cards form the kitty.'),
       t('Торги','Bidding'),
       t('Первый игрок автоматически ставит 100. В каждой раздаче первым становится следующий по кругу. Повышайте ставку с шагом '+bidStep+' или пасуйте до конца торгов. Сумму выбираете сами, карты в руке её не ограничивают.',
         'The opening bid of 100 rotates each deal. Raise in steps of '+bidStep+' or pass for the rest of the auction. You choose the amount regardless of the cards in your hand.'),
@@ -74,6 +74,8 @@
       t('Оставшиеся взятки','Remaining tricks'),
       t('Если вы ходите первым и гарантированно берёте все оставшиеся взятки, можно забрать их одной кнопкой. Если в руке есть марьяж, сначала решите, объявлять ли его.','When you lead and can take every remaining trick for certain, you can claim them in one move. Play out any marriage decisions first.'),
       t('Марьяжи','Marriages'),
+      t('Король и дама одной масти дают бонус при объявлении. Пики ♠ +40, трефы ♣ +60, бубны ♦ +80, червы ♥ +100. Например, с бубновым марьяжем для заказа 120 нужно ещё 40 очков. ',
+        'Declare a same-suit king and queen for a bonus. Spades ♠ +40, clubs ♣ +60, diamonds ♦ +80, hearts ♥ +100. For example, a diamond marriage leaves 40 more points to make a contract of 120. ')+
       t('В начале козыря нет. Начиная взятку с королём и дамой одной масти на руке, нажмите «Объявить марьяж». Зайдите с короля или дамы. Масть определяется по сыгранной карте. Вы получите очки за марьяж, а выбранная масть станет козырем. Без объявления козырь не меняется.',
         'There is no trump at first. When leading with a king and queen of one suit in hand, choose “Declare marriage”, then lead its king or queen. The card determines the suit. You earn the marriage points and that suit becomes trump. Playing without declaring leaves trump unchanged.')+
         (aceMeld?t(' С четырьмя тузами нажмите ту же кнопку и зайдите с любого туза. Вы получите 200 очков. Козырь останется прежним.',' With all four aces in hand, press the same button and lead any ace to score 200 points without changing trump.'):'')+
@@ -113,7 +115,9 @@
       '<i aria-hidden="true">'+icon(writeOff?'edit':made?'check':'close')+'</i></div>'
   }
 
+  window.Thousand.rulesText=rules
   window.Thousand.render=function(v,ui){
+    if(v.done)v={...v,...Thousand.displayScores(v)}
     const {id,t,esc:e,icon,players,data}=ui
     const hints=ui.hints!==false,reject=ui.reject||(()=>'disabled'),step=v.rules?.bidStep??5
     const name=k=>e(players.find(p=>p.id===k)?.name||'')
@@ -144,13 +148,14 @@
       const first=v.trick[0]?.card
       if(v.rules?.mustBeat&&v.legal.some(x=>Math.floor(x/6)===Math.floor(c/6)))return t('Нужно перебить старшую карту.','You must beat the winning card.')
       return v.hand.some(c=>Math.floor(c/6)===Math.floor(first/6))?
-        t('Нужно ответить в масть.','You must follow suit.'):t('Если нет масти, нужно сыграть козырь.','You must play a trump when you cannot follow suit.')
+        t('Нужно ответить в масть. Сыграйте ','Follow suit. Play ')+suitNames[Math.floor(first/6)]+'.':
+        t('Нет масти. Сыграйте козырь ','Play a trump, ')+suits[v.trump]+'.'
     }
     function card(c,owned=false){
       const k=Math.floor(c/6),r=c%6
       const choosing=owned&&mine&&(give||play)
       const allowed=choosing&&(give||v.legal.includes(c)&&(!declaring||v.pairs.some(k=>Thousand.inPair(c,k))))
-      const clickable=choosing&&(allowed||!hints)
+      const clickable=choosing
       const tag=clickable?'button':'span'
       const attr=clickable?' type="button" data-tcard="'+c+'" '+(allowed?data({kind:give?'give':'play',card:c,...(declaring?{declare:true}:{})}):reject(badCard(c))):''
       const picked=owned&&give&&mine&&v.talon.includes(c)
@@ -161,6 +166,8 @@
     }
     const role=ready?t('Ведущий','Host'):bid?t('Торгуется','Bidding'):pickup?t('Берёт прикуп','Taking kitty'):give?t('Передаёт','Passing'):order?t('Заказывает','Deciding'):
       lead?t('Ходит','Leading'):t('Отвечает','Responding')
+    const contract=play||result?v.contract:v.bid
+    const bidder=v.declarer||v.bidder
     const seats=players.map(({id:k})=>{
       if(result){
         const delta=v.result.delta[k],change=e(signed(delta)),total=e(number(v.total[k]))
@@ -169,9 +176,11 @@
           '<b>'+change+'</b>'+icon('arrow')+'<strong>'+total+'</strong></span>'
         return {id:k,detail}
       }
-      const detail=k===v.turn?role:(bid||pickup)&&v.passed.includes(k)?t('Пас','Passed'):
-        bid&&v.bidder===k?String(v.bid):give&&v.recipient===k?t('Получает','Receiving'):''
-      return {id:k,count:v.counts[k],detail,badge:!!detail}
+      const call=!ready&&bidder===k
+      const detail=call?'<span class="ts-call"><span>'+(play?t('Заказ','Contract'):t('Ставка','Bid'))+
+        '</span><b>'+e(number(contract))+'</b></span>':k===v.turn?role:(bid||pickup)&&v.passed.includes(k)?t('Пас','Passed'):
+        give&&v.recipient===k?t('Получает','Receiving'):''
+      return {id:k,count:v.counts[k],detail:detail||'<span class="ts-seat-rest">'+t('Очки ','Points ')+e(number(v.score[k]))+'</span>',badge:!!detail&&!call}
     })
     let status=mine?(bid?t('Ваша ставка','Your bid'):give?t('Выберите карту для передачи','Choose a card to pass'):
       order?t('Ваш заказ','Set your contract'):lead?t('Ваш ход','Your lead'):t('Ваш ответ','Your reply')):role+' · '+name(v.turn)
@@ -191,19 +200,14 @@
         adjust(1)+'<button type="submit" class="btn primary ts-key">'+(bid?t('Ставлю','Bid'):t('Заказать','Confirm'))+'</button></form>'
       if(bid)actions+=button({kind:'pass'},t('Пас','Pass'))
     }
-    if(play&&mine&&v.pending==null){
-      const canLead=lead&&(v.tricks[id]||v.rules?.firstMeld)
-      const offer=canLead&&(!hints||v.pairs.length>0)
-      const why=!lead?t('Объявить марьяж можно только в начале своей взятки.','Declare only when leading a trick.'):
-        !canLead?t('Сначала возьмите хотя бы одну взятку.','Win a trick before declaring.'):
-        t('На руке нет подходящих карт.','There is no marriage in your hand.')
-      const attrs=v.pairs.length?'data-local="tsDeclare" data-value="'+(declaring?'':marker)+'"':reject(why)
+    if(mine&&lead&&v.pending==null&&v.pairs.length){
+      const attrs='data-local="tsDeclare" data-value="'+(declaring?'':marker)+'"'
       if(declaring)status=v.pairs.length===1&&v.pairs[0]==='aces'?t('Зайдите с туза','Lead an ace'):
         v.pairs.includes('aces')?t('Пара или туз','Pair or ace'):t('Король или дама','King or queen')
-      const label=declaring?t('Отменить','Cancel'):offer?t('Объявить марьяж','Declare marriage'):t('Марьяж','Marriage')
-      actions=offer&&ui.autoMeld&&!declaring?ui.autoMeldField(true):
-        '<button type="button" class="btn ts-declare'+(offer&&!declaring?' primary ts-key':'')+'" data-ts-meld aria-pressed="'+declaring+'" '+attrs+'>'+
-        icon(declaring?'close':'crown')+label+(offer?'':icon('help'))+'</button>'
+      const label=declaring?t('Отменить','Cancel'):t('Объявить марьяж','Declare marriage')
+      actions=ui.autoMeld&&!declaring?ui.autoMeldField(true):
+        '<button type="button" class="btn ts-declare'+(!declaring?' primary ts-key':'')+'" data-ts-meld aria-pressed="'+declaring+'" '+attrs+'>'+
+        icon(declaring?'close':'crown')+label+'</button>'
     }
     if(play&&mine&&v.claim){
       status=v.claim===1?t('Взятка ваша','Your trick'):t('Все взятки ваши','All tricks are yours')
@@ -213,12 +217,12 @@
 
     const total=t('Итого','Total'),deal=t('Раздача ','Deal ')+v.number
     const caption=bid?t('Торги','Bidding'):pickup?t('Торги выиграны','Auction won'):give?t('Прикуп взят','Kitty taken'):order?t('Заказ','Contract'):deal
-    const contract=play||result?v.contract:v.bid
-    const bidder=v.declarer||v.bidder
-    const call=result?'<span class="ts-call">'+icon('crown')+'<span>'+you(bidder)+'</span></span>':ready?'':'<span class="ts-call"><span>'+((give||pickup)&&mine?t('Ставка','Bid'):you(bidder))+'</span><b>'+contract+'</b></span>'
+    const ownContract=result&&v.declarer===id
+    const call=ownContract?'<span class="ts-call">'+icon('crown')+'<span>'+t('Ваш заказ','Your contract')+'</span></span>':''
     const trump=v.trump==null?t('Без козыря','No trump'):t('Козырь ','Trump ')+suitMark(v.trump)
-    const meta=(v.target===501?'<span class="ts-target">'+t('До 501','To 501')+'</span>':'')+
-      '<span>'+caption+'</span>'+call+(play?'<span class="ts-trump">'+trump+'</span>':'')
+    const meta='<span class="ts-phase">'+caption+'</span>'+call+
+      (play?'<span class="ts-trump'+(v.trump==null?' ts-no-trump':'')+'">'+trump+'</span>':
+       v.target===501?'<span class="ts-target">'+t('До 501','To 501')+'</span>':'')
     const row=cards=>'<div class="ts-tablecards">'+cards.join('')+'</div>'
     const pile='<span class="cl-card cl-back" aria-hidden="true">'+icon('cards')+'</span>'
     const played=trick=>trick.map(p=>'<div class="ts-played">'+card(p.card)+'<span>'+you(p.id)+'</span></div>')
@@ -226,6 +230,7 @@
     if(result)columns.push(t('Запись','Change'))
     const scores=PlaySurface.scores(ui,[...columns,total],k=>{
       const notes=[],values=[v.tricks[k],v.score[k]]
+      if(result&&k===v.declarer)notes.push((v.result.writeOff?t('Роспись ','Write-off '):t('Заказ ','Contract '))+number(contract))
       if(v.barrel[k])notes.push(t('Бочка · ','Barrel · ')+v.barrel[k])
       if(v.rules?.bolts&&v.bolts?.[k])notes.push(t('Болты · ','Bolts · ')+v.bolts[k]+'/'+v.rules.bolts)
       if(result&&v.result.penalty?.includes(k))notes.push(t('Третий болт · −120','Third bolt · −120'))
@@ -241,17 +246,22 @@
       '<p id="ts-write-desc">'+t('Раздача сразу закончится. Болты не начисляются.','The deal will end immediately. No bolts are issued.')+'</p>'+
       '<div class="ts-preview"><span>'+t('Ваш заказ','Your contract')+'</span><b data-loss></b><span>'+t('Каждому сопернику','Each opponent')+'</span><b data-share></b></div>'+
       '<div class="ts-confirm"><button type="button" class="btn" autofocus>'+t('Отмена','Cancel')+'</button><button type="button" class="btn danger" '+data({kind:'writeOff'})+'>'+t('Расписать','Write off')+'</button></div></dialog>':''
-    let lane='',note=''
+    let lane='',note='',actionClass=''
     if(ready){
-      lane='<div class="ts-start">'+(mine?'<button type="button" class="btn primary ts-key" data-ts-start '+data({kind:'start'})+'>'+icon('play')+t('Начать','Start')+'</button>':row([pile,pile,pile]))+
-        (ui.autoMeldField?.(true)||'')+'</div>'
+      lane=row([pile,pile,pile])
+      note=status
+      actionClass=' ts-start'
+      actions=(ui.autoMeldField?.(true)||'')+(mine?'<button type="button" class="btn primary ts-key" data-ts-start '+data({kind:'start'})+'>'+icon('play')+t('Начать','Start')+'</button>':'')
     }else if(bid){
       lane=row([pile,pile,pile])
       note=id===v.first&&v.bid===100?t('Ваша стартовая ставка 100 выставлена автоматически','Your opening bid of 100 was automatic'):t('Прикуп','Kitty')
     }else if(pickup){
       lane=row(v.talon.length?v.talon.map(c=>card(c)):[pile,pile,pile])
-      note=mine?'<div class="ts-take">'+button({kind:'pickup'},t('Забрать прикуп','Take kitty'),true)+'</div>':
-        t('Забирает прикуп · ','Taking the kitty · ')+you(v.declarer)
+      if(mine){
+        actionClass=' ts-take'
+        actions=button({kind:'pickup'},t('Забрать прикуп','Take kitty'),true)
+        note=status
+      }else note=t('Забирает прикуп · ','Taking the kitty · ')+you(v.declarer)
     }else if(give){
       if(mine){
         const recipient=players.find(p=>p.id===v.recipient)
@@ -265,30 +275,50 @@
         note=t('Карту получает ','Receiving · ')+you(v.recipient)
       }
     }else if(order){
-      lane=write||'<div class="ts-contract">'+icon('crown')+t('Торги выиграны','Bidding complete')+'</div>'
+      lane='<div class="ts-contract">'+icon('crown')+t('Торги выиграны','Bidding complete')+'</div>'
       note=mine?t('Заказ от '+v.bid+' · шаг '+step,'Contract from '+v.bid+' · step '+step):''
     }else if(play){
       const last=!v.trick.length&&v.last&&v.pending==null
       const trick=last?v.last.cards:v.trick
       const cards=played(trick)
       while(cards.length<3)cards.push('<div class="ts-played"><span class="ts-slot" aria-hidden="true">'+icon('cards')+'</span></div>')
-      lane=write||row(cards)
+      lane=row(cards)
       const meld=v.pending??trick[0]?.meld??(last?v.last.meld:null)
       if(last)note=t('Взятка · ','Last trick · ')+you(v.last.winner)+' +'+v.last.points
       if(meld!=null)note+=(note?' · ':'')+(meld==='aces'?'':t('Марьяж ','Marriage '))+bonusName(meld)
       if(mine&&v.pending!=null)status=v.pending==='aces'?t('Зайдите с любого туза','Lead any ace'):
         t('Зайдите с короля или дамы ','Lead the king or queen of ')+suits[v.pending]
-    }else if(result)lane=outcome(v,t,icon,e)
+    }else if(ownContract){
+      lane=outcome(v,t,icon,e)
+      if(!v.result.made&&!v.result.writeOff)note=t('Не хватило ','Short by ')+e(number(v.contract-v.score[id]))
+    }
+    else if(result){
+      // Only the declarer plays against the contract. Everyone else sees
+      // their own credited change, including rounding and any penalties.
+      const delta=v.result.delta[id],change=e(signed(delta)),balance=e(number(v.total[id]))
+      const reason=v.result.writeOff?t('Роспись','Write-off'):
+        v.result.reset555?.includes(id)?t('Самосвал','Score reset'):
+        v.result.penalty?.includes(id)?t('Третий болт · −120','Third bolt · −120'):
+        v.result.bolt?.includes(id)?t('Болт ','Bolt ')+v.bolts[id]+' / '+v.rules.bolts:
+        v.barrel[id]?t('На бочке','On the barrel'):
+        t('Взятки · ','Tricks · ')+v.tricks[id]+(v.score[id]!==delta?t('  ·  Набрано ','  ·  Scored ')+number(v.score[id]):'')
+      lane='<div class="ts-personal" role="group" aria-label="'+t('Ваши очки','Your score')+'">'+
+        '<strong>'+t('Ваши очки','Your score')+'</strong><div class="ts-my-points">'+
+        '<div><span>'+t('За раздачу','This deal')+'</span><b class="'+(delta>0?'positive':delta<0?'negative':'')+'">'+change+'</b></div>'+
+        '<div><span>'+total+'</span><b>'+balance+'</b></div></div><small>'+e(reason)+'</small></div>'
+    }
     const center='<div class="cl-center ts-center">'+lane+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const table=ui.table?ui.table({seats,turn:result?null:v.turn,meta,center}):'<div class="cl-mat">'+meta+center+'</div>'
-    const hand=!result&&v.hand.length?'<div class="cl-pocket"><h3'+(!play&&!(give&&mine)?' class="pt-hand-label"':'')+'>'+icon('cards')+t('Мои карты','My hand')+
+    // Keep the seat's footprint until the other two players finish the last trick.
+    const hand=!result?'<div class="cl-pocket"><h3'+(!play&&!(give&&mine)?' class="pt-hand-label"':'')+'>'+icon('cards')+t('Мои карты','My hand')+
       (give&&mine?'<span class="ts-legend">'+t('Из прикупа','From the kitty')+'</span>':'')+
-      (play?t(' · Очки ',' · Points ')+v.score[id]+(v.declarer===id?' / '+v.contract:''):'')+'</h3><div class="cl-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+
+      (play?'<span class="ts-hand-score">'+t('Очки ','Points ')+number(v.score[id])+'</span>':'')+'</h3><div class="cl-hand"'+(!v.hand.length?' data-fan style="--fan-steps:1"':'')+' role="group" aria-label="'+t('Мои карты','My hand')+'">'+
       v.hand.map(c=>card(c,true)).join('')+'</div></div>':''
     const help=rules(t,v.target,v.rules)
+    const explanation=result?t('Заказчик получает или теряет сумму заказа. Очки соперников округляются до ближайших пяти.','The bidder gains or loses the contract. Opponents’ points are rounded to the nearest five.'):''
     const board=result?table+(actions?'<div class="ts-next">'+actions+'</div>':'')+
-      '<details class="panel ts-breakdown" data-draft="thousand-score-'+v.number+'"><summary>'+icon('cards')+t('Подсчёт очков','Score breakdown')+'</summary><div>'+scores+'</div></details>':
-      '<div class="cl-head"><strong role="status">'+status+'</strong>'+(actions?'<div class="ts-actions">'+actions+'</div>':'')+'</div>'+table+hand+scores
+      '<details class="panel ts-breakdown" data-draft="thousand-score-'+v.number+'"><summary>'+icon('cards')+t('Подсчёт очков','Score breakdown')+'</summary><div>'+scores+'<small>'+explanation+'</small></div></details>':
+      '<div class="cl-head"><strong role="status">'+status+'</strong>'+((actions||write)?'<div class="ts-actions'+actionClass+'">'+actions+write+'</div>':'')+'</div>'+table+hand+scores
     return '<section class="cl-game ts-game'+(result?' ts-recap':'')+'">'+board+
       '<details class="panel ts-help" data-draft="thousand-rules"><summary>'+icon('book')+(result?t('Правила','Rules'):t('Правила и подсчёт очков','Rules and scoring'))+
       '</summary>'+help.map((line,i)=>(i%2?'<p>'+line+'</p>':'<h4>'+line+'</h4>')+

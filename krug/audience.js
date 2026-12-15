@@ -38,7 +38,7 @@
     break
    case 'thousand':
     Object.assign(v,{deal:s.number,phase:s.phase,trump:s.trump,bid:s.phase==='ready'?null:s.bid,contract:s.contract,bidder:s.phase==='ready'?null:s.bidder,
-     points:values(s.total),score:values(s.score),target:s.target,prior:!s.trick.length&&!!s.last,
+     points:values(Thousand.displayScores(s).total),score:values(s.score),target:Thousand.displayTarget(s.target),prior:!s.trick.length&&!!s.last,
      faces:(s.trick.length?s.trick:s.last?.cards||[]).map(x=>number(x.card))})
     break
    case 'war':
@@ -71,6 +71,17 @@
   }
   const v={kind:'flow',phase:node.type,turn:s.turn,done:!!s.done,round:s.round,title:text(node.title),
     text:text(node.text),stats:pack.stats.map(x=>text(x.name)),values:players.map(p=>s.seats[p.id].stats.map(number))}
+  if(pack.presentation==='party'&&!s.done&&node.type!=='card')v.party=true
+  if(pack.presentation==='party'&&node.type==='card'&&node.operation==='discard'&&!s.done){
+   // A screen gets only the category, public rule and clock. The secret card
+   // and the clue giver's controls never enter this projection.
+   v.text=text(node.tip)
+   v.prompt={seconds:number(node.seconds)||0}
+   if(v.prompt.seconds&&Number.isFinite(s.promptSince)){
+    const elapsed=Math.max(0,Date.now()-s.promptSince)
+    v.prompt.remaining=Math.max(0,v.prompt.seconds*1000-elapsed)
+   }
+  }
   if(node.type==='scene'){
    v.options=node.options.map(o=>text(o.label));if(node.mode==='vote')v.total=Object.keys(s.votes).length
    if(node.mode==='host')v.turn=s.hostId??'p0'
@@ -80,7 +91,7 @@
    v.grid={w:pack.board.w,h:pack.board.h,hex:pack.board.kind==='hex'}
    v.cells=players.map(p=>number(s.seats[p.id].cell))
   }
-  if(pack.cards.length||pack.decks?.length)v.counts=players.map(p=>s.seats[p.id].hand.length)
+  if(!v.prompt&&(pack.cards.length||pack.decks?.length))v.counts=players.map(p=>s.seats[p.id].hand.length)
   if(s.done&&window.standardMatch?.(pack)){
    const high=Math.max(...v.values.map(xs=>xs[0]))
    v.winners=players.filter((_,i)=>v.values[i][0]===high).map(p=>p.id)
@@ -113,6 +124,15 @@
     order:s.order.map(x=>({id:text(x.id),roll:number(x.roll.total)}))}
    default:return {kind:'unknown',done:!!s.done}
   }
+ }
+ const deadlines=new WeakMap()
+ function promptClock(prompt,t){
+  if(!Number.isFinite(prompt.seconds)||!prompt.seconds)return ''
+  if(!Number.isFinite(prompt.remaining))return '<span class="au-duration">'+prompt.seconds+t(' с',' s')+'</span>'
+  // Use the host's remaining time, anchored once on this device. Redrawing
+  // the same snapshot must not restart the countdown.
+  if(!deadlines.has(prompt))deadlines.set(prompt,Date.now()+prompt.remaining)
+  return '<party-clock role="timer" data-until="'+deadlines.get(prompt)+'" data-seconds="'+prompt.seconds+'"></party-clock>'
  }
  function snapshot(s){
   const log=s.log.filter(e=>!e.only&&!e.private).slice(-4).map(e=>e.result?
@@ -186,7 +206,7 @@
   const name=id=>'<bdi>'+e(players.find(p=>p.id===id)?.name)+'</bdi>'
   const who=name(v.turn),social=v.kind==='town'||v.kind==='mafia'
   const win=v.winners||[]
-  const progress=(n,total,night=false)=>'<div class="au-progress"><strong>'+t(night?'Сделали ход':'Проголосовали',night?'Played':'Voted')+' · '+n+' / '+total+'</strong><progress value="'+n+'" max="'+total+'"></progress></div>'
+  const progress=(n,total)=>'<div class="au-progress"><strong>'+t('Готовы','Ready')+' · '+n+' / '+total+'</strong><progress value="'+n+'" max="'+total+'"></progress></div>'
   const lead=t('Ходит ','To play · ')
   const bar=(message,sub='')=>'<div class="au-announcement'+(v.done?' au-final':'')+'" role="status">'+
     icon(v.done?'flag':'clock')+'<strong>'+message+'</strong>'+(sub?'<span>'+sub+'</span>':'')+'</div>'
@@ -220,6 +240,20 @@
     else if(v.news==='vote'||v.news==='tie')body+='<p>'+t('Голоса разделились поровну.','The vote was tied.')+'</p>'
     if(v.phase==='talk'&&!v.done)body+='<p>'+t('Когда все выскажутся, хозяин откроет голосование.','The host opens the vote after everyone has spoken.')+'</p>'
     if(v.results.length)body+='<h3>'+t('Итоги голосования','Voting results')+'</h3><div class="au-results">'+v.results.map(([id,n])=>'<b>'+name(id)+' · '+n+'</b>').join('')+'</div>'
+   }else if(v.kind==='flow'&&v.prompt){
+    headline=t('Сейчас объясняет · ','Giving clues · ')+who
+    info=t('Раунд ','Round ')+v.round
+    title=label(v.title)
+    const waiting=v.prompt.seconds&&!Number.isFinite(v.prompt.remaining)
+    body='<h3 data-expiry="'+t('Время вышло. Ждём результат.','Time is up. Waiting for the result.')+'">'+
+      (waiting?who+t(' читает задание. Дождитесь сигнала.',' is reading the prompt. Wait for the signal.'):
+      t('Угадывайте вслух. Ответ отметит ','Guess aloud. The result will be marked by ')+who+'.')+'</h3>'
+   }else if(v.kind==='flow'&&v.party&&!v.done){
+    title=label(v.title)
+    headline=t('Сейчас ходит · ','Playing · ')+who
+    info=t('Раунд ','Round ')+v.round
+    body='<h3>'+who+(v.phase==='roll'?t(' готовится бросить кубик.',' is about to roll the die.'):t(' выбирает действие.',' is choosing an action.'))+'</h3>'+
+      '<p>'+t('Вы наблюдаете. Когда начнётся отсчёт, угадывайте вслух.','You are watching. Guess aloud once the timer starts.')+'</p>'
    }else{
     title=label(v.title)
     headline=v.chapter?t('Глава ','Chapter ')+v.chapter:v.total!=null?t('Голосование','Voting'):lead+who
@@ -230,7 +264,9 @@
     if(v.options?.length&&!v.done)body+='<ol>'+v.options.map(s=>'<li>'+label(s)+'</li>').join('')+'</ol>'
     if(!v.done&&v.total!=null)body+=v.tie?'<p>'+t('Решает хозяин','Host decides')+'</p>':progress(v.total,players.length)
    }
-   content='<div class="au-scene"><div class="au-banner">'+art(cover||v.kind)+'<h2>'+title+'</h2></div>'+(body?'<div class="au-body">'+body+'</div>':'')+'</div>'
+   const caption=v.kind==='flow'&&v.prompt?'<div class="au-prompt"><div><small>'+t('Категория','Category')+
+    '</small><h2>'+title+'</h2></div>'+promptClock(v.prompt,t)+'</div>':'<h2>'+title+'</h2>'
+   content='<div class="au-scene"><div class="au-banner">'+art(cover||v.kind)+caption+'</div>'+(body?'<div class="au-body">'+body+'</div>':'')+'</div>'
   }else if(v.faces){
    headline=(v.kind==='durak'?(v.phase==='defend'?t('Отбивается · ','Defending · '):v.phase==='extra'?t('Подкидывает · ','Adding cards · '):lead):lead)+who
    if(v.bid)info=t('Старшая ставка · ','High bid · ')+name(v.bidder)

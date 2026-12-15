@@ -1,12 +1,17 @@
 'use strict'
 // Only the rule options of the opening table may vary in a built-in match.
 // A remix may have its own scoring and branches after the same table.
+// Older built-in games used the format ID in both titles. Do not edit the saved graph.
+window.thousandTitle=title=>title==='Тысяча · 1001'?'Тысяча':title==='Thousand · 1001'?'Thousand':title
 window.standardMatch=(()=>{
  function signature(pack){
   const [first,...rest]=pack.nodes,opening={...first}
   for(const key of TableNode.optionKeys(first.rules))delete opening[key]
   delete opening.configurable
   const game={...pack,nodes:[opening,...rest]}
+  if(opening.rules==='thousand'&&game.title===opening.title){
+   game.title=opening.title=window.thousandTitle(game.title)
+  }
   delete game.meta
   delete game.achievements
   if(!game.abilities?.length)delete game.abilities
@@ -106,7 +111,7 @@ window.gameExamples=function gameExamples(t,legacy=false){
   war:match('war',t('Пьяница','War'),t('Старшая карта забирает пару, но шестёрка бьёт туза. Через 60 раундов сравните колоды.','High card wins the pair, but six beats ace. Compare piles after 60 rounds.'),{limit:60}),
   ochko:match('ochko',t('Очко · 21','Twenty-one'),t('Наберите как можно ближе к 21 без перебора. Пара тузов на раздаче бьёт 21.','Get close to 21 without going over. Two opening aces beat 21.'),{threshold:21}),
   eights:match('eights',t('Восьмёрки','Crazy Eights'),t('Совместите масть или достоинство. Восьмёркой можно заказать масть.','Match the rank or suit. Play an eight to name the next suit.'),{wild:'8'}),
-  thousand:match('thousand',t('Тысяча · 1001','Thousand · 1001'),t('Выиграйте торги за прикуп, объявляйте марьяжи и берите взятки втроём.','Bid for the talon, declare marriages and win tricks at a table for three.'),{target:1001,bidStep:5,barrelDeals:3,bolts:3,writeOff:1,reset555:1,mustBeat:0,firstMeld:0,aceMeld:1},3),
+  thousand:match('thousand',t('Тысяча','Thousand'),t('Выиграйте торги за прикуп, объявляйте марьяжи и берите взятки втроём.','Bid for the talon, declare marriages and win tricks at a table for three.'),{target:1001,bidStep:5,barrelDeals:3,bolts:3,writeOff:1,reset555:1,mustBeat:0,firstMeld:0,aceMeld:1},3),
   marriage:match('marriage',t('Марьяж · 66','Marriage · 66'),t('Берите взятки и объявляйте короля с дамой. Наберите 66 очков, чтобы выиграть раздачу.','Take tricks and declare a king and queen. Reach 66 points to win a deal.'),{matchPoints:7}),
   poker:match('poker',t('Пятикарточный покер','Five-card draw'),t('Соберите сильнейшую комбинацию за один обмен. Можно заменить до трёх карт. Игра без ставок.','Make the best hand in one draw. Exchange up to three cards. No betting.'),{drawLimit:3}),
   mafia:match('mafia',t('Мафия','Mafia'),t('Днём обсуждайте и голосуйте. Ночью мафия, доктор и комиссар тайно выбирают цели.','Debate and vote by day. At night, mafia, doctor and detective choose in secret.'),{mafiaCount:1,tie:'again',reveal:'yes'},6),

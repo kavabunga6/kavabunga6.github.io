@@ -53,6 +53,13 @@ input[type=checkbox],input[type=radio]{width:20px;min-height:20px;height:20px;fl
 [data-theme=dark] .btn.heart{color:#ff979f}
 .ico{width:1.22em;height:1.22em;flex:none;display:inline-block;vertical-align:middle}
 .round .ico{width:21px;height:21px}
+.btn.room-alert{position:relative;overflow:visible}
+.room-alert>span{
+ position:absolute;top:-4px;right:-3px;display:grid;place-items:center;
+ min-width:19px;height:19px;padding-inline:4px;border-radius:12px;
+ background:#ffda8b;color:#271a3c;font-size:12px;font-weight:750;line-height:1;
+ box-shadow:0 0 0 2px var(--bg)
+}
 .panel{padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);min-width:0}
 .tag{display:inline-flex;justify-content:center;background:var(--soft);border-radius:8px;font-size:.88rem;padding:5px 9px;min-height:30px;font-weight:500;gap:6px}
 .out{text-decoration:line-through;color:var(--muted)}

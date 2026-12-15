@@ -201,7 +201,7 @@
   // Preview and commit the same order. A bonus does not spend pending skips.
   function successor(s,players){
     const skipped=[]
-    if(s.last.event?.kind==='again')return {turn:s.turn,skipped}
+    if(s.last?.event?.kind==='again')return {turn:s.turn,skipped}
     let i=players.findIndex(p=>p.id===s.turn)
     for(;;){
       i=(i+1)%players.length
@@ -214,6 +214,21 @@
     Object.assign(s,successor(s,players))
     for(const seat of s.skipped)s.skips[seat]=0
     s.phase='roll'
+  }
+  // Host-only operation. A roll that already landed keeps all its effects.
+  function canSkip(s,id,players){
+    return !s.done&&s.turn===id&&(s.phase==='roll'||s.phase==='landed')&&
+      players.length>1&&players.some(p=>p.id===id)
+  }
+  function skip(s,id,players){
+    if(!canSkip(s,id,players))return false
+    const beforeRoll=s.phase==='roll'
+    // Drop the previous roll so its bonus cannot fire twice.
+    if(beforeRoll)s.last=null
+    next(s,players)
+    if(beforeRoll)s.skipped.unshift(id)
+    s.step++
+    return true
   }
   function act(s,id,a,players,p){
     if(s.done||s.turn!==id||!record(a)||a.step!==s.step||Object.keys(a).length!==2)return false
@@ -248,5 +263,5 @@
       last:last&&{id:last.id,from:last.from,dice:last.dice.slice(),landed:last.landed,to:last.to,
         event:last.event&&eventInfo(last.event)}}
   }
-  window.Games.route={min:1,max:12,bots:true,validate,validClip,validClips,clipFormat,framePixels,problem,init,act,view,bot,render:(v,u)=>window.renderRoute(v,u)}
+  window.Games.route={min:1,max:12,bots:true,validate,validClip,validClips,clipFormat,framePixels,problem,init,act,view,bot,canSkip,skip,render:(v,u)=>window.renderRoute(v,u)}
 })()

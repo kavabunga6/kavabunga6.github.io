@@ -48,14 +48,17 @@
     if(night){
       const ids=r=>s.live.filter(id=>s.roles[id]===r)
       const votes=ids('shadow').map(i=>s.choices[i])
-      const focus=opening(s)||s.unanimous&&new Set(votes).size!==1?'':pick(tops(votes))
+      // Abstaining never supplies a target or satisfies a unanimous vote.
+      const ballots=votes.filter(Boolean)
+      const focus=opening(s)||!ballots.length||s.unanimous&&new Set(votes).size!==1?'':pick(tops(ballots))
       if(s.rotateDoctor&&!opening(s))s.lastSaved=s.choices[ids('doctor')[0]]??null
       if(!ids('doctor').some(i=>s.choices[i]===focus))out=focus
-      for(const i of ids('scout'))s.seen[s.choices[i]]=s.roles[s.choices[i]]==='shadow'
+      for(const i of ids('scout'))if(s.choices[i])s.seen[s.choices[i]]=s.roles[s.choices[i]]==='shadow'
       s.results=[]
     }else{
-      const most=tops(Object.values(s.choices))
-      s.results=s.live.map(i=>[i,Object.values(s.choices).filter(v=>v===i).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
+      const votes=Object.values(s.choices).filter(Boolean)
+      const most=tops(votes)
+      s.results=s.live.map(i=>[i,votes.filter(v=>v===i).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
       if(most.length>1&&p.tie==='again'&&!s.runoff.length){
         s.choices={};s.runoff=most;s.news={phase:'tie'};return
       }
@@ -70,24 +73,36 @@
     if(night)s.phase='talk'
     else {s.phase='night';s.turn++}
   }
+  function submit(s,id,target,p){
+    s.choices[id]=target
+    if(s.live.every(x=>Object.hasOwn(s.choices,x)))settle(s,p)
+    return true
+  }
+  function canSkip(s,id,players){
+    return players.some(player=>player.id===id&&!player.bot)&&targets(s,id).length>0
+  }
+  function skip(s,id,players,p){
+    return canSkip(s,id,players)&&submit(s,id,null,p)
+  }
   function act(s,id,a,players,p,hostId=s.hostId??'p0'){
     if(s.done)return false
     if(a.type==='discuss'&&id===hostId&&s.phase==='talk'){
       s.phase='vote';return true
     }
     if(a.type!=='choose'||!targets(s,id).includes(a.target))return false
-    s.choices[id]=a.target
-    if(s.live.every(x=>Object.hasOwn(s.choices,x)))settle(s,p)
-    return true
+    return submit(s,id,a.target,p)
   }
   function view(s,id,players,p){
     const mine=s.roles[id]
+    // The discussion may use published totals, never the individual ballots.
+    const polls=(s.activity||[]).filter(x=>x.kind==='card.vote'&&Number.isInteger(x.day)&&Array.isArray(x.tally)).slice(-2)
+      .map(({day,tally})=>({day,tally:tally.filter(row=>Array.isArray(row)&&Number.isInteger(row[1])&&players.some(p=>p.id===row[0]))}))
     const revealed=Object.fromEntries(Object.entries(s.roles).filter(([i,r])=>s.done||i===id||
       (r==='shadow'&&mine==='shadow')||(!s.live.includes(i)&&p.reveal==='yes')))
     return {live:s.live,role:mine,revealed,opening:!!opening(s),rotateDoctor:!!s.rotateDoctor,
       unanimous:!!s.unanimous,alliedTargets:teamPicks(s,id),publicReveal:p.reveal==='yes',seen:mine==='scout'?s.seen:{},labels:p.roles||{},intro:p.intro||'',
-      done:s.done,turn:s.turn,phase:s.phase,winner:s.winner,news:s.news,results:s.results,options:targets(s,id),
-      waiting:Object.hasOwn(s.choices,id),total:Object.keys(s.choices).length,runoff:s.runoff.length>0}
+      done:s.done,turn:s.turn,phase:s.phase,winner:s.winner,news:s.news,results:s.results,polls,options:targets(s,id),
+      waiting:Object.hasOwn(s.choices,id),skipped:s.choices[id]===null,total:Object.keys(s.choices).length,runoff:s.runoff.length>0}
   }
   function bot(s,id,players){
     const opts=targets(s,id)
@@ -123,6 +138,61 @@
     }
     return {type:'choose',target:pick(pool)}
   }
+  // Only for the single eliminated human in a local match. Advance with the
+  // regular reducers so saves, vote history and series winners stay identical.
+  function watchOutcome(party){
+    if(!party||party.state.done||party.state.paused)return false
+    const {game,players,pack,hostId='p0'}=party
+    const flow=game==='flow'&&pack.nodes.some(n=>n.id===party.state.node&&n.type==='table'&&n.rules==='mafia')
+    if(game!=='town'&&!flow||!players.some(p=>p.id===hostId&&!p.bot))return false
+    const draft={...party},board=()=>flow?draft.state.table:draft.state
+    if(!board()||board().phase!=='talk'||board().done||board().live.includes(hostId)||
+      players.some(p=>p.id!==hostId&&!p.bot))return false
+    // Pathological repeated ties are bounded. Return at a new discussion
+    // rather than blocking the interface or manufacturing a winner.
+    const start=board().turn
+    while(!board().done){
+      const current=board(),{state}=draft
+      let id=hostId,action
+      if(state.paused)action={type:'resume',step:state.step}
+      else if(current.phase==='talk'){
+        if(current.turn-start>=12)break
+        const move={type:'discuss'}
+        action=flow?{type:'table',step:state.step,move}:move
+      }else{
+        id=current.live.find(k=>!Object.hasOwn(current.choices,k))
+        if(!id)return false
+        action=Games[game].bot(state,id,players,pack)
+      }
+      if(!action||!Table.apply(draft,id,action))return false
+    }
+    party.state=draft.state
+    party.rev=draft.rev
+    return true
+  }
+  function discussion({live,news,polls=[]},{players,t},who,marker){
+    const bots=players.filter(p=>p.bot&&live.includes(p.id))
+    const last=polls.at(-1),earlier=polls.at(-2)
+    const record=last?'<div class="tc-poll"><b>'+t('Голосование · день ','Vote · day ')+last.day+'</b><div>'+
+      (last.tally.map(([candidate,count])=>'<span>'+who(candidate)+' <b>'+count+'</b></span>').join('')||
+        t('Все воздержались','Everyone abstained'))+'</div></div>':''
+    if(!bots.length)return record
+    const survivors=last?.tally.filter(([id])=>live.includes(id))||[]
+    const [lead,other]=survivors,repeated=survivors.find(([id])=>earlier?.tally.some(([k])=>k===id))
+    const first=!last?t('Первый день. Запомним, кто наберёт больше голосов, и сравним с завтрашним итогом.','Day one. Let’s see who draws the most votes and compare with tomorrow.'):
+      !lead?t('Никто из оставшихся вчера не получил голосов. Буду смотреть, как изменится расклад.','Nobody still here got a vote yesterday. Let’s see what changes.'):
+      lead[1]===other?.[1]?who(lead[0])+t(' и ',' and ')+who(other[0])+t(' получили поровну. Одними голосами их вину не доказать.',' tied. The votes alone don’t prove their guilt.'):
+      t('Из оставшихся больше всего голосов собрал игрок ','Of those still here, the most votes went to ')+who(lead[0])+t('. Хочу услышать другие версии.','. I’d like to consider alternatives.')
+    const second=repeated?who(repeated[0])+t(' получает голоса два дня подряд. Проверим, есть ли ещё основания для подозрений.',' drew votes two days in a row. Do we have stronger evidence?'):
+      news.out?t('Ночью выбыл игрок ','We lost ')+who(news.out)+t('. Подозрения в адрес остальных пока стоит перепроверить.',' overnight. We should question our assumptions about those left.'):
+      t('Ночь без потерь. Это ещё не говорит, кто на чьей стороне.','Everyone survived the night. That still tells us little about allegiances.')
+    const lines=[first,second]
+    return record+'<div class="tc-reasons"><b>'+t('Версии ботов','Bot observations')+'</b>'+
+      lines.slice(0,bots.length).map((text,i)=>{
+        const p=bots[i]
+        return '<div>'+marker(p.id)+'<p><b>'+who(p.id)+'</b> '+text+'</p></div>'
+      }).join('')+'</div>'
+  }
   function setup({pack:p,t}){
     return '<div class="fields">'+[
       ['shadows',t('Число Теней','Shadows'),[['auto',t('Авто · 2 от 7 игроков','Auto · 2 from 7 players')],['1','1'],['2',t('2 от 5 игроков','2 from 5 players')]]],
@@ -140,13 +210,15 @@
     const intro=v.opening?'<p>'+t('Ночь знакомства. Комиссар проверяет одного игрока. До утра никто не выбывает.','Introductions. The detective checks one player. Everyone survives until morning.')+'</p>':v.turn===1&&night&&v.intro?'<p>'+e(v.intro)+'</p>':''
     const news=v.news.phase==='tie'?t('Голоса разделились поровну. Во втором туре выбираем только среди лидеров.','Tied vote. Only the leading candidates go to the runoff.'):
       v.news.out?(v.news.phase==='night'?t('Ночью из игры выбывает ','Out overnight · '):t('По решению города выбывает ','Voted out · '))+who(v.news.out)+'.':
-      v.news.phase==='night'?t('Наступило утро. Все остались в игре.','Morning comes. Everyone is still in the game.'):v.news.phase==='vote'?t('Голоса разделились поровну. Никто не выбыл.','Tied vote. Nobody was eliminated.'):''
+      v.news.phase==='night'?t('Наступило утро. Все остались в игре.','Morning comes. Everyone is still in the game.'):
+      v.news.phase==='vote'&&!v.results.length?t('Все воздержались. Никто не выбыл.','Everyone abstained. Nobody was eliminated.'):
+      v.news.phase==='vote'?t('Голоса разделились поровну. Никто не выбыл.','Tied vote. Nobody was eliminated.'):''
     const clues=Object.keys(v.seen).map(i=>who(i)+' · '+(v.seen[i]?title('shadow'):t('Город','Town')))
     const allies=Object.keys(v.revealed).filter(i=>i!==id&&v.role==='shadow'&&v.revealed[i]==='shadow').map(who)
     const r=roles[v.role]
     const round=(night?t('Ночь ','Night '):t('День ','Day '))+v.turn
     const count=t('В игре ','In play ')+v.live.length+' / '+players.length
-    const progress=night?t('Сделали ход','Played'):t('Проголосовали','Voted')
+    const progress=t('Готовы','Ready')
     const ready=!v.done&&!talk?'<div class="tc-ready"><small>'+progress+' · '+v.total+' / '+v.live.length+'</small><progress aria-label="'+progress+'" value="'+v.total+'" max="'+v.live.length+'"></progress></div>':''
     const art=window.art?.('town')||''
     const table=!v.done&&u.table?.({
@@ -168,15 +240,30 @@
     }
     if(news||intro)html+='<div class="stack compact tc-news">'+intro+(news?'<p>'+news+'</p>':'')+(v.results.length?'<small>'+v.results.map(([i,n])=>who(i)+' · '+n).join(' &nbsp; ')+'</small>':'')+'</div>'
     if(!v.done){
-      const help=v.role==='doctor'&&v.rotateDoctor?t('Можно лечить себя. Две ночи подряд защищать одного игрока нельзя.','You can protect yourself. You must switch targets each night.'):
+      const help=!alive?t('Вы выбыли. Наблюдайте за партией, сохраняя известные вам роли в тайне.','You’re out. Watch the rest of the game and keep roles secret.'):
+        v.skipped?t('Этот ход пропущен. В следующей фазе вы снова сможете играть.','This turn was skipped. You can play again next phase.'):
+        v.waiting?t('Ход принят. Дождитесь окончания фазы.','Your turn is complete. Wait for the phase to end.'):
+        talk?(v.role==='scout'?t('Сверьте свои проверки с итогами голосований. Решите, чем поделиться с городом.','Compare your findings with the votes and decide what to share.'):
+          v.role==='doctor'?t('Если ночью все выжили, это ещё не доказывает невиновность того, кого вы защищали. Сверьтесь с голосованиями.','An uneventful night does not prove the person you protected is innocent. Compare the votes.'):
+          t('Сравните версии участников с журналом. Ночные действия других игроков остаются в тайне.','Compare the discussion with the log. Other players’ night moves are private.')):
+        !night?(v.runoff?t('Выберите одного из лидеров первого тура.','Choose from the first ballot’s leaders.'):t('Проголосуйте против одного из оставшихся игроков.','Vote to eliminate one of the remaining players.')):
+        v.opening&&v.role!=='scout'?t('Ночь знакомства. Прочитайте роль и подтвердите готовность.','Introductions. Read your role and confirm you are ready.'):
+        v.role==='doctor'&&v.rotateDoctor?t('Можно лечить себя. Две ночи подряд защищать одного игрока нельзя.','You can protect yourself. You must switch targets each night.'):
         v.role==='shadow'&&v.unanimous?t('Выбирайте одну цель вместе. При разногласии никто не выбывает. Для победы сравняйтесь с городом по численности.','Agree on one target each active night. If you disagree, nobody leaves. Match the town in number to win.'):
         v.labels.shadow&&v.role==='citizen'?t('Ночью вы отдыхаете. Днём ищите тех, кто играет против города.','Rest at night. During the day, look for the enemies of the town.'):t(r[2],r[3])
       html+='<details class="panel private"><summary><span class="tc-seal">'+icon('lock')+'</span>'+t('Моя роль и подсказки','My role and clues')+'</summary><div class="stack tc-secret"><h3 class="row">'+icon(r[4])+title(v.role)+'</h3><p>'+help+'</p>'+(allies.length?'<p>'+t('Союзники · ','Allies · ')+allies.join(', ')+'</p>':'')+(clues.length?'<p>'+clues.join('<br>')+'</p>':'')+'</div></details>'
       if(talk){
-        const prompt=alive?t('Обсудите, кого вы подозреваете и почему.','Discuss who you suspect and why.'):t('Вы выбыли. Остальные игроки обсуждают, кого подозревают.','You’re out. The remaining players are discussing their suspicions.')
-        const next=u.host?t('Когда все выскажутся, откройте голосование.','Open the vote once everyone has spoken.'):t('Затем ведущий откроет голосование.','The host will then open the vote.')
-        html+='<div class="panel stack tc-talk"><p>'+prompt+' '+next+'</p>'+(u.host?'<button class="btn primary" '+data({type:'discuss'})+'>'+t('Открыть голосование','Open voting')+'</button>':'')+'</div>'
+        const solo=players.every(p=>p.bot||p.id===id)
+        const finish=solo&&!alive&&u.host&&u.oneDevice
+        const prompt=finish?t('Вы выбыли. Можно сразу узнать исход или продолжить наблюдать за ботами.','You’re out. See the outcome now or watch the bots play.'):
+          solo?t('Боты комментируют открытые события. Переписки с ними нет, можно голосовать.','Bots comment on public events. There is no live chat with bots. You can start the vote.'):
+          alive?t('Обсудите, кого вы подозреваете и почему.','Discuss who you suspect and why.'):t('Вы выбыли. Остальные игроки обсуждают подозрения.','You’re out. The remaining players discuss their suspicions.')
+        const next=solo?'':u.host?t(' Затем откройте голосование.',' Then open the vote.'):t(' Ведущий откроет голосование.',' The host opens the vote.')
+        html+='<div class="panel stack tc-talk">'+(finish?'':discussion(v,u,who,marker))+'<p>'+prompt+next+'</p>'+
+          (finish?'<button class="btn primary" data-go="watchOutcome">'+icon('play')+t('Посмотреть исход','See outcome')+'</button>':'')+
+          (u.host?'<button class="btn'+(finish?'':' primary')+'" '+data({type:'discuss'})+'>'+t('Открыть голосование','Open voting')+'</button>':'')+'</div>'
       }
+      else if(v.skipped)html+='<p class="tc-wait">'+icon('clock')+t('Ваш ход пропущен. Ждём остальных.','Your turn was skipped. Waiting for the others.')+'</p>'
       else if(v.opening&&v.options[0]==='rest')html+='<div class="tc-talk"><button class="btn primary" '+data({type:'choose',target:'rest'})+'>'+icon('check')+t('Я готов','Ready')+'</button></div>'
       else if(v.options[0]==='rest')html+='<div class="panel stack tc-talk"><p>'+t('Ночью вы отдыхаете. Утром узнайте, что случилось в городе.','Rest through the night. At dawn you’ll learn what happened in town.')+'</p><button class="btn primary" '+data({type:'choose',target:'rest'})+'>'+icon('moon')+t('Уснуть до утра','Rest until dawn')+'</button></div>'
       else if(v.options.length){
@@ -189,5 +276,30 @@
     if(!table)html+='<div class="tc-roster">'+players.map(p=>'<span class="tag '+(v.live.includes(p.id)?'':'out')+'">'+marker(p.id)+'<span>'+who(p.id)+((v.done||v.publicReveal&&!v.live.includes(p.id))&&v.revealed[p.id]?' · '+title(v.revealed[p.id]):'')+'</span></span>').join('')+'</div>'
     return html+'</div></div>'
   }
-  window.Games.town={min:4,max:12,bots:true,init,act,view,bot,setup,render,validate}
+  function outcome(snapshot,ui,body,actions,shared,state,heading,winners){
+    const {v,players,id}=snapshot,{t,esc,icon}=ui,mafia=v.node?.rules==='mafia'
+    const x=v.table?.value||v
+    const labels=mafia?{shadow:t('Мафия','Mafia'),scout:t('Комиссар','Detective'),doctor:t('Доктор','Doctor'),citizen:t('Мирный житель','Citizen')}:x.labels
+    const role=k=>esc(labels[k]||t(roles[k][0],roles[k][1]))
+    const bad=x.live.filter(k=>x.revealed[k]==='shadow').length,good=x.live.length-bad
+    const foe=mafia?t('Мафия','Mafia'):x.labels.shadow?role('shadow'):t('Тени','Shadows')
+    const winner=x.winner==='city'?t('Город','Town'):foe
+    const last=players.find(p=>p.id===x.news.out)
+    const reason=!bad?t('В городе больше нет противников.','The town has eliminated every opponent.'):
+      (bad===good?t('Силы сравнялись. ','The teams are even. '):t('Горожане остались в меньшинстве. ','The town is outnumbered. '))+
+      t('По правилам побеждает команда «','The winning team is “')+foe+t('».','”.')
+    const rows=players.slice().sort((a,b)=>Number(winners.includes(b.id))-Number(winners.includes(a.id))).map(p=>{
+      const top=winners.includes(p.id)
+      return '<div class="pt-standing'+(top?' first':'')+'">'+PlaySurface.avatar(p)+'<div><strong><bdi>'+esc(p.name)+'</bdi>'+
+        (p.id===id&&!shared?t(' · вы',' · you'):'')+'</strong><small>'+role(x.revealed[p.id])+(x.live.includes(p.id)?'':t(' · выбыл',' · out'))+
+        '</small></div><b>'+(top?t('Победа','Winner'):t('Поражение','Loss'))+'</b></div>'
+    }).join('')
+    return '<div class="pt-conclusion tc-conclusion"><section class="pt-finish" data-outcome="'+state+'"><header class="pt-final" role="status">'+
+      '<span>'+t('Победители · ','Winners · ')+winner+'</span><h1 tabindex="-1">'+heading+'</h1>'+
+      '<div class="tc-balance">'+foe+' <b>'+bad+'</b> · <b>'+good+'</b> '+t('Город','Town')+'</div><p>'+reason+'</p>'+
+      (last?'<p class="tc-last">'+(x.news.phase==='night'?t('Ночью выбыл игрок ','Out overnight · '):t('По голосованию выбыл игрок ','Voted out · '))+'<bdi>'+esc(last.name)+'</bdi></p>':'')+
+      '</header><div class="pt-standings">'+rows+'</div><div class="pt-final-actions">'+actions+'</div></section>'+
+      '<details class="pt-review" data-draft="pt-review-'+(v.step??'last')+'"><summary>'+icon('book')+t('Стол в конце партии','Final table')+'</summary>'+body+'</details></div>'
+  }
+  window.Games.town={min:4,max:12,bots:true,init,act,canSkip,skip,view,bot,setup,render,validate,watchOutcome,outcome}
 })()

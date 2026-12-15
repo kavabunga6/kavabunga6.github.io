@@ -50,7 +50,8 @@
 .ts-tablecards .cl-back .ico{width:46%;height:auto}
 .ts-tablecards .cl-back:first-child{transform:rotate(-9deg) translateY(3%)}
 .ts-tablecards .cl-back:last-child{transform:rotate(9deg) translateY(3%)}
-.ts-tablecards:has(.cl-back){gap:0;padding-bottom:8px}
+.ts-tablecards:has(.cl-back){gap:0;padding-bottom:12px}
+.ts-tablecards .cl-card.cl-back{width:calc(var(--ts-w) * .88)}
 .ts-tablecards .cl-back+.cl-back{margin-inline-start:calc(var(--ts-w) * -.23)}
 .ts-help h4{margin:14px 0 4px}
 .ts-bonuses{margin-top:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -104,13 +105,6 @@
 
  .ts-history>div{gap:5px}
 }
-.ts-take{display:flex;justify-content:center}
-.ts-game .ts-take .btn{min-height:44px;background:#ffda8b;color:#271a3c;border-color:transparent;padding:9px 18px;font-size:1rem}
-@media(max-height:560px),(max-width:480px){
- .ts-center:has(.ts-take) .ts-tablecards{--ts-w:clamp(38px,8.5dvh,64px)}
- .ts-game .ts-take .btn{font-size:.92rem;padding:6px 12px}
- .ts-center:has(.ts-take){gap:6px}
-}
 
 /* Make the declaration discoverable at the table, even without card hints. */
 .ts-actions .ts-declare{white-space:nowrap;overflow-wrap:normal}
@@ -128,12 +122,27 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
 #ts-write-dialog h2{font-size:1.28rem}
 #ts-write-dialog p{font-size:.94rem;line-height:1.4;color:var(--muted)}
 .ts-auto{min-height:44px;text-align:start}
-.ts-game .ts-start{display:grid;align-content:center;justify-self:center;gap:6px;max-width:100%;margin-inline:auto}
-.ts-game .ts-start .btn{min-height:44px;background:#ffda8b;color:#271a3c;border-color:transparent;padding:8px 18px;font-size:1rem}
-.ts-game .ts-start .ts-auto{font-size:min(.94rem,16px);color:white;gap:12px;padding-inline:12px;border-radius:14px;background:#08292c66}
-.ts-game .ts-start .ts-auto input{box-shadow:0 0 0 1px #ffffff90}
-.ts-game .ts-write{justify-self:center;width:fit-content;margin-inline:auto;min-height:44px;color:white;background:#093939aa;border-color:#ffffff77}
-.ts-game .ts-write:hover{background:#093939}
+.ts-actions.ts-start,.ts-actions:has(.ts-write):not(:has(form)){display:flex}
+.ts-actions.ts-start button,.ts-actions .ts-declare,.ts-actions .ts-auto{flex:1}
+.ts-actions.ts-start .ts-auto{flex:0 0 auto;white-space:nowrap}
+.ts-actions.ts-start .btn{white-space:nowrap}
+.ts-actions .ts-write{flex:none}
+.ts-actions .ts-auto strong{font-size:inherit}
+.ts-game .cl-head:has(.ts-take,.ts-start)>strong{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.ts-actions.ts-start .ts-auto:only-child{margin-inline:auto}
+.ts-actions:is(.ts-start,.ts-take){width:100%;max-width:32rem;margin-inline:auto}
+.ts-game .cl-pocket>h3{justify-content:start;padding-inline:6px}
+.ts-hand-score,.ts-legend{margin-inline-start:auto}
+.ts-game .cl-hand:empty::before{content:'';height:calc(var(--fan-w) * 1.4)}
+.ts-game:not(.ts-recap) .pt-meta{justify-content:space-between;min-height:30px}
+.ts-phase{font-weight:600}
+.ts-trump{border-radius:16px;padding:3px 9px 3px 12px;background:#ffda8b;color:#281a40;font-weight:750;min-height:30px}
+.ts-trump .ts-suit{font-size:1.35em;padding:0;background:none;min-width:1em}
+.ts-trump.ts-no-trump{color:#e7fbf6;background:#002f3399;padding-inline:12px}
+.ts-game .pt-detail:has(.ts-call){display:flex;max-width:100%}
+.ts-game .pt-detail .ts-call{justify-content:start;gap:4px;padding:2px 7px;border-radius:14px;background:#ffda8b;color:#281a40;font-weight:650;font-size:12px;line-height:1.16}
+.ts-game .pt-detail .ts-call b{font-size:inherit;color:inherit}
+.ts-seat-rest{font-size:12px}
 #ts-write-dialog .ts-preview{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:12px;background:var(--soft);border-radius:12px;overflow-wrap:anywhere}
 #ts-write-dialog .ts-preview b{text-align:end;font-variant-numeric:tabular-nums}
 #ts-write-dialog .ts-confirm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -152,36 +161,124 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
    display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
    height:max(44px,2.4rem);padding:0
  }
- #app .shell.play .ts-game:has([data-fan])>.cl-head strong{text-align:center;line-height:1.2;font-size:min(1rem,4.55cqw)}
+ #app .shell.play .ts-game:has([data-fan])>.cl-head>strong{text-align:center;line-height:1.2;font-size:min(1rem,4.55cqw)}
  #app .shell.play .ts-game:has([data-fan])>.cl-head:has(.ts-declare,.ts-auto,.ts-actions>.ts-key){grid-template-columns:minmax(0,1fr) auto}
- #app .ts-game .cl-head:has(.ts-amount) strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #app .shell.play .ts-game:has([data-fan])>.cl-head:has(.ts-start,.ts-take,.ts-write,.ts-amount){grid-template-columns:minmax(0,1fr)}
+ #app .ts-game .cl-head:has(.ts-amount,.ts-write:not(:only-child))>strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #app .shell.play .ts-game:has([data-fan])>.cl-head:has(.ts-write:only-child){grid-template-columns:minmax(0,1fr) auto}
+ #app .ts-game .ts-actions{gap:5px;height:44px}
+ #app .ts-game .ts-actions .btn{min-height:44px;padding-inline:8px;font-size:min(.94rem,4.4cqw)}
+ #app .ts-game .ts-actions .ts-auto{gap:6px;padding:3px 6px;font-size:min(.9rem,4.25cqw,15px)}
+ #app .ts-game .ts-auto strong{font-size:inherit}
+ #app .ts-game .ts-actions:has(.ts-write) .btn{font-size:min(.88rem,4.2cqw);padding-inline:6px}
+ #app .ts-game .ts-amount .btn[type=submit]{margin-inline-start:5px}
  #app .ts-game .ts-amount{width:auto}
  #app .ts-game.cl-game .cl-pocket>h3{display:flex;min-height:1.2em;font-size:min(.9rem,4.6cqw)}
  #app .ts-game .cl-pocket [data-fan]{--fan-base:max(52px,min(22vw,11svh,160px))}
 }
 @media(max-width:839px) and (min-height:521px){
+ #app .shell.play .ts-game{--ts-felt-height:clamp(236px,calc(57svh - 145px),400px)}
  #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger) .pt{
-  --pt-h:clamp(236px,calc(57svh - 145px),400px);--pt-gutter:5px;
+  --pt-h:var(--ts-felt-height);--pt-gutter:5px;
   grid-template-rows:minmax(max-content,1fr) auto minmax(max-content,1fr);
   --ts-w:clamp(40px,calc(12svh - 38px),72px)
  }
- #app .ts-game .pt-top{align-self:start}
- #app .ts-game .pt-bottom{align-self:end}
- /* Reserve room under the trick for names and a note or the 44px pickup button. */
+ #app .ts-game:not(.ts-recap) .pt-top{align-self:start}
+ #app .ts-game:not(.ts-recap) .pt-bottom{align-self:end}
+ /* Keep the same centre line for the kitty, recipient, bids and tricks. */
  #app .shell.play .ts-game:has([data-fan]) .ts-tablecards{--ts-w:inherit}
- #app .ts-game .ts-center:has(>.ts-tablecards){min-height:calc(var(--ts-w) * 1.4 + 50px);align-content:start}
+ #app .ts-game:not(.ts-recap) .ts-center{min-height:calc(var(--ts-w) * 1.4 + 46px)}
+ #app .shell.play .ts-game:not(.ts-recap) .ts-center{gap:4px}
+ #app .ts-game .ts-center:has(>.ts-tablecards){align-content:start}
  #app .ts-game .pt-meta,#app .ts-game .cl-note{font-size:min(.88rem,14px);line-height:1.2}
+ #app .ts-game .ts-played>span:last-child:not(.ts-slot){line-height:1.15}
+ #app .ts-game .ts-tablecards:has(.ts-played)~.cl-note{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:min(.85rem,4.2cqw,14px)}
+ #app .ts-game:not(.ts-recap) .pt-meta{position:absolute;inset:calc(50px * var(--seatScale,1) / var(--tableScale,1)) 6% auto}
+ #app .shell.play .ts-game:not(.ts-recap):has(>.pt-ledger) .pt-center{padding-top:30px}
+ #app .ts-game .ts-center .ts-tablecards:has(.cl-back){padding-bottom:10px}
  #app .ts-game .ts-played{font-size:min(.81rem,14px);gap:3px}
- #app .ts-game .pt-meta{gap:4px 8px;flex-wrap:nowrap;min-height:1.45em}
+ #app .ts-game .pt-meta{gap:4px 8px;flex-wrap:nowrap}
  #app .ts-game .ts-call{min-width:0}
  #app .ts-game .pt-meta>:not(.ts-call),#app .ts-game .ts-call b{flex:none;white-space:nowrap}
 }
+@media(max-width:839px),(max-height:520px){
+ /* A two-line seat has the same outline on and off turn, including card counts 10 → 9. */
+ #app .shell.play .ts-game:not(.ts-recap) .pt :is(.pt-top,.pt-bottom) .pt-person{
+  display:flex;gap:5px;border-radius:22px;padding:3px 5px;max-width:100%;
+  align-items:center;min-height:44px
+ }
+ #app .ts-game:not(.ts-recap) .pt-top>.pt-person{flex:1 1 0}
+ #app .ts-game:not(.ts-recap) .pt-bottom>.pt-person{width:min(224px,84%)}
+ #app .ts-game:not(.ts-recap) .pt-person .pt-fan{display:none}
+ #app .shell.play .ts-game:not(.ts-recap) .pt .pt-person .pt-label{
+   flex:1;display:grid;grid-template-rows:17px 18px;gap:1px;justify-items:start;align-items:center
+ }
+ #app .ts-game:not(.ts-recap) .pt-person .pt-name{max-width:100%;font-size:min(.92rem,14px)}
+ #app .shell.play .ts-game:not(.ts-recap) .pt .pt-person .pt-detail{
+   grid-area:auto;max-width:100%;justify-self:start;line-height:1.15;font-size:12px;overflow:hidden
+ }
+ #app .shell.play .ts-game:not(.ts-recap) .pt .pt-badge{display:block;padding:2px 6px}
+ #app .ts-game:not(.ts-recap) .pt-tally{min-width:2.1em;justify-content:center;line-height:1.1;font-size:13px}
+ #app .ts-game:not(.ts-recap) .pt-top .pt-tally{min-width:1.65em;padding-inline:2px}
+ #app .ts-game:not(.ts-recap) .pt-top .pt-tally .ico{display:none}
+ #app .ts-game .pt-top .pt-detail .ts-call{padding-inline:4px;gap:3px}
+ /* The optional barrel, marriage and bolt notes must not create new rows. */
+ #app .ts-game>.pt-ledger .pt-player{flex-wrap:nowrap}
+ #app .ts-game>.pt-ledger .pt-player small{flex:0 1 auto;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app .ts-game>.pt-ledger .pt-score{table-layout:fixed}
+ #app .ts-game>.pt-ledger th:first-child{width:39%}
+ #app .ts-game>.pt-ledger thead th:nth-child(2){width:23%}
+ #app .ts-game>.pt-ledger thead th:last-child{width:20%}
+}
 @media(max-height:520px) and (min-width:560px){
  /* New scoring notes grow downwards instead of resizing the hand track. */
- #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger){grid-template-rows:max-content max-content 1fr}
+ #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger){
+   grid-template-columns:minmax(0,1.04fr) minmax(278px,1fr);grid-template-rows:max-content max-content 1fr
+ }
+ #app .ts-game .cl-head{container-type:inline-size}
+ #app .ts-game .ts-actions:has(.ts-amount) .btn{font-size:min(.88rem,4.35cqw);padding-inline:4px}
+ #app .ts-game .ts-amount input{font-size:min(1rem,16px)}
+ #app .shell.play .ts-game:has([data-fan])>.pt-wrap{align-self:start}
+ #app .shell.play .ts-game:has([data-fan]):has(>.pt-ledger) .pt{
+  --pt-h:max(228px,calc(100svh - 92px));--pt-gutter:3px;--ts-w:clamp(38px,11svh,54px)
+ }
+ #app .shell.play .ts-game:has([data-fan]) .ts-tablecards{--ts-w:inherit}
+ #app .ts-game:not(.ts-recap) .pt-meta{min-height:26px;font-size:13px;flex-wrap:nowrap}
+ #app .ts-game:not(.ts-recap) .ts-trump{min-height:26px}
+ #app .shell.play .ts-game:not(.ts-recap) .ts-center{gap:4px;min-height:calc(var(--ts-w) * 1.4 + 39px)}
+ #app .ts-game .ts-center:has(>.ts-tablecards){align-content:start}
+ #app .ts-game .ts-tablecards:has(.cl-back){padding-bottom:6px}
+ #app .ts-game .ts-played{font-size:12px;gap:2px}
+ #app .ts-game .ts-center .cl-note{font-size:12px;line-height:1.15}
+ #app .ts-game .ts-contract{font-size:16px;padding-block:4px}
 }
 /* Deal recap */
 .ts-recap .ts-center{display:grid;place-items:center}
+.ts-personal{
+ display:grid;justify-items:center;gap:clamp(7px,1.3svh,16px);width:min(100%,26rem);
+ font-variant-numeric:tabular-nums;color:#fff;text-align:center
+}
+.ts-personal>strong{font-size:clamp(1.05rem,5.2cqw,1.6rem)}
+.ts-my-points{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;width:100%;
+ border:1px solid #fff3;border-radius:20px;background:#052d328c;padding:clamp(10px,2svh,22px) 0
+}
+.ts-my-points>div{display:grid;gap:5px;min-width:0;padding-inline:5px}
+.ts-my-points>div+div{border-inline-start:1px solid #ffffff47}
+.ts-my-points span,.ts-personal small{font-weight:550;font-size:clamp(13px,3.8cqw,17px);color:#e0f6ee}
+.ts-my-points b{font-size:clamp(24px,8cqw,48px);line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
+.ts-my-points .positive{color:#99f5d1}
+.ts-my-points .negative{color:#ffb6bc}
+.ts-personal small{color:#ffda8b}
+@media(max-height:520px){
+ .ts-recap:has(.ts-personal) .pt-meta{display:none}
+ .ts-personal{width:min(100%,24rem);gap:3px}
+ .ts-personal>strong{font-size:15px}
+ .ts-my-points{padding:5px 0}
+ .ts-my-points>div{gap:1px}
+ .ts-my-points b{font-size:21px}
+ .ts-my-points span,.ts-personal small{font-size:12px}
+}
 .ts-recap .ts-call{color:#ffdc89}
 .ts-recap .pt-person .pt-detail{display:block;max-width:100%;font-size:clamp(.85rem,1.22cqw,1.12rem)}
 .ts-recap .pt-person .pt-label{display:grid;gap:3px}
@@ -221,6 +318,21 @@ body:has(#ts-write-dialog[open]){overflow:hidden}
 }
 @media(min-height:521px){
  #app .shell.play .ts-recap .pt{--pt-h:clamp(282px,51svh,680px)}
+}
+@media(max-width:839px) and (min-height:521px){
+ #app .shell.play .ts-recap{gap:clamp(6px,1dvh,12px)}
+ #app .shell.play .ts-recap .pt{--pt-h:var(--ts-felt-height);--pt-gutter:5px}
+ #app .ts-recap .pt-center{padding-block:0;gap:4px}
+ #app .ts-recap .ts-outcome{width:clamp(148px,calc(78svh - 328px),354px);max-width:100%}
+ #app .ts-recap .pt-person{padding-block:3px}
+ #app .ts-recap .pt-person .pt-avatar{width:28px}
+ #app .ts-recap .ts-next .btn{min-height:44px}
+}
+@media(max-height:700px) and (max-width:860px){
+ #app[data-page=play]:has(.ts-recap)>.bar{padding-block:5px}
+ #app .ts-recap .ts-personal{gap:5px}
+ #app .ts-recap .ts-personal>strong{font-size:16px}
+ #app .ts-recap .ts-my-points{padding-block:6px}
 }
 @media(max-height:520px){
  #app .shell.play .ts-recap .pt{--pt-h:clamp(154px,calc(100svh - 148px),300px);--pt-gutter:2px;padding-block:0}

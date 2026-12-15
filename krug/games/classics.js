@@ -129,6 +129,7 @@
     const won=instant||!!(bankPlayed&&!special(s,house)&&
       (points(house)>s.threshold||points(cards)>points(house)))
     s.duels[player]={won,bankPoints:bankPlayed?points(house):null,
+      ...(bankPlayed?{bankCards:house.slice()}:{}),
       bankPair:bankPlayed&&aces(house),bankPictures:bankPlayed&&pictures(house)}
     s.last.duel={player,banker:bank,winner:won?player:bank}
     if(s.stood.length===s.ids.length-1){
@@ -251,8 +252,12 @@
         if(s.banker){
           row.banker=s.banker===row.id
           if(s.duels[row.id])row.won=s.duels[row.id].won
-          if(s.done&&s.duels[row.id])row.duel={...s.duels[row.id]}
+          if(s.done&&s.duels[row.id]){
+            row.duel={...s.duels[row.id]}
+            if(row.duel.bankCards)row.duel.bankCards=row.duel.bankCards.slice()
+          }
         }
+        if(s.done)row.cards=s.hands[row.id].slice()
         if(s.done||id===row.id){
           row.pair=aces(s.hands[row.id])
           row.points=points(s.hands[row.id])
@@ -270,6 +275,24 @@
   }
 
 
+  // The banker starts over for each opponent. One final sum is meaningful
+  // only at a two-seat table. A larger table shows the bank hand per duel.
+  function showdown(v,seat,t,esc){
+    const multiple=v.banker&&v.seats.length>2
+    const suits={S:'♠',H:'♥',C:'♣',D:'♦'}
+    const cards=hand=>hand?.length?'<span class="cl-values">'+hand.map(c=>
+      '<span'+(['H','D'].includes(suit(c))?' class="cl-red"':'')+'>'+esc(rank(c))+suits[suit(c)]+'</span>').join(' ')+'</span>':''
+    const banker=t('Банкир','Banker')
+    const score=(n,pair,pictures)=>pair?t('Два туза','Two aces'):pictures?t('Пять фигур','Five pictures'):Number(n)
+    if(multiple&&seat.banker){
+      const wins=v.seats.filter(p=>p.duel&&!p.duel.won).length
+      return banker+t(' · Победы ',' · Wins ')+wins+'/'+(v.seats.length-1)
+    }
+    const own=(seat.banker?banker:t('Очки','Points'))+' · '+score(seat.points,seat.pair,seat.pictures)+cards(seat.cards)
+    const bank=seat.duel
+    if(!multiple||bank?.bankPoints==null)return own
+    return own+'<span class="cl-duel">'+banker+' · '+score(bank.bankPoints,bank.bankPair,bank.bankPictures)+cards(bank.bankCards)+'</span>'
+  }
   function render(v,ui){
     const {id,t,esc:e,icon,players,data}=ui
     const hints=ui.hints!==false,reject=ui.reject||(()=>'disabled')
@@ -300,7 +323,12 @@
     const win=v.winners.length>1?(v.banker?t('Обыграли банкира · ','Beat the banker · ')+v.winners.length:t('Ничья','Tie')):
       v.winners.length?t('Победитель · ','Winner · ')+name(v.winners[0]):t('Все перебрали','Everyone went over')
     let status=v.done?win:picked
-    const deck=()=>'<div class="cl-pile">'+tile()+'<span>'+t('Колода · ','Deck · ')+v.deck+'</span></div>'
+    const deck=()=>{
+      const pile=tile()+'<span>'+t('Колода · ','Deck · ')+v.deck+'</span>'
+      if(!ochko||!v.can||!v.hit||v.done)return '<div class="cl-pile">'+pile+'</div>'
+      const label=t('Взять карту из колоды','Draw from the deck')
+      return '<button type="button" class="cl-pile cl-draw" aria-label="'+label+'" title="'+label+'" '+data({move:'hit'})+'>'+pile+'</button>'
+    }
     const row=(body)=>'<div class="cl-rows">'+body+'</div>'
     if(war){
       table='<div class="cl-spread">'+v.seats.map((seat,i)=>'<div class="cl-pile">'+tile(v.face[i])+'<span>'+name(seat.id)+'</span></div>').join('')+'</div>'
@@ -324,7 +352,6 @@
           if(other)note=t('Против банкира · ','Facing the banker · ')+name(other.id)
         }else if(last?.duel)note=t('Выиграл · ','Winner · ')+name(last.duel.winner)
       }
-      status+=t(' · Цель ',' · Target ')+v.threshold
       if(v.can){
         const hit=v.hit??(!mine.pair&&mine.points<v.threshold)
         actions=row((hit||!hints?btn('hit',t('Взять карту','Hit'),hints?'primary':'',{},
@@ -356,29 +383,32 @@
         t(' Последняя карта отмечается автоматически. В пустую колоду вернутся перемешанные сбросы, кроме верхней карты. Если ходов и добора нет у всех, выигрывает наименьший штраф. Особая карта стоит 50, фигуры 10, туз 1, остальные по номиналу.',
           ' The last card is flagged automatically. When the stock runs out, reshuffle all but the top discard. If nobody can draw or play, lowest penalty wins. Wild cards count 50, pictures 10, aces 1 and others face value.')
     }
-    if(!war&&v.hand.length){
+    if(ochko&&v.done){
+      hand='<section class="panel cl-showdown"><h3>'+t('Карты игроков','Player hands')+'</h3>'+
+        v.seats.map(p=>'<div><strong>'+name(p.id)+'</strong><div>'+showdown(v,p,t,e)+'</div></div>').join('')+'</section>'
+    }else if(!war&&v.hand.length){
       const mode=c=>ochko||!v.can?'face':!hints||v.allowed.includes(c)?'play':v.choosing?'face':'blocked'
       hand='<div class="cl-pocket"><h3 class="pt-hand-label">'+icon('cards')+t('Мои карты','My hand')+'</h3><div class="cl-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+
         v.hand.map(c=>tile(c,mode(c))).join('')+'</div></div>'
     }
     const seats=v.seats.map(p=>{
       let detail=''
-      if(v.done)detail=ochko?total(p):!war?t('Штраф · ','Penalty · ')+p.penalty:''
+      if(v.done)detail=ochko?p.banker&&v.seats.length>2?t('Банкир','Banker'):total(p):!war?t('Штраф · ','Penalty · ')+p.penalty:''
       else if(p.banker)detail=t('Банкир','Banker')
       else if(p.won!==undefined)detail=p.won?t('Победа','Won'):t('Проигрыш','Lost')
       else if(p.stood)detail=t('Хватит','Stood')
       else if(v.type==='eights'&&p.count===1&&!(choosing&&p.id===v.turn))detail=t('Последняя','Last card')
       else if(p.id===v.turn)detail=war?t('Открывает','Flipping'):ochko?t('Решает','Deciding'):
         choosing?t('Выбор масти','Choosing suit'):t('Ходит','Playing')
-      return {id:p.id,count:p.count,detail,badge:!!detail&&!v.done}
+      return {id:p.id,count:v.done&&ochko?null:p.count,detail,badge:!!detail&&!v.done}
     })
-    const meta=war?t('Раунд ','Round ')+(v.round+(v.face.length===2?0:1))+(v.limit?' / '+v.limit:'')+t(' · На кону ',' · In play ')+v.pot:
-      ochko||choosing?'':v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
+    const meta=war?'<span>'+t('Раунд ','Round ')+(v.round+(v.face.length===2?0:1))+(v.limit?' / '+v.limit:'')+'</span><span class="cl-stake">'+t('На кону ','In play ')+v.pot+'</span>':
+      ochko?'':choosing?t('Выберите масть','Choose a suit'):v.wild==='8'?t('Восьмёрка меняет масть','Eights change suit'):e(v.wild)+t(' меняет масть',' changes suit')
     const center='<div class="cl-center">'+table+(note?'<div class="cl-note">'+note+'</div>':'')+'</div>'
     const board=ui.table?ui.table({turn:v.done?null:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>'
-    return '<section class="cl-game"><div class="cl-head"><strong role="status">'+status+'</strong>'+actions+'</div>'+board+hand+
+    return '<section class="cl-game cl-classic"><div class="cl-head"><strong role="status">'+status+'</strong>'+actions+'</div>'+board+hand+
       '<details class="panel" data-draft="classic-rules"><summary>'+icon('book')+t('Правила стола','Table rules')+'</summary><p>'+rules+'</p></details></section>'
   }
-  window.Classics={init,act,can,view,bot,render,penalty,points,aces,pictures}
+  window.Classics={init,act,can,view,bot,render,penalty,points,aces,pictures,showdown}
 })()
 

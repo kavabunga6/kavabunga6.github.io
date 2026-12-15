@@ -428,9 +428,10 @@
       capture(s,p)
       if(n.type==='table'){s.table=TableNode.init(n,players);return}
       if(p.presentation==='party'){
-        // A run of cards shares one timer. A handoff or a new roll starts a fresh attempt.
+        // Judged cards wait for the reader. A series of words then shares
+        // the same clock until a handoff, a new roll or the end of the game.
         if(n.type==='turn'||n.type==='roll'||n.type==='end')delete s.promptSince
-        if(n.type==='card'&&n.seconds)s.promptSince??=Date.now()
+        if(n.type==='card'&&n.seconds&&!responseScene(n,p))s.promptSince??=Date.now()
       }
       if(n.type==='turn'){
         const idx=(players.findIndex(x=>x.id===s.turn)+1)%players.length
@@ -510,10 +511,11 @@
     if(n.type==='table'&&n.rules==='mafia')return !s.done&&!s.paused&&!s.table.done&&a?.type==='table'&&a.step===s.step&&a.tool===undefined&&a.move?.type==='choose'
     return !s.done&&!s.paused&&a?.type==='choice'&&a.step===s.step&&a.tool===undefined&&n.type==='scene'&&n.mode==='vote'
   }
-  function choose(s,id,n,index,players,p){
-    if(!int(index,0,n.options.length-1))return false
+  function choose(s,id,n,index,players,p,abstain=false){
+    if(!abstain&&!int(index,0,n.options.length-1))return false
     if(n.mode==='vote'){
-      s.votes[id]=index
+      // Only a host-side skip can abstain. A player action must name an option.
+      s.votes[id]=abstain?-1:index
       const cast=Object.values(s.votes)
       if(cast.length<players.length)return true
       const counts=n.options.map((_,i)=>cast.filter(x=>x===i).length)
@@ -568,12 +570,72 @@
     const available=remaining>0&&used?.step!==s.step&&s.turn===id&&can(s,id,n)&&players.some(x=>x.id===id&&!x.bot)
     return {name:a.name,stat:a.stat,amount:a.amount,remaining,can:available}
   }
-  // A party card can be discarded and judged in one tap. The ordinary two
-  // steps remain playable in the editor, simulator and older clients.
+  // A party card can be discarded and judged in one tap or in two steps.
   function responseScene(n,p){
     if(p.presentation!=='party'||n.type!=='card'||n.operation!=='discard')return
     const response=p.nodes.find(x=>x.id===n.next)
     if(response?.type==='scene'&&response.mode==='turn')return response
+  }
+  function awaitingStart(s,n,p){
+    return s.promptSince==null&&n.seconds&&responseScene(n,p)
+  }
+  // Find a single unambiguous handoff without running any skipped actions.
+  // Never pick a story branch, resolve a table or decide for the whole group.
+  function skipTarget(s,id,players,p){
+    const n=node(s,p)
+    if(!n||n.type==='table'||!can(s,id,n)||!players.some(x=>x.id===id&&!x.bot))return null
+    if(n.type==='scene'&&n.mode==='vote'){
+      const votes=Object.values(s.votes)
+      // Don't let an empty ballot turn into a random story choice.
+      return votes.length+1<players.length||votes.some(x=>x>=0)?n:null
+    }
+    if(n.type==='scene'&&n.mode==='host'||players.length===1&&p.presentation!=='party')return null
+    const nodes=new Map(p.nodes.map(x=>[x.id,x])),pending=new Set([n.id])
+    let turn=null
+    for(const key of pending){
+      const part=nodes.get(key)
+      if(part.type==='turn'){
+        if(turn)return null
+        turn=part
+      }else if(part.type==='scene'){
+        if(part.mode==='turn')for(const option of part.options)pending.add(option.next)
+      }else if(part.type!=='table'&&part.type!=='end'){
+        pending.add(part.next)
+        if(['check','purchase','roll'].includes(part.type))pending.add(part.otherwise)
+      }
+    }
+    return turn
+  }
+  function canSkip(s,id,players,p){return !!skipTarget(s,id,players,p)}
+  function skip(s,id,players,p){
+    const target=skipTarget(s,id,players,p)
+    if(!target)return false
+    const vote=target.type==='scene'
+    log(s,{type:'skip',id,manual:true,vote})
+    s.botSteps=0
+    let next=target.id
+    if(vote){
+      next=choose(s,id,target,null,players,p,true)
+      if(next===true)return true // Other players are still voting at this step.
+    }else if(p.presentation==='party'){
+      // An unjudged word must not appear in the public discard pile or log.
+      const n=node(s,p),hand=s.seats[id].hand
+      if(responseScene(n,p)&&hand.length===1&&matches(p,n,hand[0])){
+        const ref=hand.pop()
+        const pile=s.decks?s.decks[ref[0]]:s
+        pile.draw.unshift(ref)
+      }
+      // Some packs end every turn by clearing an encore flag. Only carry out
+      // a mandatory flag reset, never score, draw or apply a missed challenge.
+      const incoming=p.nodes.filter(x=>x.next===next||x.otherwise===next||
+        x.type==='scene'&&x.options.some(o=>o.next===next))
+      const reset=incoming[0]
+      if(incoming.length===1&&reset.type==='effect'&&reset.action==='variableSet'&&reset.amount===0&&
+        p.variables[reset.variable].kind==='flag')effect(s,reset,p)
+    }
+    s.step++
+    enter(s,p,players,next)
+    return true
   }
   function act(s,id,a,players,p){
     if(s.done||!Object.hasOwn(s.seats,id)||a.step!==s.step)return false
@@ -601,7 +663,14 @@
       log(s,{type:'ability',id,text:spec.name,stat:spec.stat,value:spec.amount})
       return true
     }
-    if(!can(s,id,n)||a.type!==(n.type==='scene'?'choice':n.type))return false
+    if(!can(s,id,n))return false
+    if(awaitingStart(s,n,p)){
+      if(a.type!=='startPrompt')return false
+      s.promptSince=Date.now()
+      s.step++
+      return true
+    }
+    if(a.type!==(n.type==='scene'?'choice':n.type))return false
     const previousPosition=p.partyTrack?me.stats[0]:null
     let next=n.next
     if(n.type==='table'){
@@ -682,6 +751,7 @@
     }
     if(n.type==='scene')return {...a,type:'choice',index:Math.floor(Math.random()*n.options.length)}
     if(n.type==='card'){
+      if(awaitingStart(s,n,p))return {...a,type:'startPrompt'}
       const indices=choices(p,n,me.hand),trade=transfer(s,n,players,p)
       if(!indices.length||trade?.solo||trade?.blocked)return {...a,index:-1}
       return {...a,index:botPick(indices,i=>definition(p,me.hand[i]).value,seat,p,n,me)}
@@ -718,7 +788,9 @@
         if(n.tip)shown.tip=n.tip
         if(n.seconds){
           shown.seconds=n.seconds
-          shown.remaining=Math.max(0,n.seconds*1000-Math.max(0,Date.now()-(s.promptSince??Date.now())))
+          if(scene&&s.promptSince==null)shown.awaitingStart=true
+          const elapsed=s.promptSince==null?0:Math.max(0,Date.now()-s.promptSince)
+          shown.remaining=Math.max(0,n.seconds*1000-elapsed)
         }
       }
     }
@@ -756,7 +828,7 @@
       board:{w,h,kind},moves:active&&n.type==='move'?moves(s,p,n):[],
       ...decks,...(photos.size?{photos:[...photos.keys()]}:{}),
       logs:[...s.events,...s.notes,...me.notes].sort((a,b)=>a.seq-b.seq).map(({seq,...entry})=>entry),
-      votes:Object.keys(s.votes).length,voted:Object.hasOwn(s.votes,id),can:active}
+      votes:Object.keys(s.votes).length,voted:Object.hasOwn(s.votes,id),...(s.votes[id]===-1?{abstained:true}:{}),can:active}
   }
-  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,victoryMode,tableVictors,victors,earned,observe}
+  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,canSkip,skip,victoryMode,tableVictors,victors,earned,observe}
 })()

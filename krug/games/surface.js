@@ -110,8 +110,8 @@
    const mine=p.id===id,name=esc(p.name)
    const label=name+(mine?t(' · вы',' · you'):'')
    return '<tr'+(mine?' class="pt-self"':'')+'><th scope="row"><div class="pt-player" title="'+label+'">'+
-    (summary?'':avatar(p))+'<span>'+name+'</span></div>'+
-    (notes.length?'<small>'+esc(notes.join(' · '))+'</small>':'')+'</th>'+
+    (summary?'':avatar(p))+'<span>'+name+'</span>'+
+    (notes.length?'<small title="'+esc(notes.join(' · '))+'">'+esc(notes.join(' · '))+'</small>':'')+'</div></th>'+
     values.map(n=>'<td>'+esc(String(n))+'</td>').join('')+'</tr>'
   })
   const table='<table class="pt-score" aria-label="'+title+'"><thead><tr>'+
@@ -170,6 +170,7 @@
     series?t('Серия завершена','Series complete'):state==='end'?'':t('Партия завершена','Game over')
   if(window.StoryFinale?.applies(snapshot))return StoryFinale.render(snapshot,ui,body,actions,shared,state,emblem(state),heading,winners,draw)
   if(game==='route')return body+window.routeResults(snapshot,ui,actions,shared,state,emblem(state),heading,title)
+  if(team)return Games.town.outcome(snapshot,ui,body,actions,shared,state,heading,winners)
   const detail=pid=>{
    if(poker){
     const {label,note}=poker.details[pid]
@@ -178,18 +179,14 @@
    const counts=(Array.isArray(x.counts)?x.counts[players.findIndex(p=>p.id===pid)]:x.counts?.[pid])??x.seats?.find(s=>s.id===pid)?.count
    if(kind==='durak')return counts?t('Осталось карт · ','Cards left · ')+counts:t('Без карт','Out of cards')
    if(series)return t('Победы · ','Wins · ')+score(pid)
-   if(kind==='backgammon')return t('Снято · ','Off · ')+x.off[pid]+'/15'+(x.points&&winners.includes(pid)?' · +'+x.points:'')
-   if(kind==='thousand')return t('Очки · ','Points · ')+x.total[pid]
-   if(kind==='marriage')return t('Очки · ','Points · ')+x.match[pid]
-   if(kind==='ochko'){
-    const seat=x.seats.find(s=>s.id===pid)
-    if(seat.banker)return t('Банкир','Banker')
-    if(seat.pair)return t('Два туза','Two aces')
-    if(seat.pictures)return t('Пять фигур','Five pictures')
-    const vs=seat.duel
-    return t('Очки · ','Points · ')+seat.points+(vs?.bankPoints==null?'':
-      t(' · банк ',' · bank ')+(vs.bankPair?t('два туза','two aces'):vs.bankPictures?t('пять фигур','five pictures'):vs.bankPoints))
+   if(kind==='backgammon'){
+    const off=t('Снято · ','Off · ')+x.off[pid]+'/15'
+    if(!x.points||!winners.includes(pid))return off
+    return Backgammon.outcome(x.points,t)+'<br>'+off+(v.series?t(' · В серии +1 победа',' · +1 series win'):'')
    }
+   if(kind==='thousand')return t('Очки · ','Points · ')+Thousand.displayScores(x).total[pid]
+   if(kind==='marriage')return t('Очки · ','Points · ')+x.match[pid]
+   if(kind==='ochko')return Classics.showdown(x,x.seats.find(s=>s.id===pid),t,esc)
    if(kind==='eights')return t('Штраф · ','Penalty · ')+x.seats.find(s=>s.id===pid).penalty
    if(team)return x.revealed[pid]==='shadow'?esc(kind==='mafia'?t('Мафия','Mafia'):x.labels.shadow||t('Тени','Shadows')):t('Город','Town')
    return Number.isInteger(counts)?t('Карт · ','Cards · ')+counts:''

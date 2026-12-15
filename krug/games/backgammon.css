@@ -11,11 +11,12 @@
 .bg-seat.bg-now{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .bg-seat .pt-avatar{width:44px;height:44px;flex:none}
 .bg-person{flex:1;min-width:0;display:grid;gap:3px}
-.bg-person strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bg-person strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bg-person small,.bg-bar{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .bg-bar b{width:2ch;font-variant-numeric:tabular-nums;text-align:center}
 .bg-person b{color:var(--accent);font-weight:700}
 .bg-count{display:grid;justify-items:end;line-height:1.32;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bg-seat [data-bg-off]{min-width:5ch}
 .bg-board{
  --rim:clamp(5px,1cqw,10px);--metal:#dfa867;
  position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);
@@ -29,6 +30,13 @@
  content:"";position:absolute;inset:var(--rim);border-radius:clamp(7px,1cqw,12px);z-index:-1;
  background:repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 3px),radial-gradient(ellipse,#1d766c,#103736);
  box-shadow:inset 0 4px 11px #12112a80,0 0 0 1px var(--metal)
+}
+@media(min-width:1600px) and (min-height:960px){
+ .bg-game{width:min(100%,121dvh)}
+ .bg-game .bg-board{height:min(90cqw,100dvh - 21rem,74dvh)}
+ .bg-game .bg-seat .pt-avatar{width:2.75rem;height:2.75rem}
+ .bg-game .bg-seat{gap:.82rem;padding:.52rem .8rem}
+ .bg-game .bg-point{font-size:min(.94rem,1.8cqw)}
 }
 .bg-board:after{
  margin:auto;width:3.4%;background:linear-gradient(90deg,#583139,#a9634b 20%,#94553f 80%,#502d37);
@@ -77,6 +85,11 @@
 .bg-picked .bg-num{color:#341e1c;background:#ffd876}
 .bg-target{background:#05263244;box-shadow:inset 0 0 0 2px #76ffee}
 .bg-target .bg-pile{--step:min(6.7cqw,4.2cqh)}
+.moves li[data-bg-from]:is(:hover,:focus-visible){background:var(--tint);box-shadow:0 0 0 6px var(--tint);color:var(--accent)}
+.bg-game [data-bg-trace]{--trace:#ffcf74;box-shadow:inset 0 0 0 3px var(--trace);background:#ffd87833;border-radius:6px}
+.bg-game [data-bg-trace=to]{--trace:#7dfade;background:#73fcd037}
+.bg-game [data-bg-trace] .bg-num{background:var(--trace);color:#082829}
+.bg-game .bg-count[data-bg-trace]{outline:3px solid var(--accent);outline-offset:2px;box-shadow:none;background:var(--tint)}
 .bg-to{
  position:absolute;bottom:2%;display:grid;place-items:center;width:min(88%,2.2em);aspect-ratio:1;
  border-radius:50%;background:#74ffe1;color:#0c3534;box-shadow:0 0 0 2px #154c49,0 3px 6px #10373899
@@ -104,10 +117,12 @@
 .bg-actions strong{font-size:clamp(1rem,2cqw,1.28rem)}
 .bg-buttons{max-width:100%;flex-wrap:wrap}
 .bg-buttons .btn{flex:auto}
-.bg-rotate,.bg-touch{display:none}
+.bg-rotate,.bg-touch,.bg-game .bg-actions>.bg-undo-pending{display:none}
 /* A second input surface below the board. Leave the existing dice and
    undo actions in place and use the panel only for choosing points. */
 @container(max-width:36rem){
+ /* Keep the number picker in place when Undo becomes available. */
+ .bg-game .bg-actions>.bg-undo-pending{display:grid}
  .bg-touch{display:block;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
  .bg-touch>summary{padding:0 12px;color:var(--accent);min-height:46px;margin:0}
  .bg-touch[open]>summary{margin-bottom:0}
@@ -143,14 +158,20 @@
 }
 @container(max-width:33rem){
  .bg-seat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:8px;border-radius:12px}
- .bg-person{display:contents}
- .bg-person strong{grid-column:1/-1;font-size:.9rem}
+ .bg-person{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .bg-person strong{font-size:.9rem}
  .bg-person small,.bg-count b{font-size:.76rem;gap:4px}
- .bg-person b,.bg-count small{display:none}
+ .bg-person b{display:none}
+ .bg-count{display:flex;align-items:baseline;gap:3px;justify-self:start}
+ .bg-seat [data-bg-off]{justify-self:end;min-width:0}
+ .bg-seat .bg-count :is(small,b){font-size:clamp(11px,3.8cqw,.8rem)}
  .bg-bar{gap:4px}
 }
+@container(max-width:21rem){
+ .bg-color{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
 @container(max-width:20rem){
- .bg-seat .bg-count b,.bg-seat small{font-size:.7rem}
+ .bg-person small{font-size:.7rem}
  .bg-rail .bg-bar span{display:none}
  .bg-rail{padding-inline:2%}
 }
@@ -167,10 +188,13 @@
  .bg-board{grid-row:1/4;grid-column:1;height:max(250px,100dvh - 82px)}
  .bg-seats{grid-template-columns:1fr;gap:5px}
  .bg-seat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px;padding:5px 8px;border-radius:12px}
- .bg-seat .pt-avatar,.bg-seat .bg-person b,.bg-count small{display:none}
- .bg-person{display:contents}
- .bg-person strong{grid-column:1/-1;font-size:.84rem}
+ .bg-seat .pt-avatar,.bg-seat .bg-person b{display:none}
+ .bg-person{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .bg-person strong{font-size:.84rem}
  .bg-person small,.bg-count b{font-size:.75rem}
+ .bg-count{display:flex;align-items:baseline;gap:4px;justify-self:start}
+ .bg-seat [data-bg-off]{justify-self:end;min-width:0}
+ .bg-seat .bg-count :is(small,b){font-size:clamp(11px,1.6cqw,.8rem)}
  .bg-actions{align-content:start;gap:6px}
  .bg-actions strong{font-size:.88rem}
  .bg-actions small{font-size:.75rem}

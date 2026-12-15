@@ -6,15 +6,47 @@
 .mr-blank .ico{width:1.55em;height:1.55em}
 .mr-hand{grid-template-columns:repeat(6,minmax(0,104px));justify-content:center;gap:clamp(8px,2.4cqw,15px);padding:4px}
 .mr-hand .cl-card{width:100%;padding:clamp(2px,1cqw,7px);font-size:clamp(12px,3.8cqw,23px);line-height:1;align-self:start}
-.mr-last{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;font-size:.88rem;color:#e3f5e8;overflow-wrap:anywhere}
+.mr-last{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;font-size:.88rem;line-height:1.25;min-height:1lh;color:#e3f5e8;overflow-wrap:anywhere}
 .mr-last b{color:#ffdc89}
 .mr-final{display:grid;text-align:center;gap:6px;overflow-wrap:anywhere}
 .mr-final strong{color:#ffdc89;font-size:1.28rem}
 .mr-close summary,.mr-declare summary{color:var(--accent)}
 .mr-game .pt-meta{overflow-wrap:anywhere}
+.mr-trump{color:#ffdc89}
+.mr-trump>.cl-card{outline:2px solid #ffdc89;outline-offset:1px}
+/* Keep the actions at the hand, including the choice before drawing. */
+#app .mr-game.cl-game .cl-head{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px}
+#app .mr-game.cl-game .cl-head strong{text-align:center;line-height:1.2}
+.mr-game .mr-actions{width:min(100%,36rem);min-height:46px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
+.mr-actions>:only-child{grid-column:1/-1}
+.mr-actions:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.mr-actions:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.mr-actions .pt-hand-label{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.92rem}
+.mr-actions .pt-hand-label .ico{color:var(--accent)}
+#app .mr-game .mr-actions>:is(.btn,.pt-hand-label,details){min-width:0;min-height:46px}
+#app .mr-game .mr-actions>:is(.btn,details){padding:0 6px;font-size:min(.92rem,4cqw);line-height:1.16}
+#app .mr-game .mr-actions summary{justify-content:center;font-size:inherit;gap:4px;line-height:inherit;text-align:center;padding:0}
+#app .mr-game .mr-actions details[open]{padding-bottom:10px}
+.mr-actions .mr-declare .cl-rows{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.mr-actions .mr-declare .cl-rows .btn{flex-wrap:wrap;padding:5px;gap:3px}
 @container(max-width:34rem){
- #app .mr-game.cl-game .cl-head.mr-choice:has(>.cl-rows){display:grid;grid-template-columns:minmax(0,1fr)}
- #app .mr-game .cl-head.mr-choice strong{text-align:center}
+ #app .mr-game.cl-game .cl-head>strong{display:grid;place-items:center;min-height:2lh}
+ #app .mr-game .mr-actions:has(>:nth-child(3))>:is(.btn,details){font-size:min(.86rem,3.8cqw);padding-inline:3px}
+ .mr-actions:has(>:nth-child(3)) summary .ico,.mr-actions:has(>:nth-child(3)) summary:after{display:none}
+ .mr-game .pt-tagged .pt-label{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+}
+@media(max-height:520px) and (min-width:560px){
+ #app .shell.play .mr-game.cl-game:has([data-fan]):has(>.pt-ledger){grid-template-rows:auto auto 1fr}
+}
+@media(max-width:839px) and (min-height:521px){
+ /* Show the prompt above its trigger without moving the cards under the thumb. */
+ .mr-game .mr-actions{position:relative;z-index:2}
+ #app .mr-game .mr-actions details[open]{grid-column:auto;padding-bottom:0}
+ #app .mr-game .mr-actions details[open] summary{margin:0;color:var(--ink)}
+ .mr-game .mr-actions details[open]>div{
+  position:absolute;inset:auto 0 calc(100% + 6px);padding:12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)
+ }
 }
 @container(max-width:23rem){
  .mr-stack{font-size:.8rem}

@@ -61,12 +61,24 @@ dialog.host-dialog::backdrop{background:#0b0b1bcc}
  #app :is(.switcher.mode,.switcher.transport) .btn{font-size:.82rem}
 }
 /* Selectable for the legacy clipboard fallback on HTTP. */
-.ticket .invite-url{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.ticket .invite-url.manual-copy{position:static;width:auto;height:auto;clip-path:none;white-space:normal;overflow-wrap:anywhere}
+.ticket .invite-url,.invite-message{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ticket .invite-url.manual-copy,.invite-message.manual-copy{position:static;width:auto;height:auto;clip-path:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.invite-message{grid-column:1/-1;-webkit-user-select:text;user-select:text;font-size:.94rem;white-space:pre-wrap}
 .ticket .invite-actions{min-width:0}
 @container (max-width:260px){.invite-key .btn .ico{display:none}}
 .ticket .invite-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}
 .ticket .invite-actions .btn{min-height:44px;font-size:.92rem;padding:8px 12px;gap:6px}
+.ticket .invite-actions:has(button[data-share-invite]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:100%;container-type:inline-size
+}
+.invite-actions [data-share-invite]{grid-column:1/-1}
+@container (min-width:19.5rem) and (max-width:25rem){
+ .invite-actions:has([data-share-invite]) .btn:not(.primary){font-size:.875rem;padding-inline:6px}
+ .invite-actions:has([data-share-invite]) .btn:not(.primary) .ico{display:none}
+}
+@container (width < 19.5rem){
+ .invite-actions:has([data-share-invite]) .btn{grid-column:1/-1}
+}
 .ticket small{max-width:46ch;text-wrap:pretty}
 .invite-note{display:grid;align-items:center}
 .invite-note span{grid-area:1/1}
@@ -75,6 +87,15 @@ dialog.host-dialog::backdrop{background:#0b0b1bcc}
 @media(max-width:440px){
  .ticket .invite-actions:has([data-go=nextIP]) .btn{font-size:.875rem;padding-inline:8px}
  .ticket .invite-actions:has([data-go=nextIP]) .ico{display:none}
+}
+@media(min-height:511px){
+ .seat-invite[open] .ticket:has([data-share-invite]){gap:8px;padding:12px}
+ .seat-invite[open] .ticket:has([data-share-invite]) .qr{max-width:clamp(128px,18dvh,180px)}
+}
+@media(min-height:821px) and (max-height:940px){
+ #seats .roster-body:has(.seat-invite[open] [data-share-invite])>:is(.roster,.gc-audience){display:none}
+ .seat-invite[open]:has([data-share-invite]){margin:0;padding:0;border:0}
+ .seat-invite[open]:has([data-share-invite]) summary{margin-bottom:8px}
 }
 @media(max-height:820px){
  #seats:has(.seat-invite[open]) .roster-cover{min-height:86px;padding-block:12px}

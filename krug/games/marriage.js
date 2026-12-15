@@ -261,6 +261,17 @@
   return {kind:'play',card:cheapest(cards)}
  }
 
+ function rulesText(t,target){
+  return [
+   t('Наберите 66 за раздачу. В колоде 24 карты. От старшей к младшей — A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Козырь сильнее любой другой масти. Из двух разных некозырных мастей выигрывает первая карта.','Reach 66 in a deal. The 24 cards rank A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Trumps beat other suits. With two different non-trumps the lead wins.'),
+   t('Пока колода открыта, отвечайте любой картой. Победитель взятки может закрыть колоду до добора или добрать первым и ходить снова. Перед ходом после взятки можно обменять козырную девятку на открытый козырь.','While the stock is open, play any card. The trick winner may close before drawing or draw first and lead again. After winning a trick, exchange the trump nine for the exposed trump before leading.'),
+   t('До первого хода во взятке объявите короля и даму одной масти и сыграйте одного из них. Козырный марьяж даёт 40, другой — 20. Без взяток премия ждёт первой взятки. Объявления доступны только при открытой колоде.','Before leading with an open stock, declare the king and queen of one suit and play one. A trump pair scores 40, others score 20. These bonuses count only once you take a trick.'),
+   t('Если колода закрыта или закончилась, отвечайте в масть, по возможности старшей картой. Нет масти — играйте козырь, нет и его — любую карту. За последнюю взятку при пустой колоде даётся ещё 10.','If the stock is closed or empty, follow suit and beat the lead when possible. Otherwise trump if void, or play any card if you cannot. The last trick with an empty stock scores 10 extra.'),
+   t('Перед ходом можно закрыть колоду. Соперник ещё может обменять девятку. Если закрывший не достигнет 66, сопернику достанется 2 очка или 3, если при закрытии у него не было взяток. Если он сам первым набрал 66, получает 2.','Close before leading. Your opponent may still exchange the nine. Failing to reach 66 gives the opponent 2 match points, or 3 if they had no tricks at closing. If they reach 66 first, they get 2.'),
+   t('Когда колода закрыта или закончилась и все оставшиеся взятки гарантированы, их можно забрать одной кнопкой или сыграть вручную. Раздача завершится автоматически при 66 очках.','With a closed or empty stock, claim all guaranteed remaining tricks or continue manually. The deal ends automatically at 66 points.'),
+   t('Победа в раздаче приносит 1 очко матча. Если у соперника меньше 33, получите 2, если нет взяток — 3. Следующую раздачу начинает проигравший. При ничьей первым ходит тот же игрок. Цель матча — ','A won deal earns 1 match point, 2 if the opponent has under 33, or 3 if they took no tricks. The loser leads the next deal. After a draw, the same player leads. Match target · ')+target+'.'
+  ]
+ }
  function render(v,u){
   const {t,id,esc:e,icon,players,data}=u
   const name=k=>e(players.find(p=>p.id===k).name)
@@ -292,8 +303,9 @@
   })
   let status=v.result?(v.result.winner?name(v.result.winner)+' · +'+v.result.award:t('Ничья','Draw')):
    mine?(v.lead===null?t('Ваш ход','Your lead'):t('Ваш ответ','Your reply')):action+' · '+name(v.turn)
-  const last=v.last?'<div class="mr-last"><span>'+t('Взятка','Last trick')+' · '+sym(v.last.cards[0])+'  '+sym(v.last.cards[1])+'</span><b>'+name(v.last.winner)+' +'+v.last.gained+'</b></div>':''
-  const trump='<div class="mr-stack">'+(v.face!==null&&(!v.closed||v.offer)?card(v.face):'<span class="mr-blank">'+suits[v.trump]+'</span>')+
+  const last=v.last?'<div class="mr-last"><span>'+t('Взятка','Last trick')+' · '+sym(v.last.cards[0])+'  '+sym(v.last.cards[1])+'</span><b>'+name(v.last.winner)+' +'+v.last.gained+'</b></div>':
+   v.result?'':'<div class="mr-last" aria-hidden="true"></div>'
+  const trump='<div class="mr-stack mr-trump">'+(v.face!==null&&(!v.closed||v.offer)?card(v.face):'<span class="mr-blank">'+suits[v.trump]+'</span>')+
    '<span>'+t('Козырь','Trump')+' '+suits[v.trump]+'</span></div>'
   const pile='<div class="mr-stack"><span class="cl-card '+(v.stockCount?'cl-back':'mr-blank')+'">'+icon(v.closed?'lock':'cards')+'</span><span>'+
    (v.closed?t('Закрыта','Closed'):t('Колода · ','Deck · ')+v.stockCount)+'</span></div>'
@@ -344,7 +356,7 @@
    }
    if(hints)buttons=v.pairs.map(k=>cmd({kind:'meld',suit:k},t('Объявить ','Declare ')+suits[k]+' · +'+bonus(v,k),'primary')).join('')
    else if(v.canClose&&v.pending===null){
-    declare='<details class="mr-declare panel"><summary>'+icon('crown')+t('Объявить марьяж','Declare a marriage')+'</summary><div class="cl-rows">'+
+    declare='<details name="mr-option" class="mr-declare panel"><summary>'+icon('crown')+t('Объявить марьяж','Declare a marriage')+'</summary><div class="cl-rows">'+
       suits.map((symbol,k)=>cmd({kind:'meld',suit:k},'<i class="cl-suit'+(k%2?' red':'')+'">'+symbol+'</i> +'+bonus(v,k),'',
         v.pairs.includes(k)?'':t('Для марьяжа нужны король и дама этой масти.','A marriage requires the king and queen of this suit.'))).join('')+'</div></details>'
    }
@@ -354,23 +366,16 @@
     buttons=cmd({kind:'claim'},t('Забрать все взятки','Claim all tricks')+' · '+v.claimCount,'primary')
    }
   }
-  const hand=v.result?'':'<div class="cl-pocket"><h3 class="pt-hand-label">'+icon('cards')+t('Мои карты','My hand')+'</h3><div class="mr-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div></div>'
-  const close=v.canClose&&!v.drawing?'<details class="mr-close panel"><summary>'+icon('lock')+t('Закрыть колоду','Close stock')+'</summary><div class="stack"><p>'+
+  const hand=v.result?'':'<div class="cl-pocket"><div class="mr-hand" role="group" aria-label="'+t('Мои карты','My hand')+'">'+v.hand.map(c=>card(c,true)).join('')+'</div></div>'
+  const close=v.canClose&&!v.drawing?'<details name="mr-option" class="mr-close panel"><summary>'+icon('lock')+t('Закрыть колоду','Close stock')+'</summary><div class="stack"><p>'+
    t('Больше брать карты нельзя. Если не наберёте 66, соперник получит ','No more draws. If you fall short of 66 your opponent scores ')+(v.tricks[other(id)]?2:3)+t(' очка.',' points.')+'</p>'+
    cmd({kind:'close'},t('Подтвердить закрытие','Confirm close'),'primary')+'</div></details>':''
-  const rules=[
-   t('Наберите 66 за раздачу. В колоде 24 карты. От старшей к младшей — A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Козырь сильнее любой другой масти. Из двух разных некозырных мастей выигрывает первая карта.','Reach 66 in a deal. The 24 cards rank A (11), 10 (10), K (4), Q (3), J (2), 9 (0). Trumps beat other suits. With two different non-trumps the lead wins.'),
-   t('Пока колода открыта, отвечайте любой картой. Победитель взятки может закрыть колоду до добора или добрать первым и ходить снова. Перед ходом после взятки можно обменять козырную девятку на открытый козырь.','While the stock is open, play any card. The trick winner may close before drawing or draw first and lead again. After winning a trick, exchange the trump nine for the exposed trump before leading.'),
-   t('До первого хода во взятке объявите короля и даму одной масти и сыграйте одного из них. Козырный марьяж даёт 40, другой — 20. Без взяток премия ждёт первой взятки. Объявления доступны только при открытой колоде.','Before leading with an open stock, declare the king and queen of one suit and play one. A trump pair scores 40, others score 20. These bonuses count only once you take a trick.'),
-   t('Если колода закрыта или закончилась, отвечайте в масть, по возможности старшей картой. Нет масти — играйте козырь, нет и его — любую карту. За последнюю взятку при пустой колоде даётся ещё 10.','If the stock is closed or empty, follow suit and beat the lead when possible. Otherwise trump if void, or play any card if you cannot. The last trick with an empty stock scores 10 extra.'),
-   t('Перед ходом можно закрыть колоду. Соперник ещё может обменять девятку. Если закрывший не достигнет 66, сопернику достанется 2 очка или 3, если при закрытии у него не было взяток. Если он сам первым набрал 66, получает 2.','Close before leading. Your opponent may still exchange the nine. Failing to reach 66 gives the opponent 2 match points, or 3 if they had no tricks at closing. If they reach 66 first, they get 2.'),
-   t('Когда колода закрыта или закончилась и все оставшиеся взятки гарантированы, их можно забрать одной кнопкой или сыграть вручную. Раздача завершится автоматически при 66 очках.','With a closed or empty stock, claim all guaranteed remaining tricks or continue manually. The deal ends automatically at 66 points.'),
-   t('Победа в раздаче приносит 1 очко матча. Если у соперника меньше 33, получите 2, если нет взяток — 3. Следующую раздачу начинает проигравший. При ничьей первым ходит тот же игрок. Цель матча — ','A won deal earns 1 match point, 2 if the opponent has under 33, or 3 if they took no tricks. The loser leads the next deal. After a draw, the same player leads. Match target · ')+v.target+'.'
-  ]
-  return '<section class="mr-game cl-game"><div class="cl-head'+(v.claimCount||mine&&v.drawing?' mr-choice':'')+'"><strong role="status">'+status+'</strong>'+
-    (buttons?'<div class="cl-rows">'+buttons+'</div>':'')+'</div>'+mat+hand+scores+
-    (declare||close?'<div class="cl-options">'+declare+close+'</div>':'')+
+  const rules=rulesText(t,v.target)
+  const label=!buttons&&!declare&&hand?'<h3 class="pt-hand-label">'+icon('cards')+t('Мои карты','My hand')+'</h3>':''
+  const actions=label+buttons+declare+close
+  return '<section class="mr-game cl-game">'+mat+'<div class="cl-head"><strong role="status">'+status+'</strong>'+
+    (actions?'<div class="mr-actions cl-options">'+actions+'</div>':'')+'</div>'+hand+scores+
     '<details class="panel" data-draft="mr-rules"><summary>'+icon('book')+t('Правила и подсчёт очков','Rules and scoring')+'</summary><div class="stack">'+rules.map(par=>'<p>'+par+'</p>').join('')+'</div></details></section>'
  }
- window.Marriage={init,act,view,can,bot,render}
+ window.Marriage={init,act,view,can,bot,render,rulesText}
 })()

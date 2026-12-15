@@ -429,10 +429,11 @@
     const side=v.turn===0?t('белыми','White'):t('чёрными','Black');
     const info=v.done?resultText(v,ui):moving?t('Вы ходите ','Your move as ')+side:
       esc(players[v.turn].name)+t(' ходит ',' to move as ')+side;
-    const hint=v.done||!moving||!hints?'':
+    const hint=v.done||!hints?'':
+      !moving?t('Дождитесь хода соперника.','Wait for the other player.'):
       v.chain!==null?t('Бейте дальше той же шашкой.','Continue jumping with the same piece.'):
       active?t('Выберите отмеченную клетку.','Pick a marked square.'):
-      capture?t('Бить обязательно. Выберите шашку для взятия.','You must capture. Choose a piece to jump with.'):
+      capture?t('Бить обязательно. Выберите шашку.','You must capture. Pick a piece.'):
       t('Выберите подсвеченную шашку.','Choose a highlighted piece.');
     const last=v.last.map(coord).join(v.last.some((i,j)=>j&&Math.abs(i%8-v.last[j-1]%8)>1)?' → ':' – ');
     return '<section class="kc-boardwrap"><div class="kd-head kd-turn" aria-live="polite"><strong>'+(ui.icon?.(v.done?'flag':'clock')||'')+info+'</strong>'+

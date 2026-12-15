@@ -95,6 +95,10 @@
  .rp-viewport{height:clamp(170px,min(43dvh,max(28dvh,calc(100cqw / var(--aspect) + 10px))),640px)}
  .rp-roster{grid-row:2}
  .rp-turn{grid-row:3;max-height:100%}
+ /* The dice result, event and previous turn vary in length. Keep the
+    active control directly under the player in the single-column view. */
+ .rp-turn:has(.rp-details){grid-template-rows:auto auto minmax(44px,1fr)}
+ .rp-turn .rp-details{grid-row:3}
  .rp-who h2{font-size:1.15rem}
  .rp-who>.rp-pawn{width:31px}
  .rp-turn{gap:10px}
@@ -108,7 +112,7 @@
 @media(max-width:890px),(max-height:680px){
  .rp-roster{padding:5px;grid-template-rows:minmax(0,1fr);border-radius:16px}
  .rp-roster h3{display:none}
- .rp-roster>div{grid-template-columns:repeat(auto-fit,minmax(min(46%,132px),1fr));gap:4px;max-height:calc(5rem + 30px)}
+ .rp-roster>div{grid-template-columns:repeat(auto-fit,minmax(min(46%,128px),1fr));gap:4px;max-height:calc(5rem + 30px)}
  .rp-seat{gap:5px;padding:4px 6px;min-height:46px;border-radius:11px;container:rp-seat/inline-size}
  .rp-seat .rp-pawn{width:20px}
  .rp-seat>span{flex-direction:column;align-items:start}

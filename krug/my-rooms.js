@@ -144,5 +144,5 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,unfini
  document.addEventListener('visibilitychange',watch)
  window.addEventListener('online',watch)
  window.addEventListener('storage',e=>{if(e.key==='circle.'+key)watch()})
- return {list,find,start,remember,finish,clock,page,refresh,stop,remove,away:id=>states.get(id)==='away'}
+ return {list,find,start,remember,finish,clock,page,refresh,redraw,stop,remove,away:id=>states.get(id)==='away'}
 }

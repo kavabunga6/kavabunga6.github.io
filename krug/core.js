@@ -22,7 +22,7 @@ window.Table={
     if(!s.players.some(p=>p.id===id))throw Error('player')
     return {game:s.game,hostId:s.state.hostId??'p0',players:s.players.map(({id,name,bot,avatar})=>({id,name,bot,...(avatar===undefined?{}:{avatar})})),id,rev:s.rev,
       v:Games[s.game].view(s.state,id,s.players,s.pack,onSharedDevice),done:!!s.state.done,
-      ...(window.TableActivity?{activity:TableActivity.view(s)}:{}),
+      ...(window.TableActivity?{activity:TableActivity.view(s,id)}:{}),
       log:s.log.filter(e=>!e.only||e.only===id).slice(-12),
       cover:typeof s.pack.cover==='string'?s.pack.cover:null,title:s.pack.title||null,score:s.rolls[id]||0}
   },

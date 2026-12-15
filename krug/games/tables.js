@@ -78,13 +78,15 @@
   return groups
  }
  const mafiaConfig=n=>({tie:n.tie??'again',reveal:n.reveal??'yes',shadows:n.mafiaCount==='auto'?'balanced':String(n.mafiaCount??1),intro:n.text,firstNight:n.firstNight,doctorRepeat:n.doctorRepeat,nightVote:n.nightVote})
+ function mafiaResult(s,players){
+   if(s.done)s.winners=players.filter(p=>(s.roles[p.id]==='shadow')===(s.winner==='shadow')).map(p=>p.id)
+   return true
+ }
  const mafia={
    init(players,n){return Games.town.init(players,mafiaConfig(n))},
    can(s,id,hostId){return !s.done&&(s.phase==='talk'?id===hostId:s.live.includes(id)&&!Object.hasOwn(s.choices,id))},
    act(s,id,a,players,n,hostId){
-     if(!Games.town.act(s,id,a,players,mafiaConfig(n),hostId))return false
-     if(s.done)s.winners=players.filter(p=>(s.roles[p.id]==='shadow')===(s.winner==='shadow')).map(p=>p.id)
-     return true
+     return Games.town.act(s,id,a,players,mafiaConfig(n),hostId)&&mafiaResult(s,players)
    },
    bot:(s,id,players)=>Games.town.bot(s,id,players),
    view(s,id,players,n){return Games.town.view(s,id,players,mafiaConfig(n))},
@@ -108,6 +110,10 @@
   valid,limits,optionKeys,publicRules,choices,standardOptions,
   init(n,players){return engine(n.rules).init(players,n)},
   can(s,id,n,hostId='p0'){return s.done?id===hostId:engine(n.rules).can(s,id,hostId)},
+  canSkip(s,id,players,n){return n.rules==='mafia'&&Games.town.canSkip(s,id,players)},
+  skip(s,id,players,n){
+   return n.rules==='mafia'&&Games.town.skip(s,id,players,mafiaConfig(n))&&mafiaResult(s,players)
+  },
   act(s,id,a,players,n,hostId='p0'){
    if(!a||typeof a!=='object'||Array.isArray(a)||s.done)return false
    return engine(n.rules).act(s,id,a,players,n,hostId)===true

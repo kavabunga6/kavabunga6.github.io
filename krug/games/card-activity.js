@@ -86,7 +86,13 @@
      if(move.type==='discuss')log('discuss')
      else if(after.done||after.phase!==before.phase||after.runoff.length!==before.runoff.length){
        const {phase,out}=after.news
-       log(phase==='tie'?'runoff':phase==='night'?'morning':'vote',seat(out)?{target:out}:{},'')
+       const publicResult=seat(out)?{target:out}:{}
+       if(before.phase==='vote'){
+         publicResult.day=before.turn
+         publicResult.tally=after.results.filter(([candidate,count])=>seat(candidate)&&int(count,12))
+         if(before.runoff.length)publicResult.second=true
+       }
+       log(phase==='tie'?'runoff':phase==='night'?'morning':'vote',publicResult,'')
      }
      break
     }
@@ -96,8 +102,8 @@
      else if(move.kind==='undo')log('undo')
      else if(move.kind==='move'){
        const {from,to,die}=after.last,foe=id==='p0'?'p1':'p0'
-       const point=i=>id==='p0'?24-i:after.variant==='short'?1+i:24-(i+12)%24
-       log('step',{from:from===-1?-1:point(from),to:to===24?0:point(to),die,hit:after.bar[foe]>before.bar[foe]})
+       const point=i=>Backgammon.numberAt(after.variant,id,i)
+       log('step',{from:point(from),to:point(to),die,hit:after.bar[foe]>before.bar[foe]})
      }
      break
     case 'draughts':
@@ -144,9 +150,15 @@
      case 'card.recycle':return t('Перемешивает сброс','Shuffles the discard pile')
      case 'card.finish':return t('Завершает партию','Ends the game')
      case 'card.discuss':return t('Открывает голосование','Opens the vote')
-     case 'card.runoff':return t('Повторное голосование','Runoff vote')
+     case 'card.runoff':case 'card.vote':{
+       const result=e.kind==='card.runoff'?t('Повторное голосование','Runoff vote'):
+         e.target?t('Выбывает ','Out · ')+target():t('Никто не выбыл','Nobody was eliminated')
+       if(!Array.isArray(e.tally))return result
+       const totals=e.tally.map(([candidate,count])=>name(candidate)+' '+count).join(', ')
+       return t('День ','Day ')+e.day+(e.second?t(', второй тур',', runoff'):'')+' · '+
+         (totals||t('Все воздержались','Everyone abstained'))+' · '+result
+     }
      case 'card.morning':return e.target?t('Ночью выбывает ','Out overnight · ')+target():t('Ночь без потерь','Everyone survived the night')
-     case 'card.vote':return e.target?t('По итогам голосования выбывает ','Voted out · ')+target():t('Никто не выбыл','Nobody was eliminated')
      case 'card.roll':return t('Бросок · ','Rolls ')+e.one+' + '+e.two
      case 'card.undo':return t('Отменяет последний ход','Undoes the last move')
      case 'card.step':return (e.from===-1?t('Бар','Bar'):e.from)+' → '+(e.to||t('Снято','Off'))+' · '+e.die+(e.hit?t(' · бьёт шашку',' · hit'):'')

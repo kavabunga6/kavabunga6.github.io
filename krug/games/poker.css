@@ -1,4 +1,6 @@
 .pk-game .cl-seat{overflow-wrap:anywhere}
+.pk-game .cl-pocket>h3{justify-content:start;padding-inline:5px}
+.pk-combo{margin-inline-start:auto;text-align:end;min-width:0;color:var(--accent);font-size:.9em}
 .pk-bets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;gap:8px;max-width:100%}
 .pk-game .pk-bets .btn{min-height:44px;margin:0;padding:8px 12px;line-height:1.15;justify-content:center;white-space:nowrap}
 .pk-pot{display:grid;place-items:center;gap:4px;font-weight:650;font-variant-numeric:tabular-nums}

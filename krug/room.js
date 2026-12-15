@@ -12,7 +12,7 @@ window.TableRoom=class TableRoom{
   }
   constructor(options){
     Object.assign(this,{seats:new Map(),pending:new Map(),online:new Map(),acked:new Map(),boardPeers:new Set(),
-      chatLog:[],chatRates:new Map(),standInDelay:0,standIns:new Map(),returnedSeats:new Map(),
+      chatLog:[],chatRates:new Map(),standIns:new Map(),returnedSeats:new Map(),awayUntilTurn:new Set(),
       hostId:'p0',reconnecting:new Set(),audience:new Map(),returnViewers:new Map(),votes:new Map(),ready:new Set(),choices:[],selected:'',gather:false,local:!options.party?.mode,
       manualPause:false,pausedAt:0,version:0,running:!!options.party,group:'',expected:[],party:null,closed:false},options)
     const limit=this.party?.seatLimit??this.seatLimit
@@ -158,7 +158,7 @@ window.TableRoom=class TableRoom{
     this.attach(id,seat);return true
   }
   replaceBot(player){
-    if(!this.party||this.standInSeconds()||!this.missing().some(x=>x.id===player)||!Games[this.game].bots||this.pack.bots==='off')return false
+    if(!this.party||this.controlled(player)||!this.missing().some(x=>x.id===player)||!Games[this.game].bots||this.pack.bots==='off')return false
     const p=this.users().find(x=>x.id===player)
     this.revokeSeat(p)
     p.bot=true;Object.assign(p,TableRoom.botOptions(this.standInBot));delete p.token;delete p.profileId
@@ -219,15 +219,57 @@ window.TableRoom=class TableRoom{
     for(const peer of this.seats.keys())this.sendHistory(peer)
   }
   // A stand-in borrows the next action, never a seat key or the human's identity.
-  standInSeconds(){
-    return !this.local&&[10,30,60,120].includes(this.standInDelay)&&Games[this.game]?.bots&&
-      typeof Games[this.game].bot==='function'&&this.pack?.bots!=='off'?this.standInDelay:0
+  supportsStandIns(){
+    return !!(!this.local&&this.running&&this.party&&!this.party.state.done&&!this.party.state.table?.done&&
+      Games[this.game]?.bots&&typeof Games[this.game].bot==='function'&&this.pack?.bots!=='off')
+  }
+  canStandIn(id){
+    if(!this.supportsStandIns()||this.interrupted||this.handingOver||id===this.hostId||this.controlled(id))return false
+    return this.party.players.some(p=>p.id===id&&!p.bot&&this.absent(p))
+  }
+  startStandIn(id){
+    // The host may be looking at a request rendered before the player came back.
+    if(!this.canStandIn(id))return false
+    this.standIns.set(id,{active:true,moves:0})
+    this.returnedSeats.delete(id)
+    this.changed()
+    return true
   }
   stopStandIns(){
-    if(this.standInTimer)clearTimeout(this.standInTimer)
-    this.standInTimer=null
     this.standIns.clear()
     this.returnedSeats.clear()
+    this.awayUntilTurn.clear()
+    this.lastSkip=null
+  }
+  // Only the host's UI calls this. A skip is never a network action or a
+  // change of seat. Recheck the target after confirmation, including reconnects.
+  skipKind(id){
+    const party=this.party
+    if(!this.running||!party||this.interrupted||this.handingOver||this.manualPause||
+      party.state.done||party.state.table?.done||party.state.paused||this.controlled(id))return null
+    const p=party.players.find(seat=>seat.id===id&&!seat.bot)
+    if(!p||this.paused()&&!this.waitingFor(p))return null
+    return TurnSkip.kind(party,id)
+  }
+  skipTurn(id,rev){
+    const s=this.party
+    if(!s||s.rev!==rev)return false
+    const kind=this.skipKind(id)
+    if(!kind)return false
+    // A forced turn may involve multiple captures or dice. Publish only the
+    // completed turn, and discard the draft if any step was rejected.
+    const draft={...s,state:JSON.parse(JSON.stringify(s.state))}
+    if(!TurnSkip.apply(draft,id,kind))return false
+    s.state=draft.state
+    s.rev=draft.rev
+    this.lastSkip={id,rev:s.rev,bot:kind==='bot'||kind==='kitty'}
+    const p=s.players.find(player=>player.id===id)
+    if(this.waitingFor(p))this.awayUntilTurn.add(id)
+    this.commit()
+    return true
+  }
+  waitingFor(p){
+    return !this.local&&!p.bot&&p.id!==this.hostId&&this.absent(p)&&!this.controlled(p.id)&&!this.awayUntilTurn.has(p.id)
   }
   // An uninterrupted group of decisions. Only finish a group the bot has
   // actually started. A player coming back before its first move takes over now.
@@ -250,35 +292,29 @@ window.TableRoom=class TableRoom{
       default:return null
     }
   }
-  controlled(id){return !!this.standIns.get(id)?.active}
+  controlled(id){
+    const sub=this.standIns.get(id)
+    // Older tab checkpoints stored a deadline on automatic substitutes, even
+    // after they activated. Neither pending nor elapsed deadlines mean consent.
+    return sub?.active===true&&sub.at===undefined
+  }
   absent(p){return !this.online.has(p.id)||this.reconnecting.has(this.online.get(p.id))}
   updateStandIns(){
-    const delay=this.standInSeconds(),now=Date.now(),s=this.party
-    if(!delay||!this.running||!s||s.state.done||s.state.table?.done)return this.stopStandIns()
-    if(this.standInTimer)clearTimeout(this.standInTimer)
-    this.standInTimer=null
+    if(!this.standIns.size&&!this.returnedSeats.size)return
+    if(!this.supportsStandIns())return this.stopStandIns()
     if(this.interrupted||this.handingOver)return
-    let next=Infinity
-    const group=this.moveGroup()
+    const s=this.party,group=this.moveGroup()
     for(const p of s.players){
       const id=p.id
-      if(p.bot||id===this.hostId){this.standIns.delete(id);continue}
+      const absent=this.absent(p)
+      if(absent)this.returnedSeats.delete(id)
+      if(p.bot||id===this.hostId||!this.controlled(id)){this.standIns.delete(id);continue}
       const entry=this.standIns.get(id)
-      if(entry&&entry.group!==group)entry.group=null
-      if(!this.absent(p)){
-        if(!entry)continue
-        if(entry.active&&entry.group)continue
-        if(entry.active)this.returnedSeats.set(id,{rev:s.rev,moves:entry.moves})
-        this.standIns.delete(id)
-      }else{
-        const sub=entry||{at:now+delay*1000,moves:0,active:false}
-        if(now>=sub.at)sub.active=true
-        else next=Math.min(next,sub.at)
-        this.standIns.set(id,sub)
-        this.returnedSeats.delete(id)
-      }
+      if(entry.group!==group)entry.group=null
+      if(absent||entry.group)continue
+      this.returnedSeats.set(id,{rev:s.rev,moves:entry.moves})
+      this.standIns.delete(id)
     }
-    if(next!==Infinity)this.standInTimer=setTimeout(()=>{if(this.party===s&&this.running)this.changed()},next-now)
   }
   botPlayers(){
     return this.party.players.map(p=>this.controlled(p.id)?{...p,bot:true,...TableRoom.botOptions(this.standInBot)}:p)
@@ -292,21 +328,21 @@ window.TableRoom=class TableRoom{
     return true
   }
   standInView(id){
-    const delay=this.standInSeconds()
-    if(!delay)return {}
-    const standIns=[...this.standIns].map(([seat,sub])=>({
-       id:seat,active:sub.active,remaining:Math.max(0,sub.at-Date.now())
-    }))
-    return {standInDelay:delay,standIns,standInReturn:this.returnedSeats.get(id)}
+    if(!this.supportsStandIns())return {}
+    const standIns=[...this.standIns.keys()].filter(seat=>this.controlled(seat)).map(id=>({id,active:true}))
+    return {standIns,standInReturn:this.returnedSeats.get(id)}
   }
   paused(){
     if(!this.running||!this.party||this.party.state.done||this.party.state.table?.done)return false
     if(this.interrupted||this.handingOver||this.manualPause)return true
-    if(!this.standInSeconds())return this.missing().length>0
-    return this.party.players.some(p=>!p.bot&&p.id!==this.hostId&&this.absent(p)&&!this.controlled(p.id))
+    return this.party.players.some(p=>this.waitingFor(p))
   }
   tick(){
     this.updateStandIns()
+    for(const id of this.awayUntilTurn){
+      const p=this.party?.players.find(seat=>seat.id===id)
+      if(!p||p.bot||this.local||!this.absent(p)||this.controlled(id)||TurnSkip.needed(this.party,id))this.awayUntilTurn.delete(id)
+    }
     if(this.paused()){
       if(!this.pausedAt)this.pausedAt=Date.now()
     }else if(this.pausedAt){
@@ -327,16 +363,19 @@ window.TableRoom=class TableRoom{
     const viewers=[...this.audience].map(([peer,p])=>({name:p.name,role:p.role,status:this.reconnecting.has(peer)?'reconnecting':'online',...(peer===viewer?{self:true}:{})}))
     const common={offline,reconnecting,...(!role&&!this.local?{chatReady:true}:{}),...this.standInView(id),...(this.playtest?{playtest:true}:{}),viewers,handingOver:!!this.handingOver,hostId:this.hostId,group:this.group,watching:this.audience.size,role,version:this.version}
     if(this.party&&this.running)return {kind:'state',...common,paused:this.paused(),session:this.party.uid,
+      ...(this.lastSkip?.rev===this.party.rev?{lastSkip:this.lastSkip}:{}),
+      ...(this.awayUntilTurn.size?{awayUntilTurn:[...this.awayUntilTurn]}:{}),
       elapsed:this.party.evening?Math.max(0,(this.party.evening.finishedAt||this.pausedAt||Date.now())-this.party.evening.startedAt-(this.party.evening.pausedMs||0)):0,
       ...(!role&&this.progress?this.progress(this.party,id):{}),
+      ...(!role&&window.GameGuide?{guide:GameGuide.describe(this.party.game,this.party.pack)}:{}),
       ...(role?Audience.snapshot(this.party):Table.snapshot(this.party,id,this.local))}
     const votes={}
     for(const choice of this.votes.values())votes[choice]=(votes[choice]||0)+1
     return {kind:'lobby',...common,id,
-      ...(common.standInDelay&&TableRoom.hasStrategy(this.game,this.pack)?{standInBot:TableRoom.botOptions(this.standInBot)}:{}),
       ...(this.party&&!role&&window.saveRecap?{recap:window.saveRecap(this.party)}:{}),game:this.game,selected:this.selected,gather:this.gather,restore:!!this.party,
       choices:this.party?[]:this.choices.filter(c=>this.canVote(c)).map(c=>({...c,max:Math.min(c.max,this.seatLimit),count:votes[c.id]||0})),
       vote:this.votes.get(id),ready:[...this.ready],tableRules:window.TableNode?.publicRules(this.pack,this.game,true),
+      ...((this.selected||this.party)&&window.GameGuide?{guide:GameGuide.describe(this.game,this.pack)}:{}),
       cover:this.pack.cover||this.game,limits:this.limits(),title:this.pack.title||null,
       players:this.users().map(({id,name,bot,avatar,botLevel,botStyle})=>({id,name,bot,avatar,...(bot&&botLevel?{botLevel,botStyle}:{})}))}
   }
@@ -403,5 +442,120 @@ window.TableRoom=class TableRoom{
     this.send(id,{kind:'ack',seq:m.seq,ok})
     if(ok){this.returnedSeats.delete(p);this.commit()}
     else this.send(id,this.snapshot(p))
+  }
+}
+
+// Host-side turn policy. Never ask a strategy for a move just to render a
+// button: the set of available controls must not reveal a hand or night role.
+const TurnSkip={
+  needed({state:s,game,players,pack},id){
+    if(s.done||s.table?.done||s.paused)return false
+    if(game==='flow'){
+      const n=pack.nodes.find(n=>n.id===s.node)
+      if(s.table)return TableNode.can(s.table,id,n,s.hostId)
+      return n.mode==='vote'?!Object.hasOwn(s.votes,id):n.mode==='host'?id===s.hostId:s.turn===id
+    }
+    if(game==='town')return s.phase!=='talk'&&s.live.includes(id)&&!Object.hasOwn(s.choices,id)
+    if(game==='story')return !s.tie.length&&!Object.hasOwn(s.votes,id)
+    if(game==='rpg')return s.order[s.cursor]?.id===id
+    return (Number.isInteger(s.turn)?players[s.turn]?.id:s.turn)===id
+  },
+  kind(party,id){
+    const {state:s,game,players,pack}=party
+    if(!this.needed(party,id))return null
+    if(game!=='flow'||!s.table){
+      switch(game){
+        case 'cards':return 'pass'
+        case 'match':case 'draughts':return 'bot'
+        case 'rpg':return s.order.length>1?'next':null
+      }
+      if(!Games[game].canSkip?.(s,id,players,pack))return null
+      if(game==='town')return s.phase==='night'?'night':'abstain'
+      if(game==='story')return 'abstain'
+      if(game==='route')return s.phase==='landed'?'landed':'roll'
+      if(game==='flow'&&pack.nodes.find(n=>n.id===s.node).mode==='vote')return 'abstain'
+      return players.length===1?'round':'next'
+    }
+    const n=pack.nodes.find(n=>n.id===s.node),board=s.table
+    switch(n.rules){
+      case 'mafia':
+        if(!TableNode.canSkip(board,id,players,n))return null
+        return board.phase==='night'?'night':'abstain'
+      case 'thousand':
+        if(['ready','result'].includes(board.phase))return null
+        if(board.phase==='bid')return 'bid'
+        if(board.phase!=='play')return pack.bots==='off'?null:'kitty'
+        break
+      case 'marriage':
+        if(board.result)return null
+        if(board.offer)return 'offer'
+        break
+      case 'durak':if(board.phase==='extra')return 'extra'
+        break
+      case 'ochko':return 'stand'
+      case 'war':return 'flip'
+      case 'poker':
+        if(!board.bet?.round)return 'exchange'
+        return board.bet.target===board.bet.paid[id]?'check':'fold'
+    }
+    return pack.bots==='off'?null:'bot'
+  },
+  apply(party,id,kind){
+    const {state:s,game,players,pack}=party
+    if(kind==='bot'||kind==='kitty')return this.playOnce(party,id)
+    if(game==='rpg')return Table.apply(party,id,{type:'next',round:s.round,cursor:s.cursor})
+    if(game==='cards')return Table.apply(party,id,{type:'pass'})
+    if(!s.table){
+      if(!Games[game].skip(s,id,players,pack))return false
+      if(game==='town')this.recordAbstention(party,id)
+      party.rev++
+      return true
+    }
+    const n=pack.nodes.find(n=>n.id===s.node)
+    if(n.rules==='mafia'){
+      const board=s.table,phase=board.phase,runoff=board.runoff.length
+      if(!TableNode.skip(board,id,players,n))return false
+      if(board.done||phase!==board.phase||runoff!==board.runoff.length)s.step++
+      s.botSteps=0
+      this.recordAbstention(party,id)
+      party.rev++
+      return true
+    }
+    const move={bid:{kind:'pass'},extra:{kind:'pass'},offer:{kind:'pass'},stand:{move:'stand'},
+      flip:{move:'flip'},exchange:{kind:'draw'},check:{kind:'check'},fold:{kind:'fold'}}[kind]
+    return !!move&&Table.apply(party,id,{type:'table',step:s.step,move})
+  },
+  recordAbstention(party,id){
+    if(!window.TableActivity)return
+    const board=party.state.table||party.state
+    const events=TableActivity.view(party)
+    if(events)board.activity=[...events,{id,kind:'abstain'}].slice(-60)
+  },
+  playOnce(party,id){
+    const {players,game,pack}=party
+    const actors=players.map(p=>p.id===id?{...p,bot:true,...TableRoom.botOptions()}:p)
+    const rule=game==='flow'?pack.nodes.find(n=>n.id===party.state.node).rules:game
+    if(game==='flow')party.state.botSteps=0
+    // At most 12 jumps in draughts, 4 dice, or a short sequence of card
+    // decisions. Winning a trick can give the same person a NEW turn.
+    for(let i=0;i<16;i++){
+      const a=Games[game].bot(party.state,id,actors,pack)
+      if(!a||!Table.apply(party,id,a,actors))return false
+      const s=party.state,board=s.table
+      if(!this.needed(party,id))return true
+      switch(rule){
+        case 'draughts':if(s.chain===null)return true
+          break
+        case 'backgammon':case 'eights':break
+        case 'thousand':
+          if(!['pickup','give','meld'].includes(a.move.kind))return true
+          break
+        case 'marriage':
+          if(board.result||a.move.kind==='play')return true
+          break
+        default:return true
+      }
+    }
+    return false
   }
 }

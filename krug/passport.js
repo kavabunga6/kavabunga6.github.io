@@ -292,5 +292,10 @@ window.createPassport=function createPassport({t,esc,icon,read,store,prefs,show,
    if(!receipt?.uid)return []
    return card.awards.filter(a=>a.uid===receipt.uid&&a.gameId===receipt.gameId)
  }
- return {id,authorId:()=>card.authorId,receive,earned,open}
+ function gamesPlayed(){
+   const counts=new Map()
+   for(const {gameId} of card.history)counts.set(gameId,(counts.get(gameId)||0)+1)
+   return counts
+ }
+ return {id,authorId:()=>card.authorId,receive,earned,open,gamesPlayed}
 }

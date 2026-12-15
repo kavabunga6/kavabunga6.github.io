@@ -77,3 +77,25 @@ body:has(#story-finale[open]) #feedback{visibility:hidden}
  #story-finale .pt-final-actions{padding-block:10px}
  .finale-content{padding-block:12px;gap:12px}
 }
+
+/* The public outcome explains team parity before the rematch controls. */
+.tc-conclusion .pt-final {gap:.4rem;padding:clamp(1.2rem,3dvh,2.4rem) 1.25rem}
+.tc-conclusion .pt-final h1 {font-size:clamp(1.6rem,4dvh,2.4rem);margin:0}
+.tc-conclusion .pt-final p {line-height:1.4;max-width:48ch;text-wrap:pretty}
+.tc-conclusion .tc-last {font-size:.9rem;color:#ffe7c0}
+.tc-balance {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;justify-content:center;line-height:1.25;font-weight:620}
+.tc-balance b {color:#ffd47d;font-size:1.28em;font-variant-numeric:tabular-nums}
+.tc-conclusion .pt-standings {gap:.5rem}
+.tc-conclusion .pt-finish {gap:.85rem}
+.tc-conclusion .pt-standing small {line-height:1.25}
+@media(max-width:540px){
+ .tc-conclusion .pt-final-actions {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .tc-conclusion .pt-final-actions>:first-child {grid-column:1/-1}
+ .tc-conclusion .pt-final-actions .btn {padding:8px;min-height:44px;font-size:1rem}
+ .tc-conclusion .pt-standing {padding:.45rem .7rem}
+ .tc-conclusion .pt-final {font-size:.93rem;gap:.2rem;padding-block:1.15rem}
+}
+@media(max-width:359px){
+ .tc-conclusion .pt-final-actions .btn .ico {display:none}
+ .tc-conclusion .pt-standing {gap:.5rem;font-size:.95rem}
+}

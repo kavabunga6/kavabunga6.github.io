@@ -354,7 +354,7 @@
 /* One fan per hand. Only the hand can pan when there is too little space for
    readable rank/suit corners. Its height is independent of the card count. */
 #app [data-fan]{
- --fan-base:max(52px,min(22vw,var(--fan-limit,14dvh),160px,calc((100vw - 48px) / (1 + var(--fan-steps) * .31))));
+ --fan-base:max(52px,min(22vw,var(--fan-limit,14dvh),var(--fan-cap,160px),calc((100vw - 48px) / (1 + var(--fan-steps) * .31))));
  --fan-w:max(42px,calc(var(--fan-base) * var(--cardScale,1)));
  --fan-space:max(7px,calc(var(--fan-w) * .115));
  --fan-lift:clamp(6px,calc(var(--fan-w) * .085),12px);
@@ -370,7 +370,8 @@
  position:relative;flex:0 0 var(--fan-w);width:var(--fan-w);min-width:0;max-width:none;
  margin:0;margin-inline-start:calc(var(--pitch) - var(--fan-w));
  transform:translateY(calc(var(--fan-bend) * var(--fan-w) * .155 - var(--rise))) rotate(var(--fan-angle));
- transform-origin:50% 50%;touch-action:manipulation;scroll-margin-inline:5px
+ /* Rebuilding a hand sets its fan angles after insertion. Do not animate from zero on every turn. */
+ transition-property:background-color,filter;transform-origin:50% 50%;touch-action:manipulation;scroll-margin-inline:5px
 }
 #app [data-fan]>:first-child{margin-inline-start:auto}
 #app [data-fan]>:last-child{margin-inline-end:auto}
@@ -396,6 +397,24 @@
 #app .shell.play .cl-game:has([data-fan]){gap:clamp(8px,1.4dvh,14px)}
 #app .cl-pocket:has([data-fan]){gap:2px}
 #app .du-table{gap:clamp(7px,1.5dvh,22px)}
+/* Scale the table and stock with the hand. Keep the existing fan pitch
+   and respect explicit per-table and per-card zoom. */
+@media(min-width:1600px) and (min-height:960px){
+ #app .shell.play{padding-bottom:.85rem;--fan-cap:10rem}
+ #app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]) .pt{
+   --pt-h:clamp(39dvh,calc(68dvh - 280px),50dvh);--pt-scale:3.35rem;--pt-side:min(18cqw,14rem)
+ }
+ #app .shell.play .kc-room.kc-cards:has([data-fan]) .pt{--pt-h:clamp(36dvh,calc(68dvh - 324px),48dvh)}
+ #app .shell.play .town-stack.tc-game .tc-table{min-height:min(100dvh - 9rem,52rem)}
+ #app .shell.play .town-stack.tc-game .pt{--pt-scale:3.35rem}
+ #app .shell.play .cl-classic .cl-center .cl-card{width:min(20cqw,10.5dvh,7.5rem)}
+ #app .shell.play .ts-tablecards{--ts-w:min(20cqw,10.5dvh,7.5rem)}
+ #app .shell.play .mr-spread{width:min(100%,23rem)}
+ #app .shell.play .mr-stack :is(.cl-card,.mr-blank){width:min(20cqw,10dvh,7rem)}
+ #app .shell.play .du-felt{--du-w:min(9.8cqw,12dvh,8.5rem)}
+ #app .shell.play .pt-many .du-felt{--du-w:min(6.7cqw,10dvh,7rem)}
+ #app .shell.play .kc-boardwrap{--kd-rail:17rem;max-width:min(100%,calc(100dvh - 7.5rem + var(--kd-rail) + var(--kd-gap)))}
+}
 @media(max-width:780px){
  #app .shell.play :is(.cl-game,.du-table,.kc-room):has([data-fan]) .pt{--pt-h:clamp(216px,40dvh,420px)}
 }
@@ -657,6 +676,8 @@
 .pt-player span{display:block;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .pt-score tbody th{max-width:1px;width:42%}
 .pt-score small{display:block;font-size:.82em;overflow-wrap:anywhere}
+.pt-player:has(small){flex-wrap:wrap;row-gap:0}
+.pt-player small{flex:1 0 100%}
 .pt-ledger :is(thead,small){color:var(--muted)}
 .pt-ledger .pt-self{color:var(--accent)}
 @container(max-width:27rem){
@@ -753,7 +774,7 @@
  #app .cl-game .cl-head:has(>.cl-rows>:only-child) .cl-rows{flex:1}
  #app .cl-game .cl-head:has(>.cl-rows>:only-child) .cl-rows .btn{min-height:44px;padding:5px 8px;line-height:1.15}
 }
-@media(max-height:900px) and (max-width:560px),(max-height:520px){
+@media(max-width:560px),(max-height:520px){
  #app .kc-room.kc-cards .kc-center{--kc-tile:clamp(42px,7.8dvh,62px);padding-block:0;font-size:.79rem}
  #app .kc-room.kc-cards :is(.kc-open,.kc-bin,.kc-stock){gap:4px}
  #app .kc-room .kc-hand-title:has(.kc-actions)>strong{display:none}
@@ -806,10 +827,52 @@
 @media(max-height:620px) and (max-width:480px){
  /* Keep the count and name on crowded free tables, even with four actions. */
  #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-avatar{display:none}
- #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-person{padding:1px 6px}
+ #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-person{padding:1px 4px;gap:3px}
+ #app .kc-room .pt-crowd .pt-top:has(.pt-person:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app .kc-room .pt-crowd .pt-top .pt-person:nth-child(2){grid-area:auto;justify-self:stretch}
+ #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-tally{padding:1px 3px}
  #app .kc-room .pt-crowd :is(.pt-west,.pt-east,.pt-top) .pt-name{font-size:.77rem}
- #app .kc-room.kc-cards .pt-crowd{--pt-gutter:3px}
+ #app .shell.play .kc-room.kc-cards:has([data-fan]) .pt-crowd{--pt-gutter:4px}
  #app .kc-room .pt-crowd .pt-bottom .pt-label{display:flex;align-items:center;gap:6px}
  #app .kc-room .pt-crowd .pt-bottom .pt-person{padding-block:3px}
  #app .kc-room.kc-cards .kc-hand{--fan-limit:9.3dvh}
+}
+
+/* Keep the table, decisions and hand in the same lanes throughout a turn. */
+@media(max-width:560px) and (min-height:521px){
+ #app .kc-room.kc-cards>.pt-wrap{grid-row:1}
+ #app .kc-room.kc-cards .kd-turn{
+  min-height:max(54px,2.1rem + 14px);padding-block:6px
+ }
+ #app .kc-room:has(.kc-center.match) .kd-turn{min-height:max(54px,3rem + 12px)}
+ #app .kc-room.kc-cards .kd-turn .kc-transfer .btn{min-height:44px;white-space:nowrap;max-width:none}
+ #app .kc-room.kc-cards .kc-hand-title{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;--kc-row:44px
+ }
+ #app .kc-room.kc-cards .kc-hand-title .kc-actions{
+  gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(var(--kc-row),1fr)
+ }
+ #app .kc-room.kc-cards .kc-hand-title .btn{min-height:44px}
+ #app .kc-room.kc-cards .kc-hand-title:has(.kc-actions)>strong{display:none}
+ #app .kc-room.kc-cards .kc-hand-title .btn:only-child{grid-column:1/-1}
+ /* The hand label makes way for the two actions on the selected card.
+    Draw and end turn stay together immediately above the fan. */
+ #app .kc-room:has(.kc-center:not(.match)) .kc-hand-title:not(:has(.btn:nth-child(3)))>strong{
+  display:flex;justify-content:center;min-height:var(--kc-row);font-size:.95rem
+ }
+ #app .kc-room:has(.kc-center:not(.match)) .kc-hand-title{min-height:calc(2 * var(--kc-row) + 6px)}
+ #app .du-table .du-line{
+  display:grid;grid-template-columns:minmax(0,1fr) 7rem;column-gap:8px;
+  min-height:max(54px,3.55rem);align-items:center
+ }
+ #app .du-table .du-line .du-state{display:grid;gap:3px}
+ #app .du-table .du-line .du-state strong{font-size:.95rem;gap:5px}
+ #app .du-table .du-line .du-state strong .ico{display:none}
+ #app .du-table .du-line .du-state span{font-size:.85rem;line-height:1.2}
+ #app .du-table .du-line .btn{min-height:44px;padding-inline:6px;font-size:.86rem}
+ #app .du-table .pt:not(.pt-many) :is(.pt-top,.pt-bottom){min-height:calc(1rem + 36px)}
+}
+@media(max-width:360px) and (min-height:521px){
+ #app .du-table .du-line{grid-template-columns:minmax(0,1fr) 6rem;min-height:4.7rem}
+ #app .du-table .pt:not(.pt-many) .du-felt{min-height:calc(2rem + 66px)}
 }

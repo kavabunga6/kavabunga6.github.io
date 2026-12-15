@@ -7,6 +7,14 @@
  const sign=id=>id===white?1:-1
  // Conversion in either direction between a board index and progress (0..23).
  const point=(variant,id,i)=>id===white?i:variant==='short'?23-i:(i+12)%24
+ const numberAt=(variant,id,i)=>i===BAR?BAR:i===OFF?0:24-point(variant,id,i)
+ // Saved steps use the moving player's numbers. Map through the absolute
+ // board index so old games and live games face the reader of the journal.
+ function orientStep(event,variant,viewer){
+  if(event?.kind!=='card.step'||viewer===event.id)return event
+  const orient=n=>n===BAR||n===0?n:numberAt(variant,viewer,point(variant,event.id,24-n))
+  return {...event,from:orient(event.from),to:orient(event.to)}
+ }
  const can=(s,id)=>!s.done&&id===s.turn
  const valid=n=>[undefined,'long','short'].includes(n?.variant)&&[undefined,'roll','white','black'].includes(n?.first)
  const roll=sides=>1+Math.floor(Math.random()*sides)
@@ -51,19 +59,21 @@
   }
   return false
  }
- function* branches(s){
-  const {board,turn:id,variant,dice}=s,foe=other(id),side=sign(id)
-  const long=variant==='long',onBar=s.bar[id]>0
+ function headLimit(s){
   // The opening roll always contains two different dice. A preset starter
   // is a house option: keep the same two-checker exception on their first roll.
   const firstRoll=s.round===2||(!s.drawn&&s.round===1)
-  const headLimit=firstRoll&&s.rolled[0]===s.rolled[1]&&[3,4,6].includes(s.rolled[0])?2:1
+  return firstRoll&&s.rolled[0]===s.rolled[1]&&[3,4,6].includes(s.rolled[0])?2:1
+ }
+ function* branches(s){
+  const {board,turn:id,variant,dice}=s,foe=other(id),side=sign(id)
+  const long=variant==='long',onBar=s.bar[id]>0,limit=headLimit(s)
   let earliest=24
   for(let i=onBar?BAR:0;i<=(onBar?BAR:23);i++){
    const from=onBar?BAR:point(variant,id,i)
    if(!onBar&&board[from]*side<=0)continue
    earliest=Math.min(earliest,i)
-   if(long&&i===0&&s.heads>=headLimit)continue
+   if(long&&i===0&&s.heads>=limit)continue
    for(let j=0;j<dice.length;j++){
     const die=dice[j]
     if(j&&die===dice[0])continue
@@ -226,7 +236,8 @@
   return {kind:'backgammon',variant:s.variant,turn:s.turn,board:s.board.slice(),bar:counts(s.bar),off:counts(s.off),
    round:s.round,rev:s.rev,rolled:s.rolled.slice(),dice:s.dice.slice(),opening:s.drawn&&s.round===1,
    last:s.last?.pass?{skipped:true}:s.last?{from:s.last.from,to:s.last.to,die:s.last.die}:null,
-   ...(id==null?{}:{moves:mine?legal(s).map(x=>x.move):[],undo:mine&&s.history.length>0}),done:s.done,winners:s.winners.slice(),
+   ...(id==null?{}:{moves:mine?legal(s).map(x=>x.move):[],undo:mine&&s.history.length>0,
+    headUsed:mine&&s.variant==='long'&&s.heads>=headLimit(s)}),done:s.done,winners:s.winners.slice(),
    ...(s.done&&s.winners.length?{points:gamePoints(s)}:{})}
  }
  const dots=['','4','08','048','0268','02468','023568']
@@ -235,12 +246,27 @@
    (spent?t('Сыграно · ','Used · '):t('Кость · ','Die · '))+Number(num)+'">'+
    Array.from(dots[Number(num)]||'',n=>'<i style="grid-area:'+(1+Math.floor(n/3))+'/'+(1+n%3)+'"></i>').join('')+'</span>'
  }
+ function rulesText(t,short){
+  return [
+   short?t('Вы ведёте шашки от пункта 24 к пункту 1. Соперник идёт навстречу. Две его шашки закрывают пункт, а одиночную можно сбить на бар.','Move from point 24 towards point 1. Your opponent moves in the opposite direction. Two opposing checkers block a point. Landing on a single one sends it to the bar.'):
+    t('Оба игрока идут против часовой стрелки. Нумерация начинается у вашего дома. С головы на пункте 24 берите одну шашку за ход. При первом броске 3–3, 4–4 или 6–6 можно взять две.','Both players move counterclockwise. Numbers count down towards your home. Move one checker per turn from the head on point 24. On your first roll of 3–3, 4–4 or 6–6 you may take two.'),
+   short?t('Пока на баре есть шашки, возвращайте их в дом соперника. Единица ведёт на пункт 24, шестёрка на пункт 19.','Enter all checkers from the bar before moving others. A one enters on point 24, a six on point 19.'):
+    t('Пункт с чужой шашкой закрыт. Нельзя даже на один шаг запереть все 15 шашек соперника за шестью пунктами подряд.','Even one opposing checker blocks a point. You cannot trap all 15 of your opponent’s checkers behind six consecutive occupied points, even temporarily.'),
+   t('Сыграйте обе кости, если возможно. Если можно сыграть любую, но лишь одну, используйте большую. Дубль даёт четыре шага. После последнего шага ход переходит сопернику.','Play both dice if possible. If either die can be used but both cannot, play the larger. Doubles give four moves. The turn passes automatically after the last move.'),
+   t('Соберите все шашки в доме на пунктах 1–6. Снимайте их по значению кости. Если оно выше номера самой дальней шашки, снимайте самую дальнюю. Можно вместо снятия сделать обычный ход в доме. Кто первым снимет 15 шашек, победит.','Bring every checker home to points 1–6. Bear off from the point matching the die, or from the farthest occupied point if the roll exceeds it. You may instead make a legal move within home. First to bear off all 15 wins.'),
+   t('Играем одну партию без куба удвоения. Если соперник снял хотя бы одну шашку, победа приносит 1 очко (оин). Если ни одной — 2 очка (марс).','One game without doubling. If the opponent has borne off any checkers, earn 1 point. If none, earn 2 points (gammon).')+
+    (short?t(' Если при этом у соперника осталась шашка на баре или в вашем доме, это кокс и 3 очка.',' If they also have a checker on the bar or in your home, earn 3 points (backgammon).'):'')
+  ]
+ }
+ function outcome(points,t){
+  return [null,t('Оин · 1 очко','Single · 1 point'),t('Марс · 2 очка','Gammon · 2 points'),t('Кокс · 3 очка','Backgammon · 3 points')][points]
+ }
  function render(v,u){
   const {t,players,id,esc:e,icon}=u,side=id===black?black:white,short=v.variant==='short'
   const active=!v.done&&id===v.turn,hints=u.hints!==false,onBar=v.bar[side]>0
   const name=k=>e(players.find(p=>p.id===k)?.name||'')
   const color=k=>k===white?t('Белые','White'):t('Чёрные','Black')
-  const number=i=>i===BAR?t('Бар','Bar'):i===OFF?t('Снято','Off'):24-point(v.variant,side,Number(i))
+  const number=i=>i===BAR?t('Бар','Bar'):i===OFF?t('Снято','Off'):numberAt(v.variant,side,Number(i))
   const title=short?t('Короткие нарды','Backgammon'):t('Длинные нарды','Long narde')
   const sources=new Set(v.moves.map(m=>m.from))
   // Keep selection local and tie it to the last accepted action.
@@ -251,14 +277,20 @@
   const disc=k=>'<i aria-hidden="true" class="bg-disc'+(k===black?' bg-onyx':'')+'"></i>'
   const seats=players.map(p=>{
    const k=p.id,now=!v.done&&v.turn===k
+   const home=v.board.reduce((sum,n,i)=>sum+(n*sign(k)>0&&point(v.variant,k,i)>=18?Math.abs(n):0),0)
    return '<div class="bg-seat'+(now?' bg-now" aria-current="true':'')+'">'+
-    (u.avatar?.(p)||'')+'<div class="bg-person"><strong>'+name(k)+(id===k?t(' · вы',' · you'):'')+'</strong>'+
-    '<small>'+disc(k)+color(k)+(now?'<b>'+t('Ходят','To move')+'</b>':'')+'</small></div>'+
-    '<div class="bg-count"><small>'+t('Снято','Off')+'</small><b aria-label="'+t('Снято · ','Off · ')+Number(v.off[k])+' / 15">'+Number(v.off[k])+' / 15</b></div></div>'
+    (u.avatar?.(p)||'')+'<div class="bg-person"><strong title="'+name(k)+'">'+name(k)+(id===k?t(' · вы',' · you'):'')+'</strong>'+
+    '<small>'+disc(k)+'<span class="bg-color">'+color(k)+'</span>'+(now?'<b>'+t('Ходят','To move')+'</b>':'')+'</small></div>'+
+    '<div class="bg-count"><small>'+t('В доме','Home')+'</small><b>'+home+'</b></div>'+
+    '<div class="bg-count" data-bg-off="'+k+'"><small>'+t('Снято','Off')+'</small><b>'+Number(v.off[k])+'/15</b></div></div>'
   }).join('')
   function invalid(i){
-   if(!active||hints||!v.rolled.length||!v.moves.length)return 'disabled'
+   if(!active||!v.rolled.length||!v.moves.length)return 'disabled'
    const occupied=v.board[i]*sign(side)
+   if(v.headUsed&&number(i)===24&&occupied>0)return u.reject?.(hints?
+    t('С головы уже ходили. Выберите подсвеченную шашку.','Already moved from the head. Pick a highlighted checker.'):
+    t('С головы уже ходили. Выберите другую шашку.','Already moved from the head. Pick a different checker.'))||'disabled'
+   if(hints)return 'disabled'
    const msg=onBar?t('Сначала верните шашку с бара.','Enter from the bar first.'):
     occupied<(short?-1:0)?t('Пункт закрыт соперником.','Your opponent blocks this point.'):
     occupied>0?t('У этой шашки нет доступного хода.','This checker cannot move.'):
@@ -302,8 +334,7 @@
   let status='',buttons=''
   const cmd=(m,label,cls)=>'<button type="button" class="btn '+cls+'" '+u.data(m)+'>'+label+'</button>'
   if(v.done){
-   const outcome=[null,t('Оин · 1 очко','Single · 1 point'),t('Марс · 2 очка','Gammon · 2 points'),t('Кокс · 3 очка','Backgammon · 3 points')][v.points]
-   status=(outcome||t('Победитель','Winner'))+' · '+name(v.winners[0])
+   status=(outcome(v.points,t)||t('Победитель','Winner'))+' · '+name(v.winners[0])
   }
   else if(!active)status=t('Ходит · ','To play · ')+name(v.turn)
   else if(!v.rolled.length){
@@ -322,16 +353,7 @@
   }
   const summary=title+' · '+t('Ход ','Turn ')+Number(v.round)
   const info=v.opening?[t('Жребий','Opening roll'),color(white)+' '+Number(v.rolled[0]),color(black)+' '+Number(v.rolled[1])].join(' · '):''
-  const rules=[
-   short?t('Вы ведёте шашки от пункта 24 к пункту 1. Соперник идёт навстречу. Две его шашки закрывают пункт, а одиночную можно сбить на бар.','Move from point 24 towards point 1. Your opponent moves in the opposite direction. Two opposing checkers block a point. Landing on a single one sends it to the bar.'):
-    t('Оба игрока идут против часовой стрелки. Нумерация начинается у вашего дома. С головы на пункте 24 берите одну шашку за ход. При первом броске 3–3, 4–4 или 6–6 можно взять две.','Both players move counterclockwise. Numbers count down towards your home. Move one checker per turn from the head on point 24. On your first roll of 3–3, 4–4 or 6–6 you may take two.'),
-   short?t('Пока на баре есть шашки, возвращайте их в дом соперника. Единица ведёт на пункт 24, шестёрка на пункт 19.','Enter all checkers from the bar before moving others. A one enters on point 24, a six on point 19.'):
-    t('Пункт с чужой шашкой закрыт. Нельзя даже на один шаг запереть все 15 шашек соперника за шестью пунктами подряд.','Even one opposing checker blocks a point. You cannot trap all 15 of your opponent’s checkers behind six consecutive occupied points, even temporarily.'),
-   t('Сыграйте обе кости, если возможно. Если можно сыграть любую, но лишь одну, используйте большую. Дубль даёт четыре шага. После последнего шага ход переходит сопернику.','Play both dice if possible. If either die can be used but both cannot, play the larger. Doubles give four moves. The turn passes automatically after the last move.'),
-   t('Соберите все шашки в доме на пунктах 1–6. Снимайте их по значению кости. Если оно выше номера самой дальней шашки, снимайте самую дальнюю. Можно вместо снятия сделать обычный ход в доме. Кто первым снимет 15 шашек, победит.','Bring every checker home to points 1–6. Bear off from the point matching the die, or from the farthest occupied point if the roll exceeds it. You may instead make a legal move within home. First to bear off all 15 wins.'),
-   t('Играем одну партию без куба удвоения. Если соперник снял хотя бы одну шашку, победа приносит 1 очко (оин). Если ни одной — 2 очка (марс).','One game without doubling. If the opponent has borne off any checkers, earn 1 point. If none, earn 2 points (gammon).')+
-    (short?t(' Если при этом у соперника осталась шашка на баре или в вашем доме, это кокс и 3 очка.',' If they also have a checker on the bar or in your home, earn 3 points (backgammon).'):'')
-  ]
+  const rules=rulesText(t,short)
   // The number pad and the board dispatch the same move, including a bar entry.
   // Without hints, keep all 24 points equally available for a manual choice.
   function touchPicker(){
@@ -352,14 +374,48 @@
     '<div class="bg-touch-step"><strong>'+(keys.length?prompt:t('Пункт ','Point ')+number(selected))+'</strong>'+cancel+'</div>'+
     (keys.length?'<div class="bg-touch-keys" role="group" aria-label="'+prompt+'">'+keys.join('')+'</div>':'')+'</details>'
   }
+  const picker=touchPicker()
+  const controls=buttons?'<div class="bg-buttons">'+buttons+'</div>':picker?
+   '<div class="bg-buttons bg-undo-pending"><button type="button" class="btn" disabled>'+icon('undo')+t('Отмена','Undo')+'</button></div>':''
   return '<section class="bg-game" aria-label="'+title+'"><div class="bg-seats">'+seats+'</div>'+
    '<div class="bg-board">'+row(false)+center+row(true)+'</div>'+
    '<div class="bg-actions"><div role="status"><small>'+summary+'</small><strong>'+status+'</strong>'+
-   (info?'<small>'+info+'</small>':'')+'</div>'+(buttons?'<div class="bg-buttons">'+buttons+'</div>':'')+'</div>'+
-   touchPicker()+
+   (info?'<small>'+info+'</small>':'')+'</div>'+controls+'</div>'+picker+
    (!v.done?'<small class="bg-rotate">'+icon('device')+t('Поверните телефон — доска шире','Rotate your phone for a wider board')+'</small>':'')+
    '<details class="panel" data-draft="bg-rules"><summary>'+icon('book')+t('Как играть','How to play')+'</summary>'+
    '<div class="stack">'+rules.map(r=>'<p>'+r+'</p>').join('')+'</div></details></section>'
  }
- window.Backgammon={valid,init,act,can,bot,view,render}
+ // Journal preview follows a pointer, or arrow keys inside the history list.
+ // Highlight the public points only. Never change selection or submit a move.
+ if(typeof document!=='undefined'){
+  const entry='.moves li[data-bg-from]'
+  function preview(row){
+   const game=document.querySelector('.bg-game')
+   if(!game)return
+   for(const node of game.querySelectorAll('[data-bg-trace]'))delete node.dataset.bgTrace
+   if(!row)return
+   const {bgFrom,bgTo,bgSide}=row.dataset
+   const side=bgSide===black?black:white
+   const mark=(query,kind)=>{
+    const node=game.querySelector(query)
+    if(node)node.dataset.bgTrace=kind
+   }
+   mark(bgFrom==='-1'?'[data-bg-bar="'+side+'"]':'[data-point="'+Number(bgFrom)+'"]','from')
+   mark(bgTo==='0'?'[data-bg-off="'+side+'"]':'[data-point="'+Number(bgTo)+'"]','to')
+  }
+  for(const name of ['pointerover','pointerout','focusin','focusout'])document.addEventListener(name,event=>{
+   const row=event.target.closest?.(entry)
+   if(!row||row.contains(event.relatedTarget))return
+   preview(name==='pointerover'||name==='focusin'?row:null)
+  })
+  document.addEventListener('keydown',event=>{
+   if(!['ArrowDown','ArrowUp'].includes(event.key))return
+   const list=event.target.closest?.('.moves ol')
+   if(!list)return
+   const rows=Array.from(list.querySelectorAll('li[data-bg-from]'))
+   const next=rows[rows.indexOf(event.target)+(event.key==='ArrowDown'?1:-1)]
+   if(next){event.preventDefault();next.focus()}
+  })
+ }
+ window.Backgammon={valid,init,act,can,bot,view,render,rulesText,outcome,numberAt,orientStep}
 })()

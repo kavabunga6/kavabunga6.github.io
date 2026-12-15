@@ -79,8 +79,8 @@
       pair('Будущий подрядчик пришёл на маяк до подведения итогов.','The new contractor visited the lighthouse before the result was known.'),
       pair('Смотрительница узнала голос посетителя. Он часто зачитывает протоколы комиссии по радио.','The keeper recognised the voice. The visitor often reads board minutes on the radio.')),
     scene('directory',pair('Вклейка на полях','A loose insert'),
-      pair('Справочник в читальном зале обновляют по пятницам. Вчерашние изменения лежат в конверте под обложкой. У мастерской появился новый адрес для корреспонденции. Это абонентский ящик 17. По правилам реестра получить выписку можно по номеру ящика или по фамилии прежнего владельца.',
-        'The reading room directory is updated on Fridays. Yesterday’s amendments are in an envelope inside the cover. The workshop has a new mailing address. Post office box 17. Registry rules allow a search by box number or by the former owner’s name.'),
+      pair('В справочнике есть указатель эмблем. На странице с синими кругами только один знак с буквами П и Л. Рядом название мастерской «Маячный круг». Под обложкой лежит вчерашняя поправка к её адресу — абонентский ящик 17. В реестре можно запросить выписку по номеру ящика или по фамилии прежнего владельца.',
+        'The directory has an index of emblems. Among the blue circles only one bears the initials P and L. Beside it is the name Beacon Circle Workshop. Under the cover you find a change of address dated yesterday — post office box 17. You can search the registry by box number or by the former owner’s name.'),
       [choice('registry','Запросить карточку ящика 17','Request the record for box 17'),
         choice('former','Узнать о прежнем владельце','Look up the former owner'),
         choice('contract','Сверить договор и адрес','Compare the contract and the address',['desk'])],
@@ -101,8 +101,8 @@
       [choice('stairs','Взять расписание на заседание','Bring the schedule to the board')],
       pair('На договоре остался отпечаток расписки о доставке в 23:42.','The contract bears an impression of a receipt timed 23:42.')),
     scene('stairs',pair('На лестнице','On the stairs'),
-      pair('У лестницы Лида перехватывает вас за рукав. «Я могу сказать, что сама доставила конверт. Мне поверят». Из зала слышно, как Павел объявляет повестку. В коридоре ждут приглашения свидетели. Решите, на чём будете строить свои доводы.',
-        'Lida catches your sleeve. “I could tell them I delivered the envelope myself. They would believe me.” Pavel is reading the agenda. The witnesses wait in the corridor. Decide what your case will rest on.'),
+      pair('У лестницы шкипер парома Лида перехватывает вас за рукав. «Я могу сказать, что сама доставила конверт. Мне поверят». Из зала слышно, как Павел объявляет повестку. В коридоре ждут приглашения свидетели. Решите, на чём будете строить свои доводы.',
+        'Lida, the ferry captain, catches your sleeve. “I could tell them I delivered the envelope myself. They would believe me.” Pavel is reading the agenda. The witnesses wait in the corridor. Decide what your case will rest on.'),
       [choice('meeting','Показать документы о доставке','Present the delivery records'),
         choice('interest','Связать подлог с договором мастерской','Link the forgery to the workshop',['account','registry']),
         choice('confession','Попросить Лиду выступить вместо курьера','Ask Lida to speak in place of the courier')]),
@@ -195,8 +195,69 @@
     s.done=!node.choices.length
   }
   const step = (s,pack)=>chapter(pack,s.path[s.path.length-1])
+  // A null ballot closes only this seat's turn. The last reader must pick
+  // a branch if everyone else abstained, even with random tie-breaking.
+  function canSkipStory(s,id,players){
+    return !s.done&&!s.tie.length&&seat(players,id)&&!Object.hasOwn(s.votes,id)&&
+      players.some(p=>p.id!==id&&s.votes[p.id]!==null)
+  }
+  function followChoice(s,node,next,players,pack){
+    // Several different pieces of evidence can lead to the same ending.
+    // Record the group's actual decision, without storing individual ballots.
+    s.decisions??=[]
+    s.decisions[s.path.length-1]=next
+    enterScene(s,chapter(pack,node.choices[next].to),players)
+    return true
+  }
+  function vote(s,id,index,players,pack){
+    s.votes[id]=index
+    if(Object.keys(s.votes).length<players.length)return true
+    const node=step(s,pack)
+    const ballots=Object.values(s.votes).filter(Number.isInteger)
+    const tally=node.choices.map((_,i)=>ballots.filter(v=>v===i).length)
+    const highest=Math.max(...tally)
+    const top=tally.map((v,i)=>v===highest?i:-1).filter(i=>i>=0)
+    if(top.length!==1&&pack?.storyTie!=='random'){s.tie=top;return true}
+    return followChoice(s,node,top.length===1?top[0]:top[Math.floor(Math.random()*top.length)],players,pack)
+  }
+  // Only draw facts already described in the current chapter of the built-in case.
+  function exhibit(id,t){
+    const sheet='<rect x="30" y="12" width="172" height="126" rx="6" fill="#ffefca"/><path d="M47 36h83M47 46h136M47 95h136M47 106h75M47 117h100" stroke="#dac099" stroke-width="4"/>'
+    const caption=(x,y,size,text,fill='#334475')=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+fill+'" font-weight="800">'+text+'</text>'
+    const seal='<circle cx="117" cy="74" r="52" stroke-width="5"/><circle cx="117" cy="74" r="44" stroke-width="2"/>'
+    let drawing,angle=-6
+    switch(id){
+      case 'film':
+        drawing='<rect x="7" y="12" width="222" height="126" rx="7" fill="#171c3a"/><path d="M17 23h202M17 126h202" stroke="#ffdbab" stroke-width="9" stroke-dasharray="10 6"/><path fill="#8ab6bb" d="M29 34h178v81H29z"/><path d="M69 62h87v46H69z M69 62l44 32 43-32" stroke="#224156" stroke-width="3" fill="#d2f3d9"/>'+caption(56,55,18,'31')+caption(165,55,19,'23:41')
+        break
+      case 'kiosk':case 'hall':case 'stamp':
+        angle=6
+        drawing=sheet+'<g stroke="#355998" stroke-dasharray="32 2 72 3 109 1" fill="none">'+seal+'</g><path d="M74 58h86M74 91h86" stroke="#355998" stroke-width="3"/>'+caption(117,84,28,'00:17')
+        break
+      case 'keeper':case 'directory':
+        drawing=sheet+'<g stroke="#fff4d6" fill="#2162ad">'+seal+'</g>'+caption(117,85,34,t('П Л','P L'),'#fff4d6')
+        break
+      case 'copy':case 'press':case 'contract':case 'boat':
+        drawing=sheet+'<path d="M38 52h156v36H38z" fill="#ffdf91"/><path d="M78 52v36" stroke="#ce955c" stroke-width="1"/>'+
+          (id==='boat'?caption(116,79,27,'23:28'):caption(56,78,25,'17')+(id==='copy'?'<path d="M85 65l88 2-82 7 94 1-27-12" fill="none" stroke="#65567a" stroke-width="4"/>':caption(138,79,28,'23:42')))
+        break
+      case 'letter':case 'registry':
+        drawing='<rect x="13" y="16" width="208" height="118" rx="6" fill="#ffedc3"/><path d="M15 130l85-69h32l86 69M15 19l98 76q5 4 10 0l96-76" fill="#f3d89e" stroke="#cf9769" stroke-width="3"/><circle cx="117" cy="79" r="30" fill="#bf4157"/>'
+          +caption(117,89,29,id==='registry'?'17':'✦','#fff2c0')
+        break
+      case 'account':case 'desk':case 'stairs':case 'interest':case 'meeting':case 'former':case 'confession':case 'witness':
+        drawing='<g transform="rotate(15 116 75)">'+sheet+'</g>'+sheet+'<path d="M47 61h91M47 73h128M47 85h57" stroke="#928090" stroke-width="4"/><path d="M95 117q22-46 17-11t18-5q-7 14 33 4" stroke="#214c96" stroke-width="3" fill="none"/><circle cx="174" cy="96" r="21" fill="#bd395b"/>'+caption(174,104,23,'✦','#ffefc0')
+        break
+      default:return window.art?.('story')||''
+    }
+    return '<svg class="st-exhibit" viewBox="0 0 236 150" aria-hidden="true"><g transform="rotate('+angle+' 118 75)">'+drawing+'</g></svg>'
+  }
   Games.story={
     min:1,max:8,bots:false,validate:validateStory,
+    canSkip:canSkipStory,
+    skip(s,id,players,pack){
+      return canSkipStory(s,id,players)&&vote(s,id,null,players,pack)
+    },
     init(players,pack,hostId='p0') {
       const s={path:[],notes:[],decisions:[],hostId}
       enterScene(s,(pack?.scenes||ferry)[0],players)
@@ -214,26 +275,11 @@
       if(a.scene!==node.id||!Number.isInteger(a.index)) return false
       const item=node.choices[a.index]
       if(!item||!available(s,item))return false
-      let next
       if(s.tie.length) {
         if(a.type!=='decide'||id!==(s.hostId??'p0')||!s.tie.includes(a.index)) return false
-        next=a.index
-      } else {
-        if(a.type!=='vote')return false
-        s.votes[id]=a.index
-        if(Object.keys(s.votes).length<players.length) return true
-        const tally=node.choices.map((_,i)=>Object.values(s.votes).filter(v=>v===i).length)
-        const highest=Math.max(...tally)
-        const top=tally.map((v,i)=>v===highest?i:-1).filter(i=>i>=0)
-        if(top.length!==1&&pack?.storyTie!=='random'){s.tie=top; return true}
-        next=top.length===1?top[0]:top[Math.floor(Math.random()*top.length)]
+        return followChoice(s,node,a.index,players,pack)
       }
-      // Several different pieces of evidence can lead to the same ending.
-      // Record the group's actual decision, without storing individual ballots.
-      s.decisions??=[]
-      s.decisions[s.path.length-1]=next
-      enterScene(s,chapter(pack,node.choices[next].to),players)
-      return true
+      return a.type==='vote'&&s.votes[id]!==null&&vote(s,id,a.index,players,pack)
     },
     view(s,id,players,pack) {
       if(!seat(players,id))return null
@@ -253,16 +299,37 @@
       const notes=s.notes.filter(c=>c.shared||c.recipient===id)
         .map(c=>({id:c.scene,text:chapter(pack,c.scene).private,shared:c.shared}))
       const choices=node.choices.map((c,index)=>({index,title:c.title})).filter(c=>available(s,node.choices[c.index])&&(!s.tie.length||s.tie.includes(c.index)))
-      return {history,notes,choices,done:s.done,tie:!!s.tie.length,chosen:s.votes[id],votes:Object.keys(s.votes).length}
+      return {history,notes,choices,ferry:!pack?.scenes,done:s.done,tie:!!s.tie.length,chosen:s.votes[id],votes:Object.keys(s.votes).length}
     },
     render(v,ui) {
       const {t,players,local,host,icon}=ui
       const n=v.history[v.history.length-1], solo=players.length===1
       const tab=local.caseTab || 'scene'
-      const nav=tabs('caseTab',tab,[['scene',t('Глава','Chapter')],['clues',t('Улики','Clues')],['log',t('Журнал','Journal')]])
       const tag=(i)=>t('Глава ','Chapter ')+(i+1)
+      const clues=v.history.flatMap((item,i)=>{
+        const note=v.notes.find(x=>x.id===item.id)
+        const heading=tag(i)+' · '+tr(ui,item.title)
+        return [
+          ...(item.clue?[{heading,key:i+'c',text:item.clue,shared:true}]:[]),
+          ...(note?[{heading,key:i+'p',...note}]:[])
+        ]
+      })
+      // Local references only. Recheck visibility after switching seats or loading a save.
+      const pins=(local.casePins||'').split(',').map(k=>clues.find(c=>c.key===k)).filter(Boolean).slice(-2)
+      const nav=tabs('caseTab',tab,[['scene',t('Глава','Chapter')],['clues',t('Улики','Clues')+(pins.length?' · '+pins.length:'')],['log',t('Журнал','Journal')]])
+      function evidenceCard(c){
+        const pinned=pins.includes(c)
+        const next=(pinned?pins.filter(x=>x!==c):[...pins,c].slice(-2)).map(x=>x.key).join(',')
+        const button=pinned?t('Открепить','Unpin'):t('Закрепить','Pin clue')
+        return '<article class="panel st-find'+(pinned?' st-pinned':'')+'" aria-label="'+
+          (c.shared?t('Общая улика','Shared clue'):t('Ваша улика','Your clue'))+'">'+
+          cap(icon(c.shared?'users':'lock')+c.heading)+'<div class="st-prose">'+tr(ui,c.text)+'</div>'+
+          '<div class="st-find-actions"><button type="button" class="btn" aria-pressed="'+pinned+'" data-local="casePins" data-value="'+next+'">'+icon(pinned?'close':'plus')+button+'</button>'+
+          (!c.shared&&!v.done&&!solo?choiceButton(ui,{type:'share',scene:c.id},t('Показать всем','Show everyone')):'')+'</div></article>'
+      }
+      const compared=pins.length?'<div class="st-findings st-pair">'+pins.map(evidenceCard).join('')+'</div>':''
       const cover='<div class="tc-picture st-scene-art"><div>'+cap(icon('book')+(v.done?t('Финал','Ending'):tag(v.history.length-1)))+
-        '<h2 class="st-title">'+tr(ui,n.title)+'</h2></div>'+(window.art?.('story')||'')+'</div>'
+        '<h2 class="st-title">'+tr(ui,n.title)+'</h2></div>'+(v.ferry?exhibit(n.id,t):window.art?.('story')||'')+'</div>'
       function clue(c) {
         return '<article class="st-clue">'+cap(icon(c.shared?'users':'lock')+
           (c.shared?t('Улика известна всем','Shared clue'):t('Ваша улика','Your clue')))+
@@ -271,11 +338,12 @@
       }
       let body=''
       if(tab==='clues') {
-        body=v.history.map((item,i)=>{
-          const visible=v.notes.filter(x=>x.id===item.id)
-          return item.clue||visible.length?'<section class="panel st-layout-grid">'+cap(tag(i)+' · '+tr(ui,item.title))+
-            (item.clue?'<div class="st-prose">'+tr(ui,item.clue)+'</div>':'')+visible.map(clue).join('')+'</section>':''
-        }).reverse().join('')||empty(t('Улик пока нет','No clues yet'))
+        const rest=clues.filter(c=>!pins.includes(c)).reverse()
+        body=clues.length?'<div class="st-layout-grid st-case-file">'+
+          '<div class="st-layout-row"><h3>'+t('Сравнить улики','Compare clues')+' · '+pins.length+' / 2</h3>'+
+          note(pins.length===2?t('Новая улика заменит первую.','A new clue will replace the first one.'):
+            t('Закрепите две улики рядом. Их увидите только вы.','Pin two clues side by side. Only you can see your pins.'))+'</div>'+
+          compared+(rest.length?'<div class="st-findings">'+rest.map(evidenceCard).join('')+'</div>':'')+'</div>':empty(t('Улик пока нет','No clues yet'))
       } else if(tab==='log') {
         body=v.history.map((item,i)=>'<details class="panel st-entry" data-draft="story-log-'+i+'"><summary>'+tag(i)+' · '+tr(ui,item.title)+'</summary>'+
           '<div class="st-prose">'+tr(ui,item.text)+'</div>'+(item.decision?cap(icon('check')+tr(ui,item.decision)):'')+'</details>').reverse().join('')
@@ -293,21 +361,24 @@
         body='<article class="panel st-layout-grid st-chapter">'+cover+'<div class="st-prose st-story">'+tr(ui,n.text)+'</div>'+
           (!solo||v.done?proofs:'')+'</article>'
         if(!v.done) {
+          const skipped=!v.tie&&v.chosen===null
           const status=v.tie?t('Голоса разделились поровну','The vote is tied'):
-            solo?t('Что будете делать?','What will you do?'):t('Проголосовали','Votes in')+' · '+v.votes+' / '+players.length
-          const prompt=v.tie?(host?t('Вы ведущий. Выберите один из вариантов','You’re the host. Break the tie'):t('Последнее слово за ведущим','The host breaks the tie')):
+            solo?t('Что будете делать?','What will you do?'):t('Готовы','Ready')+' · '+v.votes+' / '+players.length
+          const prompt=skipped?t('Ваш ход пропущен. Ждём остальных.','Your turn was skipped. Waiting for the others.'):
+            v.tie?(host?t('Вы ведущий. Выберите один из вариантов','You’re the host. Break the tie'):t('Последнее слово за ведущим','The host breaks the tie')):
             solo?status:Number.isInteger(v.chosen)?t('Ваш голос учтён','Your vote is in'):t('За какой вариант голосуете?','Which option gets your vote?')
           const table=!solo&&ui.table?.({compact:true,turn:v.tie?(ui.hostId??'p0'):null,seats:players.map(({id})=>({id,detail:''})),
             center:'<div class="st-focus">'+icon(v.tie?'clock':'users')+'<b>'+t('Тайное голосование','Secret ballot')+'</b><h2>'+status+'</h2></div>'})
-          body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo?proofs:'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+cap(prompt)+(!table&&!solo?note(status):'')+
+          body+='<aside class="st-layout-grid st-reader-actions">'+(table||'')+(solo?proofs:'')+'<div class="panel st-layout-grid st-decisions" aria-live="polite">'+(solo&&v.choices.length===1?'':cap(prompt))+(!table&&!solo?note(status):'')+
             (table?'<small class="st-vote-count">'+status+'</small>':'')+
-            (v.tie&&!host?'':v.choices.map(c=>{
+            (skipped||v.tie&&!host?'':v.choices.map(c=>{
               const picked=!v.tie&&v.chosen===c.index
               return choiceButton(ui,{type:v.tie?'decide':'vote',scene:n.id,index:c.index},'<span>'+tr(ui,c.title)+'</span>'+icon(picked?'check':'arrow'),picked||solo&&v.choices.length===1?'primary':'')
-            }).join(''))+(!v.tie&&!solo?note(t('Выбор можно изменить, пока голосуют остальные.','You can change your vote until everyone has voted.')):'')+'</div></aside>'
+            }).join(''))+(!skipped&&!v.tie&&!solo?note(t('Выбор можно изменить, пока голосуют остальные.','You can change your vote until everyone has voted.')):'')+'</div></aside>'
         }
       }
-      if(tab!=='scene')body=cover+'<div class="st-layout-grid st-index">'+body+'</div>'
+      if(tab==='log')body='<div class="st-layout-grid st-index">'+body+'</div>'
+      if(tab==='scene'&&compared)body+='<details class="panel st-entry st-comparison" data-draft="story-comparison"><summary>'+t('Закреплённые улики','Pinned clues')+' · '+pins.length+'</summary>'+compared+'</details>'
       return '<div class="st-wrap st-layout-grid st-reader">'+nav+'<div class="st-layout-grid st-spread">'+body+'</div></div>'
     }
   }

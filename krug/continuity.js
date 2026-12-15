@@ -62,7 +62,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
    // The existing room list supplies the invitation and seat on rejoin.
    if(guest&&admitted&&id)checkpoint(origin,{guest:true})
  }
- const fields=['chatLog','standInBot','standInDelay','playtest','restoreSource','hostId','seatLimit','selected','gather','group','groupId','eveningId','protectedRoom','manualPause','pausedAt','running','expected','closed','version']
+ const fields=['chatLog','playtest','restoreSource','hostId','seatLimit','selected','gather','group','groupId','eveningId','protectedRoom','manualPause','pausedAt','running','expected','closed','version']
  function roomState(room){
    const party=room.party
    const state={game:room.game,pack:party?null:room.pack,uid:party?.uid,
@@ -95,7 +95,7 @@ window.RoomContinuity=({t,icon,leave,wake,notify,rejoin,expire})=>{
    for(const field of fields)if(Object.hasOwn(s.attrs,field))room[field]=s.attrs[field]
    for(const name of ['seats','audience','pending','acked','votes'])room[name]=new Map(s[name])
    room.returnViewers=new Map(s.returnViewers||[])
-   room.standIns=new Map(s.standIns||[])
+   room.standIns=new Map((s.standIns||[]).filter(([,entry])=>entry.active))
    room.ready=new Set(s.ready)
    room.online=new Map([...room.seats].map(([peer,player])=>[player,peer]))
    if(room.running&&!room.pausedAt)room.pausedAt=s.time

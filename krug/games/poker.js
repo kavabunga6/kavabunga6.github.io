@@ -301,7 +301,7 @@
         const action=(kind,title,primary=false)=>'<button type="button" class="btn'+(primary?' primary':'')+'" '+data({kind})+'>'+title+'</button>'
         control='<div class="pk-bets">'+(owed?action('fold',t('Пас','Fold')):'')+
          (owed?action('call',t('Колл · ','Call · ')+owed,true):action('check',t('Чек','Check'),true))+
-         (canRaise?action('raise',(b.target?t('Рейз','Raise'):t('Ставка','Bet'))+' · '+(owed+b.round)):'')+'</div>'
+         (canRaise?action('raise',(b.target?t('Рейз','Raise'):t('Поставить','Bet'))+' · '+(owed+b.round)):'')+'</div>'
       }else if(active)control='<button type="button" class="btn'+(hints?' primary':'')+'" '+data({kind:'draw'})+'>'+
         (count?t('Обменять ','Exchange ')+count+t(count===1?' карту':' карты',count===1?' card':' cards'):t('Оставить все карты','Keep all cards'))+'</button>'
       const seats=v.seats.map(p=>{
@@ -312,14 +312,14 @@
       const exchanged=v.seats.reduce((n,p)=>n+(p.exchanged||0),0)
       const pile=(caption,empty)=>'<div class="cl-pile"><span class="cl-card '+(empty?'pk-empty':'cl-back')+'">'+
         icon('cards')+'</span><span>'+caption+'</span></div>'
-      const center=betting?'<div class="pk-pot"><span>'+t('Банк','Pot')+'</span><strong>'+b.pot+'</strong><span>'+t('Ставка · ','Bet · ')+b.target+'</span></div>':'<div class="cl-center"><div class="cl-spread">'+
+      const center=betting?'<div class="pk-pot"><span>'+t('Банк','Pot')+'</span><strong>'+b.pot+'</strong><span>'+(b.target?t('Ставка · ','Bet · ')+b.target:t('Ставок нет','No bet'))+'</span></div>':'<div class="cl-center"><div class="cl-spread">'+
         pile(t('Колода · ','Deck · ')+(52-v.seats.length*5-exchanged),false)+
         pile(t('Сброс · ','Discard · ')+exchanged,!exchanged)+'</div></div>'
       const meta=betting?t('Торги · ','Betting · ')+b.round+' / 2'+(b.deal>1?t(' · Сдача ',' · Deal ')+b.deal:''):v.drawLimit===0?t('Без обмена','No draw'):v.drawLimit===1?t('Обмен одной карты','One-card draw'):
         t('Обмен до ','Draw up to ')+v.drawLimit+t(' карт',' cards')
       board='<div class="cl-head"><strong role="status">'+header+'</strong>'+control+'</div>'+
         (ui.table?ui.table({turn:v.turn,seats,center,meta}):'<div class="cl-mat">'+meta+center+'</div>')
-      hand='<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+(hints?' · '+combination(v.hand):'')+'</h3>'+
+      hand='<div class="cl-pocket"><h3>'+icon('cards')+t('Мои карты','My hand')+(hints?'<span class="pk-combo">'+combination(v.hand)+'</span>':'')+'</h3>'+
         row(v.hand,active&&!betting&&(v.drawLimit>0||!hints))+'</div>'
     }
     const rules=(b?t('Каждому по пять карт из колоды в 52 карты. Анте — одна фишка. В первом круге ставка и каждое повышение стоят одну фишку, во втором — две. Можно повысить до четырёх раз за круг. Кнопки показывают, сколько фишек вы добавите. Чек — пропустить без ставки, колл — уравнять, рейз — повысить, пас — выйти из раздачи. Если сначала все сказали чек, пересдаём с новым анте и сохраняем банк. После обмена торги начинает открывший их игрок. Последний оставшийся забирает банк без вскрытия. При равенстве банк делится, остаток — по порядку раздачи. Фишки действуют одну партию. ','Five cards each from a 52-card deck. Ante one chip. Bets and raises cost one chip before the draw, two after it. Up to four raises per round. Buttons show the amount to add. Check to pass, call to match, raise to increase or fold to leave. If everyone checks the opening round, ante again and redeal with the same pot. The opener starts the second round. The last player standing wins without showing. Split tied pots with odd chips in deal order. Chips are for this hand only. '):t('Игра без ставок. Каждому достаётся пять карт из колоды в 52 карты. ',
