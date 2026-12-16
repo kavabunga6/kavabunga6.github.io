@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x))
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const native=window.Native, net=window.Transport, system=matchMedia('(prefers-color-scheme: dark)')
-const version='0.36.0'
+const version='0.36.1'
 const author={ru:'Николай Кондрашин',en:'Nikolay Kondrashin',heart:'https://boosty.to/kavabunga6',mail:'devkondrashin@gmail.com',handle:'kavabunga6'}
 author.github='https://github.com/'+author.handle
 const prefs=read('prefs',{}),t=(ru,en)=>lang()==='ru'?ru:en
@@ -235,7 +235,7 @@ function finishTrial(){
    $('#editor [data-go="townTest"]').focus({preventScroll:true})
  }
 }
-const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Каталог игр','Game catalog'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Вход в комнату','Join a room'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Мои партии','My games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
+const titles=()=>({mcp:t('Подключить ИИ','Connect AI'),mcpGame:t('Игра от ИИ','AI game preview'),features:t('Возможности Круга','Explore Table Circle'),rooms:t('Мои комнаты','My rooms'),resumeSite:t('Продолжить партию','Resume game'),archive:t('Файл партии','Game backup'),roomAuth:t('Доступ к комнате','Room access'),catalog:t('Об игре','About the game'),evenings:t('Встречи и статистика','Meetings and stats'),gather:t('Создать комнату','Create room'),group:t('Сохранить компанию','Save group'),configure:t('Настройки игры','Game settings'),addPerson:t('Добавить игрока','Add player'),seatPrompt:t('Смена телефона','Change phone'),park:t('Вернуться в комнату?','Return to room?'),studio:t('Конструктор игр','Game builder'),forge:t('Редактор игры','Game editor'),home:t('Начать игру','New game'),config:t('Новая партия','New game'),join:t('Вход в комнату','Join a room'),lobby:t('Комната','Room'),waiting:t('Подключение','Connecting'),settings:t('Настройки','Settings'),about:t('Об игре','About'),saves:t('Мои партии','Saved games'),editor:t('Своя Мафия','Custom Mafia'),menu:t('Меню партии','Game menu'),tools:t('Кубики и счётчик','Dice and counter'),exit:closingRoom()?t('Закрыть комнату?','Close room?'):!host&&snapshot?t('Выйти из комнаты?','Leave room?'):t('Выйти из партии?','Leave this game?'),gate:t('Смена игрока','Pass the device'),renameSave:t('Название копии','Name your copy'),drop:t('Удалить сохранение?','Delete save?'),forget:t('Убрать игру?','Remove game?'),permission:t('Устройства рядом','Nearby devices'),error:roomEnded?t('Комната закрыта','Room closed'):t('Нет связи','Connection lost'),cast:t('Игроки','Players'),help:t('Помощь','Help')})
 function show(text){$('#feedback').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('#feedback').textContent='',3700)}
 function go(next,remember=true){
  if(next==='join'){
@@ -289,7 +289,6 @@ function back(system=false){
  if($('#dk-gallery[open]'))return $('#dk-gallery').close()
  if($('#story-finale[open]'))return StoryFinale.close()
  if($('#rp-results[open]'))return $('#rp-results [data-rp-close]').click()
- if(page==='catalog'&&catalog.back()){routeBack=true;try{writePath()}finally{routeBack=false};return}
  if(page==='configure'&&configureSource){
    game=configureSource.game;pack=configureSource.pack;defaultRules=configureSource.original;configureSource=null
  }
@@ -526,7 +525,7 @@ function playHeading(){
 // No viewer IDs or page heartbeats. Refresh the aggregate only while the menu is visible.
 let countRequest=null,countTimer,onlinePlayers=null,gameStats=null
 function setGameStats(response){
- const scores=data=>Object.fromEntries(homeOrder.filter(id=>Number.isSafeInteger(data?.[id])&&data[id]>0).map(id=>[id,data[id]]))
+ const scores=data=>Object.fromEntries(libraryItems.map(g=>g.id).filter(id=>Number.isSafeInteger(data?.[id])&&data[id]>0).map(id=>[id,data[id]]))
  const next=response?.live&&response?.popular?{live:scores(response.live),popular:scores(response.popular)}:null
  if(JSON.stringify(gameStats)===JSON.stringify(next))return
  gameStats=next
@@ -612,6 +611,7 @@ function setNavCount(action,total){
 }
 function libraryCounts(){
  setNavCount('libraryHome',libraryItems.length)
+ setNavCount('filter:mine',personalItems.length)
  setNavCount('filter:favorites',searchableGames.filter(item=>catalog.isFavorite(item.id)).length)
 }
 function navCounts(){
@@ -620,16 +620,16 @@ function navCounts(){
  setNavCount('myRooms',myRooms.list().length)
  setNavCount('evenings',evenings.count())
  setNavCount('saves',saves.length)
- setNavCount('catalog',catalog.list().length)
  if(canEdit)setNavCount('studio',studio?.projectCount()??studioProjects().count)
 }
 function navSection(){
- if(page==='home')return category==='favorites'?'filter:favorites':'libraryHome'
+ if(page==='home')return personalShelf()?'filter:'+category:'libraryHome'
+ if(page==='catalog')return 'libraryHome'
  if(['forge','editor','routeEdit','mcp'].includes(page)||trial||onlineTrial)return 'studio'
  if(['drop','archive','renameSave'].includes(page)||atTable.includes(page)&&room?.local&&room.running)return 'saves'
  if(['rooms','join','gather','waiting','roomAuth','resumeSite'].includes(page)||atTable.includes(page))return 'myRooms'
  if(page==='about')return 'settings'
- if(page==='config')return gamePath.startsWith('catalog/')?'catalog':'libraryHome'
+ if(page==='config')return gamePath==='custom'||gamePath==='@file'?'filter:mine':'libraryHome'
  return page
 }
 function railContents(title){
@@ -648,9 +648,10 @@ function railContents(title){
      ((browsingRoom&&page!=='home'||localTableInfo())?link('resumeTable',t('Вернуться к столу','Back to table'),'play','nav-resume'):'')+
      section(link('libraryHome',t('Библиотека','Library'),'library','nav-library')+
        link('filter:favorites',t('Избранное','Favourites'),'heart','library-favorites')+
+       link('filter:mine',t('Мои игры','My games'),'dice','library-mine')+
        link('myRooms',title.rooms,'users','nav-rooms')+
        link('saves',title.saves,'folder')+link('evenings',t('Встречи','History'),'clock'))+
-     section(link('catalog',title.catalog,'globe')+(canEdit?link('studio',title.studio,'nodes','build-link'):'')+
+     section((canEdit?link('studio',title.studio,'nodes','build-link'):'')+
        link('import',t('Импорт игры','Import game'),'upload'))+
      '<div class="nav-group nav-bottom">'+link('features',t('Возможности','Features'),'spark','features-link')+
        link('help',title.help,'help','help-link')+link('heart',t('Поддержать','Support us'),'coffee')+
@@ -746,9 +747,9 @@ function navigateRail(action){
    browsingRoom=true
    stack=['home']
  }
- if(action==='libraryHome'||action==='filter:favorites'){
-   category=action==='libraryHome'?'all':'favorites'
-   searchText='';selectedRow='';homeScroll=0;stack=[]
+ if(['libraryHome','filter:favorites','filter:mine'].includes(action)){
+   resetLibrary(action.split(':')[1])
+   stack=[]
    return go('home',false)
  }
  if(page==='archive'||page==='forge'||page==='editor'||page==='routeEdit'||browsingRoom&&atTable.includes(page)){
@@ -778,7 +779,6 @@ function sectionHeader(title){
  const action=(id,label,pic,css='',attrs='')=>cmd(id,'<span>'+label+'</span>',pic,'section-action '+css,
   'aria-label="'+label+'" title="'+label+'" '+attrs)
  let tools=prompt?'<label class="section-find">'+icon('search')+'<input id="section-search" type="search" autocomplete="off" maxlength="100" aria-label="'+prompt+'" placeholder="'+prompt+'" value="'+esc(sectionQuery)+'"></label>':''
- if(page==='catalog')tools=catalog.tools()
  if(page==='studio')tools=studio.gallerySearch()+
    action('mcp',title.mcp,'spark','st-import')+action('import',t('Импорт игры','Import game'),'upload','st-import')
  if(page==='help'&&!room&&!snapshot&&!host)tools+=action('tour',t('Как начать','Quick start'),'book','primary','aria-haspopup="dialog"')
@@ -872,7 +872,11 @@ const top=()=>{
  return '<header class="bar">'+short('back',t('Назад','Back'),'back')+'<strong class="bar-title">'+(title[page]||'')+'</strong>'+(page==='menu'?chat.button():'')+
   (page==='config'&&randomList?.games.length>1?randomButton(true):'')+'</header>'
 }
-let category='all',sampleKey='',homeScroll=0,searchText=''
+let category='all',sampleKey='',homeScroll=0,searchText='',librarySeats=0,shelfKind='all'
+const personalShelf=()=>category==='favorites'||category==='mine'
+function resetLibrary(kind='all'){
+ category=kind;searchText='';selectedRow='';homeScroll=0;librarySeats=0;shelfKind='all'
+}
 const examples=()=>window.gameExamples?.(t)||{}
 const rulesFor=(g,p)=>g==='flow'?{...Games.flow,...(p.nodes?Games.flow.limits(p):p.limits||{})}:Games[g]
 // A portable game is a read-only source until the player explicitly saves it.
@@ -897,7 +901,7 @@ function openEmbedded(){
 }
 function embeddedControls(){
  const edit=canEdit&&['flow','route','town'].includes(game)
- return '<div class="sample-controls">'+cmd('addEmbedded',t('В библиотеку','Add to library'),'save')+
+ return '<div class="sample-controls">'+cmd('addEmbedded',t('В мои игры','Add to my games'),'save')+
   (edit?cmd('editEmbedded',t('Изменить','Edit game'),'edit'):canEdit?cmd('source',t('Скачать JSON','Download JSON'),'down'):'')+'</div>'
 }
 function openExample(k){
@@ -908,19 +912,18 @@ function openExample(k){
 const homeOrder=['town','durak','draughts','backgammon','story','thousand','rummy','marriage','rpg','ochko','council','cards','vault','eights','mafia','war','spire','match','whale','poker','market']
 const libraryAliases={rummy:'рамми рами шанхай шанхайский контрактный contract rummy shanghai',backgammon:'нарды короткие длинные long short narde backgammon',thousand:'1000 1001 501 тысяча thousand',rpg:'d&d dnd днд',mafia:'мафия mafia',town:'мафия mafia',marriage:'марьяж marriage 66',durak:'дурак durak'}
 const libraryKinds={
- deck:['market','durak','thousand','rummy','marriage','poker','cards','match','war','eights','ochko'],
- board:['route','draughts','backgammon','vault','spire','whale','market'],
+ deck:['night-train','market','durak','thousand','rummy','marriage','poker','cards','match','war','eights','ochko'],
+ board:['lighthouse-islands','route','draughts','backgammon','vault','spire','whale','market'],
  classic:['draughts','backgammon','chess'],
- company:['town','mafia','council','route'],story:['story','rpg','vault','spire','whale'],
- two:['draughts','backgammon','market','rummy','marriage','poker','war','durak','cards','match','eights','ochko']
+ company:['observatory','night-train','town','mafia','council','route'],story:['beacon','pier-clock','night-train','catalog-story','catalog-rpg','story','rpg','vault','spire','whale']
 }
 const libraryTerm=x=>x.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,'')
-function inLibraryCategory({g,p,own,key,r,file,title},kind){
+function inLibraryCategory({g,p,own,r,id,title},kind){
  if(kind==='all')return true
  if(kind==='mine')return own
  if(kind==='open')return g==='flow'
- if(!own)return libraryKinds[kind].includes(key||g)
  if(kind==='two')return r.min<=2&&r.max>=2
+ if(!own)return libraryKinds[kind].includes(id)
  if((kind==='classic'||kind==='board')&&/шахмат|\bchess\b/i.test(title))return true
  if(g!=='flow')return libraryKinds[kind].includes(g)
  const nodes=p.nodes||[]
@@ -938,7 +941,7 @@ function gameArt(g,p,key){
  const board=p?.board||p?.v?.board
  return g==='route'?'<img class="art path-cover" alt="" src="'+routeImage(board)+'">':art(key||p?.cover||g)
 }
-let indexedPacks,libraryItems=[],searchableGames=[],collections={},libraryNames={},popularSource='',availableGames=new Map()
+let indexedPacks,libraryItems=[],personalItems=[],searchableGames=[],collections={},libraryNames={},popularSource='',availableGames=new Set()
 const rowOffsets=new Map()
 let selectedRow=''
 function favoriteMark(id){
@@ -977,14 +980,14 @@ function cover(item,row=''){
   '<span class="cover-marks">'+localGames.ratingBadge(id)+favoriteMark(id)+mark+badge+'</span></span></button>'+question+'</article>'
 }
 function groupGames(){
- collections={all:libraryItems}
- for(const kind of ['mine','deck','classic','board','company','story','two','open']){
+ collections={all:libraryItems,games:libraryItems,mine:personalItems}
+ for(const kind of ['deck','classic','board','company','story','two','open']){
    const list=collections[kind]=libraryItems.filter(item=>inLibraryCategory(item,kind))
    for(const game of list)game.primary??=kind
  }
  collections.favorites=searchableGames.filter(item=>catalog.isFavorite(item.id))
- collections.bots=searchableGames.filter(({g,p})=>canStartBots(g,p))
- const standard=libraryItems.filter(item=>!item.own)
+ collections.bots=libraryItems.filter(({g,p})=>canStartBots(g,p))
+ const standard=libraryItems
  const ranked=(list,score)=>list.filter(item=>score(item)>0).sort((a,b)=>score(b)-score(a))
  collections.live=ranked(standard,item=>gameStats?.live[item.id])
  let popular=ranked(standard,item=>gameStats?.popular[item.id])
@@ -1011,17 +1014,21 @@ function rowTitle(kind){
  return '<div class="game-row-name"><h3 id="row-'+kind+'">'+libraryNames[kind]+'</h3>'+(hint?'<small>'+hint+'</small>':'')+'</div>'
 }
 function gameRow(kind){
- const games=collections[kind],label=libraryNames[kind]
+ // The home preview only contains built-ins. View all also includes personal favourites.
+ const games=kind==='favorites'?collections.favorites.filter(item=>!item.own):collections[kind]
+ const label=libraryNames[kind]
+ const empty=kind==='favorites'&&collections.favorites.length?
+   t('Ваши игры в избранном доступны по кнопке «Посмотреть все».','Choose “View all” to see favourites from My games.'):emptyRow(kind)
  const arrow=(direction,glyph,title)=>'<button type="button" class="btn strip-arrow" data-slide="'+direction+'" aria-label="'+title+' · '+label+'" aria-controls="strip-'+kind+'">'+icon(glyph)+'</button>'
  const more=t('Посмотреть все','View all')
  return '<section class="game-row" data-row="'+kind+'" aria-labelledby="row-'+kind+'"><header>'+rowTitle(kind)+
    '<div class="strip-actions">'+cmd('showAll:'+kind,more,'','row-more','aria-label="'+more+' · '+label+'"')+
    (games.length>1?arrow(-1,'arrow',t('Назад','Previous'))+arrow(1,'arrow',t('Вперёд','Next')):'')+'</div></header>'+
    (games.length?'<div class="game-strip" id="strip-'+kind+'" tabindex="0" role="group" aria-labelledby="row-'+kind+'">'+
-     games.map(game=>cover(game,kind)).join('')+'</div>':'<p class="strip-empty">'+emptyRow(kind)+'</p>')+'</section>'
+     games.map(game=>cover(game,kind)).join('')+'</div>':'<p class="strip-empty">'+empty+'</p>')+'</section>'
 }
 function libraryOrder(){
- const kinds=['mine','popular','deck','live','favorites','board','company','story','classic','two']
+ const kinds=['popular','deck','live','favorites','board','company','story','classic','two']
  if(canEdit)kinds.push('open')
  // Keep empty collections reachable, after playable games, also for keyboard users.
  return kinds.filter(k=>collections[k].length).concat(kinds.filter(k=>
@@ -1106,29 +1113,25 @@ function randomGame(){
 }
 function searchGames(force=false){
  const query=libraryTerm(searchText)
- const shelf=$('.shelf'),rows=category==='all'&&!query
- // Keep the way back to a live table, but leave search results free of old saves.
+ const shelf=$('.shelf'),rows=category==='all'&&!query&&!librarySeats
  root.querySelector('.club').hidden=!rows&&!browsingRoom
  const fromCatalog=query&&catalog.matching(searchText)
- const matches=item=>!query||item.terms.some(term=>term.includes(query))||fromCatalog.has(item.id)
- const list=category==='all'&&query?searchableGames:collections[category]||[]
- const games=list.filter(matches)
- availableGames=new Map(games.map(item=>[item.id,item.jump]))
- const more=!!query&&category!=='all'&&searchableGames.some(item=>!availableGames.has(item.id)&&matches(item))
+ const matches=item=>(!librarySeats||item.r.min<=librarySeats&&librarySeats<=item.r.max)&&
+   (!query||item.terms.some(term=>term.includes(query))||fromCatalog.has(item.id))
+ const list=collections[category]||[]
+ const games=list.filter(item=>matches(item)&&(!personalShelf()||shelfKind==='all'||
+   (shelfKind==='bots'?canStartBots(item.g,item.p):inLibraryCategory(item,shelfKind))))
+ availableGames=new Set(games.map(item=>item.jump))
+ const more=!!query&&!personalShelf()&&category!=='all'&&libraryItems.some(item=>!availableGames.has(item.jump)&&matches(item))
  const view=rows?'rows':category
  if(force||shelf.dataset.view!==view){
    shelf.classList.toggle('rows',rows)
    shelf.dataset.view=view
-   const firstExtra=category==='all'?list.find(game=>game.extra):null
-   shelf.innerHTML=rows?libraryRows():list.map(game=>
-    (game===firstExtra?'<h3 class="catalog-matches">'+t('Ещё в каталоге','More in the catalog')+'</h3>':'')+cover(game)).join('')
+   shelf.innerHTML=rows?libraryRows():list.map(game=>cover(game)).join('')
    mountStrips()
  }
- const heading=shelf.querySelector('.catalog-matches')
- if(heading)heading.hidden=!games.some(game=>game.extra)
  if(!rows)for(const card of shelf.querySelectorAll('.cover')){
-  const tile=card.parentElement
-  tile.hidden=card.hidden=availableGames.get(tile.dataset.gameId)!==card.dataset.go
+  card.parentElement.hidden=card.hidden=!availableGames.has(card.dataset.go)
  }
  const visible=games.length
  shelf.hidden=!visible
@@ -1137,11 +1140,17 @@ function searchGames(force=false){
  feedback.hidden=!!visible&&!more
  const empty=$('#library-empty')
  empty.hidden=!!visible
- const firstFavorite=category==='favorites'&&!query&&!list.length
- feedback.querySelector('h2').textContent=visible?'':firstFavorite?t('В избранном пока нет игр','No favourites yet'):t('Игры не найдены','No games found')
- empty.textContent=more?t('Есть совпадения в других категориях','Matches found in other categories'):
-  !query&&['favorites','live'].includes(category)?emptyRow(category):t('Попробуйте другой запрос или выберите другую категорию.','Try another search or category.')
- feedback.querySelector('[data-go=clearSearch] span').textContent=firstFavorite?t('Перейти в библиотеку','Browse library'):t('Сбросить поиск и фильтр','Clear search and filter')
+ const firstFavorite=category==='favorites'&&!list.length
+ const firstGame=category==='mine'&&!list.length
+ feedback.querySelector('h2').textContent=visible?'':firstGame?t('Здесь будут ваши игры','Your games will appear here'):
+   firstFavorite?t('В избранном пока нет игр','No favourites yet'):t('Игры не найдены','No games found')
+ empty.textContent=firstGame?(canEdit?t('Создайте игру в конструкторе или импортируйте файл JSON.','Create a game in the builder or import a JSON file.'):
+   t('Импортируйте файл JSON или добавьте игру из другого каталога.','Import a JSON file or add a game from another catalog.')):
+   more?t('Есть совпадения в других категориях','Matches found in other categories'):
+   firstFavorite||!query&&!librarySeats&&category==='live'?emptyRow(category):t('Измените запрос, категорию или число игроков.','Try another search, category or player count.')
+ const clear=feedback.querySelector('[data-go=clearSearch]')
+ clear.hidden=firstGame
+ clear.querySelector('span').textContent=firstFavorite?t('Перейти в библиотеку','Browse library'):t('Сбросить поиск и фильтры','Clear search and filters')
  $('#library-more').hidden=!more||!visible
  feedback.querySelector('[data-go=searchAll]').hidden=!more
 }
@@ -1221,7 +1230,7 @@ function startWithBots({g,p,key}){
 function openBotPicker(){
  if(page!=='home'||category!=='bots'||browsingRoom||$('#bot-picker'))return
  const games=collections.bots
- const filter=searchText.trim()
+ const filter=[searchText.trim(),librarySeats?t('Игроков','Players')+' · '+librarySeats:''].filter(Boolean).join(' · ')
  const dialog=document.createElement('dialog')
  dialog.id='bot-picker'
  dialog.setAttribute('aria-labelledby','bot-title')
@@ -1235,7 +1244,7 @@ function openBotPicker(){
  function render(filtered){
    list.innerHTML=games.map((item,index)=>{
      const {g,p,r,title,key,extra,id}=item
-     if(filtered&&!availableGames.has(id))return ''
+     if(filtered&&!availableGames.has(item.jump))return ''
      const count=Math.max(2,defaultSeats(g,p,r))-1
      const seats=t('Вы и '+count+(count===1?' бот':count<5?' бота':' ботов'),'You and '+count+(count===1?' bot':' bots'))
      return '<div class="bot-option" data-game-id="'+esc(id)+'"><button type="button" class="btn" data-pick="'+index+'"><span class="jacket">'+
@@ -1268,24 +1277,31 @@ function openBotPicker(){
  guardOverlay(dialog)
 }
 function libraryBar(categories){
- const current=category==='all'?t('Все категории','All categories'):category==='favorites'?t('Категории','Categories'):categories[category]
- const filters=Object.entries(categories).filter(([id])=>id!=='favorites').map(([id,label])=>
-   cmd('filter:'+id,label+icon('check'),'','','aria-pressed="'+(category===id)+'"')).join('')
- const categoryLabel=t('Категория игр','Game category')+' · '+current
- const favorites=category==='favorites'
- const title=favorites?categories.favorites:t('Библиотека','Library')
- const prompt=t('Поиск игр','Search games')
- const searchLabel=favorites?t('Поиск в избранном','Search favourites'):prompt
- return '<div class="library-head'+(favorites?' favorites-head':'')+'">'+
-  '<div class="library-title'+(favorites&&selectedRow==='favorites'?' from-shelf':'')+'">'+(favorites?short('allRows',t('Подборки','Collections'),'back'):'')+'<h1>'+title+'</h1></div>'+
+ const personal=personalShelf(),mine=category==='mine'
+ const kind=personal?shelfKind:category
+ const current=kind==='all'?t('Все категории','All categories'):categories[kind]
+ const label=librarySeats?t('Игроков','Players')+' · '+librarySeats:current
+ const filters=Object.entries(categories).filter(([id])=>!['favorites','mine'].includes(id)&&
+   !(personal&&['games','popular','live'].includes(id))).map(([id,name])=>
+   cmd('filter:'+id,name+icon('check'),'','','aria-pressed="'+(kind===id)+'"')).join('')
+ const players=t('Число игроков','Players')
+ const options=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'"'+(librarySeats===i+1?' selected':'')+'>'+(i+1)+'</option>').join('')
+ const categoryLabel=t('Категория игр','Game category')+' · '+current+(librarySeats?' · '+label:'')
+ const title=personal?categories[category]:t('Библиотека','Library')
+ const prompt=mine?t('Поиск в моих играх','Search my games'):category==='favorites'?t('Поиск в избранном','Search favourites'):t('Поиск игр','Search games')
+ const actions=mine?
+   cmd('sources','<span>'+t('<span>Другие </span>каталоги','<span>Other </span>catalogs')+'</span>','globe','','aria-haspopup="dialog" aria-label="'+t('Другие каталоги','Other catalogs')+'"')+
+   cmd('import','<span>'+t('Импорт игры','Import game')+'</span>','upload','primary'):
+   cmd('join',t('<span><span>Войти </span>по коду</span>','<span>Join<span> by code</span></span>'),'link','','aria-label="'+t('Войти по коду','Join by code')+'"')+
+   cmd('gather',t('<span>Создать<span> комнату</span></span>','<span>Create<span> room</span></span>'),'plus','primary','aria-label="'+t('Создать комнату','Create room')+'"')
+ return '<div class="library-head'+(personal?' favorites-head':'')+'">'+
+  '<div class="library-title'+(personal&&selectedRow==='favorites'?' from-shelf':'')+'">'+(personal?short('allRows',t('Подборки','Collections'),'back'):'')+'<h1>'+title+'</h1></div>'+
   '<div class="library-tools">'+
-   '<label class="library-search section-find">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" placeholder="'+prompt+'" aria-label="'+searchLabel+'" value="'+esc(searchText)+'"></label>'+
-   '<details class="library-pop library-categories"><summary class="btn" aria-label="'+esc(categoryLabel)+'" title="'+esc(categoryLabel)+'">'+icon('filter')+'<span>'+esc(current)+'</span></summary>'+
-    '<div class="library-menu">'+filters+'</div></details>'+randomButton()+
+   '<label class="library-search section-find">'+icon('search')+'<input type="search" id="game-search" autocomplete="off" maxlength="100" placeholder="'+t('Поиск игр','Search games')+'" aria-label="'+prompt+'" value="'+esc(searchText)+'"></label>'+
+   '<details class="library-pop library-categories"><summary class="btn'+(librarySeats||kind!=='all'?' filtered':'')+'" aria-label="'+esc(categoryLabel)+'" title="'+esc(categoryLabel)+'">'+icon('filter')+'<span>'+esc(label)+'</span></summary>'+
+    '<div class="library-menu"><label class="seat-filter">'+players+'<select id="library-seats" aria-label="'+players+'"><option value="0">'+t('Любое','Any')+'</option>'+options+'</select></label>'+filters+'</div></details>'+randomButton()+
   '</div>'+
-  (browsingRoom?'':'<div class="room-actions">'+
-    cmd('join',t('<span><span>Войти </span>по коду</span>','<span>Join<span> by code</span></span>'),'link','','aria-label="'+t('Войти по коду','Join by code')+'"')+
-    cmd('gather',t('<span>Создать<span> комнату</span></span>','<span>Create<span> room</span></span>'),'plus','primary','aria-label="'+t('Создать комнату','Create room')+'"')+'</div>')+
+  (browsingRoom?'':'<div class="room-actions'+(mine?' mine-actions':'')+'">'+actions+'</div>')+
   '</div>'
 }
 
@@ -1308,37 +1324,39 @@ root.addEventListener('toggle',e=>{
 function indexLibrary(){
  indexedPacks=packs
  const examplesHere=examples()
- const games=homeOrder.filter(k=>!sameEmbedded(examplesHere[k])&&(examplesHere[k]||Games[k])).map(k=>
+ const games=homeOrder.filter(k=>examplesHere[k]||Games[k]).map(k=>
   examplesHere[k]?libraryItem('flow',examplesHere[k],undefined,k):libraryItem(k,{}))
  const file=embedded&&!packs.some(sameEmbedded)?[libraryItem(embedded.game,embedded,null)]:[]
- libraryItems=[...file,...packs.map((p,i)=>libraryItem(p.game,p,i)),...games]
- // An imported copy, a built-in game and its catalog card share one search result.
- const unique=new Map(libraryItems.map(game=>[game.id,game]))
- for(const item of catalog.list())if(!unique.has(item.gameId)){
-   const game=catalogItem(item)
-   game.primary='favorites'
-   unique.set(game.id,game)
- }
+ // Catalog aliases may share a slug with a different native game. Use their
+ // canonical IDs for favourites and keep the original slug for old links.
+ const ready=new Map(games.map(game=>[game.id,game]))
+ for(const item of catalog.list())if(!ready.has(item.gameId))ready.set(item.gameId,catalogItem(item))
+ libraryItems=[...ready.values()]
+ personalItems=[...file,...packs.map((p,i)=>libraryItem(p.game,p,i))]
+ // A saved copy keeps its own setup, export and delete controls. Only the
+ // cross-library favourites list merges exact copies with the original.
+ const unique=new Map(ready)
+ for(const item of personalItems)if(!unique.has(item.id))unique.set(item.id,item)
  searchableGames=[...unique.values()]
  groupGames()
  return file
 }
 function home(){
- const file=indexLibrary()
+ indexLibrary()
  const classic=collections.classic.some(item=>/шахмат|\bchess\b/i.test(item.title))?t('Шашки, шахматы и нарды','Draughts, chess and backgammon'):t('Шашки и нарды','Draughts and backgammon')
- const categories=libraryNames={all:t('Все','All'),favorites:t('Избранное','Favourites'),...(!browsingRoom&&{bots:t('С ботами','With bots')}),
+ const categories=libraryNames={all:t('Все категории','All categories'),games:t('Все игры','All games')+' · '+libraryItems.length,mine:t('Мои игры','My games'),favorites:t('Избранное','Favourites'),...(!browsingRoom&&{bots:t('С ботами','With bots')}),
    popular:t('Самые популярные','Most popular'),live:t('Играют сейчас','Playing now'),
    deck:t('Карточные','Cards'),board:t('Настольные','Board games'),classic,company:t('Для компании','Party'),story:t('Сюжетные','Stories'),two:t('На двоих','For two')}
  if(canEdit)categories.open=t('Со схемой','Open graphs')
- if(packs.length||file.length)categories.mine=t('Мои игры','My games')
  if(!Object.hasOwn(categories,category))category='all'
+ if(!Object.hasOwn(categories,shelfKind))shelfKind='all'
  const quick=category==='bots'?cmd('quickBots',t('Быстрый старт','Quick start'),'bot','quick-bots','aria-haspopup="dialog"'):''
  const backLabel=t('Подборки','Collections')
- const back=category==='all'||category==='favorites'?'':'<div class="collection-head">'+cmd('allRows','<span>'+backLabel+'</span>','back','quiet','aria-label="'+backLabel+'"')+rowTitle(category)+quick+'</div>'
+ const back=category==='all'||personalShelf()?'':'<div class="collection-head">'+cmd('allRows','<span>'+backLabel+'</span>','back','quiet','aria-label="'+backLabel+'"')+rowTitle(category)+quick+'</div>'
  return libraryBar(categories)+'<section class="club"><div class="club-content">'+roomHero()+'</div></section>'+back+
   '<section class="shelf"></section>'+
-  '<div class="panel stack section-empty" id="library-feedback" hidden>'+icon(category==='favorites'?'heart':'search')+'<h2></h2><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
-  '<div class="library-options">'+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch','<span></span>')+'</div></div>'+
+  '<div class="panel stack section-empty" id="library-feedback" hidden>'+icon(category==='favorites'?'heart':category==='mine'?'dice':'search')+'<h2></h2><p role="status"><span id="library-empty"></span><span id="library-more">'+t('Есть совпадения и в других категориях','There are more matches in other categories')+'</span></p>'+
+  '<div class="library-options">'+(category==='mine'&&!personalItems.length&&canEdit&&!browsingRoom?cmd('studio',t('Открыть конструктор','Open builder'),'nodes'):'')+cmd('searchAll',t('Показать во всех категориях','Show in all categories'),'search','primary')+cmd('clearSearch','<span></span>')+'</div></div>'+
   '<div class="library-downloads">'+downloads()+'</div>'
 }
 const badge=k=>'<span class="glyph">'+icon(k)+'</span>'
@@ -1500,8 +1518,8 @@ function help(){
  [t('Разные экраны','Separate screens'),t('В режиме «Онлайн» отправьте гостям ссылку или код комнаты. Подойдёт любая сеть с интернетом. Укажите число мест вместе с собой и подтвердите каждую заявку. Когда все собрались, можно закрыть вход. В режиме Wi-Fi гости и хозяин подключаются к общей локальной сети.','For online play, share the room link or code. Any internet connection will do. Set the number of seats including your own and review each request. You can lock the room after everyone joins. Wi-Fi mode requires a shared local network.')],
  [t('Поле по фото','Board from a photo'),t('На ПК или планшете откройте «Конструктор игр» → «Поле по фото». Загрузите скан и отметьте маршрут от старта до финиша. На клетке можно оставить одно событие, несколько на выбор случая или ни одного. После броска фишка переместится сама. Если играете с бумажными картами, прочтите карту перед передачей хода.','On a computer or tablet open Game builder → Board from a photo. Upload a scan and mark the path from start to finish. Give a space one event, several to draw at random, or none. Tokens move automatically. With a physical deck, read the card before passing the turn.')],
  [t('Комнаты и партии','Rooms and games'),
-  t('В «Моих комнатах» можно вернуться в открытую онлайн-комнату. После каждого хода партия сохраняется на устройстве ведущего в разделе «Мои партии». Там можно продолжить игру даже после закрытия комнаты.','Rejoin open rooms in My rooms. Each turn is saved on the host’s device in My games. You can resume there even after a room closes.'),
-  t('Чтобы перенести партию, нажмите стрелку вниз на её карточке. На другом устройстве откройте «Мои партии», нажмите «Загрузить партию» и выберите файл.','To transfer a game, use the download arrow on its card. On the other device, open My games, select Load save and choose the file.')],
+  t('В «Моих комнатах» можно вернуться в открытую онлайн-комнату. После каждого хода партия сохраняется на устройстве ведущего в разделе «Мои партии». Там можно продолжить игру даже после закрытия комнаты.','Rejoin open rooms in My rooms. Each turn is saved on the host’s device in Saved games. You can resume there even after a room closes.'),
+  t('Чтобы перенести партию, нажмите стрелку вниз на её карточке. На другом устройстве откройте «Мои партии», нажмите «Загрузить партию» и выберите файл.','To transfer a game, use the download arrow on its card. On the other device, open Saved games, select Load save and choose the file.')],
  [t('Свои игры','Custom games'),canEdit?t('В библиотеке выберите «Подкидного дурака» и нажмите «Открыть схему». Меняйте узлы, проверяйте игру и сохраняйте свою копию. С помощью кнопки «Скачать JSON» можно изучить исходный файл. Чтобы поделиться игрой, выберите «Экспорт» на экране настройки партии. Для каждого стола достаточно одного экземпляра у хозяина.','Open Durak in the library and choose Open graph. Edit nodes, test the game and save your copy. Download JSON lets you inspect the source file. Use Export on the game setup screen to share. Only the host needs the pack.'):t('Создайте игру на компьютере или планшете и экспортируйте её в JSON. На телефоне нажмите «Импорт игры», откройте файл и создайте комнату. Остальным игрокам достаточно приглашения.','Build and export a JSON game on a computer or tablet. On the phone, tap Import game, choose the file and host a room. Everyone else just needs the invitation.')]]
  .map(([label,...paragraphs],i)=>'<details class="panel guide" '+(!i?'open':'')+'><summary>'+badge(['book','device','wifi','frame','folder','nodes'][i])+label+'</summary>'+
    paragraphs.map(text=>'<p class="text">'+text+'</p>').join('')+'</details>').join('')
@@ -1746,7 +1764,7 @@ function openGameGuide(item,opener){
        }
        refreshCollections(['favorites'])
        const removed=!catalog.isFavorite(item.id)
-       if(removed&&(category==='favorites'||item.extra&&!searchText)&&!$('#bot-picker[open]'))return dialog.close()
+       if(removed&&category==='favorites'&&!$('#bot-picker[open]'))return dialog.close()
      }
      action.outerHTML=favorite()
      footer.querySelector('button').focus({preventScroll:true})
@@ -1768,6 +1786,23 @@ function openGameGuide(item,opener){
      lessons.open(playContext(),root.querySelector('[data-go=gameGuide]'))
    }
    dialog.querySelector('.guide-body section').after(repeat)
+   const record=item&&!item.own&&page==='home'&&catalog.list().find(row=>row.gameId===item.id)
+   if(record){
+     const details=document.createElement('button')
+     details.type='button'
+     details.className='btn guide-details'
+     details.dataset.go='details:'+record.id
+     details.innerHTML=icon('book')+t('Подробнее','More details')
+     details.onclick=()=>{
+       dialog.close()
+       $('#bot-picker[open]')?.close()
+       if(catalog.open(record.id))go('catalog')
+     }
+     const reading=document.createElement('div')
+     reading.className='guide-reading'
+     repeat.replaceWith(reading)
+     reading.append(repeat,details)
+   }
  }
  const signature=JSON.stringify(context)
  dialog.sync=()=>{if(signature!==JSON.stringify(guideContext(item)))dialog.close()}
@@ -1823,8 +1858,8 @@ function mcpGuide(){
    field('url',t('Адрес сервера MCP','MCP server address'),t('Скопировать адрес','Copy address'))+
    field('command',t('Команда для Codex','Codex command'),t('Скопировать команду','Copy command'))+'</section>'+
    '<section class="panel stack mcp-panel">'+field('prompt',t('Пример запроса','Example prompt'),t('Скопировать запрос','Copy prompt'))+
-   '<p>'+t('Откройте ссылку из ответа ИИ и сохраните игру в библиотеку. Ссылка действует до часа или до перезапуска сервера. По ней видны все детали игры, включая скрытые роли.',
-   'Open the link from the AI and save the game to your library. The link lasts up to an hour or until the server restarts. Anyone with the link can see the whole game, including hidden roles.')+'</p></section>'
+   '<p>'+t('Откройте ссылку из ответа ИИ и добавьте игру в «Мои игры». Ссылка действует до часа или до перезапуска сервера. По ней видны все детали игры, включая скрытые роли.',
+   'Open the link from the AI and save it to My games. The link lasts up to an hour or until the server restarts. Anyone with the link can see the whole game, including hidden roles.')+'</p></section>'
 }
 async function copyMcp(key){
  if(page!=='mcp'||!Object.hasOwn(mcpValues(),key))return
@@ -1851,10 +1886,10 @@ function mcpGame(){
  const edit=canEdit&&['flow','route','town'].includes(p.game)
  const saved=savedIndex(p)>=0
  return '<div class="hero"><div class="stack"><div class="hero-count">'+icon('users')+count+'</div><h2>'+name(p.game,p)+'</h2>'+GameGuide.paragraphs(tr(p.description)||gameList()[p.game][1],esc)+'</div>'+gameArt(p.game,p)+'</div>'+
-  '<section class="panel stack mcp-panel">'+subhead(saved?'check':'clock',saved?t('Игра в библиотеке','Game saved'):t('Временная ссылка','Temporary link'))+
+  '<section class="panel stack mcp-panel">'+subhead(saved?'check':'clock',saved?t('В разделе «Мои игры»','In My games'):t('Временная ссылка','Temporary link'))+
   '<p>'+ (saved?t('Копия сохранена на этом устройстве.','A copy is saved on this device.'):
     t('Ссылка действует до часа или до перезапуска сервера. Сохраните игру, чтобы вернуться к ней позже.','This link lasts up to an hour or until the server restarts. Save the game to keep playing later.'))+'</p>'+
-  '<div class="mcp-actions">'+(saved?'':cmd('mcpSave',t('В библиотеку','Add to library'),'save','primary'))+
+  '<div class="mcp-actions">'+(saved?'':cmd('mcpSave',t('В мои игры','Add to my games'),'save','primary'))+
   cmd('mcpPlay',t('Играть','Play'),'play',saved?'primary':'')+
   (edit?cmd('mcpEdit',t('Открыть в конструкторе','Open in builder'),'nodes'):'')+
   cmd('mcpDownload',t('Скачать JSON','Download JSON'),'down')+'</div></section>'
@@ -1947,7 +1982,7 @@ function resumeTable(){
 function roomHome(){
  if(trial||onlineTrial||mode==='local'||!(host?room:snapshot))return
  browsingRoom=true
- stack=[];homeScroll=0;category='all';searchText='';selectedRow=''
+ stack=[];resetLibrary()
  go('home',false)
 }
 function canDiscardGame(){
@@ -1959,7 +1994,7 @@ function roomNavigation(){
  const saved=localGame&&savedTurn()
  const home=localGame?cmd('exit','<span>'+t('Сохранить и выйти','Save and exit')+'<small>'+
    (!saved?t('Проверить сохранение перед выходом','Check your save before leaving'):
-    gameFinished(room.party)?t('Итоги останутся в разделе «Мои партии»','Results will be available in My games'):
+    gameFinished(room.party)?t('Итоги останутся в разделе «Мои партии»','Results will be available in Saved games'):
     t('Партия сохранена на устройстве','Game saved on this device'))+'</small></span>','save'):
    cmd('roomHome','<span>'+t('На главную','Home')+'<small>'+
    t('Остаться в комнате и сохранить своё место','Stay connected and keep your seat')+'</small></span>','home')
@@ -2294,7 +2329,7 @@ function config(){
  (game==='town'&&!pack.roles?.shadow?'<small>'+t('Город побеждает, когда вычислит всех Теней. Тени выигрывают при равенстве сил. В настройках можно выбрать порядок первой ночи и голосования.','The town wins by finding all shadows. Shadows win at parity. Choose how the first night and night votes work in settings.')+'</small>':'')+'</form>'+
  '</div>'+(onlineTrial?'':localGames.rating(configId,pack))+
  (sampleKey==='@file'?embeddedControls():sampleKey&&sampleKey!=='@mcp'&&canEdit?'<div class="sample-controls">'+cmd('remix',t('Открыть схему','Open graph'),'nodes')+cmd('source',t('Скачать JSON','Download JSON'),'down')+'</div>':'')+
- (custom?'<div class="actions">'+(canEdit?cmd('export',t('Экспорт','Export'),'save')+(['town','flow','route'].includes(game)?cmd('customize',t('Изменить','Edit'),'edit'):''):'')+cmd('forget',canEdit?t('Убрать','Remove'):t('Убрать из библиотеки','Remove from library'),'trash','danger')+'</div>':'')
+ (custom?'<div class="actions">'+(canEdit?cmd('export',t('Экспорт','Export'),'save')+(['town','flow','route'].includes(game)?cmd('customize',t('Изменить','Edit'),'edit'):''):'')+cmd('forget',canEdit?t('Убрать','Remove'):t('Убрать из «Моих игр»','Remove from My games'),'trash','danger')+'</div>':'')
 }
 function when(ts,exact=false){return new Date(ts).toLocaleString(lang()==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',...(exact?{year:'numeric',second:'2-digit'}:{})})}
 function saveNumber(s){
@@ -2456,7 +2491,7 @@ function editor(){
  '<label class="field">'+t('Завязка первой ночи','First night introduction')+'<textarea name="intro" maxlength="300">'+esc(p.intro)+'</textarea></label><div class="fields">'+
  [['shadow',t('Выводит из игры','Eliminates'),t('Тень','Shadow')],['doctor',t('Защищает','Protects'),t('Хранитель','Guardian')],['scout',t('Проверяет','Investigates'),t('Сыщик','Detective')],['citizen',t('Участвует в голосовании','Votes'),t('Житель','Resident')]].map(([k,label,d])=>textField(label,k,p.roles?.[k]||d,35)).join('')+'</div>'+
  Games.town.setup({...baseUI(),pack:p})+townLessonButton()+cmd('townTest',t('Проба с ботами','Test with bots'),'play')+
- submit(t('Сохранить в библиотеку','Save to library'))+'</form>'+cmd('import',t('Импортировать JSON','Import JSON'),'upload')
+ submit(t('Сохранить в «Мои игры»','Save to My games'))+'</form>'+cmd('import',t('Импортировать JSON','Import JSON'),'upload')
 }
 
 let roomInput='',fromInvitation=false,joinDrafts={}
@@ -2753,13 +2788,13 @@ function catalogLink(id){
  try{if(url.length<480)code=qr(url)}catch{}
  return '<details class="panel gc-link"><summary>'+icon('link')+t('Поделиться игрой','Share game')+'</summary>'+
   '<div class="ticket stack center">'+code+'<span>'+esc(url)+'</span><button type="button" class="btn" data-copy-room="link">'+icon('link')+t('Скопировать ссылку','Copy link')+'</button>'+
-  '<small role="status"></small><small>'+ (info.relay||info.guest?t('Открывается в этой сети, пока работает сервер.','Available on this network while the server is running.'):t('Ссылка открывает игру из каталога.','The link opens this game in the catalog.'))+'</small></div></details>'
+  '<small role="status"></small><small>'+ (info.relay||info.guest?t('Открывается в этой сети, пока работает сервер.','Available on this network while the server is running.'):t('Ссылка открывает описание игры.','The link opens the game details.'))+'</small></div></details>'
 }
 function playCatalogGame(p,fromLibrary=false){
  pickGame(p.game,null,p)
  if(!fromLibrary&&page==='config')stack=['home','catalog']
 }
-const catalog=createCatalog({cmd,onFavorite:libraryCounts,rating:localGames.rating,ratingBadge:localGames.ratingBadge,root,t,esc,icon,read,store,show,canEdit,share:catalogLink,
+const catalog=createCatalog({onFavorite:libraryCounts,rating:localGames.rating,root,t,esc,icon,read,store,show,canEdit,share:catalogLink,
   builtIn:id=>homeOrder.includes(id),has:p=>savedIndex(p)>=0,
   canBot,canStartBots,playBots:item=>startWithBots(catalogItem(item)),rules:(item,button)=>openGameGuide(catalogItem(item),button),
   tutorial(p,button){
@@ -2770,8 +2805,10 @@ const catalog=createCatalog({cmd,onFavorite:libraryCounts,rating:localGames.rati
   play:playCatalogGame,
   save(p){
     if(savedIndex(p)>=0)return true
-    if(!Games[p.game]?.validate?.(p)||packs.length>=50||!store('packs',[p,...packs])){show(t('Не удалось добавить игру. Проверьте свободное место.','Could not save this game. Check available storage.'));return false}
-    packs=[clone(p),...packs];navCounts();show(t('Игра добавлена в библиотеку','Saved to library'));return true
+    if(!Games[p.game]?.validate?.(p)){show(t('Не удалось добавить игру.','Could not add this game.'));return false}
+    const next=[clone(p),...packs]
+    if(!storePacks(next))return false
+    packs=next;navCounts();show(t('Игра добавлена в «Мои игры»','Added to My games'));return true
   },
   edit:function edit(p){
     if(browsingRoom)return switchFromRoom(()=>edit(p))
@@ -3072,7 +3109,7 @@ function toggleTV(b){
 }
 function meetingAction(k,v,w){
  switch(k){
- case 'catalog':case 'evenings':return go(k)
+ case 'evenings':return go(k)
  case 'showInvite':{
     const panel=$('.ticket')
     ;(panel.querySelector('[data-share-invite]')||panel.querySelector('button'))?.focus({preventScroll:true})
@@ -3302,7 +3339,7 @@ function pageBody(){
    case 'gate':return gatePanel()
    case 'menu':return pauseMenu()
 
-   case 'forget':return confirmText(t('Игра исчезнет из библиотеки. Начатые партии сохранятся.','The game will leave your library. Saved games will remain.'),'forgetOK')
+   case 'forget':return confirmText(t('Игра исчезнет из «Моих игр». Начатые партии сохранятся.','This removes the game from My games. Saved games will remain.'),'forgetOK')
    case 'drop':{
      const s=saves.find(x=>x.uid===saveId)
      const warning=s.manual?t('Эту копию нельзя будет восстановить.','This copy cannot be recovered.'):
@@ -3652,20 +3689,30 @@ async function installPack(p,{confirmed=false,stay=false}={}){
  const i=p.meta?packs.findIndex(q=>q.meta?.id===p.meta.id):savedIndex(p)
  const old=packs[i]
  if(old){
-   if(packKey(old)===packKey(p)){if(!confirmed&&!stay)pickGame(old.game,i);return true}
+   if(packKey(old)===packKey(p)){if(!confirmed&&!stay){resetLibrary('mine');pickGame(old.game,i)};return true}
    if(!p.meta||old.meta.authorId!==p.meta.authorId||p.meta.revision<=old.meta.revision){
      show(t('Игра уже установлена. Проверьте автора и номер версии.','Already installed. Check the author and version.'));return false
    }
    if(!confirmed&&!(await localGames.confirmUpdate(old,p)))return false
-   if(packs[i]!==old||JSON.stringify(packs)!==JSON.stringify(read('packs',[]))){show(t('Библиотека изменилась. Перезагрузите страницу.','The library has changed. Reload this page.'));return false}
+   if(packs[i]!==old||JSON.stringify(packs)!==JSON.stringify(read('packs',[]))){show(t('Список игр изменился. Обновите страницу.','The game list changed. Reload the page.'));return false}
  }
  const next=packs.slice()
  if(old)next[i]=p
  else next.unshift(p)
- if(next.length>50||!store('packs',next)){show(t('Библиотека заполнена','Library is full'));return false}
+ if(!storePacks(next))return false
  packs=next
- if(!confirmed&&!stay)pickGame(p.game,old?i:0)
+ if(!confirmed&&!stay){
+   resetLibrary('mine')
+   pickGame(p.game,old?i:0)
+ }else if(page==='home')paint()
+ else navCounts()
  return true
+}
+function storePacks(next){
+ if(next.length>50)show(t('В «Моих играх» уже 50 игр. Уберите одну из них, чтобы добавить новую.','My games already has 50 games. Remove one to add another.'))
+ else if(store('packs',next))return true
+ else show(t('Не удалось сохранить игру. Проверьте свободное место на устройстве.','Could not save your game. Check available storage.'))
+ return false
 }
 function savePack(p,keepSetup=false){
  if(!Games[p?.game]?.validate?.(p))throw Error()
@@ -3676,11 +3723,12 @@ function savePack(p,keepSetup=false){
  }
  if(editing===null)a.unshift(p)
  else a[editing]=p
- if(a.length>50||!store('packs',a))return show(t('Библиотека заполнена','Library is full'))
+ if(!storePacks(a))return false
  packs=a
+ resetLibrary('mine')
  if(keepSetup){
-   readSetup($('#setup'));editing=0;sampleKey='';paint()
-   show(t('Игра добавлена в библиотеку','Game added to library'))
+   readSetup($('#setup'));editing=0;sampleKey='';gamePath='custom';paint()
+   show(t('Игра добавлена в «Мои игры»','Added to My games'))
  }else pickGame(p.game,editing??0)
  return true
 }
@@ -4239,7 +4287,7 @@ function handle(cmdName){
  const [k,v,w]=cmdName.split(':')
  if(browsingRoom&&['studio','featureEdit','saves','join','import','mcp'].includes(k))return switchFromRoom(()=>handle(cmdName))
  switch(k){
- case 'replay':return review()
+ case 'replay':return v?replay(v):review()
  case 'practice':return review(true)
  case 'mcp':return go('mcp')
  case 'mcpRetry':if(page==='mcpGame')return loadMcpGame(location.hash.slice(6));return
@@ -4266,7 +4314,8 @@ function handle(cmdName){
  case 'showNav':return showNav()
  case 'closeNav':return
  case 'libraryHome':
-   category='all';selectedRow='';searchText='';paint();window.scrollTo(0,0)
+   if(page!=='home')return navigateRail('libraryHome')
+   resetLibrary();stack=[];paint();window.scrollTo(0,0)
    return
  case 'roomHome':return roomHome()
  case 'sheet':return updateSheet(v)
@@ -4287,7 +4336,7 @@ function handle(cmdName){
  case 'row':return handle(cmdName.slice(('row:'+v+':').length))
  case 'showAll':{
    selectedRow=v
-   category=v;searchText=''
+   category=v;searchText='';shelfKind='all';librarySeats=0
    paint()
    const back=$('[data-go=allRows]')
    back?.focus({preventScroll:true})
@@ -4295,7 +4344,7 @@ function handle(cmdName){
    return
  }
  case 'allRows':{
-   category='all';searchText='';paint()
+   category='all';searchText='';shelfKind='all';librarySeats=0;paint()
    const control=root.querySelector('[data-go="showAll:'+selectedRow+'"]')
    control?.focus({preventScroll:true})
    ;(control?.closest('.game-row')||$('.library-head'))?.scrollIntoView({block:'nearest'})
@@ -4313,14 +4362,18 @@ function handle(cmdName){
  case 'hints':setHints(!guideOn());paint();root.querySelector('[data-go=hints]')?.focus({preventScroll:true});return show(guideOn()?t('Подсказки включены','Move hints on'):t('Подсказки выключены','Hints off'))
  case 'randomGame':return randomGame()
  case 'searchAll':case 'clearSearch':
-  if(k==='clearSearch')searchText=''
-  category='all';paint();$('#game-search').focus();return
+  if(k==='clearSearch'){
+    resetLibrary(category==='mine'||category==='favorites'&&collections.favorites.length?category:'all')
+  }else category='all'
+  paint();$('#game-search').focus();return
  case 'filter':{
-   if(v==='favorites'){searchText='';selectedRow=''}
-   category=v==='favorites'&&category==='favorites'?'all':v
+   const inRail=v==='favorites'||v==='mine'
+   if(inRail)resetLibrary(v)
+   else if(personalShelf())shelfKind=v
+   else category=v
    paint()
-   const trigger=$(v==='favorites'&&!narrowNav.matches?'.library-favorites':'.library-categories summary')
-   if(v==='favorites')window.scrollTo(0,0)
+   const trigger=$(inRail&&!narrowNav.matches?'.library-'+v:'.library-categories summary')
+   if(inRail)window.scrollTo(0,0)
    trigger?.focus({preventScroll:true})
    trigger?.scrollIntoView({block:'nearest',inline:'nearest'})
    return
@@ -4384,7 +4437,13 @@ function handle(cmdName){
  case 'customize':if(!canEdit)return;return game==='route'?openRoute(editing):game==='flow'?openStudio(editing):go('editor')
  case 'import':$('#import').click();return
  case 'export':if(canEdit)exportPack();return
- case 'forgetOK':packs.splice(editing,1);store('packs',packs);return leave()
+ case 'forgetOK':{
+   if(page!=='forget'||!Number.isInteger(editing)||!packs[editing])return
+   if(JSON.stringify(packs)!==JSON.stringify(read('packs',[])))return show(t('Список игр изменился. Обновите страницу.','The game list changed. Reload the page.'))
+   const next=packs.filter((_,i)=>i!==editing)
+   if(!store('packs',next))return show(t('Не удалось удалить игру.','Could not remove the game.'))
+   packs=next;resetLibrary('mine');return leave()
+ }
  case 'drop':saveId=v;return go('drop')
  case 'dropOK':{
    if(page!=='drop')return
@@ -4402,7 +4461,6 @@ function handle(cmdName){
  case 'archiveNow':if(host&&room?.party&&!trial)return chooseBackup({...room.party,time:Date.now(),manual:true,saveNumber:nextNumber(saves,true)});return
  case 'retrySave':if(page==='exit'&&host&&room?.party&&!trial){persist(false,true);paint()}return
  case 'save':persist(true);return
- case 'replay':return replay(v)
  case 'resume':return restore(v)
  case 'changeCode':delete joinDrafts.joining;fromInvitation=false;joinOnline=false;roomInput='';paint();$('#joining [name=room]')?.focus();return
  case 'join':fromInvitation=false;joinOnline=false;roomInput='';guestName=prefs.name||'';host=false;return go('join')
@@ -4457,7 +4515,7 @@ root.addEventListener('click',e=>{
  if(!b||b.disabled)return
  if(page==='home'&&b.dataset.inspect){
    const match=game=>game.jump===b.dataset.inspect
-   const item=libraryItems.find(match)||searchableGames.find(match)
+   const item=libraryItems.find(match)||personalItems.find(match)
    if(item)openGameGuide(item,b)
    return
  }
@@ -4511,8 +4569,14 @@ root.addEventListener('click',e=>{
  }
  if(b.dataset.act){const act=JSON.parse(b.dataset.act);sendAct(window.PartyWords?PartyWords.move(b,act):act)}
 })
-root.addEventListener('input',e=>{if(page==='catalog'&&e.target.closest('[data-catalog]'))return catalog.input(e.target);if(e.target.id==='gc-filter')return searchVote(e.target.value);if(e.target.id==='game-search'){searchText=e.target.value;searchGames();return}if(e.target.dataset.draft)e.target.dataset.dirty='1'})
+root.addEventListener('input',e=>{if(e.target.id==='gc-filter')return searchVote(e.target.value);if(e.target.id==='game-search'){searchText=e.target.value;searchGames();return}if(e.target.dataset.draft)e.target.dataset.dirty='1'})
 root.addEventListener('change',e=>{
+ if(e.target.id==='library-seats'){
+   librarySeats=Number(e.target.value)
+   paint()
+   $('.library-categories summary')?.focus({preventScroll:true})
+   return
+ }
  if(e.target.hasAttribute('data-bot-pace')){
    const ms=Number(e.target.value)
    if(!botPauses.includes(ms)||page!=='config'&&!host)return
@@ -4725,7 +4789,7 @@ function saveScreen(){
     group:room.group,groupId:room.groupId,eveningId:room.eveningId,game:room.game,pack:room.pack,selected:room.selected}
  }
  if(page==='settings')state.profile=profileDraft
- if(page==='home')state.search=searchText
+ if(page==='home')Object.assign(state,{search:searchText,librarySeats,shelfKind})
  if(page==='forge'||page==='routeEdit')state.draft=(page==='forge'?studio:routeEditor).checkpoint()
  if(page==='editor'&&editing!==null&&packs[editing])state.custom=localGames.gameId(packs[editing].game,packs[editing])
  if(page==='renameSave'||page==='drop')state.slot=saveId
@@ -4773,17 +4837,20 @@ async function loadScreen(path,state={}){
    return go('mcpGame',false)
  }
  if(path===''||section==='library'){
-  category=id||'all';searchText=state.search||''
+  resetLibrary(id||'all')
+  searchText=state.search||''
+  librarySeats=state.librarySeats||0
+  shelfKind=state.shelfKind||'all'
   stack=[];go('home',false);return
  }
  if(section==='game'){
   if(id==='custom'){
    const i=localIndex()
-   if(i<0){go('home',false);show(t('Выберите свою игру в библиотеке.','Choose your game in the library.'));return}
+   if(i<0){resetLibrary('mine');go('home',false);show(t('Выберите свою игру.','Choose your game.'));return}
    pickGame(packs[i].game,i)
   }else if(id==='catalog'){
    const item=catalog.game(extra)
-   if(!item)return go('catalog',false)
+   if(!item)return loadScreen('')
    pickGame(...item)
   }
   else if(Object.hasOwn(examples(),id))openExample(id)
@@ -4792,9 +4859,9 @@ async function loadScreen(path,state={}){
   restoreFields(state)
   return
  }
- if(section==='catalog'){catalog.open(id||'');return go('catalog',false)}
+ if(section==='catalog')return id&&catalog.open(id)?go('catalog',false):loadScreen('')
  if(section==='studio'){
-  if(!canEdit)return go('catalog',false)
+  if(!canEdit)return loadScreen('')
   if(id==='test'&&state.playtest?.draft){
    const {editor,draft}=state.playtest
    await loadScreen(testPath(editor),{draft})
@@ -4944,13 +5011,13 @@ if(!embeddedTag&&!reconnecting)net.info().then(x=>{
    if(params.has('catalog')){
      const id=params.get('catalog')
      const found=catalog.open(id)
-     go('catalog')
-     if(id&&!found)show(t('Этой игры уже нет в каталоге.','This game is no longer listed.'))
+     go(found?'catalog':'home')
+     if(id&&!found)show(t('Этой игры уже нет в библиотеке.','This game is no longer listed.'))
      return
    }
    if(params.has('studio')){
      if(canEdit)return openStudio()
-     go('catalog')
+     go('home',false)
      show(t('Конструктор доступен на компьютере и планшете.','Open the builder on a computer or tablet.'))
      return
    }

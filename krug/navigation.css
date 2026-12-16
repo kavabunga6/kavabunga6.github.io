@@ -257,6 +257,23 @@ body[data-rail=mini]{--rail:clamp(74px,4.9rem,100px)}
 #app .library-categories .library-menu{width:min(18rem,100cqw);z-index:1}
 #app .library-menu .btn{white-space:normal}
 #app .library-menu .btn:focus-visible{outline-offset:-2px}
+#app .library-menu .seat-filter{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(6.5rem,42%);gap:.65rem;align-items:center;
+ margin:0 .4rem .3rem;padding:.3rem 0 .65rem .4rem;border-bottom:1px solid var(--line);font-size:.94rem
+}
+#app #library-seats{width:100%;min-width:0;height:var(--control);padding-inline-start:.75rem}
+#app .library-categories>summary.filtered{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+#app .mine-actions .btn{min-width:0}
+#game-guide .guide-reading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;align-items:stretch}
+#game-guide .guide-reading .btn{margin:0;width:100%;min-height:var(--dlg-control);padding:.5rem;white-space:normal}
+@media(max-width:30rem){
+ #game-guide .guide-reading{grid-template-columns:1fr}
+}
+@container games (max-width:29rem){
+ #app .mine-actions .btn{font-size:clamp(14px,4.6cqw,.94rem);white-space:normal;line-height:1.16;height:auto}
+ #app .mine-actions .btn>span>span{display:none}
+ #app .mine-actions .btn>span::first-letter{text-transform:uppercase}
+}
 #app .library-downloads:not(:empty){display:flex;flex-wrap:wrap;gap:.72rem;margin-top:1rem}
 #app[data-page=home] .club{border-radius:1.05rem;padding:1rem 1.25rem;margin-bottom:1.1rem;min-height:0;background:var(--club);box-shadow:none}
 #app[data-page=home] .club:has(.club-content:empty){display:none}
@@ -310,7 +327,6 @@ body[data-rail=mini]{--rail:clamp(74px,4.9rem,100px)}
 #app .shelf{--space:clamp(10px,.92rem,28px);--thumb:4rem;--help:max(44px,2.7rem);--pad-card:clamp(9px,.74rem,20px)}
 #app[data-page=home] .shelf.rows{gap:1.28rem}
 #app[data-page=home] .shell>.shelf:not(.rows){grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:var(--space);grid-auto-rows:auto}
-#app .shelf .catalog-matches{grid-column:1/-1;font-size:1.25rem}
 #app .game-strip{
  --space:inherit;--columns:3;--min-card:calc(var(--thumb) + var(--help) + var(--pad-card) + 10rem);
  grid-auto-columns:clamp(min(100%,var(--min-card)),calc((100% + var(--space))/var(--columns) - var(--space)),100%);

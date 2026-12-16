@@ -29,8 +29,7 @@
  [data-page=config],.lobby-view,[data-page=menu],[data-page=rooms],[data-page=saves])>.shell> :is(.panel,.hero,.club){
  border-radius:var(--radius)
 }
-#app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .art,
-#catalog-body .cat-picture .art{filter:saturate(.8)}
+#app:is([data-page=gather],[data-page=config],.lobby-view,[data-page=menu],[data-page=configure]) .hero .art{filter:saturate(.8)}
 #app .hero:has(.game-guide-button)>.stack{
  max-width:calc(100% - var(--guide-size) - var(--guide-inset))
 }
@@ -241,10 +240,6 @@
 #app .section-find>.ico{
  position:absolute;display:block;left:.93rem;width:1.16rem;height:1.16rem;pointer-events:none;color:var(--muted)
 }
-#app .section-head .cat-tools{
- flex:1;min-width:0;grid-template-columns:minmax(0,1fr) 12rem max-content;gap:var(--room-gap)
-}
-#app:has(.cat-detail) .section-head .cat-tools{display:none}
 #app .section-head .nav-trigger{margin-inline-start:auto}
 #app[data-page=rooms] #room-list{container:rooms / inline-size}
 @container rooms (min-width:38rem){
@@ -278,13 +273,12 @@
 }
 @container section-head (max-width:64rem){
  #app[data-section]>.section-head .bar-title{font-size:1.4rem;margin-inline-end:.25rem}
- #app[data-page=studio]>.section-head .section-action,
- #app[data-section]>.section-head .cat-fav{width:var(--ui-control);min-width:var(--ui-control);padding:0}
- #app .section-head :is(.st-import,.cat-fav) span{display:none}
+ #app[data-page=studio]>.section-head .section-action{width:var(--ui-control);min-width:var(--ui-control);padding:0}
+ #app .section-head .st-import span{display:none}
 }
 @container section-head (max-width:54rem){
  #app[data-section]>.section-head .bar-title{flex:1}
- #app[data-section]>.section-head>:is(.section-find,.cat-tools){order:2;flex:0 0 100%}
+ #app[data-section]>.section-head>.section-find{order:2;flex:0 0 100%}
  #app[data-section]>.section-head .section-find input{font-size:max(16px,.955rem)}
 }
 @container section-head (min-width:40rem) and (max-width:54rem){
@@ -297,15 +291,9 @@
  #app .section-head .section-action span{display:none}
  #app[data-page=rooms]>.section-head .section-action{order:3;flex:1;padding-inline:4px;width:auto}
  #app[data-page=rooms]>.section-head .section-action span{display:block}
- #app .section-head .cat-tools{grid-template-columns:minmax(0,1fr) auto}
- #app .section-head .cat-tools .section-find{grid-column:1/-1}
- #app[data-section]>.section-head .cat-fav{width:auto;padding-inline:.85rem}
- #app .section-head .cat-fav span{display:block}
 }
 @container section-head (max-width:25rem){
  #app[data-page=rooms]>.section-head .section-action>.ico{display:none}
- #app[data-section]>.section-head .cat-fav{width:var(--ui-control);padding:0}
- #app .section-head .cat-fav span{display:none}
 }
 @container section-head (max-width:22rem){
  #app[data-page=rooms]>.section-head .section-action{font-size:min(.92rem,4.6cqw)}
@@ -327,18 +315,12 @@
   position:absolute;clip-path:inset(50%);width:1px;height:1px;
   white-space:nowrap;margin:0;padding:0;overflow:hidden
  }
- body[data-rail=full] #app[data-section]>.section-head>:is(.section-find,.cat-tools){
+ body[data-rail=full] #app[data-section]>.section-head>.section-find{
   order:0;flex:1
  }
  @container section-head (max-width:42rem){
   body[data-rail=full] #app[data-page=rooms]>.section-head .section-action{flex:none;padding-inline:.65rem}
   body[data-rail=full] #app[data-page=rooms]>.section-head .section-action>.ico{display:none}
- }
- @container section-head (max-width:39rem){
-  body[data-rail=full] #app .section-head .cat-tools{grid-template-columns:minmax(0,1fr) 11rem var(--ui-control)}
-  body[data-rail=full] #app .section-head .cat-tools .section-find{grid-column:auto}
-  body[data-rail=full] #app[data-section]>.section-head .cat-fav{width:var(--ui-control);padding:0}
-  body[data-rail=full] #app .section-head .cat-fav span{display:none}
  }
  body[data-rail=full] #app .library-head{--control:var(--ui-control);flex-flow:row nowrap;align-items:center}
  body[data-rail=full] #app .library-tools{order:0;flex:1}

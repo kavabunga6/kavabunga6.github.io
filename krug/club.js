@@ -39,7 +39,7 @@ window.openClub=({t,esc,icon,read,store,gen,guardOverlay,server,packs,install,va
   missing:t('Запись удалена. Обновите список.','This item is gone. Refresh the list.'),
   capacity:t('Достигнут лимит клуба. Закройте лишние столы или снимите старые публикации.','Club limit reached. Close unused tables or remove old publications.'),
   storage:t('Сервер не смог сохранить или прочитать данные. Проверьте стол перед повтором.','The server could not save or read data. Check your table before retrying.'),
-  library:t('Не удалось установить игру. Проверьте место и версию в библиотеке.','Could not install. Check the library version and storage space.'),
+  library:t('Не удалось установить игру. Проверьте свободное место и версию игры в разделе «Мои игры».','Could not install. Check your storage space and the version in My games.'),
   network:t('Нет связи с клубом. Обновите данные после подключения.','Connection lost. Refresh after reconnecting.')
  }
  const keyName='clubAccess'
@@ -131,14 +131,14 @@ window.openClub=({t,esc,icon,read,store,gen,guardOverlay,server,packs,install,va
  function catalog(){
   const list=packs().map((p,i)=>[i,p.title]).filter(([i,title])=>typeof title==='string'&&valid(packs()[i]))
   const submit=!lobby.me?guest():list.length?form('publish',
-   select('pack',t('Игра из библиотеки','Library game'),list)+small(t('Весь файл до 512 КБ, включая роли и развязки, станет доступен для скачивания. Локальная подпись автора удаляется.',
+   select('pack',t('Выберите игру из раздела «Мои игры»','Choose a game from My games'),list)+small(t('Весь файл до 512 КБ, включая роли и развязки, станет доступен для скачивания. Локальная подпись автора удаляется.',
     'The entire game file up to 512 KB, including hidden roles and endings, will be downloadable. Local author metadata is removed.'))+
    check('consent',t('У меня есть право поделиться игрой. В файле нет личных данных.','I can share this game. The file contains no personal data.'),true),
-   t('Опубликовать','Publish')):small(t('Создайте игру или добавьте её в свою библиотеку.','Create a game or add one to your library first.'))
-  return heading(t('Игры сообщества','Community games'))+small(t('Добавьте игру в библиотеку, чтобы запустить её в обычной комнате или на устройстве.','Add a game to your library to play in a regular room or on this device.'))+
+   t('Опубликовать','Publish')):small(t('Сначала создайте или импортируйте игру.','Create or import a game first.'))
+  return heading(t('Игры сообщества','Community games'))+small(t('Добавьте игру в «Мои игры», чтобы играть в комнате или на этом устройстве.','Add a game to My games to play in a room or on this device.'))+
    '<details><summary>'+t('Поделиться игрой','Share a game')+'</summary>'+submit+'</details>'+
    (lobby.catalog.map(p=>item(esc(p.title),person(p.author)+' · '+p.min+'–'+p.max+t(' игроков',' players'),
-    btn('get:'+p.id,t('В библиотеку','Add to library'))+(p.mine?confirm('remove:'+p.id,t('Снять','Unlist')):''))).join('')||
+    btn('get:'+p.id,t('В «Мои игры»','Add to My games'))+(p.mine?confirm('remove:'+p.id,t('Снять','Unlist')):''))).join('')||
     small(t('Ещё нет опубликованных игр.','No games published yet.')))
  }
  function top(){
@@ -292,7 +292,7 @@ window.openClub=({t,esc,icon,read,store,gen,guardOverlay,server,packs,install,va
    }else if(op==='get'){
     const {pack}=await api('get',{id})
     if(!valid(pack)||pack.meta!==undefined||!await install(pack))throw Error('library')
-    notice=t('Игра в библиотеке.','Game added to library.')
+    notice=t('Игра добавлена в «Мои игры».','Added to My games.')
    }
    render(reset)
   }catch(e){

@@ -67,7 +67,7 @@ window.createMyRooms=({t,esc,icon,cmd,read,store,net,origin,show,roomHero,onCoun
  function page(playing){
   return '<div class="my-rooms stack"><section class="stack" aria-labelledby="open-rooms"><div class="my-rooms-heading"><h2 id="open-rooms">'+
    t('Открытые комнаты','Open rooms')+'</h2><div class="inline">'+
-   (playing?'':cmd('saves','<span>'+t('Мои партии','My games')+'</span>','folder','saved-link','aria-label="'+t('Мои партии','My games')+'"'))+
+   (playing?'':cmd('saves','<span>'+t('Мои партии','Saved games')+'</span>','folder','saved-link','aria-label="'+t('Мои партии','Saved games')+'"'))+
    cmd('refreshRooms','','clock','round','title="'+t('Обновить','Refresh')+'" aria-label="'+t('Обновить','Refresh')+'"')+'</div></div>'+
    '<div id="room-list" class="stack">'+content()+'</div><small id="room-issue" role="status"></small>'+
    (playing&&!list().some(r=>r.session===current?.session)?cmd('resumeTable',t('К игре','Back to game'),'play','primary'):'')+'</section></div>'

@@ -105,9 +105,9 @@ window.createSources=function({t,esc,icon,read,store,packs,install,validate}){
    full:t('Можно подключить до 12 источников.','You can add up to 12 sources.'),
    older:t('В источнике найдена более старая версия или изменён файл той же версии. Мы сохранили прежний список.','An older version or changed file with the same version was found. Your current list is unchanged.'),
    conflict:t('Эта игра уже менялась на устройстве или получена из другого источника. Локальная копия сохранена.','This game was edited locally or came from a different source. Your copy was kept.'),
-   stale:t('Библиотека изменилась в другой вкладке. Перезагрузите страницу и повторите попытку.','Your library changed in another tab. Reload and try again.'),
+   stale:t('Раздел «Мои игры» изменился в другой вкладке. Обновите страницу и повторите попытку.','My games changed in another tab. Reload and try again.'),
    storage:t('Не удалось сохранить данные. Проверьте свободное место.','Could not save your data. Check free space.'),
-   install:t('Не удалось установить игру. Проверьте место в библиотеке.','Installation failed. Check free space in your library.')
+   install:t('Не удалось установить игру. Проверьте свободное место на устройстве.','Installation failed. Check the storage space on your device.')
   }
   let pending=null,busy=false,previous=null,query=''
   function notice(msg='',failed=false){
@@ -133,7 +133,7 @@ window.createSources=function({t,esc,icon,read,store,packs,install,validate}){
   const installTitle=update=>update?t('Обновить','Update'):t('Установить','Install')
   function gameRow(source,g,a,b){
    const kind=state(source,g)
-   const action=kind==='installed'?'<span class="src-ok">'+icon('check')+t('В библиотеке','Installed')+'</span>':
+   const action=kind==='installed'?'<span class="src-ok">'+icon('check')+t('Установлена','Installed')+'</span>':
       kind==='conflict'?'<small>'+t('Своя копия','Local copy')+'</small>':
       button('game:'+a+':'+b,installTitle(kind==='update'),'down',kind==='update'?'primary':'')
    return '<div class="src-game"><div><strong>'+esc(g.title)+'</strong><small>'+esc(g.author)+' · '+edition(g)+'</small></div>'+action+'</div>'
@@ -179,9 +179,9 @@ window.createSources=function({t,esc,icon,read,store,packs,install,validate}){
      (description?'<p>'+esc(description.slice(0,480))+'</p>':'')+
      '<small>'+esc(s.data.title)+' · '+esc(s.url)+'</small>'+
      '<p>'+ (update?t('Заменить установленную версию? Уже сохранённые партии останутся без изменений.','Replace the installed version? Existing saves will stay unchanged.'):
-     t('Добавить игру в библиотеку на этом устройстве?','Add this game to the library on this device?'))+'</p>'+
+     t('Добавить в «Мои игры» на этом устройстве?','Add to My games on this device?'))+'</p>'+
      confirm('install',installTitle(update),'down'):
-     '<small>'+esc(s.url)+'</small><p>'+t('Отключить источник? Все установленные игры останутся в библиотеке.','Remove this source? All installed games will remain in your library.')+'</p>'+
+     '<small>'+esc(s.url)+'</small><p>'+t('Отключить источник? Установленные игры останутся в разделе «Мои игры».','Remove this source? Installed games will stay in My games.')+'</p>'+
      confirm('forget',t('Отключить','Remove'),'trash','danger')
    body.innerHTML='<section class="stack"><h3 tabindex="-1">'+esc(g?g.title:s.data.title)+'</h3>'+prompt+'</section>'
    dialog.scrollTop=0
@@ -248,7 +248,7 @@ window.createSources=function({t,esc,icon,read,store,packs,install,validate}){
    entries=updated
    back()
    notice(!tracked?t('Игра сохранена, но место для сведений об обновлениях закончилось.','Game saved, but there is no space left to track updates.'):
-    kind==='update'?t('Игра обновлена.','Game updated.'):t('Игра добавлена в библиотеку.','Game added to library.'),!tracked)
+    kind==='update'?t('Игра обновлена.','Game updated.'):t('Игра добавлена в «Мои игры».','Added to My games.'),!tracked)
   }
   async function act(command){
    if(command==='close'){dialog.close();return}

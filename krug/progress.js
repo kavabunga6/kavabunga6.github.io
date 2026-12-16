@@ -41,7 +41,7 @@ window.createLocalGames=function({t,esc,read,store,show,gen,passport,prefs,packK
      d.setAttribute('aria-labelledby','update-title')
      d.innerHTML='<form class="stack" method="dialog"><h2 id="update-title">'+t('Обновить игру?','Update game?')+'</h2>'+
       '<strong>'+esc(old.title)+' · v'+old.meta.revision+' → v'+p.meta.revision+'</strong><p>'+esc(p.title)+' · '+esc(p.meta.author)+'</p>'+
-      '<small>'+t('Заменится версия в библиотеке. Сохранённые партии продолжатся по старым правилам.','The library copy will change. Saved games keep their original rules.')+'</small>'+
+      '<small>'+t('В разделе «Мои игры» появится новая версия. Сохранённые партии продолжатся по старым правилам.','The new version will replace the copy in My games. Saved games keep their original rules.')+'</small>'+
       '<div class="local-actions"><button class="btn" value="cancel" autofocus>'+t('Отмена','Cancel')+'</button>'+
       '<button class="btn primary" value="update">'+t('Обновить','Update')+'</button></div></form>'
      d.addEventListener('close',()=>{d.remove();resolve(d.returnValue==='update')},{once:true})

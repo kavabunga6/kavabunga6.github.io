@@ -100,17 +100,12 @@
   return '<svg class="art" viewBox="0 0 480 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg>'
  }
  const normalize=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,'')
- window.createCatalog=({root,t,esc,icon,onFavorite,read,store,show,canEdit,canBot,canStartBots,play,playBots,rules,tutorial,save,edit,download,builtIn,has,share,rating,ratingBadge,cmd})=>{
+ window.createCatalog=({root,t,esc,icon,onFavorite,read,store,show,canEdit,canBot,canStartBots,play,playBots,rules,tutorial,save,edit,download,builtIn,has,share,rating})=>{
   const saved=read('catalogFavorites',[])
   const favorites=new Set(Array.isArray(saved)?saved.filter(k=>typeof k==='string'):[])
-  let query='',seats=0,liked=false,current='',scroll=0,items=[],locale=''
+  let current='',items=[],locale=''
   const element=()=>root.querySelector('#catalog-body')
-  const labels=()=>({
-   search:t('Найти игру','Find a game'),players:t('Число игроков','Players'),any:t('Все составы','Any group'),
-   favorites:t('Избранное','Favourites'),
-   reset:t('Сбросить фильтры','Clear filters'),all:t('Найдено','Results'),
-   difficulty:[t('Легко','Easy'),t('Средне','Medium'),t('Сложно','Hard')]
-  })
+  const difficulty=level=>[t('Легко','Easy'),t('Средне','Medium'),t('Сложно','Hard')][level]
   const genre=p=>{
    const rules=p.nodes?.[0]?.rules
    if(rules==='mafia'||p.game==='town')return t('Тайные роли','Hidden roles')
@@ -163,7 +158,6 @@
     const item=items.find(v=>v.gameId===id)
     const button=item&&body.querySelector('[data-catalog="star:'+item.id+'"]')
     if(button)button.outerHTML=star(item)
-    refresh()
    }
    return true
   }
@@ -177,7 +171,7 @@
    const bots=max>1&&canBot(g,p)
    return '<span class="game-players" aria-label="'+t('Игроки','Players')+' · '+n+'">'+icon('users')+n+'</span>'+
     (minutes?'<span class="game-time">'+icon('clock')+minutes+t(' мин',' min')+'</span>':'')+
-    (level!==undefined?'<span class="cat-level" data-level="'+level+'">'+labels().difficulty[level]+'</span>':'')+
+    (level!==undefined?'<span class="cat-level" data-level="'+level+'">'+difficulty(level)+'</span>':'')+
     '<span class="game-bots">'+(bots?icon('bot')+t('Боты','Bots'):t('Без ботов','No bots'))+'</span>'
   }
   function libraryFacts({id,g,p,r}){
@@ -191,35 +185,6 @@
    // description (e.g. "our" in "your") should not change a title search.
    return normalize(item.summary).includes(normalize(text))||
     text.trim().split(/\s+/).every(token=>item.keywords.some(k=>k.includes(normalize(token))))
-  }
-  function matches(item){
-   if(liked&&!favorites.has(item.gameId))return false
-   if(seats&&(seats<item.min||seats>item.max))return false
-   return matchesQuery(item,query)
-  }
-  function card(item){
-   const {id,p,level}=item
-   return '<article class="cat-tile" data-entry="'+id+'" '+(matches(item)?'':'hidden')+'>'+
-    '<button type="button" class="cat-open" data-catalog="open:'+id+'">'+
-    '<span class="cat-picture">'+art(item)+ratingBadge(item.gameId)+'</span>'+
-    '<strong>'+esc(p.title)+'</strong><span class="cat-meta">'+facts(p.game,p,item,item.minutes,level)+'</span></button>'+star(item)+'</article>'
-  }
-  function tools(){
-   const l=labels()
-   const options=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(seats===i+1?'selected':'')+'>'+t('Игроков','Players')+' · '+(i+1)+'</option>').join('')
-   return '<div class="cat-tools"><label class="section-find">'+icon('search')+'<input type="search" data-catalog="find" placeholder="'+l.search+'" aria-label="'+l.search+'" maxlength="100" value="'+esc(query)+'"></label>'+
-    '<select data-catalog="seats" aria-label="'+l.players+'"><option value="0">'+l.any+'</option>'+options+'</select>'+
-    action('liked','heart',l.favorites,'cat-fav','aria-label="'+l.favorites+'" title="'+l.favorites+'" aria-pressed="'+liked+'"')+'</div>'
-  }
-  function grid(){
-   const l=labels()
-   const count=items.filter(matches).length
-   return '<div class="cat-board">'+
-    '<div class="cat-summary"><b role="status" aria-live="polite">'+l.all+' · <span class="cat-count">'+count+'</span></b>'+
-    cmd('sources',t('Другие каталоги','More catalogs'),'link','catalog-sources','aria-haspopup="dialog"')+'</div>'+
-    '<section class="cat-grid">'+items.map(card).join('')+'</section>'+
-    '<section class="cat-none panel section-empty" '+(count?'hidden':'')+'>'+icon('search')+'<h3>'+t('Подходящих игр нет','No matching games')+'</h3>'+
-    '<p>'+t('Измените запрос или отметьте любимые игры сердцем.','Try another search or use the heart to add favourites.')+'</p>'+action('reset','undo',l.reset)+'</section></div>'
   }
   function detail(item){
    const {id,p,summary,group,level}=item
@@ -239,7 +204,7 @@
     action('rules:'+id,'book',t('Правила','Rules'),'','aria-haspopup="dialog"')+
     action('tutorial:'+id,'play',t('Пройти обучение','Start tutorial'),'lesson-repeat','aria-haspopup="dialog"')+'</div>'+
     rating(item.gameId)+
-    (builtIn(item.gameId)?'':action('save:'+id,own?'check':'plus',own?t('В библиотеке','In library'):t('Добавить в библиотеку','Add to library'),'',own?'disabled':''))+
+    (builtIn(item.gameId)?'':action('save:'+id,own?'check':'plus',own?t('В «Моих играх»','In My games'):t('В мои игры','Add to my games'),'',own?'disabled':''))+
     (share?.(id)||'')+
     '<details class="panel cat-author"><summary>'+icon('nodes')+t('Для авторов','For creators')+'</summary>'+
     (builder?'<small>'+esc(builder)+'</small>':'')+
@@ -251,70 +216,17 @@
   function render(){
    load()
    const chosen=items.find(v=>v.id===current)
-   if(chosen)return detail(chosen)
-   return grid()
-  }
-  function refresh(){
-   const body=element()
-   if(!body||current)return
-   let count=0
-   const tiles=body.querySelectorAll('[data-entry]')
-   tiles.forEach((card,i)=>{
-    const match=matches(items[i])
-    card.hidden=!match
-    if(match)count++
-   })
-   body.querySelector('.cat-count').textContent=count
-   body.querySelector('.cat-none').hidden=!!count
-  }
-  function input(target){
-   if(target.dataset.catalog==='find')query=target.value
-   else if(target.dataset.catalog==='seats')seats=Number(target.value)
-   else return
-   refresh()
-  }
-  function back(){
-   const body=element()
-   if(!current||!body)return false
-   const previous=current
-   current=''
-   body.innerHTML=render()
-   const tile=body.querySelector('[data-entry="'+previous+'"]')
-   const focus=tile&&!tile.hidden?tile.querySelector('.cat-open'):root.querySelector('[data-catalog="find"]')
-   focus.focus({preventScroll:true})
-   window.scrollTo(0,scroll)
-   return true
+   return chosen?detail(chosen):''
   }
   function click(button){
    const [key,id]=button.dataset.catalog.split(':')
    const item=items.find(v=>v.id===id)
    const body=element()
    if(!body)return
-   if(key==='reset'){
-    query='';seats=0;liked=false
-    root.querySelector('.cat-tools').outerHTML=tools()
-    refresh()
-    root.querySelector('[data-catalog=find]').focus()
-    return
-   }
-   if(key==='liked'){
-    liked=!liked
-    button.setAttribute('aria-pressed',String(liked))
-    refresh()
-    return
-   }
    if(!item)return
-   if(key==='open'){
-    current=id
-    scroll=window.scrollY
-    body.innerHTML=detail(item)
-    window.scrollTo(0,0)
-    body.querySelector('h2').focus({preventScroll:true})
-   }else if(key==='star'){
+   if(key==='star'){
     if(!toggleFavorite(item.gameId))return
-    const focus=body.querySelector('[data-catalog="star:'+id+'"]')
-    if(focus?.closest('[hidden]'))root.querySelector('.cat-fav')?.focus({preventScroll:true})
-    else focus?.focus({preventScroll:true})
+    body.querySelector('[data-catalog="star:'+id+'"]')?.focus({preventScroll:true})
    }else if(key==='play')play(copy(item.p))
    else if(key==='bots')playBots(item)
    else if(key==='rules')rules(item,button)
@@ -326,7 +238,7 @@
     if(button.isConnected&&has(item.p))body.innerHTML=detail(item)
    }
   }
-  return {render,tools,click,input,back,art,toggleFavorite,libraryFacts,
+  return {render,click,art,toggleFavorite,libraryFacts,
    list(){load();return items},
    matching(text){load();return new Set(items.filter(item=>matchesQuery(item,text)).map(item=>item.gameId))},
    current:()=>current,
@@ -354,7 +266,6 @@
    open(id){
     load()
     current=items.some(v=>v.id===id)?id:''
-    scroll=0
     return !!current
   }}
  }

@@ -147,7 +147,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    for(const {g,i} of saved){
     if(g.game==='route')work.push(entry('data-go="routeEdit:'+i+'"','grid',g.title,t('Поле с маршрутом','Board with a route')))
     if(g.game==='town')work.push(entry('data-go="editor:'+i+'"','moon',g.title,t('Своя Мафия','Custom Mafia')))
-    if(g.game==='flow')work.push(gameRow('edit:'+i,g,g.title,t('Игра из библиотеки','Library game')))
+    if(g.game==='flow')work.push(gameRow('edit:'+i,g,g.title,t('Игра со схемой','Game with a graph')))
    }
    return work.join('')
  }
@@ -177,7 +177,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const gallery=()=>{
   const {saved,boardDraft,count}=studioProjects(drafts)
   if(!shelf)shelf=count?'mine':'templates'
-  const shelves={mine:t('Мои игры','My games'),templates:t('Шаблоны','Templates'),examples:t('Примеры','Examples')}
+  const shelves={mine:t('Проекты','Projects'),templates:t('Шаблоны','Templates'),examples:t('Примеры','Examples')}
   const tabs=Object.entries(shelves).map(([key,label])=>button('shelf:'+key,label,'','quiet st-switch',
    'aria-pressed="'+(shelf===key)+'" aria-controls="st-entries"')).join('')
   const entries=shelf==='mine'?projectRows(saved,boardDraft):shelf==='templates'?templateRows():exampleRows()
@@ -200,7 +200,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     '<div class="panel section-empty st-nothing" role="status">'+
     (entries?icon('search')+'<h2>'+t('Ничего не найдено','No matches')+'</h2><p>'+t('Попробуйте другой запрос или выберите другую вкладку.','Try another search or switch tabs.')+'</p>'+
      '<button type="button" class="btn" data-clear-section>'+t('Сбросить поиск','Clear search')+'</button>':
-     icon('folder')+'<h2>'+t('У вас пока нет проектов','No projects yet')+'</h2><p>'+t('Здесь появятся ваши черновики и игры из библиотеки, которые можно редактировать.','Your drafts and editable games from the library will appear here.')+'</p>')+
+     icon('folder')+'<h2>'+t('У вас пока нет проектов','No projects yet')+'</h2><p>'+t('Здесь появятся черновики и доступные для редактирования игры из раздела «Мои игры».','Your drafts and editable titles from My games will appear here.')+'</p>')+
     '</div></section></div>'
  }
  root.addEventListener('input',e=>{

@@ -14,8 +14,6 @@
 #pack-update h2{font-size:1.35rem}
 #pack-update .stack{gap:16px}
 #profile .gc-avatars{min-width:0;max-width:100%}
-.cat-summary .catalog-sources{font-size:.92rem;min-height:44px}
-.cat-summary:has(.catalog-sources){flex-wrap:wrap;gap:8px}
 @media(max-width:520px){.local-rating{justify-content:center;text-align:center}.local-rating>div:first-child{flex-basis:100%}}
 
 /* Same personal rating and favourites in the library and catalog. */

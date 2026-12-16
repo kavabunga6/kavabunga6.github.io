@@ -66,7 +66,7 @@ window.createFeatures=({t,icon,cmd,canEdit})=>{
    '<section class="ft-meet">'+art('cards')+'<div><h2>'+t('Играйте за одним столом или онлайн','Play side by side or online')+'</h2>'+
    '<p>'+t('В библиотеке уже есть «Мафия», «Тысяча» и нарды. Пригласите друзей по ссылке или коду комнаты и добавьте ботов на свободные места. Сохраните партию, чтобы продолжить с того же хода.','Start with Mafia, Thousand or backgammon. Invite friends with a link or room code and fill empty seats with bots. Save your game to pick up right where you left off.')+'</p>'+
    '<div class="ft-actions">'+cmd('gather',t('Создать комнату','Create room'),'plus','primary')+
-    cmd('catalog',t('Каталог игр','Game catalog'),'library')+'</div></div></section>'
+    cmd('libraryHome',t('Библиотека','Library'),'library')+'</div></div></section>'
  }
  return {page,choose,example}
 }

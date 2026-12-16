@@ -248,7 +248,7 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
      t('Войти по коду','Join by code'),'join']
    ]
    if(window.canEditGames)paths.push(['nodes',t('Создать игру','Create a game'),t('Пошаговый мастер или своя схема','Guided setup or an original graph'),
-    t('Откройте мастер, выберите тип игры и заполните шаги. В конструкторе можно проверить ветки, запустить пробную партию и сохранить результат в библиотеку.','Open the wizard, choose a game type and follow the steps. In the builder you can test branches, play a trial and save your game to the library.'),
+    t('Выберите тип игры в мастере и пройдите шаги настройки. Проверьте ветки в пробной партии и нажмите «Сохранить». Игра появится в разделе «Мои игры».','Choose a game type in the wizard and follow the steps. Playtest the branches and select Save. Your game will appear in My games.'),
     t('Открыть конструктор','Open builder'),'studio'])
    function list(){
      body.innerHTML='<div class="ex-choices">'+paths.map(([pic,title,desc],i)=>'<button type="button" class="ex-choice" data-path="'+i+'">'+icon(pic)+'<span><b>'+title+'</b><small>'+desc+'</small></span>'+icon('arrow')+'</button>').join('')+'</div>'+
