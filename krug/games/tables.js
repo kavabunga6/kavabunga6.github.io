@@ -3,7 +3,7 @@
 // The outer graph retains its own turn, stats and inventory throughout.
 ;(()=>{
  const limits=p=>{
-   let min=p.minPlayers??1,max=12
+   let min=p.minPlayers??1,max=p.strategy?p.maxPlayers??12:12
    for(const n of p.nodes||[])if(n.type==='table'){
      if(n.rules==='thousand'){min=Math.max(min,3);max=Math.min(max,3);continue}
      const mafia=n.rules==='mafia'

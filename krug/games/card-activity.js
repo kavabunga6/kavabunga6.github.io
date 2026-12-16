@@ -182,7 +182,7 @@
        const result=e.kind==='card.runoff'?t('Повторное голосование','Runoff vote'):
          e.target?t('Выбывает ','Out · ')+target():t('Никто не выбыл','Nobody was eliminated')
        if(!Array.isArray(e.tally))return result
-       const totals=e.tally.map(([candidate,count])=>name(candidate)+' '+count).join(', ')
+       const totals=e.tally.map(([candidate,count])=>name(candidate)+' — '+count).join(', ')
        return t('День ','Day ')+e.day+(e.second?t(', второй тур',', runoff'):'')+' · '+
          (totals||t('Все воздержались','Everyone abstained'))+' · '+result
      }

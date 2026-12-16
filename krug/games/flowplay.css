@@ -557,6 +557,7 @@ div.fp-alt::before {background:var(--line)}
 button.fp-cell {font-weight:700;color:var(--on-accent)}
 button.fp-cell::before {background:var(--accent)}
 .fp-hex .fp-cell,.fp-hex .fp-cell::before {clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.fp-hex .fp-cell::before{inset:0;border-radius:0;clip-path:var(--hex-face)}
 .fp-cell.fp-taken span {
   display:grid;
   place-items:center;

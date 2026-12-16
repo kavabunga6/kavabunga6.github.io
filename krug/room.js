@@ -454,6 +454,7 @@ const TurnSkip={
     if(s.ledger||s.done||s.table?.done||s.paused)return false
     if(game==='flow'){
       const n=pack.nodes.find(n=>n.id===s.node)
+      if(s.strategy&&Strategy.pending(s))return Object.hasOwn(s.seats,id)&&Strategy.can(s,id)
       if(s.table)return TableNode.can(s.table,id,n,s.hostId)
       return n.mode==='vote'?!Object.hasOwn(s.votes,id):n.mode==='host'?id===s.hostId:s.turn===id
     }
@@ -475,6 +476,7 @@ const TurnSkip={
       if(game==='town')return s.phase==='night'?'night':'abstain'
       if(game==='story')return 'abstain'
       if(game==='route')return s.phase==='landed'?'landed':'roll'
+      if(game==='flow'&&s.strategy&&Strategy.pending(s))return 'strategy'
       if(game==='flow'&&pack.nodes.find(n=>n.id===s.node).mode==='vote')return 'abstain'
       return players.length===1?'round':'next'
     }

@@ -34,8 +34,9 @@
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
   // Read only the bounded JPEG headers. The same check runs in the browser,
   // in the renderer for remote images, and in the authoring VM without atob.
-  function validPhoto(image){
-    if(!str(image,30000)||!image.startsWith(photoPrefix))return false
+  const validPhoto=image=>jpeg(image,30000,640)
+  function jpeg(image,max,side){
+    if(!str(image,max)||!image.startsWith(photoPrefix))return false
     const data=image.slice(photoPrefix.length)
     if(data.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))return false
     const pad=data.endsWith('==')?2:data.endsWith('=')?1:0
@@ -56,7 +57,7 @@
       const marker=byte(i++),size=word(i)
       if(!int(size,2,length-i-2))return false
       if(marker===0xc0||marker===0xc1||marker===0xc2){
-        if(frame||byte(i+2)!==8||!int(word(i+3),1,640)||!int(word(i+5),1,640)||
+        if(frame||byte(i+2)!==8||!int(word(i+3),1,side)||!int(word(i+5),1,side)||
            !int(byte(i+7),1,4)||size!==8+3*byte(i+7))return false
         frame=true
       }else if(marker===0xda){
@@ -68,8 +69,8 @@
   }
   const deckPhotos=d=>[d?.backPhoto,d?.facePhoto,...(Array.isArray(d?.cards)?d.cards.map(c=>c?.photo):[])]
   function photoChars(p){
-    if(!Array.isArray(p?.decks))return 0
-    let chars=0
+    let chars=p?.board?.atlas?JSON.stringify(p.board.atlas).length:0
+    if(!Array.isArray(p?.decks))return chars
     for(const d of p.decks)for(const image of deckPhotos(d))if(typeof image==='string')chars+=image.length
     return chars
   }
@@ -130,9 +131,18 @@
     }
     if(!record(p.board)||!['none','square','hex'].includes(p.board.kind)||!int(p.board.w,2,10)||!int(p.board.h,2,10))
       return t('Укажите вид поля и размеры от 2 до 10.','Choose a board layout and dimensions from 2 to 10.')
+    if(p.board.atlas!==undefined){
+      if(!window.Atlas||p.board.kind==='none')return t('Включите поле 3.0.','Enable board 3.0.')
+      const problem=Atlas.error(p,t)
+      if(problem)return problem
+    }
     if(!['off','random','high'].includes(p.bots))return t('Укажите режим ботов.','Choose a bot mode.')
     if(!list(p.nodes,150,n=>record(n)&&typeof n.id==='string'&&/^n\d+$/.test(n.id))||!p.nodes.length)
       return t('Добавьте от 1 до 150 узлов с идентификаторами вида n1.','Use 1–150 nodes with IDs such as n1.')
+    if(p.strategy!==undefined){
+      const problem=Strategy.error(p,t)
+      if(problem)return problem
+    }
     const nodes=new Map(p.nodes.map(n=>[n.id,n]))
     if(nodes.size!==p.nodes.length)return t('Идентификаторы узлов повторяются.','Duplicate node IDs.')
     if(!nodes.has(p.start))return t('Выберите начальный узел.','Choose the starting node.')
@@ -171,7 +181,8 @@
             nodes.get(scene.options[n.timeoutChoice]?.next)?.type!=='turn')
           return at(n,'Для таймера выберите ответ, который сразу передаёт ход.','Choose a timeout answer that passes the turn directly.')
       }
-      const amount=int(n.amount,-999,999)
+      const hexTarget=n.type==='check'&&n.source==='cell'&&p.board.atlas?.mode==='infinite'
+      const amount=hexTarget?int(n.amount,1,2147483647):int(n.amount,-999,999)
       const missing=()=>at(n,'Выберите узел для каждого перехода.','Select a destination for every link.')
       if(n.deck!==undefined&&(n.type==='card'||n.type==='effect'&&n.action==='draw'||n.type==='check'&&n.source==='hand')&&
          !p.decks?.some(d=>d.id===n.deck))
@@ -193,9 +204,15 @@
             if(!variableTest(n))return at(n,'Выберите общую переменную и условие.','Choose a shared variable and condition.')
             break
           }
-          if(!['stat','roll','hand','item','cell','role','round','won'].includes(n.source)||!['ge','eq','lt'].includes(n.op)||
+          if(!['stat','roll','hand','item','cell','goal','role','round','won'].includes(n.source)||!['ge','eq','lt'].includes(n.op)||
              !amount||!stat(n.stat)||!str(n.key,40))
             return at(n,'Проверьте условие, характеристику и значение.','Check the condition, stat and value.')
+          if(hexTarget&&n.op==='eq'&&!Object.hasOwn(p.board.atlas.cells,n.amount))
+            return at(n,'На поле нет клетки №'+n.amount+'. Выберите существующую клетку.','Space '+n.amount+' is missing. Choose an existing space.')
+          if(n.source==='goal'&&(p.board.kind==='none'||n.op!=='eq'||!flagValue(n.amount)))
+            return at(n,'Для проверки финиша включите поле и выберите равенство 1 или 0.','Enable the board and compare the goal flag to 1 or 0.')
+          if(n.source==='goal'&&n.amount===1&&!p.strategy?.wins?.length&&p.board.atlas?.mode==='infinite'&&!Object.values(p.board.atlas.cells).some(c=>c.terrain==='goal'&&!c.blocked))
+            return at(n,'Нарисуйте хотя бы одну доступную клетку кистью «Финиш» или измените условие победы в схеме.','Paint at least one passable Finish space or change the victory condition in the graph.')
           if(['item','role'].includes(n.source)&&!label(n.key,40))
             return at(n,'Введите название предмета или роли.','Enter an item or role name.')
           break
@@ -241,9 +258,14 @@
         default:return at(n,'Неизвестный тип узла.','Unknown node type.')
       }
     }
-    if(p.achievements?.some(a=>a.trigger==='win'||a.trigger==='all'&&a.conditions.some(c=>c.trigger==='win'))&&!p.nodes.some(n=>n.type==='end'&&victoryMode(p,n)!=='none'))
+    if(p.board.atlas&&(!p.strategy?.wins?.length&&p.nodes.some(n=>n.type==='check'&&n.source==='goal'&&n.amount===1)||
+       p.strategy?.wins?.some(w=>w.kind==='goal')&&(p.strategy.winMode==='all'||p.strategy.wins.length===1))){
+      const stranded=Atlas.audit(p.board).stranded
+      if(stranded.length)return t('Нет пути к финишу со старта ','No path to a finish from start ')+stranded.join(', ')+'.'
+    }
+    if(!p.strategy?.wins?.length&&p.achievements?.some(a=>a.trigger==='win'||a.trigger==='all'&&a.conditions.some(c=>c.trigger==='win'))&&!p.nodes.some(n=>n.type==='end'&&victoryMode(p,n)!=='none'))
       return t('В разделе «Достижения» выберите победителей хотя бы для одного финала.','In Achievements, choose winners for at least one ending.')
-    if(p.nodes.some(n=>n.type==='table')||p.minPlayers!==undefined){
+    if(p.nodes.some(n=>n.type==='table')||p.strategy||p.minPlayers!==undefined){
       const {min,max}=TableNode.limits(p)
       if(min>max)return t('Для этих игр требуется разное число участников. Измените набор узлов.','These games need different player counts. Change the table nodes.')
     }
@@ -269,10 +291,12 @@
   // One shared decision is safe only when the graph has no hidden
   // objectives, private deliveries or hands. In the cooperative adventures
   // role hints are optional and have no effect on a character's actions.
-  function canShareTV(p){
+  function canShareTV(p,openTurns=false){
+    if(p?.strategy?.phases?.some(Strategy.simultaneous))return false
+    if(p?.board?.atlas?.fog||Object.values(p?.board?.atlas?.cells||{}).some(c=>c.hidden)||p?.board?.atlas?.deck?.some(c=>c.hidden))return false
     if(!p?.nodes?.length||p.presentation==='party'||p.cards?.length||p.decks?.length)return false
     if(p.nodes.some(n=>n.type==='table'||n.type==='card'||n.source==='role'||n.source==='hand'||
-      n.type==='end'&&n.victory&&!['none','all'].includes(n.victory)||
+      !openTurns&&n.type==='end'&&n.victory&&!['none','all'].includes(n.victory)||
       n.type==='purchase'&&n.key||
       n.type==='effect'&&(n.audience==='team'||['note','give','take'].includes(n.action)&&n.audience!=='all')))return false
     const privateRoles=p.roles?.some(r=>r.visibility!=='all'&&(r.secret||p.roles.length>1))
@@ -299,6 +323,7 @@
   }
   function victors(s,players,p){
     if(!s.done)return []
+    if(s.strategy?.winner)return [s.strategy.winner]
     const n=node(s,p)
     if(n?.type!=='end')return []
     if(window.standardMatch?.(p)){
@@ -413,6 +438,7 @@
   function test(s,n,p){
     const me=s.seats[s.turn]
     if(n.source==='variable')return compare(s.variables[n.variable],n)
+    if(n.source==='goal')return Number(Atlas.isGoal(s,p.board,me.cell))===n.amount
     if(n.source==='won')return s.lastWinners?.includes(s.turn)===true
     if(n.source==='item')return me.items.includes(n.key)
     if(n.source==='role')return role(s,p,s.turn)?.name===n.key
@@ -475,6 +501,7 @@
       const n=node(s,p)
       onVisit?.(n)
       capture(s,p)
+      if(s.strategy&&Strategy.won(s,p))return
       if(n.type==='table'){s.table=TableNode.init(n,players);return}
       if(p.presentation==='party'){
         // Judged cards wait for the reader. A series of words then shares
@@ -501,6 +528,7 @@
       }else if(n.type==='effect')effect(s,n,p)
       else if(!autoTypes.includes(n.type)){
         s.done=n.type==='end'
+        if(n.type==='move'&&s.strategy)Strategy.begin(s,p)
         if(s.done){
           // A turn node can advance the internal round to test a limit.
           // Report the round of the last action, keeping checks unchanged.
@@ -518,7 +546,7 @@
   }
   function init(players,p,hostId='p0'){
     if(!validate(p)||(p.bots==='off'&&players.some(x=>x.bot)))throw Error('flow')
-    if(p.nodes.some(n=>n.type==='table')||p.minPlayers!==undefined){
+    if(p.nodes.some(n=>n.type==='table')||p.strategy||p.minPlayers!==undefined){
       const {min,max}=TableNode.limits(p)
       if(players.length<min||players.length>max)throw Error('players')
     }
@@ -532,6 +560,8 @@
     players.forEach(({id},i)=>{
       s.seats[id]={role:roles[i],stats:p.stats.map(x=>x.value),items:p.items.slice(),cell:1,hand:[],notes:[]}
     })
+    if(p.board.atlas)Atlas.init(s,p.board,players)
+    if(p.strategy)Strategy.init(s,p,players)
     const ids=players.map(x=>x.id)
     if(p.decks){
       s.decks=p.decks.map((d,i)=>({
@@ -563,6 +593,7 @@
   }
   function can(s,id,n){
     if(s.done||s.paused||!Object.hasOwn(s.seats,id))return false
+    if(s.strategy&&Strategy.pending(s))return Strategy.can(s,id)
     if(n.type==='table')return TableNode.can(s.table,id,n,s.hostId)
     if(n.type==='scene'){
       if(n.mode==='vote')return s.sharedTV?s.turn===id:!Object.hasOwn(s.votes,id)
@@ -576,6 +607,7 @@
     return players.find(x=>!x.bot&&can(s,x.id,n))?.id||null
   }
   function sameVote(s,a,p){
+    if(s.strategy&&Strategy.simultaneous(s.strategy.phase))return !s.done&&!s.paused&&a?.type==='strategy'&&a.step===s.step&&a.tool===undefined
     const n=node(s,p)
     if(n.type==='table'&&n.rules==='mafia')return !s.done&&!s.paused&&!s.table.done&&a?.type==='table'&&a.step===s.step&&a.tool===undefined&&a.move?.type==='choose'
     return !s.done&&!s.paused&&!s.sharedTV&&a?.type==='choice'&&a.step===s.step&&a.tool===undefined&&n.type==='scene'&&n.mode==='vote'
@@ -662,6 +694,7 @@
   function skipTarget(s,id,players,p){
     const n=node(s,p)
     if(!n||n.type==='table'||!can(s,id,n)||!players.some(x=>x.id===id&&!x.bot))return null
+    if(s.strategy&&Strategy.pending(s))return n
     if(n.type==='scene'&&n.mode==='vote'){
       if(s.sharedTV)return null
       const votes=Object.values(s.votes)
@@ -686,11 +719,25 @@
     return turn
   }
   function canSkip(s,id,players,p){return !!skipTarget(s,id,players,p)}
+  function strategicAction(s,id,a,players,p,skip=false){
+    const status=Strategy.act(s,p,id,a,skip)
+    if(!status)return false
+    s.botSteps=players.find(x=>x.id===id).bot?s.botSteps+1:0
+    if(status!=='pending'){
+      s.step++
+      if(!s.done&&!s.strategy.phase)enter(s,p,players,node(s,p).next)
+    }
+    if(s.botSteps>=24&&!s.done&&!nextSeat(s,players,p))s.paused=true
+    return true
+  }
   function skip(s,id,players,p){
     const target=skipTarget(s,id,players,p)
     if(!target)return false
     const vote=target.type==='scene'
     log(s,{type:'skip',id,manual:true,vote})
+    if(s.strategy&&Strategy.pending(s))return strategicAction(s,id,{op:'pass'},players,p,true)
+    if(s.strategy)s.strategy.phase=''
+    if(p.board.atlas)s.atlas.justPlaced=false
     s.botSteps=0
     let next=target.id
     if(vote){
@@ -730,7 +777,7 @@
     }
     const n=node(s,p),me=s.seats[id]
     if(a.type==='ability'){
-      if(n.type==='table')return false
+      if(n.type==='table'||s.strategy&&Strategy.pending(s))return false
       if(!p.abilities||!int(a.index,0,p.abilities.length-1))return false
       const spec=p.abilities[a.index],option=ability(s,id,n,players,spec,a.index)
       if(!option.can)return false
@@ -739,9 +786,11 @@
       me.stats[spec.stat]+=spec.amount
       capture(s,p)
       log(s,{type:'ability',id,text:spec.name,stat:spec.stat,value:spec.amount})
+      if(s.strategy)Strategy.won(s,p)
       return true
     }
     if(!can(s,id,n))return false
+    if(s.strategy&&Strategy.pending(s))return a.type==='strategy'&&strategicAction(s,id,a,players,p)
     if(awaitingStart(s,n,p)){
       if(a.type!=='startPrompt')return false
       s.promptSince=Date.now()
@@ -782,10 +831,20 @@
       next=choose(s,id,n,a.index,players,p)
       if(next===false)return false
     }else if(n.type==='move'){
-      const cell=typeof a.cell==='string'&&/^[1-9]\d{0,2}$/.test(a.cell)?Number(a.cell):a.cell
-      if(!moves(s,p,n).includes(cell))return false
-      me.cell=cell
-      log(s,{type:'move',id,value:cell})
+      const cell=typeof a.cell==='string'&&/^[1-9]\d{0,9}$/.test(a.cell)?Number(a.cell):a.cell
+      if(p.board.atlas){
+        const result=Atlas.act(s,p,id,n,{...a,cell},log)
+        if(!result)return false
+        if(result==='placed'){s.step++;return true}
+        if(s.strategy){
+          Strategy.advance(s,p)
+          if(s.done||s.strategy.phase){s.step++;s.botSteps=0;return true}
+        }
+      }else{
+        if(!moves(s,p,n).includes(cell))return false
+        me.cell=cell
+        log(s,{type:'move',id,value:cell})
+      }
     }else if(n.type==='roll'){
       const {dice,mod,total}=rollDice(n.expr)
       const bonus=n.stat===-1?0:me.stats[n.stat]
@@ -833,6 +892,7 @@
   function bot(s,id,players,p){
     const n=node(s,p),me=s.seats[id],seat=players.find(x=>x.id===id&&x.bot)
     if(p.bots==='off'||!can(s,id,n)||!seat)return null
+    if(s.strategy&&Strategy.pending(s))return Strategy.bot(s,p,id)
     const a={type:n.type,step:s.step}
     if(n.type==='table'){
       const move=TableNode.bot(s.table,id,players,n)
@@ -846,6 +906,7 @@
       return {...a,index:botPick(indices,i=>definition(p,me.hand[i]).value,seat,p,n,me)}
     }
     if(n.type==='move'){
+      if(p.board.atlas)return {...a,...Atlas.bot(s,p.board,id,n)}
       const cells=moves(s,p,n)
       return {...a,cell:botPick(cells,i=>i,seat,p,n,me)}
     }
@@ -862,7 +923,7 @@
   }
   function view(s,id,players,p){
     const n=node(s,p),me=s.seats[id],active=can(s,id,n)
-    const shown={type:n.type,title:n.title,text:n.text}
+    const shown=s.strategy?.winner?{type:'end',title:p.title,text:''}:{type:n.type,title:n.title,text:n.text}
     if(p.presentation==='party'){
       shown.party=true
       if(wordSetup(s,n,p))shown.wordSetup=true
@@ -889,7 +950,7 @@
       }
     }
     const series=window.standardMatch?.(p)?{series:true}:{}
-    if(n.type==='table'&&!s.paused)return {...series,step:s.step,node:{...shown,rules:n.rules},table:TableNode.view(s.table,id,players,n)}
+    if(n.type==='table'&&!s.paused&&!s.strategy?.winner)return {...series,step:s.step,node:{...shown,rules:n.rules},table:TableNode.view(s.table,id,players,n)}
     if(n.type==='scene'){
       shown.mode=n.mode
       if(n.mode==='vote'){
@@ -913,6 +974,7 @@
     const seats=players.map(pl=>{
       const seat=s.seats[pl.id],r=role(s,p,pl.id)
       const out={id:pl.id,stats:seat.stats.slice(),cell:seat.cell,hand:seat.hand.length}
+      if(p.board.atlas&&pl.id!==id&&!Atlas.visible(s,p.board,id,seat.cell))out.cell=0
       if(r&&!s.sharedTV&&(pl.id===id||r.visibility==='all'||(r.visibility==='host'&&id===(s.hostId??'p0'))||
          (r.visibility==='team'&&sameTeam(s,p,id,pl.id)))){
         out.role={name:r.name,team:r.team,secret:r.secret,visibility:r.visibility}
@@ -923,13 +985,14 @@
     const photos=new Map(),decks=deckView(s,p,photos)
     const hand=s.sharedTV?[]:me.hand.map((ref,i)=>card(p,ref,i,photos))
     return {step:s.step,turn:s.turn,round:s.finalRound??s.round,done:s.done,...series,paused:s.paused,node:shown,
+      ...(s.strategy?{strategy:Strategy.view(s,p,id,active)}:{}),
       ...(players.length>1&&narrated(p)?{narrated:true}:{}),
       ...(s.sharedTV?{sharedTV:true,sharedItems:me.items.filter(item=>players.every(pl=>s.seats[pl.id].items.includes(item)))}:{}),
       ...(p.variables?.length?{variables:p.variables.flatMap(({name,kind,visible},i)=>visible?[{name,kind,value:s.variables[i]}]:[])}:{}),
       ...(s.done&&!series.series?{winners:victors(s,players,p),resultStats:resultStats(s,p,n)}:{}),
       abilities:(p.abilities||[]).map((a,i)=>ability(s,id,n,players,a,i)),
       stats:p.stats.map(x=>x.name),seats,items:s.sharedTV?[]:me.items.slice(),hand,
-      board:{w,h,kind},moves:active&&n.type==='move'?moves(s,p,n):[],
+      board:{w,h,kind,...(p.board.atlas?{atlas:Atlas.view(s,p.board,id,n,active&&(!s.strategy||!Strategy.pending(s)))}:{})},moves:active&&n.type==='move'&&!p.board.atlas?moves(s,p,n):[],
       ...decks,...(photos.size?{photos:[...photos.keys()]}:{}),
       logs:[...s.events,...s.notes,...(s.sharedTV?[]:me.notes)].sort((a,b)=>a.seq-b.seq).map(({seq,...entry})=>entry),
       votes:Object.keys(s.votes).length,voted:Object.hasOwn(s.votes,id),...(s.votes[id]===-1?{abstained:true}:{}),can:active}
@@ -944,5 +1007,5 @@
       !rolled.length&&Object.values(s.seats).some(seat=>seat.stats[i]!==x.value)?[i]:[])
     return [...new Set([...totals,...rolled])]
   }
-  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,photoChars,init,act,view,bot,nextSeat,sameVote,canSkip,skip,victoryMode,tableVictors,victors,earned,observe,canShareTV,narrated}
+  window.Games.flow={min:1,max:12,bots:true,validate,error,validPhoto,validBackground:image=>jpeg(image,200000,2048),photoChars,init,act,view,bot,nextSeat,sameVote,canSkip,skip,victoryMode,tableVictors,victors,earned,observe,canShareTV,narrated}
 })()

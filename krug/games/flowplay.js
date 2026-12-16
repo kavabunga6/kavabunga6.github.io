@@ -407,7 +407,7 @@
     const vote=n.type==='scene'&&n.mode==='vote'&&!n.common
     const kind=v.done?'end':vote?'vote':n.type
     const can=v.can&&!v.done&&!v.paused
-    const active=v.done||v.paused||vote?null:n.mode==='host'?(u.hostId??'p0'):v.turn
+    const active=v.done||v.paused||vote||v.strategy&&Strategy.pending(v)?null:n.mode==='host'?(u.hostId??'p0'):v.turn
     if(n.party&&!v.paused&&(kind==='end'&&n.track||kind==='roll'||kind==='scene'&&n.mode!=='vote'||
        kind==='card'&&(!can||n.answers&&v.hand.length===1)))return playPartyCards(v,u,action)
     // Only the original built-in series use this two-choice scores node.
@@ -448,7 +448,7 @@
         const rule=n.tieBreak==='host'?t('При равенстве решает голос ведущего, если его вариант среди лидеров. Иначе решит жребий.','Ties follow the host’s vote if it is among the leaders. Otherwise a random tied option wins.'):t('При равенстве голосов решает жребий.','A tie is decided at random.')
         return '<div class="stack compact"><div class="split"><strong>'+status+'</strong><span>'+e(v.votes)+' / '+players.length+'</span></div><progress aria-label="'+t('Голоса','Votes')+'" max="'+players.length+'" value="'+e(v.votes)+'"></progress>'+(players.length>1?'<small>'+rule+'</small>':'')+'</div>'
       }
-      return kind==='move'?'<div class="fp-limit">'+icon('grid')+t('Лимит шагов · ','Max steps · ')+e(n.steps)+'</div>':''
+      return kind==='move'&&!v.board.atlas?'<div class="fp-limit">'+icon('grid')+t('Лимит шагов · ','Max steps · ')+e(n.steps)+'</div>':''
     }
     const src=index=>Number.isInteger(index)&&index>=0&&Array.isArray(v.photos)?v.photos[index]:undefined
     const decks=v.decks?.map(d=>({...d,backPhoto:src(d.backPhoto),facePhoto:src(d.facePhoto)}))
@@ -528,6 +528,7 @@
       }).join('')+'</div>'
     }
     function drawBoard(playable,turn=false){
+      if(v.board.atlas)return window.AtlasPlay.render(v,u,playable)
       const {kind}=v.board,hex=kind==='hex',w=Number(v.board.w),h=Number(v.board.h)
       const unit=hex?2/Math.sqrt(3):1, stride=hex?unit*.75:1
       const width=w+(hex?0.5:0),height=unit+(h-1)*stride
@@ -578,7 +579,8 @@
     function role(r){
       const access={owner:t('Только вам','Only you'),all:t('Всем игрокам','Everyone'),host:t('Вам и ведущему','You and the host'),team:t('Вашей команде','Your team')}
       const warning=u.shared&&r.secret&&r.visibility!=='all'?'<small>'+t('Попросите остальных отвернуться, прежде чем читать роль.','Ask others to look away before reading your role.')+'</small>':''
-      return '<details class="panel private"><summary>'+icon('lock')+t('Моя роль','My role')+'</summary><div class="stack compact"><h3>'+e(r.name)+'</h3>'+(r.team?'<b>'+t('Команда · ','Team · ')+e(r.team)+'</b>':'')+hintText(r)+'<small>'+t('Видимость · ','Visible to · ')+access[r.visibility]+'</small></div></details>'+warning
+      const shared=u.shared||u.sharedTV
+      return '<details class="panel private"'+(shared?'':' open data-draft="fp-role"')+'><summary>'+icon(shared?'lock':'users')+t('Моя роль','My role')+'</summary><div class="stack compact"><h3>'+e(r.name)+'</h3>'+(r.team?'<b>'+t('Команда · ','Team · ')+e(r.team)+'</b>':'')+hintText(r)+'<small>'+t('Видимость · ','Visible to · ')+access[r.visibility]+'</small></div></details>'+warning
     }
     function party(){
       return '<div class="stack">'+v.seats.map(s=>{
@@ -673,7 +675,10 @@
     const pinned=clue?'<div class="fp-recent fp-clue"><strong>'+t('Улика','Clue')+'</strong><span>'+e(clue.text)+'</span></div>':''
     const guide=v.narrated&&live?'<small>'+t('Рассказчик · ','Narrator · ')+name(v.turn)+t('. Подтверждает решения за всех.','. Confirms decisions for the group.')+'</small>':''
     const prose=waiting?name(active)+t(' выбирает карту. Дождитесь своего хода.',' is choosing a card. Wait for your turn.'):e(n.text)
-    const scene='<section class="fp-scene'+(deckRound?' dk-round':'')+(table?' fp-table':' panel')+'">'+title+
+    const strategy=v.strategy?StrategyUI.render(v,u):''
+    const planning=!!strategy&&!v.paused&&Strategy.pending(v)
+    const scene=planning?'<section class="fp-scene panel"><div class="stack fp-body">'+strategy+drawBoard(false)+'</div></section>':
+    '<section class="fp-scene'+(deckRound?' dk-round':'')+(table?' fp-table':' panel')+'">'+title+
       '<div class="stack fp-body'+(table?' panel':'')+'">'+marker+compact+recent()+pinned+guide+(prose?'<p class="fp-prose">'+prose+'</p>':'')+progress()+abilities()+(v.series&&!v.done?scores():'')+controls()+(v.done&&(players.length>1||v.series)?scores():'')+'</div></section>'
     const items=publicOnly?v.sharedItems||[]:v.items
     const inventory=items.length?'<div class="stack compact"><b>'+(publicOnly?t('Общий инвентарь','Shared inventory'):t('Инвентарь','Inventory'))+'</b><div class="row">'+items.map(item=>'<span class="tag">'+e(item)+'</span>').join('')+'</div></div>':''
@@ -694,7 +699,7 @@
       v.variables.map(x=>'<div class="fp-score"><span>'+e(x.name)+'</span><b>'+sharedValue(x)+'</b></div>').join('')+'</section>':''
     const character=publicOnly?'<section class="panel stack fp-character"><h3 class="inline">'+icon('users')+t('Участники','Players')+'</h3>'+party()+inventory+'</section>':
       (me.role?role(me.role):'')+'<section class="panel stack fp-character"><h3 class="inline">'+icon('shield')+t('Мой персонаж','My character')+'</h3>'+stats(me)+inventory+'</section>'
-    const sheet=resources+character+deck+
+    const sheet=(planning?'':strategy)+resources+character+deck+
       (hasBoard&&(kind!=='move'||v.paused)?'<details class="panel" data-draft="fp-board"><summary>'+icon('grid')+t('Игровое поле','Board')+'</summary><div class="stack">'+drawBoard(false)+'</div></details>':'')+
       (publicOnly||v.done&&players.length===1?'':'<details class="panel" data-draft="fp-party"><summary>'+icon('users')+t('Участники · ','Players · ')+players.length+'</summary>'+party()+'</details>')
     if(v.series&&u.shared)return '<div class="fp-play fp-shared">'+scene+'</div>'

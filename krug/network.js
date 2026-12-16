@@ -11,7 +11,30 @@ window.Transport=(()=>{
   const maxClip=1800000,chunkSize=kind=>kind==='photoPart'?199500:199800
   const sameTurn=(a,m)=>a&&typeof m.session==='string'&&m.session===a.session&&
     Number.isSafeInteger(m.v?.step)&&a.step===m.v.step
+  // Split only a large seat-specific projection, never the source map.
+  // A 340k-character atlas plus movement paths and non-ASCII labels can
+  // exceed the 512 KiB native message limit even after card photos split.
+  const atlasChunk=60000,maxAtlas=600000
   function packets(c,id,m){
+    if(c.host&&m.kind==='state'&&m.game==='flow'){
+      const field=m.v?.atlasBoard?'atlasBoard':'board',board=m.v?.[field]
+      if(board?.atlas){
+        const preview=JSON.stringify({...m,v:{...m.v,photos:undefined}})
+        if(preview.length>133333&&new TextEncoder().encode(preview).length>400000){
+          const text=JSON.stringify(board.atlas),parts=[]
+          const atlasRef=c.atlasSeq=(c.atlasSeq||0)+1
+          if(text.length>maxAtlas)throw Error('Oversize atlas projection')
+          for(let at=0;at<text.length;at+=atlasChunk){
+            parts.push(JSON.stringify({kind:'atlasPart',atlasRef,at,total:text.length,data:text.slice(at,at+atlasChunk)}))
+          }
+          const v={...m.v,[field]:{...board,atlas:undefined}}
+          return parts.concat(mediaPackets(c,id,{...m,v,atlasRef}))
+        }
+      }
+    }
+    return mediaPackets(c,id,m)
+  }
+  function mediaPackets(c,id,m){
     const field=m.game==='flow'?'photos':m.game==='route'?'clip':null
     if(!c.host||m.kind!=='state'||!field||!m.v?.[field]){
       if(m.kind==='state'||m.kind==='lobby'||m.kind==='ended'||m.kind==='replaced')c.clips?.delete(id)
@@ -43,9 +66,19 @@ window.Transport=(()=>{
   function receive(c,event){
     if(event.type==='close')c.clips?.delete(event.id)
     if(event.type!=='data'||typeof event.text!=='string')return fire(event)
-    if(!c.effect&&!event.text.includes('clipPart')&&!event.text.includes('photoPart'))return fire(event)
+    if(!c.effect&&!c.atlas&&!event.text.includes('atlasRef')&&!event.text.includes('clipPart')&&!event.text.includes('photoPart'))return fire(event)
     let m
     try{m=JSON.parse(event.text)}catch{return}
+    if(m?.kind==='atlasPart'){
+      if(c.host||event.id!=='host')return
+      const {atlasRef:ref,at,total,data}=m
+      if(!Number.isSafeInteger(ref)||ref<1||!Number.isInteger(total)||total<1||total>maxAtlas||
+         !Number.isInteger(at)||at<0||at>=total||typeof data!=='string'||data.length!==Math.min(total-at,atlasChunk))return
+      if(at===0)c.atlas={ref,total,text:''}
+      const a=c.atlas
+      if(a?.ref===ref&&a.total===total&&a.text.length===at)a.text+=data
+      return
+    }
     if(m?.kind==='clipPart'||m?.kind==='photoPart'){
       const partSize=chunkSize(m.kind)
       if(c.host||event.id!=='host')return
@@ -60,6 +93,12 @@ window.Transport=(()=>{
       return
     }
     if(!c.host&&event.id==='host'&&(m?.kind==='state'||m?.kind==='lobby')){
+      const board=c.atlas
+      c.atlas=null
+      if(m.atlasRef!==undefined){
+        if(!board||m.game!=='flow'||m.kind!=='state'||m.atlasRef!==board.ref||board.total!==board.text.length)return
+        try{event={...event,atlas:window.GameData.parse(board.text)}}catch{return}
+      }
       const a=c.effect
       c.effect=null
       if(a?.kind==='photoPart'&&m.kind==='state'&&m.game==='flow'&&m.photoRef===a.ref&&m.v&&!m.v.photos){
@@ -141,6 +180,7 @@ window.Transport=(()=>{
     const c=active
     if(!c?.base||!c.host||!Array.isArray(c.gameIds))return
     const next=c.gameIds.includes(gameId)?gameId:''
+    if(c.stream&&c.stream.game!==next)c.stream=null
     if(c.wanted===next)return
     c.wanted=next
     reportGame(c)
@@ -155,6 +195,37 @@ window.Transport=(()=>{
     }catch{c.reported=undefined}
     finally{c.reporting=false}
     if(c===active&&c.wanted!==gameId)reportGame(c)
+  }
+  // Only an explicit host action starts a broadcast. Queue moves and the
+  // stop request in order, independently of private guest delivery.
+  function broadcasting(party){
+    return !!party&&active?.stream===party
+  }
+  async function broadcast(party,start){
+    const c=active
+    if(!window.KrugClub||!c?.host||!c.id||c.base!==location.origin)return false
+    if(start===undefined&&!broadcasting(party))return false
+    if(start)c.stream=party
+    const stop=start===false||party.state.done
+    if(stop)c.stream=null
+    const payload=stop?{stop:true}:{game:party.game,board:Games[party.game].view(party.state,null,party.players,{})}
+    const send=async()=>{
+      if(c!==active||!stop&&c.stream!==party)return false
+      const controller=new AbortController()
+      const timeout=setTimeout(()=>controller.abort(),9000)
+      try{
+        const res=await fetch('/api/club/broadcast',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+          referrerPolicy:'no-referrer',headers:{'X-Peer':c.id,'Content-Type':'application/json'},
+          body:JSON.stringify(payload),signal:controller.signal})
+        if(!res.ok)throw Error()
+        return c===active
+      }catch{
+        // If a stop failed, the host must retain the option to try again.
+        if(c===active&&stop&&!party.state.done)c.stream=party
+        return false
+      }finally{clearTimeout(timeout)}
+    }
+    return c.broadcastQueue=(c.broadcastQueue||Promise.resolve()).then(send,send)
   }
   async function poll(c){
     if(c!==active||c.polling)return
@@ -373,7 +444,7 @@ window.Transport=(()=>{
     if(active?.native)receive(active,event)
     else if(event.type==='back'||active?.base&&event.type==='suspend')fire(event)
   }
-  return {listen(fn){listener=fn},session:()=>active?.session,http,send,native,stop,rotate,revoke,wake,closeRoom,nominate,claim,playing,
+  return {listen(fn){listener=fn},session:()=>active?.session,http,send,native,stop,rotate,revoke,wake,closeRoom,nominate,claim,playing,broadcast,broadcasting,
    rooms:(base,rooms,signal)=>request('rooms','POST','',JSON.stringify({rooms}),'',base,signal),
    stats:(base,signal)=>request('stats?games=1','GET','',undefined,'',base,signal),info:()=>Promise.resolve({})}
 })()

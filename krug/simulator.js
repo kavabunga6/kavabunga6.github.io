@@ -22,7 +22,7 @@ function reachability(edges,start,ends){
 function graph(p){
  const edges=new Map(p.nodes.map(n=>[n.id,n.type==='scene'?n.options.map(o=>o.next):
    n.type==='end'?[]:['check','roll','purchase'].includes(n.type)?[n.next,n.otherwise]:[n.next]]))
- return reachability(edges,p.start,p.nodes.filter(n=>n.type==='end').map(n=>n.id))
+ return reachability(edges,p.start,p.nodes.filter(n=>n.type==='end'||n.type==='move'&&p.strategy?.wins?.length).map(n=>n.id))
 }
 function limits(p){
  const {min,max}=p.game==='flow'?Games.flow.limits(p):Games[p.game]
@@ -216,7 +216,7 @@ function simulate(pack,options={}){
 
 const api={simulate,graph,reachability,limits}
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
-window.GameSimulator={...api,open}
+window.GameSimulator={...api,open,suggest:s=>nextAction(s,s.players.map(p=>({...p,bot:true})))}
 
 // The editor opens this only for a cloned graph. Never join a room, dispatch
 // app events, award XP or write to storage. Other game types use the MCP API.

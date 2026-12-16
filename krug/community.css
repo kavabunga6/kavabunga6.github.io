@@ -1,0 +1,78 @@
+/* The online club is independent of the local home page's .club. */
+#app .club-entry {
+ width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);
+ text-align:start;justify-content:start;padding:1rem;gap:1rem;
+ color:var(--ink);background:var(--tint);border-color:transparent
+}
+#app .club-entry .ico {width:1.55rem;height:1.55rem;color:var(--accent)}
+#app .club-entry span {display:grid;gap:4px}
+#app .club-entry small {font-weight:500;line-height:1.4}
+#online-club {
+ width:46rem;padding:0;container:community / inline-size;
+ overflow:hidden;text-align:start;overflow-wrap:anywhere
+}
+#online-club[open] {display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr)}
+#online-club header {
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+ align-items:center;gap:.55rem;border-bottom:1px solid var(--line);padding:var(--dlg-bar) var(--dlg-pad)
+}
+#oc-title {font-size:var(--dlg-title)}
+#online-club header .round {width:var(--dlg-control);height:var(--dlg-control);padding:0}
+#online-club .oc-scroll {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:var(--dlg-pad);scrollbar-width:thin}
+#online-club nav {
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3rem;
+ padding:.35rem;background:var(--soft);border-radius:1rem;margin-bottom:var(--dlg-gap)
+}
+#online-club nav .btn {
+ min-height:var(--dlg-control);padding:.5rem .3rem;border-radius:.72rem;
+ font-size:.88rem;background:transparent;border-color:transparent
+}
+#online-club nav .btn[aria-pressed=true] {color:var(--accent);background:var(--surface);box-shadow:var(--shadow)}
+#online-club .oc-body {gap:var(--dlg-gap);outline:0}
+#online-club .oc-status {margin-bottom:var(--dlg-gap);color:var(--accent);font-weight:600;scroll-margin:.75rem}
+#online-club .oc-status:empty {display:none}
+#online-club .oc-status.oc-error {color:var(--danger)}
+#online-club .oc-heading,#online-club .oc-row,#online-club .oc-score {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:center}
+#online-club .oc-row,#online-club .oc-box,#online-club .oc-form,#online-club .oc-banner {
+ padding:.95rem;border:1px solid var(--line);border-radius:1rem
+}
+#online-club .oc-turn,#online-club .oc-banner {background:var(--tint);border-color:transparent}
+#online-club .oc-score strong,#online-club .oc-actions>strong {color:var(--accent);font-variant-numeric:tabular-nums}
+#online-club .oc-score span {display:flex;align-items:center;gap:.5rem}
+#online-club .oc-score .ico {flex:none;color:var(--gold)}
+#online-club .oc-actions {display:flex;justify-content:end;align-items:stretch;gap:.5rem;flex-wrap:wrap}
+#online-club .oc-actions:empty {display:none}
+#online-club .oc-actions .btn {padding-inline:.85rem}
+#online-club .oc-key {display:grid;gap:.5rem;grid-template-columns:minmax(0,1fr) auto auto}
+#online-club .oc-check {display:flex;align-items:center;gap:.72rem;min-height:2.6rem;line-height:1.35}
+#online-club .oc-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+#online-club .oc-pair .field {grid-template-rows:subgrid;grid-row:span 2;align-content:stretch;row-gap:.44rem}
+#online-club .field select {text-overflow:ellipsis}
+#online-club summary {min-height:var(--dlg-control);font-weight:650;color:var(--accent)}
+#online-club .oc-viewer :is(.kc-hand-title,.kc-hand-title+.kc-note){display:none}
+#online-club .oc-play {min-width:0}
+/* The preview has one child which already lays out all three card piles. */
+#online-club .kc-preview {grid-template-columns:minmax(0,1fr)}
+#online-club .kc-center.match {--kc-tile:clamp(44px,17cqw,94px);grid-template-rows:auto auto}
+#online-club .kc-center.match>div {grid-row:span 2;grid-template-rows:subgrid;align-items:center}
+@container community (max-width:37rem) {
+ #online-club nav {grid-template-columns:repeat(6,minmax(0,1fr))}
+ #online-club nav button {grid-column:span 2}
+ #online-club nav button:nth-child(-n+2) {grid-column:span 3}
+ #online-club .oc-row:has(button),#online-club .oc-heading {grid-template-columns:minmax(0,1fr)}
+ #online-club .oc-actions .btn {flex:1}
+ #online-club .oc-actions:has(.btn:nth-child(3)) {display:grid;grid-template-columns:minmax(0,1fr)}
+ #online-club .oc-key {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #online-club .oc-key input {grid-column:1/-1}
+ #online-club .oc-key button {padding-inline:.3rem}
+}
+@container community (max-width:31rem) {
+ #online-club .oc-pair {grid-template-columns:minmax(0,1fr)}
+ #online-club .oc-pair .field {grid-row:auto;grid-template-rows:auto auto}
+}
+@container community (max-width:21rem) {
+ #online-club nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #online-club nav button:nth-child(n) {grid-column:span 1}
+ #online-club nav button:last-child {grid-column:span 2}
+ #online-club .oc-actions:has(button) {display:grid;grid-template-columns:minmax(0,1fr)}
+}

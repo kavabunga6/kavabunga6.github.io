@@ -78,6 +78,14 @@
   }
   const v={kind:'flow',phase:node.type,turn:s.turn,done:!!s.done,round:s.round,title:text(node.title),
     text:text(node.text),stats:pack.stats.map(x=>text(x.name)),values:players.map(p=>s.seats[p.id].stats.map(number))}
+  if(s.strategy?.winner){
+   v.phase='end';v.text='';v.strategyWinner=s.strategy.winner
+  }else if(s.strategy&&Strategy.pending(s)){
+   v.phase=s.strategy.phase;v.text=''
+   if(Strategy.simultaneous(v.phase)){v.ready=Object.keys(s.strategy.submitted).length;delete v.turn}
+   else v.turn=s.strategy.offer?.to??s.turn
+   v.strategyPhase=true
+  }
   if(pack.presentation==='party'&&!s.done&&node.type!=='card')v.party=true
   if(pack.presentation==='party'&&node.type==='card'&&node.operation==='discard'&&!s.done){
    // A screen gets only the category, public rule and clock. The secret card
@@ -94,7 +102,9 @@
    if(node.mode==='host')v.turn=s.hostId??'p0'
   }
   if(node.type==='roll')v.expr=text(node.expr)
-  if(pack.board.kind!=='none'){
+  if(pack.board.atlas){
+   v.atlasBoard={w:pack.board.w,h:pack.board.h,kind:pack.board.kind,atlas:Atlas.view(s,pack.board,null,node,false)}
+  }else if(pack.board.kind!=='none'){
    v.grid={w:pack.board.w,h:pack.board.h,hex:pack.board.kind==='hex'}
    v.cells=players.map(p=>number(s.seats[p.id].cell))
   }
@@ -267,9 +277,15 @@
     title=label(v.title)
     headline=v.chapter?t('Глава ','Chapter ')+v.chapter:v.total!=null?t('Голосование','Voting'):''
     info=v.round?t('Раунд ','Round ')+v.round:''
+    if(v.strategyPhase){
+     headline=StrategyUI.phases(t)[v.phase]
+     if(v.ready!=null)body+=progress(v.ready,players.length)
+    }
+    if(v.strategyWinner)title=t('Победа · ','Winner · ')+name(v.strategyWinner)
     if(v.text)body+='<p>'+label(v.text)+'</p>'
     if(v.expr)body+='<h3>'+icon('dice')+e(v.expr)+'</h3>'
     if(v.grid)body+=grid(v,players,e)
+    if(v.atlasBoard)body+=AtlasPlay.render({board:v.atlasBoard,stats:v.stats},{...ui,players,avatar:PlaySurface.avatar})
     if(v.options?.length&&!v.done)body+='<ol>'+v.options.map(s=>'<li>'+label(s)+'</li>').join('')+'</ol>'
     if(!v.done&&v.total!=null)body+=v.tie?'<p>'+t('Решает хозяин','Host decides')+'</p>':progress(v.total,players.length)
    }

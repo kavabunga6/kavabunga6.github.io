@@ -347,7 +347,8 @@ window.createExperience=function({t,esc,icon,read,store,show,root,handle,tableto
    return '<div class="ex-roll" aria-hidden="true">'+dice.slice(0,8).map(n=>'<b>'+esc(n)+'</b>').join('')+'</div>'
  }
  function after(page,s,network){
-   if(page==='gate'&&toast&&!toast.hidden){
+   const newRound=previous?.finish&&page==='play'&&s?.v&&!s.done&&!s.v.table?.done
+   if((page==='gate'||newRound||page==='home'||page==='lobby')&&toast&&!toast.hidden){
      clearTimeout(toastTimer)
      toast.hidden=true
      toast.replaceChildren()

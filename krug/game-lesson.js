@@ -53,7 +53,8 @@ window.createGameLesson=function({t,icon,esc,read,store,resume,onOpen,onClose}){
      const practice=task?visuals.turn+(authored?tasks.quiz(p,i):tasks.render(p,i)):authored?'':visuals.practice(p,i)
      const tip=!task&&p.tip?'<div class="lesson-tip">'+icon(authored?'info':p.icon)+'<div>'+GameGuide.paragraphs(p.tip,esc,115)+'</div></div>':''
      return '<section tabindex="0"><h2>'+esc(p.title)+'</h2>'+visual+
-       '<div class="lesson-copy">'+GameGuide.paragraphs(p.text,esc,115)+'</div>'+practice+tip+'</section>'
+       '<div class="lesson-copy">'+GameGuide.paragraphs(p.text,esc,115)+'</div>'+practice+tip+
+       (context.practice&&!preview&&i===pages.length-1?'<button type="button" class="btn" data-lesson="try">'+icon('play')+t('Попробовать за столом','Practice at the table')+'</button>':'')+'</section>'
    }
    let index=0
    const dialog=document.createElement('dialog')
@@ -93,6 +94,7 @@ window.createGameLesson=function({t,icon,esc,read,store,resume,onOpen,onClose}){
      const target=e.target.closest('button')
      const action=target?.dataset.lesson
      if(action==='skip'||action==='close')finish()
+     else if(action==='try'&&context.practice){context.practice();finish(true,false)}
      else if(action==='next'&&index===pages.length-1)finish(true)
      else if(action==='next'||action==='prev')step(index+(action==='next'?1:-1))
      else if(target?.closest('.lp-exercise'))LessonPractice.click(target,pages)

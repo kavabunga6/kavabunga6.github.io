@@ -222,8 +222,8 @@
  padding-block:var(--section-top) var(--section-step);gap:var(--room-gap)
 }
 #app[data-section]>.section-head .bar-title,.library-title h1{
- flex:none;font:790 clamp(1.8rem,2.45vw,2.35rem)/1.16 var(--serif);
- letter-spacing:-.046em;margin-inline-end:.65rem;overflow-wrap:normal;text-wrap:balance
+ flex:none;font:740 clamp(1.25rem,1.75vw,1.55rem)/1.2 var(--serif);
+ letter-spacing:-.032em;margin-inline-end:.3rem;overflow-wrap:normal;text-wrap:balance
 }
 #app .library-title .btn,#app[data-section]>.section-head :is(.btn,select){
  flex:none;min-height:var(--ui-control);height:var(--ui-control);border-radius:.84rem;
@@ -277,7 +277,7 @@
  #app .library-head{margin-bottom:var(--section-step)}
 }
 @container section-head (max-width:64rem){
- #app[data-section]>.section-head .bar-title{font-size:1.6rem;margin-inline-end:.25rem}
+ #app[data-section]>.section-head .bar-title{font-size:1.4rem;margin-inline-end:.25rem}
  #app[data-page=studio]>.section-head .section-action,
  #app[data-section]>.section-head .cat-fav{width:var(--ui-control);min-width:var(--ui-control);padding:0}
  #app .section-head :is(.st-import,.cat-fav) span{display:none}
@@ -315,6 +315,50 @@
  #app[data-section]>.section-head .btn:is(.round,.section-action){width:44px;min-width:44px}
  #app[data-section]>.section-head .bar-title{font-size:1.04rem}
  #app[data-section]>.section-head .section-find input{font-size:16px;padding-inline-end:6px}
+}
+
+/* The expanded rail already names the active section. Keep its heading for
+   assistive technology and show it again when only icons or a drawer remain. */
+@media (min-width:62.01rem) and (pointer:fine), (min-width:75.01rem), (min-width:62.01rem) and (pointer:none){
+ body[data-rail=full] #app .library-title{display:contents}
+ body[data-rail=full] #app .library-title:not(.from-shelf) .btn{display:none}
+ body[data-rail=full] #app .library-title h1,
+ body[data-rail=full] #app[data-section]:not(:has(.cat-detail))>.section-head h1{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;
+  white-space:nowrap;margin:0;padding:0;overflow:hidden
+ }
+ body[data-rail=full] #app[data-section]>.section-head>:is(.section-find,.cat-tools){
+  order:0;flex:1
+ }
+ @container section-head (max-width:42rem){
+  body[data-rail=full] #app[data-page=rooms]>.section-head .section-action{flex:none;padding-inline:.65rem}
+  body[data-rail=full] #app[data-page=rooms]>.section-head .section-action>.ico{display:none}
+ }
+ @container section-head (max-width:39rem){
+  body[data-rail=full] #app .section-head .cat-tools{grid-template-columns:minmax(0,1fr) 11rem var(--ui-control)}
+  body[data-rail=full] #app .section-head .cat-tools .section-find{grid-column:auto}
+  body[data-rail=full] #app[data-section]>.section-head .cat-fav{width:var(--ui-control);padding:0}
+  body[data-rail=full] #app .section-head .cat-fav span{display:none}
+ }
+ body[data-rail=full] #app .library-head{--control:var(--ui-control);flex-flow:row nowrap;align-items:center}
+ body[data-rail=full] #app .library-tools{order:0;flex:1}
+ body[data-rail=full] #app .room-actions{margin-inline-start:.55rem}
+ @container games (max-width:51rem){
+  body[data-rail=full] #app .library-categories>summary.btn{
+   width:var(--control);padding:0;justify-content:center
+  }
+  body[data-rail=full] #app .library-categories>summary.btn .ico{display:block}
+  body[data-rail=full] #app .library-categories>summary.btn::after,
+  body[data-rail=full] #app .library-categories>summary span,
+  body[data-rail=full] #app .room-actions .btn .ico{display:none}
+  body[data-rail=full] #app .room-actions{display:flex;margin-inline-start:0}
+  body[data-rail=full] #app .room-actions .btn{padding-inline:.65rem}
+  body[data-rail=full] #app .library-head:has(.room-actions) .library-menu{inset-inline:0 auto}
+ }
+ @container games (max-width:39rem){
+  body[data-rail=full] #app .room-actions .btn>span>span{display:none}
+  body[data-rail=full] #app .room-actions .btn>span::first-letter{text-transform:uppercase}
+ }
 }
 #app[data-page=rooms]>.shell{container:rooms-page / inline-size}
 .my-rooms-heading .inline{flex:none}

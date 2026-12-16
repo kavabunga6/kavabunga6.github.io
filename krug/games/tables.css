@@ -34,6 +34,16 @@
 .tc-game .tc-action .pick-grid:has(>.btn:nth-child(7)) .btn>.ico{display:none}
 .tc-game .tc-side .tc-seal{width:31px;height:31px}
 .tc-game .tc-side .private summary{min-height:36px}
+.town-stack .tc-personal{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.town-stack .tc-personal .tc-secret{border:0;padding:0}
+.tc-secret .tc-identity{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.7rem}
+.tc-secret .tc-identity .tc-seal{width:2.6rem;height:2.6rem;border-radius:.85rem;font-size:1.2rem}
+.tc-identity small{display:block;color:var(--muted);font-size:.83em;line-height:1.3}
+.tc-identity h3{line-height:1.25;font-size:1.15em;overflow-wrap:anywhere}
+.tc-secret .tc-clue{padding:.45rem .7rem;border-radius:.7rem;background:var(--tint);overflow-wrap:anywhere}
+.tc-secret .tc-clue strong{font-size:.91em;color:var(--accent)}
+.tc-secret p,.tc-secret .tc-clue p{line-height:1.4}
+.tc-game .pt .pt-badge:has(.tc-out){justify-self:start;width:fit-content}
 .tc-game .tc-side .tc-phases{margin-bottom:3px}
 .tc-game .tc-side .tc-phases li{gap:6px}
 .tc-game .tc-side .tc-phases span{width:clamp(32px,4.6dvh,48px)}
@@ -48,7 +58,7 @@
 }
 @media(min-width:950px){
  .town-stack.tc-game{gap:clamp(14px,1.55vw,28px)}
- .town-stack.tc-game .tc-table{min-height:clamp(360px,calc(100dvh - 174px),790px);align-self:center}
+ .town-stack.tc-game .tc-table{min-height:clamp(360px,calc(100dvh - 174px),790px);align-self:start}
 }
 @media(max-width:949px){
  /* Keep the same reading order when a player has voted and waits. */
@@ -61,8 +71,6 @@
  .tc-glance .tc-ready{grid-column:1/-1}
  .tc-glance .tc-ready small{white-space:normal}
  .tc-game .tc-side .tc-talk .btn{min-height:46px;width:100%}
- /* Opening the poll must not put a candidate under the same fingertip. */
- .tc-game .tc-side .tc-talk.panel>.btn{order:-1}
  .tc-game .tc-side .tc-action h3{font-size:1rem}
  .tc-game .tc-table .pt.pt-compact{--pt-h:clamp(210px,30dvh,350px)}
 }
@@ -84,3 +92,5 @@
  .town-stack.tc-game .tc-table{min-height:0}
  .tc-game .tc-action .pick-grid:has(>.btn:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+/* Keep longer names legible when the usable column narrows at high zoom. */
+.tc-game .tc-action .pick-grid .tc-wide{grid-column:span 2;overflow-wrap:anywhere}

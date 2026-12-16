@@ -372,7 +372,7 @@
 
 /* One fan per hand. Only the hand can pan when there is too little space for
    readable rank/suit corners. Its height is independent of the card count. */
-#app [data-fan]{
+:is(#app,#game-review) [data-fan]{
  --fan-base:max(52px,min(22vw,var(--fan-limit,14dvh),var(--fan-cap,160px),calc((100vw - 48px) / (1 + var(--fan-steps) * .31))));
  --fan-w:max(42px,calc(var(--fan-base) * var(--cardScale,1)));
  --fan-space:max(7px,calc(var(--fan-w) * .115));
@@ -383,7 +383,7 @@
  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
  scrollbar-width:thin;scrollbar-color:var(--line) transparent;scroll-padding-inline:var(--fan-space)
 }
-#app [data-fan]>*{
+:is(#app,#game-review) [data-fan]>*{
  --pitch:clamp(max(min(18px,4.5vw),calc(var(--fan-w) * .277)),calc((100% - var(--fan-w) - 1px) / var(--fan-steps)),calc(var(--fan-w) * .745));
  --rise:0px;
  position:relative;flex:0 0 var(--fan-w);width:var(--fan-w);min-width:0;max-width:none;
@@ -392,28 +392,28 @@
  /* Rebuilding a hand sets its fan angles after insertion. Do not animate from zero on every turn. */
  transition-property:background-color,filter;transform-origin:50% 50%;touch-action:manipulation;scroll-margin-inline:5px
 }
-#app [data-fan]>:first-child{margin-inline-start:auto}
-#app [data-fan]>:last-child{margin-inline-end:auto}
-#app [data-fan]>:is(.du-card,.cl-card,.kc-card){
+:is(#app,#game-review) [data-fan]>:first-child{margin-inline-start:auto}
+:is(#app,#game-review) [data-fan]>:last-child{margin-inline-end:auto}
+:is(#app,#game-review) [data-fan]>:is(.du-card,.cl-card,.kc-card){
  aspect-ratio:5 / 7;border-radius:9%;box-shadow:0 2px 6px #10142b42,0 0 0 1px #2c224d3b;opacity:1
 }
-#app [data-fan]>:is(.blocked,.cl-blocked,.muted),#app [data-fan].pk-hand>button:disabled{
+:is(#app,#game-review) [data-fan]>:is(.blocked,.cl-blocked,.muted),:is(#app,#game-review) [data-fan].pk-hand>button:disabled{
  filter:brightness(.68) saturate(.72);opacity:1
 }
-#app [data-fan]>[aria-pressed=true]{--rise:var(--fan-lift);outline:2px solid var(--accent);outline-offset:0}
-#app [data-fan]>:enabled:focus-visible{--rise:var(--fan-lift);z-index:2;outline:3px solid var(--accent);outline-offset:1px}
+:is(#app,#game-review) [data-fan]>[aria-pressed=true]{--rise:var(--fan-lift);outline:2px solid var(--accent);outline-offset:0}
+:is(#app,#game-review) [data-fan]>:enabled:focus-visible{--rise:var(--fan-lift);z-index:2;outline:3px solid var(--accent);outline-offset:1px}
 @media(hover:hover) and (pointer:fine){
- #app [data-fan]>button:enabled:hover{--rise:var(--fan-lift);filter:none;outline:2px solid var(--accent);outline-offset:0}
- #app [data-fan]>button:enabled:hover:before{content:'';position:absolute;inset:0 0 calc(-1 * var(--fan-lift))}
+ :is(#app,#game-review) [data-fan]>button:enabled:hover{--rise:var(--fan-lift);filter:none;outline:2px solid var(--accent);outline-offset:0}
+ :is(#app,#game-review) [data-fan]>button:enabled:hover:before{content:'';position:absolute;inset:0 0 calc(-1 * var(--fan-lift))}
 }
-#app [data-fan]>button:enabled:active{--rise:var(--fan-lift);outline:2px solid var(--accent)}
+:is(#app,#game-review) [data-fan]>button:enabled:active{--rise:var(--fan-lift);outline:2px solid var(--accent)}
 /* Reserve space for the whole selected face, without covering its neighbours. */
-#app :is(.kc-hand,.du-hand)[data-fan]>*{--pitch:clamp(min(32px,calc(var(--fan-w) * .5)),calc((100% - var(--fan-w) - 1px) / var(--fan-steps)),calc(var(--fan-w) * .745))}
-#app .kc-hand[data-fan]:has(.picked:not(:last-child))>*{
+:is(#app,#game-review) :is(.kc-hand,.du-hand)[data-fan]>*{--pitch:clamp(min(32px,calc(var(--fan-w) * .5)),calc((100% - var(--fan-w) - 1px) / var(--fan-steps)),calc(var(--fan-w) * .745))}
+:is(#app,#game-review) .kc-hand[data-fan]:has(.picked:not(:last-child))>*{
  --pitch:clamp(min(32px,calc(var(--fan-w) * .5)),calc((100% - var(--fan-w) * 2 - var(--fan-space)) / max(1,var(--fan-steps) - 1)),calc(var(--fan-w) * .745))
 }
-#app .kc-hand[data-fan]>.picked+.kc-card{margin-inline-start:var(--fan-space)}
-#app .kc-hand[data-fan]>.kc-card.picked{transform:translateY(calc(var(--fan-w) * .04)) scale(1.16);z-index:1}
+:is(#app,#game-review) .kc-hand[data-fan]>.picked+.kc-card{margin-inline-start:var(--fan-space)}
+:is(#app,#game-review) .kc-hand[data-fan]>.kc-card.picked{transform:translateY(calc(var(--fan-w) * .04)) scale(1.16);z-index:1}
 .du-preview[open]{width:22rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dlg-gap);padding:var(--dlg-pad)}
 .du-preview :is(output,.du-browser){grid-column:1/-1;text-align:center;font-weight:700}
 .du-browser{display:grid;grid-template-columns:var(--dlg-control) minmax(0,1fr) var(--dlg-control);align-items:center;justify-items:center;gap:8px}

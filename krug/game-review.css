@@ -1,0 +1,34 @@
+#game-review{padding:0;width:min(1440px,96vw);max-width:96vw;height:min(1050px,94dvh);max-height:94dvh;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-shadow:var(--shadow);overflow:hidden;--gr-gap:clamp(12px,1.8vw,26px)}
+#game-review[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#game-review>header,#game-review .gr-tools{display:flex;align-items:center;gap:12px;padding:12px var(--gr-gap);background:var(--surface);justify-content:space-between}
+#game-review header h2{font-size:clamp(1.15rem,2vw,1.45rem);line-height:1.3}
+#game-review header small{display:block;color:var(--muted);max-width:70ch;margin-top:3px}
+#game-review .gr-tools{border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.gr-tools input[type=range]{accent-color:var(--accent);flex:1 1 8rem;height:44px;min-width:0;cursor:pointer}
+.gr-tools button{min-height:44px;flex:auto;justify-content:center}
+.gr-notice{display:block;text-align:center;padding:10px var(--gr-gap);background:var(--tint);color:var(--ink);font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.gr-scroll{overflow:auto;overscroll-behavior:contain;padding:var(--gr-gap)}
+.gr-board.play{width:100%;margin-inline:auto;min-width:0}
+.gr-board.play[inert] button{opacity:1}
+#game-review .gr-board.play .at-scroll{max-height:42dvh}
+#game-review .gr-board.play .cl-hand[data-fan]{--fan-base:clamp(46px,min(15vw,12svh),120px)}
+#game-review .gr-board.play .at-game{max-width:100%}
+@media(max-width:640px){
+ #game-review{width:100%;height:100dvh;max-height:100dvh;max-width:100%;border:0;border-radius:0;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+ #game-review .gr-tools{gap:6px;padding-block:8px}
+ .gr-tools button{padding-inline:8px;font-size:.88rem}
+ .gr-tools input[type=range]{order:-1;flex:1 1 100%;height:32px}
+ .gr-notice{font-size:.92rem;text-align:start}
+}
+@media(max-width:360px){
+ #game-review>header small{display:none}
+ #game-review>header h2{font-size:1rem}
+ #game-review .gr-tools button{font-size:.76rem;padding-inline:5px}
+ #game-review .gr-tools button svg{display:none}
+ .gr-notice{font-size:.82rem}
+}
+@media(max-height:500px){
+ #game-review>header small{display:none}
+ #game-review>header,#game-review .gr-tools{padding-block:3px}
+ .gr-notice{font-size:.84rem;padding-block:6px}
+}

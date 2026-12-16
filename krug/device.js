@@ -33,7 +33,7 @@
     if(!window.canEditGames)return Promise.resolve(false)
     if(pending)return pending
     if(window.openTutorialEditor&&window.createRouteEditor&&window.createStudio&&window.flowPacks)return Promise.resolve(true)
-    pending=Promise.all([load('tutorial-editor.js'),load('tutorial-editor.css',true),load('clip-import.js'),load('route-editor.js'),load('route-editor.css',true),load('studio.css',true),load('workshop.css',true),load('simulator.css',true),load('games/flowpacks.js'),load('workshop.js'),load('simulator.js')])
+    pending=Promise.all([load('quiz.js'),load('hex-canvas.js'),load('board-editor.js'),load('board-editor.css',true),load('formats.css',true),load('tutorial-editor.js'),load('tutorial-editor.css',true),load('clip-import.js'),load('route-editor.js'),load('route-editor.css',true),load('studio.css',true),load('workshop.css',true),load('simulator.css',true),load('games/flowpacks.js'),load('workshop.js')])
       .then(()=>load('studio.js'))
       .then(()=>true).catch(()=>{pending=null;return false})
     return pending

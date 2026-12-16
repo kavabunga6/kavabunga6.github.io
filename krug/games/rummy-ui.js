@@ -115,5 +115,10 @@
    '<div class="rm-turn"><div role="status">'+status+'</div>'+(controls?'<div class="rm-actions">'+controls+'</div>':summary)+'</div>'+hand+
    (melds?'<div class="rm-melds">'+melds+'</div>':'')+archive+'</div>'
  }
- Object.assign(game,{render,choose,face,accessible:(c,t)=>game.rank(c)===15?t('Джокер','Joker'):mark(c)})
+ function selection(previous){
+   const snapshot={key,selected:[...selected],bySuit,noMatch}
+   if(previous)({key,selected,bySuit,noMatch}=previous)
+   return snapshot
+ }
+ Object.assign(game,{render,choose,face,selection,accessible:(c,t)=>game.rank(c)===15?t('Джокер','Joker'):mark(c)})
 })()

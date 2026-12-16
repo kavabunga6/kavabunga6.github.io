@@ -7,7 +7,9 @@
    const {t,esc,icon}=ui,{v,id,players}=s
    const scene=v.node||v.history?.at(-1)||{}
    const local=value=>esc(typeof value==='string'?value:value&&t(value.ru,value.en))
-   const text=local(scene.text),title=local(scene.title)
+   const strategy=v.strategy?.winner
+   const text=strategy?StrategyUI.result(v,t,esc):local(scene.text)
+   const title=strategy?t('Цель достигнута','Goal reached'):local(scene.title)
    const solo=players.length===1
    const first=p=>winners.includes(p.id)
    const seat=p=>v.seats?.find(x=>x.id===p.id)
@@ -19,7 +21,7 @@
    const people=players.slice().sort((a,b)=>Number(first(b))-Number(first(a))||(v.series?stat(b)-stat(a):0))
    const rows=solo?'':people.map(p=>{
      const status=draw&&(first(p)||!winners.length)?t('Ничья','Draw'):first(p)?t('Победа','Winner'):winners.length?t('Поражение','Loss'):''
-     const label=score(p)
+     const label=strategy?v.strategy.wallets[p.id]?.map((n,i)=>esc(v.strategy.config.resources[i].name)+' · '+esc(n)).join(' / '):score(p)
      return '<li class="pt-standing'+(first(p)&&!draw?' first':'')+'">'+PlaySurface.avatar(p)+'<div><strong><bdi>'+esc(p.name)+'</bdi>'+
        (p.id===id&&!shared?t(' · вы',' · you'):'')+'</strong>'+(label?'<small>'+label+'</small>':'')+'</div>'+
        (status?'<b>'+(first(p)&&!draw?icon('crown'):'')+status+'</b>':'')+'</li>'

@@ -26,12 +26,60 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const sections=()=>({
   graph:[t('Схема','Graph'),'nodes'],game:[t('Игра','Game'),'settings'],
   roles:[t('Роли','Roles'),'lock'],heroes:[t('Герои','Heroes'),'users'],
-  cards:[t('Карты','Cards'),'cards'],board:[t('Поле','Board'),'grid'],bots:[t('Боты','Bots'),'bot'],
+  cards:[t('Карты','Cards'),'cards'],board:[t('Поле','Board'),'grid'],...(p?.strategy||p?.board&&p.board.kind!=='none'?{strategy:[t('Стратегия','Strategy'),'crown']}:{}),bots:[t('Боты','Bots'),'bot'],
   variables:[t('Переменные','Variables'),'globe'],achievements:[t('Достижения','Achievements'),'crown']
  })
  let drafts=read('designs',[]),p,uid,source,sel,tab,toolbox,link,insert,removing,history=[],future=[],batch='',drag,camera,list=false,ok=true
  let testSeats=1,testBots=true,inspectTimer
+ // Only games started in a focused editor opt in. Older graphs and mixed
+ // adventure templates keep the original workspace, including all resources.
+ const focuses={board:['board','strategy','game','graph'],cards:['cards','game','graph'],story:['scenes','game','graph'],
+   roles:['roles','scenes','game','graph'],dice:['dice','game','graph','cards'],quiz:['quiz','game']}
+ let format='',expanded=false,questions=null,questionIndex=0
+ function templatePack(key){
+   if(['story','dice','quiz'].includes(key))return workshop.starter(key)
+   const games=flowPacks(t)
+   if(key==='strategy')return Strategy.example(t)
+   if(key==='hex'||key==='squareInfinite'){
+     const pack=games.race
+     pack.title=t('Моя карта','My map')
+     pack.description=t('Бросайте кубик по очереди. Побеждает тот, кто первым остановится на финише.','Take turns rolling the die. The first player to land on a finish wins.')
+     pack.editorFormat='board'
+     if(key==='squareInfinite')pack.board.kind='square'
+     pack.board.atlas={mode:'infinite',cells:{}}
+     const [roll,long,short,goal,,win,pass]=pack.nodes
+     roll.text=t('На 5 или 6 пройдите до трёх клеток, иначе до двух. Остановитесь на финише, чтобы победить.','On 5 or 6 move up to three spaces, otherwise up to two. Land on the finish to win.')
+     long.text=t('Выберите клетку в пределах трёх шагов.','Choose a space within three steps.')
+     short.text=t('Выберите клетку в пределах двух шагов.','Choose a space within two steps.')
+     Object.assign(goal,{source:'goal',amount:1,title:t('Финиш?','At the finish?')})
+     win.text=t('Ваша фишка первой добралась до финиша!','Your piece reached the finish first!')
+     pass.next=pack.start
+     pack.nodes=pack.nodes.slice(0,7)
+     return pack
+   }
+   if(!Object.hasOwn(games,key))return null
+   const pack=games[key]
+   if(key==='race')window.createBoardEditor?.race?.(pack)
+   const kind={race:'board',cards:'cards',council:'roles'}[key]
+   if(kind)pack.editorFormat=kind
+   return pack
+ }
+ function formatTabs(){
+   const all=sections()
+   if(!format||expanded)return all
+   const extra={scenes:[t('Сюжет','Story'),'book'],quiz:[t('Вопросы','Questions'),'help'],dice:[t('Броски','Rolls'),'dice']}
+   const available=focuses[format].filter(k=>{
+     if(k==='strategy')return !!all.strategy
+     if(k==='dice')return p.nodes.map(n=>n.type).join(',')==='scene,roll,effect,check,turn,end'&&p.nodes[1].expr==='1d6'&&p.nodes[2].amount===1
+     if(k==='scenes')return p.nodes.some(n=>['scene','end'].includes(n.type))
+     return true
+   })
+   return Object.fromEntries(available.map(k=>[k,extra[k]||all[k]]))
+ }
  const selected=()=>p.nodes.find(n=>n.id===sel)
+ const painter=window.createBoardEditor({root,t,esc,icon,show,preview,pack:()=>p,before,
+   save(){write();check()},finish(){batch=''}})
+ const strategyEditor=window.createStrategyEditor?.({root,t,esc,icon,show,pack:()=>p,before,save(){write();check()},refresh:()=>changed()})
  const workshop=window.createWorkshop?.({t,esc,icon,show,create:pack=>{resetGallery();open(pack);write();check()},
    apply:(deck,index,card)=>{before();materialize();p.decks[index]=deck;chooseDeck(index,card);changed()}})
  const total=()=>p.roles.reduce((a,r)=>a+Number(r.count),0)
@@ -72,6 +120,13 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  const found=label=>!findText||normalize(findText).split(/\s+/).every(word=>normalize(label).includes(word))
  const plural=new Intl.PluralRules('ru')
  const nodeCount=n=>n+t({one:' узел',few:' узла',many:' узлов'}[plural.select(n)],n===1?' node':' nodes')
+ const questionCount=n=>n+t({one:' вопрос',few:' вопроса',many:' вопросов'}[plural.select(n)],n===1?' question':' questions')
+ function gameRow(key,game,title,description,controls=''){
+   const kind=game.editorFormat
+   const [mark,label]=typeof kind==='string'&&Object.hasOwn(focuses,kind)?workshop.genres()[kind]:[controls?'edit':'nodes','']
+   const info=kind==='quiz'&&Quiz.read(game)?questionCount(game.nodes.length/5):nodeCount(game.nodes.length)
+   return entry(stKey(key),mark,title,label?description+' · '+label:description,info,controls)
+ }
  function entry(attr,mark,title,description,meta='',controls=''){
    const label=[title,description,meta].join(' ')
    return '<div class="st-entry" data-find="'+esc(label)+'"'+(found(label)?'':' hidden')+'>'+
@@ -86,24 +141,26 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     const controls=removing===d.uid?
      button('discard:'+d.uid,t('Удалить','Delete'),'','danger')+tool('keep',t('Отмена','Cancel'),'close'):
      tool('remove:'+d.uid,t('Удалить черновик','Delete draft')+' · '+title,'trash')
-    return entry(stKey('resume:'+d.uid),'edit',title,t('Черновик','Draft'),nodeCount(d.p.nodes.length),'<div class="st-draft">'+controls+'</div>')
+    return gameRow('resume:'+d.uid,d.p,title,t('Черновик','Draft'),'<div class="st-draft">'+controls+'</div>')
    })
    if(boardDraft)work.push(entry('data-go="routeDraft"','grid',boardDraft.title||t('Без названия','Untitled'),t('Черновик поля','Board draft')))
    for(const {g,i} of saved){
     if(g.game==='route')work.push(entry('data-go="routeEdit:'+i+'"','grid',g.title,t('Поле с маршрутом','Board with a route')))
     if(g.game==='town')work.push(entry('data-go="editor:'+i+'"','moon',g.title,t('Своя Мафия','Custom Mafia')))
-    if(g.game==='flow')work.push(entry(stKey('edit:'+i),'nodes',g.title,t('Игра из библиотеки','Library game'),nodeCount(g.nodes.length)))
+    if(g.game==='flow')work.push(gameRow('edit:'+i,g,g.title,t('Игра из библиотеки','Library game')))
    }
    return work.join('')
  }
  function templateRows(){
+   const valley=Strategy.example(t)
    const packs=flowPacks(t)
    return [
-    ['quest','book',t('Сюжет с развилками','Branching story'),t('Выбор пути и броски кубика','Choices and dice rolls')],
+    ['quest','book',t('Приключение со схемой','Adventure graph'),t('Развилки, роли, карты и поле','Branches, roles, cards and a board')],
     ['cards','cards',t('Карточная игра','Card game'),t('Розыгрыш карт и подсчёт очков','Play cards and score points')],
+    ['strategy','grid',t('Стратегия на поле','Board strategy'),t('Ресурсы, торги, территории и постройки','Resources, bidding, territory and buildings')],
     ['race','dice',t('Гонка на поле','Board race'),t('Броски кубика и движение фишек','Roll dice and move pieces')],
     ['council','users',t('Игра со скрытыми ролями','Hidden roles'),t('Обсуждение и голосование','Discussion and voting')]
-   ].map(([key,mark,kind,info])=>entry(stKey('new:'+key),mark,kind,packs[key].title+' · '+info,nodeCount(packs[key].nodes.length))).join('')
+   ].map(([key,mark,kind,info])=>entry(stKey('new:'+key),mark,kind,(key==='strategy'?valley:packs[key]).title+' · '+info,nodeCount((key==='strategy'?valley:packs[key]).nodes.length))).join('')
  }
  function exampleRows(){
    const example=entry('data-go="routeDemo"','grid',t('Острова маяков','Lighthouse Islands'),
@@ -127,13 +184,15 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   const step=(attr,i,title,text)=>'<button type="button" class="st-path" '+attr+'>'+icon(i)+'<span class="st-copy"><b>'+title+'</b>'+hint(text)+'</span>'+icon('arrow')+'</button>'
   const build=t('Создать игру','Create game')
   return '<div class="st-gallery">'+
-   '<section class="st-start"><div class="st-guide"><h2>'+t('Пошаговый мастер','Guided setup')+'</h2>'+
-    '<p>'+t('Выберите формат и задайте правила. Мастер соберёт схему для пробной партии.','Choose a format and set the rules. The wizard builds a game you can edit and playtest right away.')+'</p>'+
+   '<section class="st-start"><div class="st-guide"><h2>'+t('Выберите формат','Choose a format')+'</h2>'+
+    '<div class="st-formats">'+Object.entries(workshop.genres()).map(([kind,[i,label,about]])=>
+      '<button class="st-format" type="button" data-studio="format:'+kind+'" title="'+esc(about)+'">'+icon(i)+'<span>'+esc(label)+'</span></button>').join('')+'</div>'+
+    '<p>'+t('Или настройте правила с пошаговым мастером.','Or set the rules with guided setup.')+'</p>'+
     '<div class="st-call">'+button(workshop?'wizard':'new:blank',build,'plus','primary',workshop?'aria-haspopup="dialog"':'')+'</div></div>'+
    '<div class="st-paths">'+
-    step(stKey('new:blank'),'nodes',t('С чистого листа','Start from scratch'),t('Соберите схему из узлов вручную','Connect the nodes yourself'))+
     step('data-go="routeNew"','grid',t('Поле по фото','Board from a photo'),t('Загрузите поле и отметьте маршрут','Upload a board and trace the route'))+
     step('data-go="editor"','moon',t('Своя Мафия','Custom Mafia'),t('Настройте роли и голосование','Set up roles and voting'))+
+    step(stKey('new:blank'),'nodes',t('С чистого листа','Start from scratch'),t('Все инструменты и схема игры','All tools and the game graph'))+
    '</div></section>'+
    '<section class="st-browser"><div class="st-shelf-bar"><nav aria-label="'+t('Разделы конструктора','Builder sections')+'">'+tabs+'</nav></div>'+
     (shelf==='examples'?'<p class="st-caption">'+t('Откройте копию игры и изучите её схему. Правила можно менять в узле «Настольная игра».','Open a copy to explore the graph. Use the Table game node to change the rules.')+'</p>':'')+
@@ -160,10 +219,18 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
  }
  let preset=''
  function open(pack,origin=null,id=gen(),template='',position=null){
+  painter.reset()
   p=clone(pack);chooseDeck();p.abilities??=[];for(const node of p.nodes)if(node.type==='card')node.operation??='play';source=origin;uid=id;sel=p.start;tab='graph';link=null;insert=null;toolbox='';history=[];future=[];batch='';camera=null;list=false;ok=true
   preset=template
+  questions=Quiz.read(p)?.questions||null
+  format=typeof p.editorFormat==='string'&&Object.hasOwn(focuses,p.editorFormat)&&(p.editorFormat!=='quiz'||questions)?p.editorFormat:''
+  expanded=!!position?.expanded&&format!=='quiz'
+  questionIndex=0
+  if(format)tab=Object.keys(formatTabs())[0]
   if(position){
    sel=p.nodes[position.node].id;tab=position.tab;list=position.list
+   if(!Object.hasOwn(formatTabs(),tab))tab=Object.keys(formatTabs())[0]
+   if(questions&&Number.isInteger(position.question))questionIndex=Math.min(questions.length-1,Math.max(0,position.question))
    chooseDeck(position.deck,position.card)
    if(position.camera){
     const [x,y,z,width,height]=position.camera
@@ -196,12 +263,12 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    if(!store('designs',entries))return null
    drafts=entries
   }
-  return {project,tab,node:p.nodes.indexOf(selected()),list,deck:deckIndex,card:spot,
+  return {project,tab,node:p.nodes.indexOf(selected()),list,deck:deckIndex,card:spot,expanded,question:questionIndex,
    camera:camera&&[camera.x,camera.y,camera.z,camera.width,camera.height],
    scroll:window.scrollY,panel:$('.st-inspect')?.scrollTop||0,rows:$('.st-list')?.scrollTop||0}
  }
  function resumeCheckpoint(pos){
-  if(!pos||typeof pos.project!=='string'||typeof pos.tab!=='string'||!Object.hasOwn(sections(),pos.tab)||
+  if(!pos||typeof pos.project!=='string'||typeof pos.tab!=='string'||!Object.hasOwn(sections(),pos.tab)&&!['scenes','dice','quiz','strategy'].includes(pos.tab)||
     typeof pos.list!=='boolean'||![pos.node,pos.deck,pos.card].every(i=>Number.isSafeInteger(i)&&i>=0)||
     ![pos.scroll,pos.panel,pos.rows].every(n=>Number.isFinite(n)&&n>=0))return false
   const c=pos.camera
@@ -210,9 +277,12 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   let doc
   if(template){
    const [kind,key]=pos.project.split(':')
-   const packs=kind==='new'?flowPacks(t):window.gameExamples(t)
-   if(!Object.hasOwn(packs,key))return false
-   doc={p:packs[key]}
+   if(kind==='new')doc={p:templatePack(key)}
+   else{
+     const packs=window.gameExamples(t)
+     if(!Object.hasOwn(packs,key))return false
+     doc={p:packs[key]}
+   }
   }else if(/^library:[a-f0-9]{32}$/.test(pos.project)){
    const source=library().find(g=>g.meta?.id===pos.project.slice(8))
    doc={p:source,source}
@@ -230,7 +300,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   const g=library()[i],d=drafts.find(v=>samePack(v.source,g))
   if(g?.game==='flow')open(d?d.p:g,g,d?.uid)
  }
- function snapshot(){return {p:draftCopy(),sel,tab,deckIndex,spot}}
+ function snapshot(){return {p:draftCopy(),sel,tab,deckIndex,spot,expanded,questionIndex}}
  function before(id=''){
   if(!id||batch!==id){
    history.push(snapshot());if(history.length>60)history.shift()
@@ -242,6 +312,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   if(!from.length)return
   to.push(snapshot())
   const s=from.pop()
+  expanded=s.expanded;questionIndex=s.questionIndex;questions=Quiz.read(s.p)?.questions||null
   p=s.p;chooseDeck(s.deckIndex,s.spot);tab=s.tab;sel=s.sel;toolbox='';link=null;batch='';write();redraw(true)
  }
  function header(){
@@ -250,14 +321,18 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   editorActions('studio')+'</header>'
  }
  function nav(){
-  const all=sections()
-  return '<nav class="st-nav">'+Object.entries(all).map(([k,[label,i]])=>button('tab:'+k,label,i,'','aria-pressed="'+(k===tab)+'"')).join('')+
+  const all=formatTabs()
+  const mode=!format||questions?'':button('expanded',expanded?t('По формату','Focused'):t('Все разделы','All sections'),'settings','st-mode','aria-pressed="'+expanded+'"')
+  return '<nav class="st-nav'+(format?' st-focused':'')+'">'+Object.entries(all).map(([k,[label,i]])=>button('tab:'+k,label,i,'','aria-pressed="'+(k===tab)+'"')).join('')+
    '<select aria-label="'+t('Раздел конструктора','Editor section')+'" id="st-section">'+Object.entries(all).map(([k,[label]])=>'<option value="'+k+'" '+(tab===k?'selected':'')+'>'+label+'</option>').join('')+'</select>'+
-   '<button class="btn st-state" data-studio="issues"></button></nav>'
+   mode+'<button class="btn st-state" data-studio="issues"></button></nav>'
  }
  function body(){
+  if(!Object.hasOwn(formatTabs(),tab))expanded=true
   const items=new Set([...p.items,...p.nodes.filter(n=>n.type==='purchase'||n.type==='effect'&&n.action==='give').map(n=>n.key)])
-  return nav()+'<div id="st-errors" role="status" hidden></div>'+(tab==='graph'?graph():resources())+
+  const test=toolbox==='test'&&tab!=='graph'?'<section class="panel stack st-try">'+inspector()+'</section>':''
+  return nav()+'<div id="st-errors" role="status" hidden></div>'+test+
+    (tab==='quiz'?quizPanel():tab==='scenes'?scenePanel():tab==='dice'?dicePanel():tab==='graph'?graph():resources())+
     '<datalist id="st-items">'+[...items].filter(Boolean).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist>'
  }
  const pathOf=(path,obj=p)=>path.split('.').reduce((value,k)=>value[k],obj)
@@ -572,17 +647,138 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     t('Добавьте «Финал» на схему, чтобы выбрать победителей.','Add an Ending to the graph to choose winners.'),
     builtIn?'':ends.map(n=>winnersField(n,pos(n)+' · '+nodeTitle(n))).join(''))
  }
+ // Editing a question rewrites only the generated nodes. Common settings,
+ // authored tutorials and library provenance stay on the original pack.
+ function syncQuiz(){
+   p.nodes=Quiz.draft({...p,questions},Quiz.language(p)).nodes
+   sel=p.start
+ }
+ function quizPanel(){
+   const q=questions[questionIndex],limit=questions.length>=30
+   const label=t('Вопрос ','Question ')+(questionIndex+1)
+   const tools=row(
+     tool('q:up',t('Переместить выше','Move up'),'arrow',!questionIndex)+
+     tool('q:down',t('Переместить ниже','Move down'),'arrow',questionIndex===questions.length-1)+
+     tool('q:copy',t('Дублировать вопрос','Duplicate question'),'duplicate',limit)+
+     tool('q:remove',t('Удалить вопрос','Delete question'),'trash',questions.length===1))
+   const list=questions.map((v,i)=>'<button type="button" class="st-choice" data-studio="q:select:'+i+'" aria-pressed="'+(i===questionIndex)+'">'+
+    '<b>'+(i+1)+'</b><span>'+esc(v.question||t('Новый вопрос','New question'))+'</span></button>').join('')
+   const answers=q.answers.map((value,i)=>{
+     const title=t('Вариант ','Answer ')+(i+1)
+     return '<div class="q-answer"><label title="'+t('Правильный ответ','Correct answer')+'">'+
+       '<input type="radio" name="correct" data-q="correct" value="'+i+'" aria-label="'+t('Верный вариант ','Correct answer ')+(i+1)+'"'+(q.correct===i?' checked':'')+'></label>'+
+       '<input type="text" data-q="answer:'+i+'" aria-label="'+title+'" placeholder="'+title+'" maxlength="64" value="'+esc(value)+'">'+
+       tool('q:drop:'+i,t('Убрать вариант ','Remove answer ')+(i+1),'close',q.answers.length<=2)+'</div>'
+   }).join('')
+   return '<div class="st-author"><aside class="panel stack">'+
+     field('title',t('Название викторины','Quiz title'),64)+
+     '<div class="split"><h3>'+t('Вопросы','Questions')+'</h3><small>'+questions.length+' / 30</small></div>'+
+     '<div class="st-choices">'+list+'</div>'+button('q:add',t('Добавить вопрос','Add question'),'plus','primary',limit?'disabled':'')+
+     hint(t('Игроки отвечают по очереди. Побеждает тот, кто набрал больше очков.','Players take turns. The highest score wins.'))+'</aside>'+
+     '<section class="panel stack q-card"><div class="split"><h3>'+label+'</h3>'+tools+'</div>'+
+     '<label class="field">'+t('Текст вопроса','Question text')+'<textarea data-q="question" maxlength="500" rows="2">'+esc(q.question)+'</textarea></label>'+
+     '<div class="stack compact" role="group" aria-labelledby="q-label"><b id="q-label">'+t('Варианты ответа','Answers')+'</b>'+
+     hint(t('Отметьте один правильный ответ кружком слева.','Select the correct answer using the circle on the left.'))+answers+
+     (q.answers.length<6?button('q:answer',t('Добавить вариант','Add answer'),'plus'):'')+'</div>'+
+     '<label class="field">'+t('Очки за верный ответ','Points for a correct answer')+'<input type="number" step="1" min="1" max="99" data-q="points" value="'+esc(q.points??'')+'"></label>'+
+     '<label class="field">'+t('Пояснение после ответа (необязательно)','Explanation after answering (optional)')+'<textarea data-q="explanation" maxlength="500" rows="2">'+esc(q.explanation)+'</textarea></label>'+
+     '</section></div>'
+ }
+ function questionAction(k,i){
+   const q=questions[questionIndex]
+   if(k==='select'){
+     questionIndex=Number(i);redraw()
+     $('[data-studio="q:select:'+i+'"]').focus({preventScroll:true})
+     return
+   }
+   before()
+   let focus='question'
+   if(k==='add'||k==='copy'){
+     const item=k==='add'?{question:'',answers:['',''],correct:-1,points:1,explanation:''}:clone(q)
+     questionIndex=k==='add'?questions.length:questionIndex+1
+     questions.splice(questionIndex,0,item)
+   }
+   if(k==='remove'){
+     questions.splice(questionIndex,1)
+     questionIndex=Math.min(questionIndex,questions.length-1)
+   }
+   if(k==='up'||k==='down'){
+     const next=questionIndex+(k==='up'?-1:1)
+     questions.splice(next,0,...questions.splice(questionIndex,1))
+     questionIndex=next
+   }
+   if(k==='answer'){focus='answer:'+q.answers.length;q.answers.push('')}
+   if(k==='drop'){
+     q.answers.splice(Number(i),1)
+     if(q.correct===Number(i))q.correct=-1
+     else if(q.correct>Number(i))q.correct--
+     focus='answer:'+Math.min(i,q.answers.length-1)
+   }
+   syncQuiz();changed()
+   const el=$('[data-q="'+focus+'"]')
+   el.focus();if(k==='copy')el.select()
+ }
+ function editQuestion(el){
+   const q=questions[questionIndex],[key,i]=el.dataset.q.split(':')
+   before(el.dataset.q)
+   if(key==='answer')q.answers[i]=el.value
+   if(key==='correct')q.correct=Number(el.value)
+   if(key==='points')q.points=el.value===''?null:el.valueAsNumber
+   if(key==='explanation')q.explanation=el.value
+   if(key==='question'){
+     q.question=el.value
+     $('.st-choice[aria-pressed=true] span').textContent=q.question||t('Новый вопрос','New question')
+   }
+   syncQuiz();write();check()
+ }
+ function scenePanel(){
+   const scenes=p.nodes.filter(n=>['scene','end'].includes(n.type))
+   if(!scenes.includes(selected()))sel=scenes[0].id
+   const n=selected(),k=nodePath(),end=n.type==='end'
+   const list=scenes.map(x=>'<button type="button" class="st-choice" data-studio="scene:'+x.id+'" aria-pressed="'+(n===x)+'">'+
+     icon(x.type==='end'?'flag':'book')+'<span>'+esc(nodeTitle(x))+'</span></button>').join('')
+   const branches=end?winnersField(n,t('Кто побеждает','Who wins')):
+     field(k+'mode',t('Кто выбирает путь','Who decides'),{turn:t('Активный игрок','Active player'),host:t('Ведущий','Host'),vote:t('Голосование всех','Everyone votes')})+
+     n.options.map((o,i)=>line('<b>'+t('Выбор ','Choice ')+(i+1)+'</b>'+tool('removeOption:'+i,t('Убрать выбор','Remove choice'),'trash',n.options.length<2),
+       pair(field(k+'options.'+i+'.label',t('Текст кнопки','Button label'),64)+field(k+'options.'+i+'.next',t('Куда ведёт','Destination'),destinations()))+
+       button('sceneAfter:'+i,t('Вставить сцену','Insert a scene'),'plus'))).join('')+
+     (n.options.length<6?button('option',t('Добавить выбор','Add choice'),'plus'):'')
+   return '<div class="st-author"><aside class="panel stack"><h3>'+t('Сцены и финалы','Scenes and endings')+'</h3>'+
+     '<div class="st-choices">'+list+'</div>'+button('newEnding',t('Добавить финал','Add ending'),'flag')+
+     hint(t('Выберите, куда ведёт каждый ответ. Броски и другие действия можно изменить в разделе «Схема».','Set where each choice leads. Edit rolls and other actions in Graph.'))+'</aside>'+
+     '<section class="panel stack"><div class="split"><h3>'+types()[n.type][0]+'</h3>'+tool('delete',t('Удалить','Delete'),'trash',p.start===sel||scenes.length<2)+'</div>'+
+     field(k+'title',end?t('Название финала','Ending title'):t('Название сцены','Scene title'),64)+
+     field(k+'text',t('Текст для игроков','Text for players'),2000)+branches+'</section></div>'
+ }
+ function diceRules(){
+   return workshop.directions({kind:'dice',threshold:p.nodes[1].amount,goal:p.nodes[3].amount})
+ }
+ function dicePanel(){
+   return '<div class="st-resource"><article class="stack"><section class="panel stack"><h3>'+t('Гонка на кубиках','Dice race')+'</h3>'+
+     field('title',t('Название игры','Game title'),64)+pair(
+      field('nodes.1.amount',t('Успех на d6 от','Minimum roll on d6'),[2,6])+
+      field('nodes.3.amount',t('Очков для победы','Points to win'),[1,99]))+
+     field('nodes.0.text',t('Перед первым броском','Before the first roll'),2000)+
+     field('nodes.5.text',t('Текст победы','Victory text'),2000)+'</section></article>'+
+     '<aside class="panel stack"><h3>'+t('Правила партии','Game rules')+'</h3><p id="dice-preview">'+esc(diceRules())+'</p></aside></div>'
+ }
  function resources(){
+  if(tab==='strategy')return strategyEditor.render()
   const game=tab==='game',heroes=tab==='heroes',roles=tab==='roles',cards=tab==='cards',board=tab==='board'
   const val=t('Значение','Value'),name=t('Название','Name')
   let form=''
-  if(game)form=group(t('Об игре','About the game'),t('Эту информацию увидят перед началом партии.','Shown before starting a game.'),
+  if(game&&!questions)form=group(t('Об игре','About the game'),t('Эту информацию увидят перед началом партии.','Shown before starting a game.'),
     field('title',t('Название игры','Game title'),64)+field('description',t('Описание и цель','Description and goal'),500)+
     window.editorTutorialButton('data-studio="tutorial"',p.tutorial,t,icon)+
     field('start',t('Начальный узел','Start node'),destinations())+
     field('minPlayers',t('Минимум игроков','Minimum players'),[1,12],1)+
+    (p.strategy?field('maxPlayers',t('Максимум игроков','Maximum players'),[1,12],12):'')+
     (source?button('copy',t('Сохранить как новую игру','Save as a new game'),'duplicate'):''))+
     group(t('Правила партии','Game rules'),t('Эти настройки действуют на весь сценарий. Правила встроенных игр задаются в узлах «Настольная игра».','These settings apply across the scenario. Set built-in games separately in their table nodes.'),scenarioRules())
+  if(game&&questions)form=group(t('О викторине','About the quiz'),t('Правила и число участников за столом.','Rules and players at the table.'),
+    field('title',t('Название викторины','Quiz title'),64)+field('description',t('Описание и цель','Description and goal'),500)+
+    field('minPlayers',t('Минимум игроков','Minimum players'),[1,12],1)+window.editorTutorialButton('data-studio="tutorial"',p.tutorial,t,icon)+
+    (source?button('copy',t('Сохранить как новую игру','Save as a new game'),'duplicate'):''))
   if(roles)form=group(t('Раздача ролей','Role assignment'),t('Роли раздаются случайно. Если мест больше, последняя роль повторяется. Для союзников укажите одинаковую команду.','Roles are shuffled. Extra seats repeat the last role. Give allies the same team.'),
     p.roles.map((r,i)=>{
      const k='roles.'+i+'.'
@@ -612,19 +808,17 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
        pair(field(k+'value',t('Начальное значение','Initial value'),x.kind==='flag'?flags():[-999,999])+
         field(k+'visible',t('Видимость в игре','In-game visibility'),{true:t('Видна всем','Public'),false:t('Скрыта','Hidden')})))
     }).join('')+button('variable',t('Добавить переменную','Add variable'),'plus','',variables().length>=16?'disabled':''))
-  if(board)form=group(t('Игровое поле','Game board'),t('Добавьте «Перемещение» на схему. Условие «Номер клетки» позволяет запускать события по позиции фишки.','Add Move to the graph. Use a Cell condition to trigger events at a position.'),
-   field('board.kind',t('Сетка','Grid'),{none:t('Без поля','No board'),square:t('Квадраты','Squares'),hex:t('Шестиугольники','Hexagons')})+
-   (p.board.kind==='none'?'':pair(field('board.w',t('Столбцы','Columns'),[2,10])+field('board.h',t('Строки','Rows'),[2,10]))))
+  if(board)return painter.render()
   if(tab==='bots')form=group(t('Игроки-боты','Bot players'),t('Боты голосуют, выбирают действия, бросают кубики и ходят по полю. При запуске можно оставить места людям.','Bots vote, choose, roll dice and move. You can still reserve seats for people.'),
     field('bots',t('Поведение','Behavior'),{off:t('Только люди','Humans only'),random:t('Случайный выбор','Random'),high:t('Предпочитать старшие карты','Prefer high cards')}))
   return '<div class="st-resource"><article class="stack">'+form+'</article><aside class="panel stack" id="st-example">'+sample()+'</aside></div>'
  }
  function sample(){
+  if(questions)return '<h3>'+esc(p.title)+'</h3>'+hint(questionCount(questions.length))+'<p>'+esc(p.description)+'</p>'+
+   button('tab:quiz',t('К вопросам','Back to questions'),'help')+button('advancedQuiz',t('Создать копию со схемой','Create graph copy'),'nodes')+
+   hint(t('В копии будут доступны все инструменты. Исходная викторина сохранится в редакторе вопросов.','The copy opens with all tools. Your original stays in the quiz editor.'))
   let s=''
-  if(tab==='board'&&p.board.kind!=='none'){
-   const w=Math.min(10,Math.max(2,p.board.w)),h=Math.min(10,Math.max(2,p.board.h)),hex=p.board.kind==='hex'
-   s='<div class="st-preview-grid '+(hex?'hex':'')+'" style="--w:'+w+'">'+Array.from({length:w*h},(_,i)=>'<b '+(hex&&Math.floor(i/w)%2?'class="shift"':'')+'>'+(i+1)+'</b>').join('')+'</div>'
-  }else if(tab==='variables'){
+  if(tab==='variables'){
    s='<h3>'+t('Ресурсы стола','Shared resources')+'</h3>'+variables().map(v=>'<div class="output"><b>'+esc(v.name)+' · '+esc(v.kind==='flag'?flags()[v.value]:v.value)+'</b>'+
     hint(v.visible?t('Видна всем','Public'):t('Скрыта от игроков','Hidden from players'))+'</div>').join('')+
     hint(t('Для покупки за общие деньги добавьте узел «Покупка» и выберите «Общая касса». Личные деньги и стартовые предметы настраиваются в «Героях».','Choose Shared funds in a Purchase node to spend pooled money. Set up personal balances and starting items under Heroes.'))+
@@ -670,7 +864,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    '<div class="st-foot"><span>'+icon('nodes')+t('Узлы','Nodes')+' · '+p.nodes.length+'</span><span class="st-pan">'+t('Тяните фон, чтобы перемещаться','Drag the background to pan')+'</span><span id="st-percent"></span></div></div><aside class="stack st-inspect">'+inspector()+'</aside></section>'
  }
  const actions=()=>({add:t('Прибавить','Add'),set:t('Задать значение','Set value'),variableAdd:t('Изменить общее число','Add to shared number'),variableSet:t('Задать число или флаг','Set shared number or flag'),draw:t('Добрать карты','Draw cards'),give:t('Выдать предмет','Give item'),take:t('Забрать предмет','Take item'),note:t('Запись в журнал','Journal entry')})
- const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
+ const sources=()=>({stat:t('Характеристика','Stat'),variable:t('Общая переменная','Shared variable'),roll:t('Последний бросок','Last roll'),won:t('Победил за столом','Won at table'),hand:t('Карт в руке','Hand size'),item:t('Есть предмет','Has item'),cell:t('Номер клетки','Cell number'),goal:t('Фишка на финише','Piece on a finish'),role:t('Роль игрока','Player role'),round:t('Раунд','Round')})
  const games=()=>({rummy:'Rummy',backgammon:t('Нарды','Backgammon'),durak:t('Подкидной дурак','Durak'),ochko:t('Очко · 21','Twenty-One'),war:t('Пьяница','War'),eights:t('Восьмёрки','Crazy Eights'),marriage:t('Марьяж · 66','Marriage · 66'),thousand:t('Тысяча','Thousand'),poker:t('Пятикарточный покер','Five-card draw'),mafia:t('Мафия','Mafia')})
  const numericSelects=new Set(['stat','variable','amount','value','deckSize','firstLimit','rummyBuy','target','bidStep','barrelDeals','bolts','writeOff','reset555','mustBeat','firstMeld','aceMeld','bidCap','redeal','golden','difficulty'])
  const scenarioKeys=['difficulty','tieBreak','deal']
@@ -790,6 +984,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    if(n.deck&&p.decks?.some(d=>d.id===n.deck))return (n.type==='card'?t('Карта','Card'):n.type==='effect'?t('Добор','Draw'):t('В руке','Hand'))+' · '+p.decks.find(d=>d.id===n.deck).name
    if(n.type==='check'&&n.source==='won')return sources().won
+   if(n.type==='check'&&n.source==='goal')return sources().goal+' · '+(n.amount?t('Да','Yes'):t('Нет','No'))
    if(n.type==='check')return sources()[n.source]+(['item','role'].includes(n.source)?' · '+n.key:' '+({eq:'=',ge:'≥',lt:'<'})[n.op]+' '+n.amount)
    if(n.type==='effect')return actions()[n.action]+(['add','set','draw'].includes(n.action)?' · '+n.amount:'')
    if(n.type==='move')return t('Шагов · ','Steps · ')+n.steps
@@ -820,10 +1015,10 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
   if(toolbox==='test')return heading(t('Пробная партия','Playtest'),close)+hint(t('Сыграйте на одном устройстве. Результат пробы не сохраняется.','Try your game on one device. The result is not saved.'))+
    '<label class="field">'+t('Число игроков','Players')+'<select id="st-seats">'+seatOptions()+'</select></label>'+
    (p.bots!=='off'?'<label class="row"><input type="checkbox" id="st-bots" '+(testBots?'checked':'')+'>'+t('Остальные места займут боты','Fill seats with bots')+'</label>':'')+button('run',t('Начать пробу','Start playtest'),'play','primary')+
-   (window.GameSimulator?button('simulate',t('Прогон ботами','Bot test'),'bot'):'')
+   (window.GameSimulator&&!questions?button('simulate',t('Прогон ботами','Bot test'),'bot'):'')
   const statOptions=Object.fromEntries(p.stats.map((s,i)=>[i,s.name]))
   const stat=()=>field(k+'stat',t('Характеристика','Stat'),statOptions)
-  const amount=()=>field(k+'amount',t('Значение','Value'),[-999,999])
+  const amount=()=>field(k+'amount',t('Значение','Value'),n.source==='cell'&&p.board.atlas?.mode==='infinite'?[1,2147483647]:[-999,999])
   let props=''
   if(n.type==='end'&&!window.standardMatch?.(p))props=winnersField(n,t('Кто побеждает','Who wins'))
   if(n.type==='scene')props=field(k+'mode',t('Кто решает','Decision by'),{turn:t('Активный игрок','Active player'),host:t('Ведущий','Host'),vote:t('Голосование всех','Everyone votes')})
@@ -850,6 +1045,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    else if(n.source==='item')props+=itemField(k+'key',t('Название предмета','Item name'))
    else if(n.source==='role')props+=field(k+'key',t('Название роли','Role name'))
    else if(n.source==='won')props+=hint(t('Выберите, куда перейти, если активный игрок выиграл в последней настольной игре.','Choose the next step if the active player won the last table game.'))
+   else if(n.source==='goal')props+=field(k+'amount',t('Фишка на финише','Piece on a finish'),{0:t('Нет','No'),1:t('Да','Yes')})+hint(t('Нарисуйте финиш кистью на поле. Подойдёт любая клетка с этим рисунком.','Paint a finish on the board. Any space with this artwork counts.'))
    else props+=pair(field(k+'op',t('Сравнение','Compare'),{ge:'≥',eq:'=',lt:'<'})+amount())
   }
   if(n.type==='table'){
@@ -1010,6 +1206,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
 
 
  function issue(){
+   if(!expanded&&format==='dice'&&formatTabs().dice&&(!(p.nodes[1].amount>=2&&p.nodes[1].amount<=6)||!(p.nodes[3].amount>=1&&p.nodes[3].amount<=99)))
+     return t('Укажите порог от 2 до 6 и цель от 1 до 99 очков.','Set a target roll of 2–6 and a winning score of 1–99.')
    const msg=Games.flow.error(p,t)
    if(msg)return msg
    const bytes=new Blob([JSON.stringify(p)]).size
@@ -1027,12 +1225,32 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    return p.nodes.filter(n=>!seen.has(n.id))
  }
  function check(showNow=false){
-   const msg=issue(),lost=unreachable(),state=$('.st-state'),errors=$('#st-errors')
-   state.classList.toggle('danger',!!msg)
+   const quizProblem=questions&&Quiz.issue({...p,questions},t)
+   const msg=quizProblem?.message||issue(),lost=unreachable(),state=$('.st-state'),errors=$('#st-errors')
+   const emptyCanvas=p.board.atlas?.mode==='infinite'&&!Object.keys(p.board.atlas.cells||{}).length
+   const missingGoal=!emptyCanvas&&!p.strategy?.wins?.length&&p.board.atlas?.mode==='infinite'&&p.nodes.some(n=>n.source==='goal'&&n.amount===1)&&
+     !Object.values(p.board.atlas.cells).some(c=>c.terrain==='goal'&&!c.blocked)
+   state.classList.toggle('danger',!!msg&&!emptyCanvas&&!missingGoal)
    state.classList.toggle('review',!msg&&!!lost.length)
    errors.classList.toggle('danger',!!msg)
-   state.innerHTML=icon(msg||lost.length?'info':'check')+(msg?t('Ошибка','Error'):lost.length?t('Проверить','Review'):t('Готово','Ready'))
-   errors.textContent=msg||(lost.length?t('Нет пути от старта к узлам ','Unreachable from start · ')+lost.map(n=>pos(n)).join(', '):t('Схема проверена. Все узлы доступны.','Graph checked. Every node is reachable.'))
+   state.innerHTML=icon(msg||lost.length?'info':'check')+(emptyCanvas?t('Нарисуйте поле','Paint the board'):missingGoal?t('Поставьте финиш','Add a finish'):msg?t('Ошибка','Error'):lost.length?t('Проверить','Review'):t('Готово','Ready'))
+   errors.textContent=msg||(questions?t('Все вопросы заполнены. Можно начать пробу.','All questions are complete. Ready to test.'):lost.length?t('Нет пути от старта к узлам ','Unreachable from start · ')+lost.map(n=>pos(n)).join(', '):t('Схема проверена. Все узлы доступны.','Graph checked. Every node is reachable.'))
+   if(questions){
+     const issue=quizProblem
+     if(issue&&showNow){
+       const target=issue.index!=null?'quiz':issue.field==='title'?tab:'game'
+       if(tab!==target||target==='quiz'&&issue.index!=null&&questionIndex!==issue.index){
+         tab=target;questionIndex=issue.index??questionIndex;toolbox='';redraw()
+         return check(true)
+       }
+     }
+     for(const el of root.querySelectorAll('.st-author [aria-invalid],.st-resource [aria-invalid]'))el.removeAttribute('aria-invalid')
+     if(issue&&(issue.index==null||issue.index===questionIndex)){
+       const el=$('[data-q="'+issue.field+'"],[data-bind="'+issue.field+'"]')
+       if(showNow||!errors.hidden)el?.setAttribute('aria-invalid','true')
+       if(showNow)el?.focus({preventScroll:true})
+     }
+   }
    if(showNow){errors.hidden=false;errors.scrollIntoView({block:'nearest'})}
    else if(!msg)errors.hidden=true
    $('.st-name b').textContent=p.title||t('Без названия','Untitled')
@@ -1042,6 +1260,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    return !msg
  }
  function mount(){
+   painter.mount()
+   if(tab==='strategy')strategyEditor?.mount?.()
    graphObserver?.disconnect()
    const c=$('#st-canvas')
    if(c){
@@ -1053,6 +1273,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     else reframe(c)
    }
    check()
+   const choice=$('.st-choice[aria-pressed=true]')
+   if(choice)choice.parentElement.scrollTop=choice.offsetTop-choice.parentElement.offsetTop-choice.parentElement.clientHeight/2+choice.offsetHeight/2
  }
  function redraw(focus=false,inspect=false){
    const sy=$('.st-inspect')?.scrollTop||0,ls=$('.st-list')?.scrollTop||0
@@ -1127,7 +1349,8 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     if(!find(id))return
     sel=id;toolbox='';link=null;tab='graph';redraw(false,true);focusNode()
    }})
-   if(k==='new')return open(flowPacks(t)[v],null,gen(),code)
+   if(k==='format')return action('new:'+({roles:'council',board:'hex'}[v]||v))
+   if(k==='new')return open(templatePack(v),null,gen(),code)
    if(k==='example')return open(window.gameExamples(t)[v],null,gen(),code)
    if(k==='edit')return edit(i)
    if(k==='resume'){
@@ -1149,6 +1372,30 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    }
    const n=selected()
    batch=''
+   if(k==='q')return questionAction(v,j)
+   if(k==='scene'){sel=v;toolbox='';redraw();return $('[data-studio="scene:'+v+'"]').focus({preventScroll:true})}
+   if(k==='sceneAfter'||k==='newEnding'){
+     insert=k==='sceneAfter'?i:null;createNode(k==='sceneAfter'?'scene':'end')
+     const input=$('[data-bind="'+nodePath()+'title"]')
+     input?.focus();input?.select()
+     return
+   }
+   if(k==='expanded'){
+     expanded=!expanded;link=null;toolbox=''
+     if(!Object.hasOwn(formatTabs(),tab))tab=Object.keys(formatTabs())[0]
+     redraw();$('.st-mode').focus({preventScroll:true});return
+   }
+   if(k==='advancedQuiz'){
+     if(!check())return check(true)
+     write()
+     if(!ok)return
+     const copy=clone(p)
+     delete copy.meta;delete copy.editorFormat;delete copy.quizLanguage
+     const suffix=t(' · копия',' · copy')
+     copy.title=copy.title.slice(0,64-suffix.length)+suffix
+     resetGallery();open(copy);write();check()
+     return
+   }
    if(k.startsWith('dk'))return deckAction(k,i,v)
    if(k==='undo')return restore(history,future)
    if(k==='redo')return restore(future,history)
@@ -1170,7 +1417,10 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
     }
     if(k==='test'){
       if(!testSeats)testSeats=Math.max(1,Math.min(12,total()))
-      link=null;tab='graph';toolbox='test';return redraw(false,true)
+      link=null;if(!format||expanded)tab='graph'
+      toolbox='test';redraw(false,true)
+      if(tab!=='graph'){$('#st-seats')?.focus();window.scrollTo(0,0)}
+      return
     }
     if(k==='run'){
       testSeats=clampSeats(Number($('#st-seats').value));testBots=!!$('#st-bots')?.checked;toolbox=''
@@ -1272,13 +1522,16 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
      if(v==='variables'&&references().some(x=>usesVariable(x)&&x.variable===Number(j)))
        return show(t('Сначала замените переменную в узлах или достижениях.','Change the variable in nodes or achievements first.'))
      if(v==='stats'&&conditions().some(c=>c.stat===Number(j)))return show(t('Сначала замените шкалу в достижениях.','Change the stat in achievements first.'))
+     if(v==='stats'&&p.strategy?.wins?.some(w=>w.kind==='stat'&&w.index===Number(j)))return show(t('Сначала замените шкалу в целях победы.','Change the stat in the victory goals first.'))
+     if(v==='stats'&&painter.references().some(c=>c.stat===Number(j)))return show(t('Сначала замените шкалу на поле.','Change the stat on the board first.'))
      before()
      if(v==='variables')for(const x of references())if(x.variable>Number(j))x.variable--
      if(v==='stats'){
       if(p.abilities.some(a=>a.stat===Number(j)))return show(t('Сначала замените шкалу в способностях','Update the ability stat first'))
       const used=p.nodes.filter(n=>n.stat===Number(j))
       if(used.length)return show(t('Сначала замените шкалу в узлах ','Change this stat first in nodes ')+used.map(pos).join(', '))
-      for(const node of [...references(),...p.abilities])if(node.stat>Number(j))node.stat--
+      for(const node of [...references(),...p.abilities,...painter.references()])if(node.stat>Number(j))node.stat--
+      for(const w of p.strategy?.wins||[])if(w.kind==='stat'&&w.index>Number(j))w.index--
      }
      p[v].splice(Number(j),1)
      if(v==='variables'&&!p.variables.length)delete p.variables
@@ -1314,15 +1567,33 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
    const line=e.target.closest('[data-card-row]')
    if(line&&Number(line.dataset.cardRow)!==spot){spot=Number(line.dataset.cardRow);refreshDeck()}
  })
- root.addEventListener('focusout',e=>{if(e.target.dataset.bind)batch=''})
+ root.addEventListener('focusout',e=>{if(e.target.dataset.bind||e.target.dataset.q)batch=''})
  function change(el){
+   if(el.dataset.q)return editQuestion(el)
    const path=el.dataset.bind
    if(!path)return
+   if(path.startsWith('board.'))return painter.resize(path.slice(6),el.value)
    if(path.endsWith('.rules')&&pathOf(path)===el.value)return
    before(path)
+   const oldRules=tab==='dice'?diceRules():''
    if(path.startsWith('decks.'))materialize()
    const keys=path.split('.'),key=keys.pop(),obj=keys.reduce((a,k)=>a[k],p)
    obj[key]=el.type==='number'||numericSelects.has(key)||key==='mafiaCount'&&el.value!=='auto'?el.value===''?null:Number(el.value):el.value
+   if(questions&&path==='minPlayers')p.roles[0].count=p.minPlayers
+   if(tab==='scenes'&&key==='title'){
+     $('.st-choice[aria-pressed=true] span').textContent=nodeTitle(selected())
+     for(const opt of root.querySelectorAll('option[value="'+sel+'"]'))opt.textContent=pos(selected())+' · '+nodeTitle(selected())
+   }
+   if(tab==='dice'&&key==='amount'){
+     const rules=diceRules()
+     if(p.description===oldRules)p.description=rules
+     if(p.nodes[0].text===oldRules){
+       p.nodes[0].text=rules
+       $('[data-bind="nodes.0.text"]').value=rules
+     }
+     p.nodes[1].text=t('Нужно выбросить не меньше ','Roll at least ')+p.nodes[1].amount+'.'
+     $('#dice-preview').textContent=rules
+   }
    if(path.startsWith('roles.'))testSeats=Math.max(1,Math.min(12,total()))
    if(path==='bots')testBots=p.bots!=='off'
    if(el.tagName==='SELECT'){
@@ -1359,6 +1630,7 @@ window.createStudio=function({root,t,esc,icon,read,store,gen,show,clone,go,back,
        obj.stat??=0
        obj.amount??=1
        if(obj.type==='check')obj.op??='ge'
+       if(obj.type==='check'&&obj.source==='goal'){obj.op='eq';obj.amount=1}
        if(obj.type==='effect')obj.audience??='turn'
        selectVariable(obj)
      }

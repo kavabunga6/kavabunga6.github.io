@@ -3,11 +3,14 @@
 // Network spectators are a separate, read-only view (audience.js).
 window.PlayModes=(()=>{
  const table=p=>p.nodes?.find(n=>n.type==='table')?.rules
- const openBoard=(game,p)=>['draughts','route'].includes(game)||game==='flow'&&
-   ['war','backgammon'].includes(table(p))&&p.nodes.every(n=>n.type!=='table'||['war','backgammon'].includes(n.rules))&&
+ const publicTurns=p=>(p?.board?.atlas||p?.editorFormat==='quiz')&&Games.flow.canShareTV(p,true)&&
+   !p.nodes.some(n=>n.mode==='vote')&&!p.roles.some(r=>r.visibility!=='all'&&(r.secret||p.roles.length>1))
+ const openBoard=(game,p)=>['draughts','route'].includes(game)||game==='flow'&&publicTurns(p)||game==='flow'&&
+   !p.strategy&&['war','backgammon'].includes(table(p))&&p.nodes.every(n=>n.type!=='table'||['war','backgammon'].includes(n.rules))&&
    !p.nodes.some(n=>n.type==='card'||n.mode==='vote'||n.type==='message')
  function kind(game,p={}){
    if(!game)return 'room'
+   if(game==='flow'&&p.strategy&&!publicTurns(p))return 'privateBoard'
    if(game==='town'||game==='flow'&&table(p)==='mafia')return 'night'
    if(game==='flow'&&p.presentation==='party')return 'words'
    if(openBoard(game,p))return 'board'
@@ -21,6 +24,7 @@ window.PlayModes=(()=>{
    if(mode==='tv'){
      if(curtain&&privateGame(kind))return t('Игра идёт по обычным правилам. Перед каждым ходом все, кроме названного игрока, отворачиваются. На открытом экране его секреты будут видны.','Play by the regular rules. Everyone except the named player must look away before each turn. The revealed screen is visible to anyone watching.')
      switch(kind){
+       case 'privateBoard':return t('Перед ходом экран закроется. Пока игрок делает выбор или ставку, остальные отворачиваются. На личных телефонах можно отвечать одновременно.','The screen hides between turns. Look away while another player chooses or bids. Use separate phones to act simultaneously.')
        case 'room':return t('Все смотрят на общий экран. Перед стартом проверьте, потребуются ли настоящие карты или роли.','Everyone watches the same display. Check whether physical cards or roles are needed before starting.')
        case 'night':return t('Раздайте роли на бумаге. Ведущий проводит ночь и голосование вслух. На ТВ будут только этапы и состав игроков.','Deal physical roles. A moderator runs the night and voting aloud. The TV only shows public phases and players.')
        case 'paper':return t('Нужны настоящие карты или задания. Раздайте их сами. На ТВ записывайте очки после каждого раунда.','Use physical cards or prompts. Deal them yourselves. Record each round’s scores on the TV.')
@@ -53,7 +57,7 @@ window.PlayModes=(()=>{
      ['online','globe',t('Удалённо','Remote'),t('По коду','Room code')],
      [near,'wifi',t('Рядом','Nearby'),has('bt')?'Wi-Fi / Bluetooth':'Wi-Fi'],
      ['local','phone',t('Один телефон','One phone'),bots?t('Или с ботами','Or play bots'):solo?t('Можно одному','Solo available'):t('По очереди','Take turns')],
-     ['tv','device',t('Один ТВ','One TV'),privateGame(k)?t('Два варианта','Two options'):t('Вместе','Together')]
+     ['tv','device',t('Один ТВ','One TV'),k==='privateBoard'?t('По очереди','Take turns'):privateGame(k)?t('Два варианта','Two options'):t('Вместе','Together')]
    ]
    const button=(id,label,ico='',css='')=>cmd(action+':'+id,label,ico,css,'aria-pressed="'+(active===id)+'"')
    return '<section class="pm-choice"><h3>'+t('Как будете играть?','How will you play?')+'</h3>'+

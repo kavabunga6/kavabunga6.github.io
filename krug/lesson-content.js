@@ -54,7 +54,7 @@ window.LessonContent=(()=>{
      custom?t('Найдите всех из тайной команды. Если обе стороны сравняются по числу игроков, тайная команда победит.','Find the entire hidden team. It wins once both sides have the same number of players.'):
      t('Жителям нужно вывести из игры всех Теней. При равенстве сил Тени побеждают.','The town must vote out all the Shadows. The Shadows win when the sides are even.')
     add('lock',t('За кого вы играете?','Which side are you on?'),
-     t('Откройте «Моя роль и подсказки» со значком замка.\nПрочитайте задание про себя и сверните панель.','Open “My role and clues” beside the lock icon.\nRead your task in private and close the panel.'),
+     t('На своём устройстве вы сразу увидите роль и задание.\nЕсли передаёте устройство, откройте «Моя роль и подсказки», когда экран видите только вы. Затем сверните панель.','On your own device, your role and task appear automatically.\nIf you share a device, open “My role and clues” in private. Close it before passing the device on.'),
      mission)
     if(!custom)add('shield',o.firstNight==='peaceful'?t('Как работает защита со второй ночи?','Protection from night two'):t('Как работает защита?','How does protection work?'),
      mafia?t('Мафия и Доктор тайно выбирают по одному игроку. Чтобы спасти цель мафии, Доктор должен выбрать того же человека.\nКомиссар проверяет, кто связан с мафией.','The Mafia and the Doctor each pick one player in secret. To save the target, the Doctor must pick the same person.\nThe Detective checks for Mafia ties.'):
@@ -78,7 +78,7 @@ window.LessonContent=(()=>{
      t('Смена мнения сама по себе ничего не доказывает. Сравните ответы перед голосованием.','Changing your mind is not proof of guilt. Compare answers before you vote.'),
      t(['Дима доверял Лене','Теперь предлагает её выгнать','Спросите, что изменилось'],['Dan trusted Lena','Now he wants her out','Ask what changed']))
     add('users',t('Как считают голоса?','How are votes counted?'),
-     t('Когда ведущий откроет голосование, нажмите на имя подозреваемого. Ваш выбор останется в тайне.\nВыбывает игрок, у которого больше голосов, чем у любого другого.','When the host opens voting, tap a suspect’s name. Your vote is secret.\nThe player with the most votes leaves.'),
+     t('Нажмите на имя подозреваемого. Ваш голос останется в тайне. Выбывает тот, кто набрал больше всех голосов.\nДаже если вы выбыли, вы можете победить вместе со своей командой.','Tap a suspect’s name. Your ballot is secret. The player with the most votes leaves.\nEven if you are out, you can still win with your team.'),
      o.tie==='again'?t('Если лидеров несколько, они попадут во второй тур. При повторной ничьей все остаются в игре.','Tied leaders go to a runoff. A second tie keeps everyone in the game.'):
       t('Выбыли? Наблюдайте за игрой и храните чужие роли в тайне.','If you are out, watch the game and keep roles secret.'),
      o.tie==='again'?t(['Вера и Игорь · По 2 голоса','Саша · 1 голос','Второй тур для лидеров'],['Vera and Igor · 2 votes each','Alex · 1 vote','Tied leaders go to a runoff']):
@@ -479,7 +479,7 @@ window.LessonContent=(()=>{
       t(['Посчитайте выручку','Вычтите аренду','Проверьте, остались ли вы в пределах 10 монет'],['Count your earnings','Subtract the rent','Check if you stayed within 10 coins']))
     }else if(info.example==='council'){
      add('lock',t('Кто забрал ключ?','Who took the key?'),
-      t('Тайно откройте «Моя роль». Гости и Свидетель ищут Похитителя. Ему выгодно запутать остальных.\nВместе выберите одну улику. Хотите узнать, что осталось на месте кражи? Проголосуйте за шкатулку.','Open “My role” in private. The guests and witness look for the thief, who wants to mislead them.\nPick one clue together. Want to inspect the scene of the theft? Vote for the box.'),
+      t('Прочитайте «Моя роль» втайне от остальных. Гости и Свидетель ищут Похитителя. Ему выгодно запутать остальных.\nВместе выберите одну улику. Хотите узнать, что осталось на месте кражи? Проголосуйте за шкатулку.','Read “My role” in private. The guests and witness look for the thief, who wants to mislead them.\nPick one clue together. Want to inspect the scene of the theft? Vote for the box.'),
       t('До голосования не показывайте свой экран.','Keep your screen private until the vote is over.'),
       t(['Прочитайте свою роль','«Открыть шкатулку»','Сверьте показания с уликой'],['Read your role','Vote to open the box','Check claims against the clue']))
      add('users',t('Как проверить чужую версию?','How can I check a claim?'),
@@ -504,8 +504,8 @@ window.LessonContent=(()=>{
     }else if(info.example==='vault'||info.example==='whale'){
      const whale=info.example==='whale'
      add('book',whale?t('Как помочь Лире?','How do we help Lyra?'):t('Где искать ключ?','Where is the key?'),
-      whale?t('Кит Лира не слышит эхо льдин. Почините её колокол, чтобы вывести Лиру изо льда.\nОткройте «Моя роль» и обсудите подсказки экипажа. Голосуйте за пение, если хотите использовать слух, или за нить, если лучше развито ремесло.','Lyra cannot hear the echoes of the ice. Repair her bell to guide her out.\nRead “My role” and discuss clues. Vote to sing to use Ear, or choose the thread to use Craft.'):
-       t('Чтобы вернуть дождь на остров, найдите ключ от затопленной казны.\nОткройте «Моя роль» и обсудите подсказки. В архиве пригодится чутьё, а на рифе — ловкость.','Find the key to the flooded vault to bring rain back to the island.\nOpen “My role” and share clues. The archive tests Instinct. The reef tests Agility.'),
+      whale?t('Кит Лира не слышит эхо льдин. Почините её колокол, чтобы вывести Лиру изо льда.\nПрочитайте «Моя роль» и обсудите подсказки экипажа. Голосуйте за пение, если хотите использовать слух, или за нить, если лучше развито ремесло.','Lyra cannot hear the echoes of the ice. Repair her bell to guide her out.\nRead “My role” and discuss clues. Vote to sing to use Ear, or choose the thread to use Craft.'):
+       t('Чтобы вернуть дождь на остров, найдите ключ от затопленной казны.\nПрочитайте «Моя роль» и обсудите подсказки. В архиве пригодится чутьё, а на рифе — ловкость.','Find the key to the flooded vault to bring rain back to the island.\nRead “My role” and share clues. The archive tests Instinct. The reef tests Agility.'),
       whale?t('Если умеете усиливать слух, попробуйте «Спеть в такт сердцу».','If you can boost your Ear, try singing along with the heartbeat.'):
        t('Если можете усилить чутьё, предложите команде «Слушать архив раковин».','If you can boost Instinct, suggest listening to the shell archive.'))
      add('spark',t('Как выбрать способность?','Which ability should I use?'),
