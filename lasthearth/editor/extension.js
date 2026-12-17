@@ -151,16 +151,46 @@ const HearthExtension=ui=>{
   // Keep the selected frame when changing languages and when a control
   // re-renders. Preview state is never serialized into the mod itself.
   const cursor=new WeakMap();
+  function motionSelect(actions,current,onSelect,title){
+    const list=selectBox(options(actions),current,onSelect,title);
+    list.dataset.key='motion';
+    const groups=new Map();
+    for(const option of [...list.options]){
+      const a=option.value;
+      const tag=a.startsWith('trail')?'V4_UNDERGROUND':['idle','walk','run'].includes(a)?'V4_TRAVEL':
+        ['carry','lift'].includes(a)?'V4_CARGO':['shoot','shotgun','sniper','melee','flinch'].includes(a)?'V4_COMBAT':'V4_LABOR';
+      if(!groups.has(tag)){
+        const group=el('optgroup');group.label=t(tag);list.append(group);groups.set(tag,group);
+      }
+      if(tag==='V4_UNDERGROUND' && actions.some(key=>!key.startsWith('trail')))option.textContent=t(tag)+' · '+term(a);
+      groups.get(tag).append(option);
+    }
+    list.value=current;
+    return list;
+  }
   function skeletons(r){
     const focus=cursor.get(r)??{clip:0,key:0};cursor.set(r,focus);
-    const actors=refsFor('actors'),useActor=H.has(r,'actor'),box=div('stack v4-controls');
-    const binding=chooser('source',t('V4_SOURCE'),[['slot',t('V4_BY_SLOT')],['actor',name('actors')]],
-      useActor?'actor':'slot',v=>{
-        if(v==='slot'){delete r.actor;r.slot=0;}
-        else{delete r.slot;r.actor=actors[0][0];}
+    const actors=refsFor('actors'),enemies=refsFor('enemies'),box=div('stack v4-controls');
+    const enemy=H.has(r,'enemy'),by=enemy?'enemy':H.has(r,'actor')?'actor':'slot';
+    const bindings=[['slot',t('V4_BY_SLOT')],['enemy',name('enemies')]];
+    if(actors.length || by==='actor')bindings.splice(1,0,['actor',name('actors')]);
+    const source=selectBox(bindings,by,v=>{
+      source.value=by;
+      const compatible=v==='enemy'?H.enemyActions:H.rigActions;
+      const kept=(r.clips??[]).filter(c=>compatible.includes(c.action));
+      const apply=()=>changed(()=>{
+        delete r[by];
+        r[v]=v==='slot'?0:v==='enemy'?enemies[0][0]:actors[0][0];
+        if(kept.length)r.clips=kept;
+        else if(r.clips)r.clips=[{action:'trailIdle',keys:[{at:0,lean:3}]}];
+        focus.clip=focus.key=0;
       });
-    if(!actors.length&&!useActor)binding.querySelector('select').disabled=true;
-    box.append(twin(binding,useActor?pick(r,'actor',name('actors'),actors):num(r,'slot',t('V3_SLOT'),0,35,0,true)),note(t('V4_DRAW_RIG')));
+      if(kept.length<(r.clips?.length??0))confirmAction(t('V4_REBIND'),t('V4_REPLACE'),t('V4_SWITCH'),apply);
+      else apply();
+    });
+    source.dataset.key='source';
+    const target=enemy?pick(r,'enemy',name('enemies'),enemies):by==='actor'?pick(r,'actor',name('actors'),actors):num(r,'slot',t('V3_SLOT'),0,35,0,true);
+    box.append(twin(field(t('V4_SOURCE'),source),target),note(t(enemy?'V4_ENEMY_RIG':'V4_DRAW_RIG')));
     const props=el('details','rig-properties',el('summary','',t('V4_PROPORTIONS')));
     const fields=div('stack',note(t('V4_INHERIT')));
     for(const [part,title,members,min,max,base] of [
@@ -179,11 +209,11 @@ const HearthExtension=ui=>{
       }
     }
     props.append(fields);props.open=Boolean(r.bones||r.limits);box.append(props);
-    const clips=r.clips??[],available=H.rigActions.filter(a=>!clips.some(c=>c.action===a));
+    const clips=r.clips??[],available=(enemy?H.enemyActions:H.rigActions).filter(a=>!clips.some(c=>c.action===a));
     const moves=group(section(t('V4_MOVES'),'motions'));
     box.append(moves);
     if(available.length){
-      const add=selectBox(options(available),available[0],()=>{},t('V4_NEW_MOVE'));
+      const add=motionSelect(available,available[0],()=>{},t('V4_NEW_MOVE'));
       moves.append(div('twin',add,button(t('V4_NEW_MOVE'),'plus',()=>changed(()=>{
         focus.clip=clips.length;focus.key=0;
         (r.clips??=[]).push({action:add.value,keys:[{at:0,lean:3}]});
@@ -198,9 +228,15 @@ const HearthExtension=ui=>{
         b.setAttribute('aria-pressed',String(focus[key]===i));return b;
       }));
     }
-    moves.append(div('rig-heading',tabs(clips.map(c=>human(c.action)),'clip'),drop(()=>changed(()=>{
+    const active=motionSelect(clips.map(c=>c.action),clip.action,v=>{
+      focus.clip=clips.findIndex(c=>c.action===v);focus.key=0;render();
+    },t('V4_ACTIVE'));
+    active.dataset.key='clip';
+    moves.append(div('field',span('',t('V4_ACTIVE')),div('rig-heading',active,drop(()=>changed(()=>{
       clips.splice(focus.clip,1);if(!clips.length)delete r.clips;focus.key=0;
-    }),t('V4_DELETE_MOVE'))),note(t('V4_ANGLES')));
+    }),t('V4_DELETE_MOVE')))),note(t(H.singlePoses.includes(clip.action)?'V4_ONCE':'V4_ANGLES')));
+    if(enemy || H.rigActions.indexOf(clip.action)>=10)moves.append(note(t('V4_BUILD')));
+    if(!H.angles(clip.action).includes('leftArm'))moves.append(note(t('V4_GRIP')));
     focus.key=Math.min(focus.key,keys.length-1);
     const frame=keys[focus.key],timeline=tabs(keys.map(k=>k.at+'%'),'key');
     const del=drop(()=>changed(()=>keys.splice(focus.key,1)),t('V4_DELETE_KEY'));

@@ -138,10 +138,14 @@ const HearthFormat = (() => {
   const advanced = words('drops enemies dungeons encounters jobs actors motions sounds');
   const extension=words('behaviors skeletons layouts');
   const kinds = [...Object.keys(categories), 'sprites', ...life, 'scenarios', 'widgets', ...advanced,...extension];
-  const rigActions=words('idle walk run chop pick hammer join fit set lay');
+  const legacyRig=words('idle walk run chop pick hammer join fit set lay');
+  const rigActions=[...legacyRig,...words('carry lift shoot shotgun sniper melee flinch trailIdle trailRun trailAttack trailHurt trailTake trailGuard')];
+  const enemyActions=words('trailIdle trailRun trailAttack trailHurt trailFall');
+  const singlePoses=words('lift flinch trailAttack trailHurt trailTake trailGuard trailFall');
   const bones=words('upperArm forearm thigh shin spine shoulders');
   const channels=words('lean pitch twist leftElbow rightElbow leftKnee rightKnee leftArm rightArm');
-  const angles=action=>rigActions.indexOf(action)<3?channels:channels.slice(0,7);
+  const freeArms=words('idle walk run melee flinch trailIdle trailRun trailAttack trailHurt trailGuard trailFall');
+  const angles=action=>freeArms.includes(action)?channels:channels.slice(0,7);
   const generators=words('fixed maze rooms cave village');
   const subjects={
     settler:[],animal:words('deer goat cow sheep chicken pig boar hare'),enemy:words('wolf raider bandit bear skeleton raider:2')
@@ -170,7 +174,7 @@ const HearthFormat = (() => {
   const noArt = [...simple,...extension,'drops','encounters','jobs','actors'];
   const optionalName = words('scripts drops motions sounds jobs behaviors skeletons');
   const longName = k=>has(categories,k) || ['scripts','jobs','actors','behaviors','skeletons'].includes(k);
-  const maximum=k=>k==='scenarios'?16:k==='skeletons'?36:['dungeons','encounters','jobs','layouts'].includes(k)?32:life.includes(k)||k==='behaviors'?64:256;
+  const maximum=k=>k==='scenarios'?16:k==='skeletons'?72:['dungeons','encounters','jobs','layouts'].includes(k)?32:life.includes(k)||k==='behaviors'?64:256;
   const jobGoods={chop:['core:wood'],mine:['core:metal','core:stone','core:silver'],forage:['core:food']};
   const nameOnly=['jobs','actors','behaviors'];
   const enemyBounds={hp:[1,300],damage:[1,40],pursuit:[1,12],stepMs:[120,3000],intervalMs:[400,5000],windupMs:[100,2000]};
@@ -187,7 +191,7 @@ const HearthFormat = (() => {
     dungeons:'theme count guards guard guardChance clue cache gate relic',encounters:'when chance limit interval dungeon raid',
     actors:'slot',motions:'actor action direction file',sounds:'cue file',
     jobs:'action resource below radius priority recipe',
-    behaviors:'subject target when action job value', skeletons:'actor slot bones limits clips',
+    behaviors:'subject target when action job value', skeletons:'actor slot enemy bones limits clips',
     layouts:'generator mirror rows loops widen pockets'
   };
   const limit = 512 * 1024;
@@ -533,7 +537,15 @@ const HearthFormat = (() => {
       return (owner===m.id?index:loaded?.get(owner)?.index)?.get('actors')?.get(key)?.slot;
     }
     function rig(d,p){
-      need(has(d,'slot')!==has(d,'actor'),p,'V4_SLOT');
+      need(['actor','slot','enemy'].filter(k=>has(d,k)).length===1,p,'V4_SLOT');
+      const enemy=has(d,'enemy'),compatible=enemy?enemyActions:rigActions;
+      if(enemy){
+        const id=ref('enemies',d.enemy,p+'.enemy');
+        bind('enemyRig:'+id,p);
+        const [owner,key]=id.split(':'),defs=owner===m.id?index:loaded?.get(owner)?.index;
+        const target=defs?.get('enemies')?.get(key);
+        need(!target?.sprite && !defs?.get('sprites')?.has(key),p+'.enemy','V4_SPRITE');
+      }
       const slot=has(d,'actor')?actorSlot(d.actor,p+'.actor'):d.slot;
       if(slot!==undefined){number(slot,p+'.slot',0,35);bind('skeleton:'+slot,p);}
       need(d.bones||d.limits||d.clips,p,'V4_EMPTY_RIG');
@@ -544,10 +556,10 @@ const HearthFormat = (() => {
         for(const [field,value] of Object.entries(d[key]))number(value,p+'.'+key+'.'+field,min,max);
       }
       const actions=new Set();
-      if(has(d,'clips'))list(d.clips,p+'.clips',1,rigActions.length);
+      if(has(d,'clips'))list(d.clips,p+'.clips',1,compatible.length);
       for(const [i,clip] of (d.clips??[]).entries()){
         const at=p+'.clips['+i+']';
-        only(clip,at,'action keys');one(clip.action,at+'.action',rigActions);
+        only(clip,at,'action keys');one(clip.action,at+'.action',compatible);
         need(!actions.has(clip.action),at+'.action','BINDING_USED');
         actions.add(clip.action);list(clip.keys,at+'.keys',1,24);
         let last=-1;
@@ -559,7 +571,7 @@ const HearthFormat = (() => {
           for(const [field,value] of Object.entries(key))if(field!=='at')number(value,where+'.'+field,-30,30);
         }
       }
-      if(slot!==undefined)for(const action of d.bones||d.limits?rigActions:actions)bind('rig:'+slot+':'+action,p);
+      if(slot!==undefined)for(const action of d.bones||d.limits?new Set([...legacyRig,...actions]):actions)bind('rig:'+slot+':'+action,p);
     }
     function behavior(d,p){
       one(d.subject,p+'.subject',Object.keys(subjects));one(d.when??'always',p+'.when',phases(d.subject));
@@ -827,5 +839,5 @@ const HearthFormat = (() => {
   return {verify,pack,collection,encode,bytes,kinds,life,categories,core,seasons,jobs,keys,basic,rates,limit,has,namePattern,tagPattern,
     versionPattern,versionKey,metricRefs,metrics,metricLimit,personal,comparisons,effects,effectRefs,expression,format,
     advanced,types,equipment,foods,animation,work,moves,cues,directions,assetPath,simple,noArt,optionalName,enemyBounds,
-    jobGoods,nameOnly,longName,extension,rigActions,bones,angles,generators,subjects,phases,tactics,tacticBounds,professions,behaviorKinds};
+    jobGoods,nameOnly,longName,extension,rigActions,enemyActions,singlePoses,bones,angles,generators,subjects,phases,tactics,tacticBounds,professions,behaviorKinds};
 })();

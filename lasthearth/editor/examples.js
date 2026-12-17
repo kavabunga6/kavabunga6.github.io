@@ -163,18 +163,35 @@ const HearthExamples = (() => {
       encounters:[{id:'rumble',name:'Гул в горах',en:'Rumble in the hills',when:['day >= 4'],chance:30,limit:2,interval:3,dungeon:'shaft'}]
     };
   }
-  function echoes(){return {"api":4,"id":"echoes","version":"1.0","name":"Соляной след","nameEn":"Salt Trail","author":"LastHearth","description":"Когда темнеет, скелеты у соляных копей прибавляют шаг. Мира днём берётся за кирку. Ищите серебро под землёй.","descriptionEn":"At dusk the dead pick up their pace. Mira favours mining by day. Search the salt mines for silver.","behaviors":[{"id":"miner","name":"Дневная смена","en":"Day shift","subject":"settler","target":"person:0","when":"day","action":"prefer","job":"mine","value":25},
-      {"id":"restless","name":"Беспокойные кости","en":"Restless bones","subject":"enemy","target":"skeleton","when":"night","action":"pace","value":135}],
-      "skeletons":[{"id":"mira","name":"Мира","en":"Mira","slot":0,"bones":{"shoulders":103,"forearm":96},"limits":{"elbow":148,"knee":155},"clips":[{"action":"walk","keys":[{"at":0,"lean":4,"leftArm":9,"rightArm":-9},
+  function echoes(){return {"api":4,"id":"echoes","version":"1.1","name":"Соляной след","nameEn":"Salt Trail","author":"LastHearth","description":"Когда темнеет, скелеты у соляных копей прибавляют шаг. Мира днём берётся за кирку. Ищите серебро под землёй.","descriptionEn":"At dusk the dead pick up their pace. Mira favours mining by day. Search the salt mines for silver.","behaviors":[{"id":"miner","name":"Дневная смена","en":"Day shift","subject":"settler","target":"person:0","when":"day","action":"prefer","job":"mine","value":25},
+      {"id":"restless","name":"Беспокойные кости","en":"Restless bones","subject":"enemy","target":"skeleton","when":"night","action":"pace","value":135}],"skeletons":[{"id":"mira","name":"Мира","en":"Mira","slot":0,"bones":{"shoulders":103,"forearm":96},"limits":{"elbow":148,"knee":155},"clips":[{"action":"walk","keys":[{"at":0,"lean":4,"leftArm":9,"rightArm":-9},
       {"at":50,"lean":4,"leftArm":-9,"rightArm":9}]},
       {"action":"pick","keys":[{"at":0,"lean":6,"twist":5},
       {"at":45,"lean":18,"twist":-6},
-      {"at":80,"lean":12}]}]}],
-      "layouts":[{"id":"galleries","name":"Старые штреки","en":"Old galleries","generator":"fixed","mirror":"x","rows":["#################","#@..L...#....S..#","#.###.#.#.#####.#","#...#.#...#..2..#","###.#.#####.#.#.#","#?..#..1..#.#.#R#","#.#.#####.#.#.###","#.#..C..#...#...#","#.#####.###.###.#","#....G..#..3....#","#################"]},
-      {"id":"mine","name":"Соляные копи","en":"Salt mine","generator":"maze","loops":8,"widen":14,"mirror":"both"}],
-      "dungeons":[{"id":"vault","name":"Соляной свод","en":"Salt vault","theme":"cave","variants":["galleries","mine"],
-      "count":1,"guards":["core:skeleton","core:rat","core:skeleton"],
-      "guard":"core:skeleton","guardChance":70,"cache":"core:medicine","relic":"core:silver"}]};}
+      {"at":80,"lean":12}]},
+      {"action":"lift","keys":[{"at":0},
+      {"at":46,"lean":9,"pitch":6,"leftKnee":12,"rightKnee":-11},
+      {"at":99,"lean":-4}]},
+      {"action":"carry","keys":[{"at":0,"lean":-4,"twist":5},
+      {"at":50,"lean":-4,"twist":-5}]},
+      {"action":"melee","keys":[{"at":0,"leftArm":6},
+      {"at":33,"twist":13,"leftArm":16,"rightArm":11},
+      {"at":58,"lean":8,"twist":-8},
+      {"at":82,"lean":3}]},
+      {"action":"shoot","keys":[{"at":0,"lean":3},
+      {"at":58,"lean":6},
+      {"at":68,"lean":-5,"pitch":-9,"rightElbow":8}]},
+      {"action":"trailAttack","keys":[{"at":0,"twist":9},
+      {"at":50,"lean":14,"leftArm":-9,"rightArm":12},
+      {"at":99}]}]},
+      {"id":"sentry","name":"Костяной страж","en":"Bone sentinel","enemy":"core:skeleton","clips":[{"action":"trailRun","keys":[{"at":0,"lean":10,"leftArm":13,"rightArm":-13},
+      {"at":50,"lean":10,"leftArm":-13,"rightArm":13}]},
+      {"action":"trailAttack","keys":[{"at":0,"twist":-8},
+      {"at":52,"twist":16,"rightArm":15},
+      {"at":99}]},
+      {"action":"trailFall","keys":[{"at":0},
+      {"at":75,"lean":20,"pitch":16,"leftArm":20,"rightArm":-20}]}]}],"layouts":[{"id":"galleries","name":"Старые штреки","en":"Old galleries","generator":"fixed","mirror":"x","rows":["#################","#@..L...#....S..#","#.###.#.#.#####.#","#...#.#...#..2..#","###.#.#####.#.#.#","#?..#..1..#.#.#R#","#.#.#####.#.#.###","#.#..C..#...#...#","#.#####.###.###.#","#....G..#..3....#","#################"]},
+      {"id":"mine","name":"Соляные копи","en":"Salt mine","generator":"maze","loops":8,"widen":14,"mirror":"both"}],"dungeons":[{"id":"vault","name":"Соляной свод","en":"Salt vault","theme":"cave","variants":["galleries","mine"],"count":1,"guards":["core:skeleton","core:rat","core:skeleton"],"guard":"core:skeleton","guardChance":70,"cache":"core:medicine","relic":"core:silver"}],"compatibleSince":"1.0"};}
   function blank(en){
     return {api:4,id:'my_mod',name:en?'My mod':'Мой мод',author:'',version:'1.0',description:''};
   }

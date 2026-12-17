@@ -428,6 +428,7 @@
       }
       field(row,'station','buildings');field(row,'research','research');field(row,'biome','biomes');
       field(row,'resource','resources');field(row,'recipe','recipes');field(row,'actor','actors');
+      if(k==='skeletons')field(row,'enemy','enemies');
       field(row,'dungeon','dungeons');field(row,'layout','layouts');
       if(row.variants)row.variants=row.variants.map(id=>at('layouts',id));
       if(k==='behaviors' && row.target && row.target!=='all' && !H.subjects[row.subject]?.includes(row.target)
