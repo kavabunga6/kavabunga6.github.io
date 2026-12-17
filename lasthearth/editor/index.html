@@ -3,16 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="theme-color" content="#101e20">
-  <meta name="description" content="Создайте свой мод для LastHearth. Настройте здания, ресурсы, рецепты, события и рисунки и скачайте файл .lhmod. Всё работает в браузере.">
+  <meta name="description" content="Создайте свой мод для LastHearth. Настройте поведение, анимации, подземелья и производство. Скачайте готовый файл .lhmod. Всё работает в браузере.">
   <title>LastHearth · Редактор модов</title>
   <link rel="icon" href="hearth.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="editor.css?v=45b1">
-  <script defer src="copy.js?v=45b1"></script>
-  <script defer src="schema.js?v=45b1"></script>
-  <script defer src="examples.js"></script>
-  <script defer src="editor.js?v=45b1"></script>
+  <link rel="stylesheet" href="editor.css?v=api4">
+  <script defer src="copy.js?v=api4"></script>
+  <script defer src="schema.js?v=api4"></script>
+  <script defer src="archive.js?v=api4"></script>
+  <script defer src="examples.js?v=api4"></script>
+  <script defer src="rules.js?v=api4"></script>
+  <script defer src="extension.js?v=api4"></script>
+  <script defer src="editor.js?v=api4"></script>
 </head>
 <body>
   <header id="top"></header>
@@ -27,7 +30,8 @@
   <footer id="bottom"></footer>
   <dialog id="modal" aria-labelledby="modal-heading"></dialog>
   <div id="notice" role="status" aria-live="polite"></div>
-  <input id="upload" type="file" accept=".lhmod,.json,.txt,application/json,text/plain" hidden>
+  <input id="upload" type="file" accept=".lhmod,.zip,.json,.txt,application/zip,application/json,text/plain" hidden>
+  <input id="attachments" type="file" multiple accept=".lhmod,.zip,.json,.txt,application/zip,application/json,text/plain" hidden>
   <noscript>Для редактора нужен JavaScript. Enable JavaScript to use the mod editor.</noscript>
 </body>
 </html>

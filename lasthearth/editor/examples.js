@@ -104,12 +104,94 @@ const HearthExamples = (() => {
       sprites:[cup(),herbs(),cottage(),book()]
     };
   }
+  // A spring choice stores a local flag. The daily rule only pays the
+  // promised cloth after the player accepts the letter.
+  function letters(){
+    return {
+      api:2,id:'spring_post',name:'Весенняя почта',version:'1.0',author:'LastHearth',
+      description:'Ответьте на письмо гонца и дождитесь благодарности ткачей.',
+      translations:{en:{name:'Spring post',description:'Reply to a courier and wait for a gift from the weavers.'},
+        es:{name:'Correo de primavera',description:'Responde al correo y espera el regalo de los tejedores.'}},
+      events:[{id:'letter',name:'Письмо из долины',text:'Ткачи зовут гонца в дорогу. Показать ему переправу?',
+        translations:{en:{name:'Valley letter',text:'A courier is looking for the weavers. Show the way across the river?'},
+          es:{name:'Carta del valle',text:'El mensajero busca a los tejedores. ¿Le enseñamos el vado?'}},
+        when:['season == spring','day >= 1'],
+        a:{label:'Показать путь',translations:{en:{label:'Show the way'},es:{label:'Guiar al mensajero'}},
+          do:['set guided 1','mood 2']},
+        b:{label:'Дать карту',translations:{en:{label:'Give a map'},es:{label:'Dar un mapa'}},
+          reward:'core:bread',count:1}}],
+      scripts:[{id:'parcel',name:'Посылка ткачей',en:'Weavers’ parcel',
+        when:['season == spring','answered.letter == 1','flag.guided == 1'],
+        do:['give core:cloth 2','set guided 2'],limit:1,interval:1,chance:100}],
+      scenarios:[{id:'mail',name:'Весть с переправы',en:'News from the ford',
+        steps:[{name:'Ответить гонцу',en:'Reply to the courier',description:'Весной выберите ответ на письмо из долины.',
+          descriptionEn:'Reply to the valley letter in spring.',measure:'answered.letter',target:1,reward:{'core:planks':3}}]}],
+      widgets:[{id:'kept',name:'Исполненные обещания',en:'Pledges kept',slot:'world',
+        measure:'kept',target:1,warn:'low',when:['answered.letter == 1','danger < 60']}]
+    };
+  }
+  function teaOrders(){
+    return {
+      api:2,id:'tea_orders',name:'Заказы для чайной',nameEn:'Tea house orders',version:'1.0',author:'LastHearth',
+      description:'Включите «Лесную чайную» первой. Осенью торговцы меняют серебро на чай.',
+      descriptionEn:'Enable Woodland Tea first. In autumn traders pay silver for tea.',
+      requires:{forest_tea:'1.0'},compatibleSince:'1',
+      events:[{id:'fair',name:'Ярмарка',en:'Autumn fair',text:'У нас есть ягодный чай для гостей. Продать две кружки?',
+        textEn:'We have enough berry tea for visitors. Sell two cups?',
+        when:['season == autumn','stock.forest_tea:tea >= 2'],sprite:'forest_tea:tea',
+        a:{label:'Продать',en:'Sell',cost:'forest_tea:tea',amount:2,reward:'core:silver',count:20},
+        b:{label:'Оставить дома',en:'Keep at home',do:['mood 2']}}],
+      recipes:[{id:'winter',name:'Зимний чай',en:'Winter tea',station:'forest_tea:kiosk',research:'forest_tea:herbalism',
+        season:'winter',input:{'forest_tea:mint':1,'core:apples':1},output:{'forest_tea:tea':3}}]
+    };
+  }
+  function mine(){
+    return {
+      api:3,id:'forgotten_mine',name:'Забытая шахта',nameEn:'Forgotten mine',version:'1.0',author:'LastHearth',
+      description:'Ищите шахту в горах. За обвалом остались шахтёрские запасы и их страж.',
+      descriptionEn:'Look for a mine in the hills. The miners left provisions behind the cave-in. A sentry still stands guard.',
+      resources:[
+        {id:'ration',name:'Паёк шахтёра',en:'Miner’s ration',food:'snack',nutrition:32,spoilage:5,category:'kitchen',price:8},
+        {id:'coat',name:'Кожаная куртка',en:'Leather coat',equipment:'clothing',protection:12,category:'equipment',price:24}
+      ],
+      buildings:[{id:'pantry',name:'Кладовая',en:'Pantry',type:'granary',animation:'join',cost:{'core:wood':14},category:'storage'}],
+      recipes:[{id:'rations',name:'Собрать пайки',en:'Pack rations',action:'bench',station:'core:bench',input:{'core:bread':1,'core:apples':1},output:{ration:2}}],
+      jobs:[{id:'reserve',name:'Пополнить пайки',en:'Restock rations',action:'craft',resource:'ration',below:6,recipe:'rations',priority:2}],
+      drops:[{id:'gear',resource:'coat',amount:1},{id:'lunch',resource:'ration',amount:2}],
+      enemies:[{id:'guard',name:'Смотритель',en:'Watchman',base:'skeleton',hp:45,damage:12,pursuit:5,drop:'gear'}],
+      dungeons:[{id:'shaft',name:'Обвал',en:'Cave-in',theme:'cave',count:1,guards:['core:rat','guard'],cache:'lunch',relic:'core:gears'}],
+      encounters:[{id:'rumble',name:'Гул в горах',en:'Rumble in the hills',when:['day >= 4'],chance:30,limit:2,interval:3,dungeon:'shaft'}]
+    };
+  }
+  function echoes(){return {"api":4,"id":"echoes","version":"1.0","name":"Соляной след","nameEn":"Salt Trail","author":"LastHearth","description":"Когда темнеет, скелеты у соляных копей прибавляют шаг. Мира днём берётся за кирку. Ищите серебро под землёй.","descriptionEn":"At dusk the dead pick up their pace. Mira favours mining by day. Search the salt mines for silver.","behaviors":[{"id":"miner","name":"Дневная смена","en":"Day shift","subject":"settler","target":"person:0","when":"day","action":"prefer","job":"mine","value":25},
+      {"id":"restless","name":"Беспокойные кости","en":"Restless bones","subject":"enemy","target":"skeleton","when":"night","action":"pace","value":135}],
+      "skeletons":[{"id":"mira","name":"Мира","en":"Mira","slot":0,"bones":{"shoulders":103,"forearm":96},"limits":{"elbow":148,"knee":155},"clips":[{"action":"walk","keys":[{"at":0,"lean":4,"leftArm":9,"rightArm":-9},
+      {"at":50,"lean":4,"leftArm":-9,"rightArm":9}]},
+      {"action":"pick","keys":[{"at":0,"lean":6,"twist":5},
+      {"at":45,"lean":18,"twist":-6},
+      {"at":80,"lean":12}]}]}],
+      "layouts":[{"id":"galleries","name":"Старые штреки","en":"Old galleries","generator":"fixed","mirror":"x","rows":["#################","#@..L...#....S..#","#.###.#.#.#####.#","#...#.#...#..2..#","###.#.#####.#.#.#","#?..#..1..#.#.#R#","#.#.#####.#.#.###","#.#..C..#...#...#","#.#####.###.###.#","#....G..#..3....#","#################"]},
+      {"id":"mine","name":"Соляные копи","en":"Salt mine","generator":"maze","loops":8,"widen":14,"mirror":"both"}],
+      "dungeons":[{"id":"vault","name":"Соляной свод","en":"Salt vault","theme":"cave","variants":["galleries","mine"],
+      "count":1,"guards":["core:skeleton","core:rat","core:skeleton"],
+      "guard":"core:skeleton","guardChance":70,"cache":"core:medicine","relic":"core:silver"}]};}
   function blank(en){
-    return {api:2,id:'my_mod',name:en?'My mod':'Мой мод',author:'',version:'1.0',description:''};
+    return {api:4,id:'my_mod',name:en?'My mod':'Мой мод',author:'',version:'1.0',description:''};
   }
   function entry(kind,id,en,size=16) {
     const named=(name,english,extra)=>({id,name:en?english:name,...extra});
     switch(kind) {
+      case 'layouts':return named('Штреки','Galleries',{generator:'maze',loops:6,widen:10});
+      case 'behaviors':return named('Дневная смена','Day shift',{subject:'settler',action:'prefer',when:'day',job:'mine',value:15});
+      case 'skeletons':return named('Походка','Gait',{slot:0,clips:[echoes().skeletons[0].clips[0]]});
+      case 'drops':return {id,resource:'core:metal',amount:2};
+      case 'enemies':return named('Смотритель','Watchman',{base:'skeleton',hp:45,damage:12});
+      case 'dungeons':return named('Шахта','Mine',{theme:'cave',count:1,guards:['core:rat']});
+      case 'encounters':return named('Разбойники','Brigands',{when:['day >= 4'],chance:20,limit:1,interval:3,raid:2});
+      case 'jobs':return named('Пополнить дрова','Restock wood',{action:'chop',resource:'core:wood',below:20,radius:12,priority:2});
+      case 'actors':return named('Проводник','Guide',{slot:0});
+      case 'motions':return {id,actor:'guide',action:'idle',direction:6,file:'assets/idle.png'};
+      case 'sounds':return {id,cue:'chop',file:'assets/axe.wav'};
       case 'resources':return named('Ресурс','Resource',{category:'materials',start:0,price:5});
       case 'buildings':return named('Мастерская','Workshop',{type:'station',category:'crafts',cost:{'core:wood':10},seconds:15,strength:60});
       case 'research':return named('Технология','Technology',{category:'foundations',seconds:60});
@@ -133,5 +215,5 @@ const HearthExamples = (() => {
   function step(en) {
     return {name:en?'Firewood':'Запас дров',description:en?'Gather 60 wood.':'Соберите 60 единиц древесины.',measure:'stock.core:wood',target:60,reward:{'core:meals':2}};
   }
-  return {tea,blank,entry,step};
+  return {tea,letters,teaOrders,mine,echoes,blank,entry,step};
 })();

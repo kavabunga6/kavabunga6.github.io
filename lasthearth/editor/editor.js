@@ -1,11 +1,18 @@
 'use strict';
 (() => {
-  const H=HearthFormat, E=HearthExamples;
+  const H=HearthFormat, E=HearthExamples, A=HearthArchive;
+  // Immutable maps let undo share asset buffers across ordinary field edits.
+  let assets=new Map();
+  let cachedAssets=assets,mediaRevision=null,mediaStatus='saved';
+  const files=()=>[...assets.keys()].filter(key=>key!==A.manifest);
   const $=s=>document.querySelector(s), modal=$('#modal');
   const ROOT='project', CACHE='lasthearth:editor:1';
   const compact=new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
   let en=false, doc=E.tea(), kind='resources', index=0, tab='fields', raw=null;
   let frame=0, brush=null, messageTimer, lintTimer, saved=true, issue=null, recentField=null;
+  // Attached references never enter the exported document or browser draft.
+  const library=new Map();
+  let bundle=null;
   const past=[],future=[];
   const t=(key,...values)=>HearthCopy.get(en,key,values);
   let editTag='en';
@@ -14,6 +21,17 @@
   const elements=()=>kind===ROOT?[doc]:(doc[kind]??[]);
   const current=()=>elements()[index]??doc;
   const glyphs={
+    drops:'M3 9h18v11H3zM3 9l2-5h14l2 5M12 9v5M3 12h18',
+    enemies:'m4 3 6 4 9 10-2 2L6 9zM3 19 18 4l3-1-1 4L5 21zM3 15l6 6m6 0 6-6',
+    dungeons:'M3 21v-9a9 9 0 1 1 18 0v9zm5 0v-9a4 4 0 1 1 8 0v9M3 12h5m8 0h5M12 3v5',
+    encounters:'M3 20l5-5V9l6-5m-4 0h4v4M8 15h12m-4-4 4 4-4 4',
+    behaviors:'M12 3v6m-7 5V9h14v5M3 14h4v6H3zM17 14h4v6h-4z',
+    layouts:'M3 21V3h18v18H12v-8h4V8H9v8H7M3 21h5',
+    skeletons:'M12 2a3 3 0 1 1 0 6 3 3 0 1 1 0-6ZM4 9l8 1 8-1m-8 1v5l-5 7m5-7 5 7',
+    jobs:'M5 5h14v16H5zM9 3h6v4H9zM8 14l3 3 5-6',
+    actors:'M4 20v-1a8 6 0 0 1 16 0v1M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+    motions:'M4 4v16l16-8z',sounds:'M3 9v6h4l5 4V5L7 9zM16 8q4 4 0 8m3-11q6 7 0 14',
+    up:'m6 15 6-6 6 6',
     translate:'M2 5h12M8 3v2M5 8c1 3 3 5 6 6M12 5c-1 5-4 9-9 12M12 21l5-12 5 12m-8-4h6',
     plus:'M12 5v14M5 12h14', open:'M3 19V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9H3z',
     download:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3h.01',
@@ -95,17 +113,30 @@
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) modal.close();
   });
-  function choice(next,k=ROOT,i=0) {
+  function choice(next,k=ROOT,i=0,media=new Map()) {
+    assets=media;
     doc=next;raw=null;tab=typeof doc==='string'?'code':'fields';kind=k;index=i;frame=0;brush=null;
     recentField=null;
   }
   function save() {
     try {
-      localStorage.setItem(CACHE,JSON.stringify({en,doc,kind,index,raw,editTag}));
+      if(cachedAssets!==assets){
+        const update=!!mediaRevision || !!assets.size;
+        cachedAssets=assets;
+        mediaRevision=assets.size?Date.now().toString(36)+Math.random().toString(36):null;
+        mediaStatus=mediaRevision?'pending':'saved';
+        const revision=mediaRevision;
+        if(update)A.draft(revision?{revision,assets}:null).then(()=>finish('saved'),()=>finish('failed'));
+        function finish(status){
+          if(!revision || revision!==mediaRevision)return;
+          mediaStatus=status;renderBottom();
+        }
+      }
+      localStorage.setItem(CACHE,JSON.stringify({en,doc,kind,index,raw,editTag,mediaRevision}));
       saved=true;
     } catch { saved=false; }
   }
-  function restore(){
+  async function restore(){
     try {
       const cached=JSON.parse(localStorage.getItem(CACHE));
       if(!cached)return;
@@ -113,21 +144,31 @@
       if(typeof cached.editTag==='string' && H.tagPattern.test(cached.editTag))editTag=cached.editTag;
       const data=cached.doc;
       if(typeof data==='string') H.verify(data);
-      else if(data?.api!==2 || H.kinds.some(k=>k in data && !Array.isArray(data[k]))) return;
+      else if(![2,3,4].includes(data?.api) || H.kinds.some(k=>k in data && !Array.isArray(data[k]))) return;
       choice(data);
+      if(data.api>=3 && cached.mediaRevision){
+        const stored=await A.draft().catch(()=>null);
+        if(stored?.revision===cached.mediaRevision && stored.assets instanceof Map){
+          assets=cachedAssets=stored.assets;mediaRevision=stored.revision;
+        }
+      }
       if(H.kinds.includes(cached.kind) && doc[cached.kind]?.[cached.index]) {kind=cached.kind;index=cached.index;}
       if(typeof cached.raw==='string') {raw=cached.raw;tab='code';}
     } catch {saved=false;}
   }
-  function snapshot(){return JSON.stringify({doc,kind,index,frame,tab,raw,editTag});}
+  function snapshot(){return {json:JSON.stringify({doc,kind,index,frame,tab,raw,editTag}),assets};}
   function remember(field=null) {
     if(field && field===recentField)return;
     recentField=field;
     past.push(snapshot());
-    let budget=0;
+    let budget=0,binary=0;
+    const buffers=new Set();
     for(let i=past.length-1;i>=0;i--){
-      budget+=past[i].length;
-      if(budget>3000000 || past.length-i>40){past.splice(0,i+1);break;}
+      budget+=past[i].json.length;
+      for(const file of past[i].assets.values())if(file && !buffers.has(file)){
+        buffers.add(file);binary+=file.length;
+      }
+      if(budget>3000000 || binary>A.expanded*2 || past.length-i>40){past.splice(0,i+1);break;}
     }
     future.length=0;
     historyState();
@@ -140,7 +181,7 @@
     const stack=back?past:future;
     if(!stack.length)return;
     (back?future:past).push(snapshot());
-    const state=JSON.parse(stack.pop());
+    const step=stack.pop(),state=JSON.parse(step.json);assets=step.assets;
     ({doc,kind,index,tab,frame,raw,editTag}=state);
     recentField=brush=null;
     if(modal.open)modal.close();
@@ -168,8 +209,16 @@
     });
   }
   function validate() {
-    clearTimeout(lintTimer);issue=null;
-    try{H.verify(raw??H.encode(doc),en);}
+    clearTimeout(lintTimer);issue=null;bundle=null;
+    try{
+      const pack=H.pack(raw??H.encode(doc),en);
+      A.validate(pack.doc,assets,en);
+      if(assets.size){
+        // The exact compressed size is checked on export.
+        pack.archiveBytes=1;pack.mediaBytes=[...assets.values()].reduce((sum,bytes)=>sum+(bytes?.length??0),0);
+      }
+      if(Object.keys(pack.requires).length)bundle=H.collection(pack,library,en);
+    }
     catch(e){issue=e;}
     save();
   }
@@ -185,25 +234,27 @@
     },180);
   }
   function newProject(){
-    function use(sample) {
-      remember();choice(sample?E.tea():E.blank(en),sample?'resources':ROOT);
+    function use(sample,where=ROOT) {
+      remember();choice(sample?sample():E.blank(en),where);
       modal.close();render();window.scrollTo(0,0);
       if(!sample) $('#editor input')?.focus();
     }
     dialog(t('NEW_MOD'),note(t('THIS_REPLACES_YOUR_DRAFT_DOWNLOAD_IT')),
       div('tile-grid',button(t('BLANK_MOD'),'plus',()=>use(false),'secondary'),
-        button(t('TEA_HOUSE_EXAMPLE'),'recipes',()=>use(true),'secondary')),
+        button(t('TEA_HOUSE_EXAMPLE'),'recipes',()=>use(E.tea,'resources'),'secondary'),
+        button(t('RULE_DEMOS'),'events',()=>use(E.letters,'events'),'secondary'),
+        button(t('V4_DEMO'),'layouts',()=>use(E.echoes,'layouts'),'secondary'),
+        button(t('V3_DEMO'),'dungeons',()=>use(E.mine,'dungeons'),'secondary'),
+        button(t('RULE_LINKED_DEMO'),'chain',()=>use(E.teaOrders),'secondary')),
       button(t('OPEN_A_FILE'),'open',()=>$('#upload').click(),'action-link'));
   }
   async function importMod(file) {
     if(!file)return;
     try {
-      if(file.size>H.limit)throw Error(t('FILE_EXCEEDS_512_KIB'));
-      const input=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-      const data=H.verify(input,en);
+      const {pack:data,assets:media}=await A.read(file,en,true);
       confirmAction(t('OPEN_MOD'),t('VALUE_0_WILL_REPLACE_YOUR_LOCAL_DRAFT',data.meta.name),
         t('OPEN'),()=>{
-          remember();choice(data.doc);render();
+          remember();choice(data.doc,ROOT,0,media);render();
           window.scrollTo(0,0);
           flash(t('MOD_OPENED'));
         });
@@ -216,7 +267,7 @@
     if(raw===null)return true;
     try {
       const result=H.verify(raw,en);
-      remember();choice(result.doc);
+      remember();choice(result.doc,ROOT,0,assets);
       render();return true;
     } catch(e) {issue=e;$('#code-status')?.replaceChildren(checks());$('#code-status')?.scrollIntoView({block:'center'});return false;}
   }
@@ -233,13 +284,34 @@
       return;
     }
     const source=H.encode(doc),pack=H.verify(source,en);
+    if(bundle?.missing.size){
+      confirmAction(t('PACK_UNRESOLVED'),missingFiles(),t('PACK_EXPORT'),()=>saveFile(source,pack.meta.id));return;
+    }
+    saveFile(source,pack.meta.id);
+  }
+  async function saveFile(source,id) {
+    if(assets.size)try {
+      const pack=H.pack(source,en);
+      pack.mediaBytes=[...assets.values()].reduce((sum,bytes)=>sum+(bytes?.length??0),0);
+      source=await A.zip(source,assets,en);
+      pack.archiveBytes=6+4*Math.ceil(source.size/3);
+      H.collection(pack,library,en);
+    }
+    catch(e){dialog(t('FIX_YOUR_MOD_BEFORE_DOWNLOADING'),problem(e));return;}
     const link=el('a');
     link.href=URL.createObjectURL(new Blob([source],{type:'application/octet-stream'}));
-    link.download=pack.meta.id+'.lhmod';document.body.append(link);link.click();link.remove();
+    link.download=id+'.lhmod';document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     flash(t('IN_THE_GAME_GO_TO_MODS',link.download));
   }
   function help(){
+    const catalog=[];
+    if(document.documentElement.hasAttribute('data-catalog')){
+      const link=el('a','catalog-link',icon('open'),t('BROWSE_MODS'));
+      link.href=en?'workshop/en.html':'workshop/index.html';
+      link.target='_blank';link.rel='noopener noreferrer';
+      catalog.push(link);
+    }
     dialog(t('INSTALL_YOUR_MOD'),
       el('ol','',...[
         t('EDIT_THE_EXAMPLE_OR_START_A'),
@@ -249,6 +321,7 @@
       ].map(v=>el('li','',v))),
       note(t('ONE_DRAFT_IS_STORED_IN_THIS')),
       note(t('API_1_USES_THE_CODE_VIEW')),
+      ...catalog,
       div('actions',button(t('RESET_DRAFT'),'trash',()=>confirmAction(t('RESET_DRAFT_2'),
         t('THIS_RESTORES_THE_EXAMPLE_DOWNLOAD_YOUR'),
         t('RESET'),()=>{choice(E.tea(),'resources');past.length=future.length=0;render();},true),'danger'),
@@ -279,8 +352,14 @@
   }
   function add(k,size) {
     canLeave(()=>{
-      const ids=['item','workshop','study','recipe','sprite','region','animal','plant','trait','profession','disease','faction','event','rule','story','indicator'];
+      const ids=['item','workshop','study','recipe','sprite','region','animal','plant','trait','profession','disease','faction','event','rule','story','indicator',
+        'loot','enemy','dungeon','encounter','job','guide','motion','sound','habit','gait','plan'];
       const entry=E.entry(k,fresh(k,ids[H.kinds.indexOf(k)]),en,size);
+      if(k==='skeletons')entry.slot=Array.from({length:36},(_,i)=>i).find(i=>!doc.skeletons?.some(s=>
+        (s.slot??doc.actors?.find(a=>a.id===s.actor)?.slot)===i))??0;
+      if(k==='actors')entry.slot=Array.from({length:36},(_,i)=>i).find(i=>!doc.actors?.some(a=>a.slot===i))??0;
+      if(k==='motions')entry.actor=doc.actors?.[0]?.id??'';
+      if(H.simple.includes(k))entry.file=files().find(path=>matchesMedia(k,path))??'';
       remember();(doc[k]??=[]).push(entry);
       select(k,doc[k].length-1,k==='sprites'?'art':'fields');
       if (k!=='sprites') {const first=$('#editor input');first?.focus();first?.select();}
@@ -292,17 +371,21 @@
     for(const [section,items] of [
       [t('PRODUCTION'),['resources','buildings','research','recipes','sprites']],
       [t('WORLD_AND_PEOPLE'),['biomes','plants','animals','traits','professions','diseases']],
-      [t('STORIES'),['events','scripts','factions','scenarios','widgets']]
+      [t('STORIES'),['events','scripts','factions','scenarios','widgets']],
+      ...(doc.api>=4?[[t('V4_SECTION'),H.extension]]:[]),
+      ...(doc.api>=3?[[t('V3_TITLE'),H.advanced.slice(0,5)],[t('V3_ART'),H.advanced.slice(5)]]:[])
     ]) {
       nodes.push(div('overline',section),div('tile-grid',...items.map(k=>button(name(k),k,()=>k==='sprites'?newSprite(false):add(k),'secondary'))));
     }
+    if(doc.api===2)nodes.push(button(t('V3_UPGRADE'),'plus',()=>{changed(()=>doc.api=3);addMenu();},'secondary'));
+    if(doc.api<4)nodes.push(button(t('V4_UPGRADE'),'plus',()=>{changed(()=>doc.api=4);addMenu();},'secondary'));
     dialog(t('ADD_TO_MOD'),...nodes);
   }
   function duplicate(){
     canLeave(()=>{
       const copy=structuredClone(current());
       copy.id=fresh(kind,copy.id);
-      if(kind!=='sprites' && !copy.sprite && doc.sprites?.some(s=>s.id===current().id)) copy.sprite=current().id;
+      if(kind!=='sprites' && !H.noArt.includes(kind) && !copy.sprite && doc.sprites?.some(s=>s.id===current().id)) copy.sprite=current().id;
       remember();doc[kind].splice(index+1,0,copy);select(kind,index+1);
     });
   }
@@ -339,11 +422,23 @@
           a+b+c+at(b==='goodwill'?'factions':b==='sick'?'diseases':'resources',v)));
       }
       if(row.sprite) field(row,'sprite','sprites');
-      else if(doc.sprites?.some(s=>s.id===row.id)) {
+      else if(!H.noArt.includes(k) && doc.sprites?.some(s=>s.id===row.id)) {
         const updated=at('sprites',row.id);
         if(updated!==row.id) row.sprite=updated;
       }
       field(row,'station','buildings');field(row,'research','research');field(row,'biome','biomes');
+      field(row,'resource','resources');field(row,'recipe','recipes');field(row,'actor','actors');
+      field(row,'dungeon','dungeons');field(row,'layout','layouts');
+      if(row.variants)row.variants=row.variants.map(id=>at('layouts',id));
+      if(k==='behaviors' && row.target && row.target!=='all' && !H.subjects[row.subject]?.includes(row.target)
+          && !/^(?:person|role):\d+$/.test(row.target)){
+        const key=row.target.split(':').at(-1);
+        const groups=H.behaviorKinds(row.subject);
+        field(row,'target',groups.find(group=>doc[group]?.some(o=>o.id===key))??groups[0]);
+      }
+      field(row,'guard','enemies');
+      for(const key of ['drop','clue','cache','gate','relic'])field(row,key,'drops');
+      if(row.guards)row.guards=row.guards.map(id=>at('enemies',id));
       if(k==='factions') field(row,'cost','resources');
       else goods(row,'cost');
       for(const f of ['input','output','supplies'])goods(row,f);
@@ -352,7 +447,7 @@
       for(const r of [row.a,row.b]) if(r) {
         field(r,'cost','resources');field(r,'reward','resources');action(r);
       }
-      if(row.when)row.when=row.when.map(s=>s.replace(/^(\s*)(\S+)/,(_,a,b)=>a+metric(b)));
+      if(Array.isArray(row.when))row.when=row.when.map(s=>s.replace(/^(\s*)(\S+)/,(_,a,b)=>a+metric(b)));
       action(row);
       if(row.measure)row.measure=metric(row.measure);
       for(const step of row.steps??[]) {
@@ -381,9 +476,11 @@
       if(kind===ROOT) return key.startsWith(old+':')?v+key.slice(old.length):key;
       if(g===kind) return key===old?v:key===doc.id+':'+old?doc.id+':'+v:key;
     },true);
-    if(kind!==ROOT && kind!=='sprites' && !r.sprite && doc.sprites?.some(s=>s.id===old))r.sprite=old;
-    r.id=v;validate();renderTree();renderInspector();renderBottom();
-    if(!r.name || kind==='sprites')renderBar();
+    if(kind!==ROOT && kind!=='sprites' && !H.noArt.includes(kind) && !r.sprite && doc.sprites?.some(s=>s.id===old))r.sprite=old;
+    // refs() can replace a whole instruction list or ingredient map.
+    // Rebind form callbacks so an edit immediately after renaming still
+    // changes the active document, including a self-reference.
+    r.id=v;render();
   }
   function renderTop() {
     document.title='LastHearth · '+t('MOD_EDITOR');
@@ -404,9 +501,16 @@
   function colour(s) {return s.length===9?'#'+s.slice(3)+s.slice(1,3):s;}
   function spriteFor(obj,k){
     if(k==='sprites')return obj;
-    if(!obj || k===ROOT)return null;
+    if(!obj || k===ROOT || H.noArt.includes(k))return null;
     const id=obj.sprite??obj.id;
     return doc.sprites?.find(s=>s.id===id || doc.id+':'+s.id===id);
+  }
+  // An attached sprite may be previewed, but the studio never receives a
+  // mutable reference to a file belonging to a different project.
+  function externalSprite(obj){
+    if(!obj?.sprite?.includes(':'))return;
+    const [owner,id]=obj.sprite.split(':');
+    if(H.has(doc.requires??{},owner))return library.get(owner)?.index?.get('sprites')?.get(id);
   }
   function draw(canvas,s,n) {
     const f=s.frames[n],g=canvas.getContext('2d');
@@ -418,7 +522,7 @@
   }
   let animations=[],animationTimer;
   function thumbnail(obj,k,size=28,animate=false,n=0) {
-    const s=spriteFor(obj,k);
+    const s=spriteFor(obj,k)??externalSprite(obj);
     if(!s)return span('thumb',icon(k));
     const canvas=el('canvas');
     canvas.width=s.frames[0][0].length;canvas.height=s.frames[0].length;
@@ -428,7 +532,7 @@
     draw(canvas,s,n);
     if(animate && s.frames.length>1 && !motion.matches){
       animations.push({canvas,s,n});
-      animationTimer??=setInterval(advance,80);
+      animationTimer??=setInterval(advance,33);
     }
     return span('thumb',canvas);
   }
@@ -445,7 +549,7 @@
     }
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden && !motion.matches && animations.length)animationTimer??=setInterval(advance,80);
+    if(!document.hidden && !motion.matches && animations.length)animationTimer??=setInterval(advance,33);
   });
   motion.addEventListener('change',()=>{renderBar();renderInspector();});
   function treeParts(){
@@ -518,7 +622,8 @@
       div('title-main',div('overline',icon(kind),legacy?t('RULES'):name(kind)),el('h1','',titleText)),controls);
     const tabs=div('tabs');
     for(const [mode,key,text] of [['fields','sliders',t('PROPERTIES')],['art','draw',t('SPRITE')],['languages','translate',t('LANGUAGES')],['code','code',t('CODE')]]) {
-      if(legacy && mode!=='code' || mode==='art' && kind===ROOT || mode==='languages' && kind==='sprites')continue;
+      if(legacy && mode!=='code' || mode==='art' && kind===ROOT || mode==='languages' && kind==='sprites' ||
+          mode==='art' && H.noArt.includes(kind) || mode==='languages' && H.simple.includes(kind))continue;
       const b=button(text,key,()=>{if(mode!==tab)select(kind,index,mode);},'tab');
       b.setAttribute('aria-pressed',String(tab===mode));tabs.append(b);
     }
@@ -533,7 +638,17 @@
       const mode=match[1]==='sprites' && !path.endsWith('.id')?'art':'fields';
       select(match[1],+match[2],mode);
     } else select(ROOT);
-    const key=(match?path.slice(match[0].length+1):path).split(/[.[]/)[0];
+    const subpath=match?path.slice(match[0].length+1):path;
+    const exact=Array.from($('#editor').querySelectorAll('[data-issue]')).find(el=>el.dataset.issue===subpath);
+    if(exact){
+      exact.querySelector('input,select')?.focus();exact.scrollIntoView({block:'center'});return;
+    }
+    if(path.startsWith('requires')){
+      const section=$('#editor .packages');
+      if(section){section.open=true;section.scrollIntoView({block:'center'});}
+      return;
+    }
+    const key=subpath.split(/[.[]/)[0];
     const input=Array.from($('#editor').querySelectorAll('[data-key]')).find(el=>el.dataset.key===key);
     if(input){input.closest('details')?.setAttribute('open','');input.focus();input.scrollIntoView({block:'center'});}
   }
@@ -543,9 +658,15 @@
     if(issue) {
       const b=button('',null,jump,'problem');
       b.append(div('flex',icon('alert'),issue.path??t('ERROR')),span('',issue.message));box.append(b);
-    } else box.append(div('flex good',icon('check'),el('strong','',t('VALIDATION_PASSED'))));
-    box.append(el('small','',t('FILE')+' · '+compact.format(total/1024)+' / 512 '+t('KIB')+' · API '+(typeof doc==='string'?1:2)));
-    if(doc.requires && Object.keys(doc.requires).length)box.append(note(t('THE_GAME_WILL_VERIFY_EXTERNAL_DEPENDENCIES')));
+    }else if(bundle?.missing.size)box.append(div('flex gold',icon('alert'),el('strong','',t('PACK_PARTIAL'))));
+    else box.append(div('flex good',icon('check'),el('strong','',t('VALIDATION_PASSED'))));
+    box.append(el('small','',t('FILE')+' · '+compact.format(total/1024)+' / 512 '+t('KIB')+' · API '+(doc.api??1)));
+    if(bundle){
+      if(bundle.missing.size)box.append(note(missingFiles()));
+      else box.append(div('load-order',el('strong','',t('PACK_ORDER')),el('ol','',
+        ...[...bundle.ordered.values()].map(p=>el('li','',p.meta.id+' · '+p.meta.version)))));
+      box.append(button(t('PACK_CHECK'),'chain',showPackages,'action-link'));
+    }
     return box;
   }
   function inspectorParts(){
@@ -555,10 +676,15 @@
       const graphic=div('backdrop',div('overline',icon('eye'),t('IN_GAME')),thumbnail(row,kind,128,true));
       const locale=tab==='languages'?editTag:(en?'en':'ru');
       const heading=el('h2','',localized(row,'name',kind===ROOT?'nameEn':'en',locale)||row.id);
+      heading.dir='auto';heading.lang=locale;
       const category=row.category?human(row.category):name(kind);
       d.append(heading,span('badge',icon(kind),category));
-      const desc=localized(row,'description','descriptionEn',locale) || localized(row,'text','textEn',locale);
-      if(desc)d.append(el('p','',desc));
+      for(const field of kind==='events'?['description','text']:['description']){
+        const desc=localized(row,field,field+'En',locale);
+        if(!desc)continue;
+        const detail=el('p','',desc);detail.lang=locale;detail.dir='auto';d.append(detail);
+      }
+      if(['events','scripts','widgets','diseases','encounters'].includes(kind))d.append(rules.describe(row,kind,locale));
       const stats=el('dl','stats');
       function stat(text,key,value) {
         stats.append(div('',el('dt','',text),el('dd','',icon(key),String(value))));
@@ -611,7 +737,8 @@
   }
   function renderBottom(){
     $('#bottom').replaceChildren(div('flex',
-      span('flex '+(saved?'':'warn'),icon(saved?'disk':'alert'),saved?t('DRAFT_SAVED_IN_THIS_BROWSER'):t('DOWNLOAD_YOUR_FILE_DRAFT_NOT_SAVED')),
+      span('flex '+(saved && mediaStatus!=='failed'?'':'warn'),icon(saved?'disk':'alert'),
+        t(!saved?'DOWNLOAD_YOUR_FILE_DRAFT_NOT_SAVED':mediaStatus==='pending'?'SAVING':mediaStatus==='failed'?'ZIP_DRAFT':'DRAFT_SAVED_IN_THIS_BROWSER')),
       span('footer-info',t('FOR_NEW_LASTHEARTH_COLONIES')),
       button(t('HOW_TO_INSTALL_A_MOD'),'help',help)));
   }
@@ -684,14 +811,21 @@
     sel.dataset.key=key;
     return field(caption,sel);
   }
-  function refsFor(k,empty='',value='') {
+  function refsFor(k,empty='',value='',base=k) {
     const values=[];
     if(empty)values.push(['',empty]);
     for(const v of (doc[k]??[])) {
       if(k==='research' && v===current())continue;
       values.push([v.id,label(v)+(label(v)===v.id?'':' · '+v.id)]);
     }
-    for(const id of H.core[k]??[])values.push(['core:'+id,human(id)+' · core:'+id]);
+    for(const owner of Object.keys(doc.requires??{})){
+      const pack=library.get(owner);
+      for(const row of pack?.index?.get(k)?.values()??[]){
+        const id=owner+':'+row.id;
+        values.push([id,label(row)+' · '+id]);
+      }
+    }
+    for(const id of H.core[base]??[])values.push(['core:'+id,coreLabel(base,id)+' · core:'+id]);
     if(value && !values.some(([id])=>id===value))values.push([value,value]);
     return values;
   }
@@ -736,6 +870,93 @@
     box.append(addLine(t('ADD_PREREQUISITE'),()=>changed(()=>{(row.requires??=[]).push(next[0]);}),!next || values.length>=16));
     return box;
   }
+  function missingFiles(){
+    return t('PACK_MISSING',[...bundle.missing].map(([id,version])=>id+' ≥ '+version).join(', '));
+  }
+  function showPackages(){
+    if(modal.open)modal.close();
+    canLeave(()=>{
+      if(typeof doc==='string')return;
+      if(kind!==ROOT || tab!=='fields')select(ROOT);
+      const box=$('#editor .packages');
+      if(box){box.open=true;box.scrollIntoView({block:'start'});}
+    });
+  }
+  function requireFile(id,version){
+    changed(()=>{(doc.requires??={})[id]=version;});showPackages();
+  }
+  function newRequirement(){
+    const clear=()=>{error.textContent='';};
+    const error=note('');
+    error.classList.add('warn');error.setAttribute('role','alert');
+    const id=textBox('',clear,{max:48,placeholder:'forest_tea'});
+    const min=textBox('1.0',clear,{max:24});
+    id.autocapitalize='none';id.spellcheck=false;
+    const submit=()=>{
+      const key=id.value.trim(),version=min.value.trim();
+      if(!H.namePattern.test(key) || ['core','lasthearth.collection',doc.id].includes(key) || H.has(doc.requires??{},key)){
+        error.textContent=t('PACK_IDS');id.focus();return;
+      }
+      if(!H.versionPattern.test(version)){error.textContent=t('PACK_VERSION_ERROR');min.focus();return;}
+      modal.close();requireFile(key,version);
+    };
+    for(const input of [id,min])input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
+    dialog(t('PACK_REQUIRE'),twin(field(t('PACK_ID'),id),field(t('PACK_VERSION'),min)),error,
+      div('actions',button(t('CANCEL'),null,()=>modal.close(),'secondary'),button(t('ADD'),'plus',submit,'primary')));
+    id.focus();
+  }
+  async function attach(files){
+    if(!files.length)return;
+    const updated=new Map(library),incoming=new Set();
+    let replaced=false;
+    try{
+      for(const file of files){
+        const {pack}=await A.read(file,en),id=pack.meta.id;
+        if(incoming.has(id))throw Error(t('PACK_DUPLICATE',id));
+        if(id===doc.id)throw Error(t('PACK_SELF'));
+        if(updated.has(id) && updated.get(id).source!==pack.source)replaced=true;
+        incoming.add(id);updated.set(id,pack);
+        if(updated.size>31 || [...updated.values()].reduce((sum,p)=>sum+(p.archiveBytes??H.bytes(p.source)),0)>9*1024*1024)
+          throw Error(t('PACK_LIMIT'));
+      }
+      const commit=()=>{
+        for(const [id,p] of updated)library.set(id,p);
+        render();showPackages();flash(t('PACK_PREFIX',library.size));
+      };
+      if(replaced)confirmAction(t('PACK_REPLACE'),t('PACK_SOURCE'),t('OPEN'),commit);
+      else commit();
+    }catch(error){dialog(t('PACK_FAILED'),problem(error),note(t('PACK_PREVIOUS')));}
+  }
+  $('#attachments').addEventListener('change',e=>{
+    const files=[...e.target.files];e.target.value='';attach(files);
+  });
+  function dependencies(row){
+    const required=Object.entries(row.requires??{});
+    const needs=group(section(t('PACK_NEEDS'),'chain'));
+    for(const [id,v] of required){
+      const title=el('strong','',id);
+      const n=textBox(v,(value,input)=>{remember(input);row.requires[id]=value;refresh();},
+        {max:24,key:'requires',aria:t('PACK_VERSION')+' · '+id});
+      const remove=drop(()=>confirmAction(t('PACK_REMOVE',id),t('PACK_LINKED'),t('REMOVE'),()=>{
+        changed(()=>{delete row.requires[id];if(!Object.keys(row.requires).length)delete row.requires;});
+        showPackages();
+      },true),t('PACK_REMOVE',id));
+      needs.append(div('dependency-row',title,div('line-edit',field(t('PACK_VERSION'),n),remove)));
+    }
+    needs.append(addLine(t('PACK_REQUIRE'),newRequirement,required.length>=31));
+    const files=group(section(t('PACK_FILES'),'open'),note(t('PACK_HELP')),
+      button(t('PACK_ATTACH'),'open',()=>$('#attachments').click(),'secondary'));
+    for(const [id,pack] of library){
+      const entry=div('attached-file',div('line-edit',el('strong','',id+' · '+pack.meta.version),
+        square(t('PACK_DETACH',id),'close',()=>{library.delete(id);render();showPackages();},'secondary')));
+      if(!H.has(row.requires??{},id) && row.id!==id)
+        entry.append(addLine(t('PACK_REQUIRE_FILE',id),()=>requireFile(id,pack.meta.version),required.length>=31));
+      files.append(entry);
+    }
+    const box=details(t('COMPATIBILITY_AND_DEPENDENCIES'),line(row,'compatibleSince',t('COMPATIBLE_SINCE'),24,{optional:true}),needs,files);
+    box.classList.add('packages');box.open=!!required.length;
+    return box;
+  }
   function ruleEditor(){
     const panel=group(section(t('STARTING_STOCK_AND_PACE'),'sliders'));
     const options=[
@@ -756,17 +977,8 @@
     panel.append(addLine(t('ADD_RULE'),()=>changed(()=>{(doc.rules??={})[next[0]]=next[0].startsWith('rate.')?100:35;}),!next));
     return panel;
   }
-  function strings(r,key,title,example){
-    const box=group(div('caption',title));
-    (r[key]??[]).forEach((value,i)=>{
-      const inp=textBox(value,(v,n)=>{remember(n);r[key][i]=v;refresh();},{max:180,aria:title+' '+(i+1),key});
-      box.append(div('line-edit',inp,drop(()=>changed(()=>{
-        r[key].splice(i,1);if(!r[key].length)delete r[key];
-      }))));
-    });
-    box.append(addLine(t('ADD')+' · '+example,()=>changed(()=>{(r[key]??=[]).push(example);}),r[key]?.length>=8));
-    return box;
-  }
+  const rules=HearthRules({t,el,div,span,note,button,square,field,textBox,selectBox,refsFor,
+    localized,remember,changed,refresh,addLine,section,name,human});
   function deal(r,optional){
     const part=group();
     for(const [f,v,caption] of [['cost','amount',t('GIVE')],['reward','count',t('RECEIVE')]]) {
@@ -780,13 +992,230 @@
     }
     return part;
   }
+  function coreLabel(section,id){
+    if(section==='layouts' && H.has(HearthCopy.extension,id))return HearthCopy.extension[id][en?1:0];
+    if(section!=='recipes')return human(id);
+    return Object.entries(H.core.recipeBook[id].output).map(([v,n])=>human(v.slice(5))+' ×'+n).join(', ');
+  }
+  function coreList(){
+    const list=div('core-list'),hint=note('');
+    const type=selectBox([['resources',name('resources',true)],['research',name('research',true)],
+      ['facilities',name('buildings',true)],['buildings',t('CORE_STATIONS')],['recipes',name('recipes',true)],
+      ['enemies',name('enemies',true)],['dungeons',name('dungeons',true)],['drops',name('drops',true)],['layouts',name('layouts',true)]],
+      'resources',()=>{search.value='';show('');});
+    function show(query){
+      list.replaceChildren();
+      hint.hidden=type.value!=='recipes';hint.textContent=hint.hidden?'':t('CORE_RECIPES');
+      for(const id of H.core[type.value]){
+        const label=coreLabel(type.value,id),key='core:'+id;
+        if((label+' '+key).toLowerCase().includes(query.trim().toLowerCase()))
+          list.append(div('core-row',span('',label),el('code','',key)));
+      }
+      if(!list.children.length)list.append(note('—'));
+    }
+    const search=textBox('',show,{placeholder:t('V3_FIND'),aria:t('V3_FIND')});
+    show('');dialog('LastHearth · core',twin(field(t('CATEGORY'),type),field(t('V3_FIND'),search)),hint,list);search.focus();
+  }
+  const matchesMedia=(k,path)=>k==='motions'?path.endsWith('.png'):!path.endsWith('.png');
+  function assetButton(row=null){
+    const input=el('input');input.type='file';input.multiple=!row;
+    input.accept=!row?'.png,.wav,.ogg':kind==='motions'?'.png':'.wav,.ogg';
+    const target=kind;
+    input.addEventListener('change',async()=>{
+      if(!input.files.length)return;
+      const next=new Map(assets),entries=new Set();
+      let replacing=false,total=[...next.values()].reduce((sum,bytes)=>sum+(bytes?.length??0),0);
+      try{
+        for(const file of input.files){
+          const wanted=[...doc.motions??[],...doc.sounds??[]].map(r=>r.file).filter(path=>
+            path && !next.has(path) && path.split('/').pop()===file.name);
+          const path=row?.file?.split('/').pop()===file.name?row.file:wanted.length===1?wanted[0]:'assets/'+file.name;
+          if(entries.has(path))throw Error(t('ZIP_DUPLICATE'));
+          entries.add(path);
+          if(!H.assetPath(path) || row && !matchesMedia(target,path))throw Error(t('ZIP_PATH'));
+          if(next.has(path)){replacing=true;total-=next.get(path).length;}
+          total+=file.size;
+          if(file.size>A.expanded/2 || total>A.expanded || !next.has(path) && next.size-(next.has(A.manifest)?1:0)>=255)
+            throw Error(t('ZIP_LIMIT'));
+          const data=new Uint8Array(await file.arrayBuffer());
+          const {width,height}=A.inspect(path,data,en);
+          if(width){
+            if(width%10 || height%8)throw Error(t('ZIP_DIMENSIONS'));
+            if(typeof createImageBitmap==='function')(await createImageBitmap(file)).close();
+          }
+          next.set(path,data);
+        }
+        const update=()=>changed(()=>{assets=next;if(row)row.file=entries.values().next().value;});
+        if(replacing)confirmAction(t('ZIP_REPLACE'),[...entries].join(', '),t('APPLY'),update);
+        else update();
+      }catch(error){dialog(t('COULD_NOT_OPEN_FILE'),problem(error),note(t('YOUR_CURRENT_MOD_IS_UNCHANGED')));}
+    });
+    return button(t('ZIP_ATTACH'),'open',()=>input.click(),'secondary');
+  }
+  function assetFiles(){
+    const box=group(section(t('ZIP_TITLE')+' · '+files().length,'open'),note(t('ZIP_INFO')),assetButton());
+    for(const path of files())box.append(div('line-edit',
+      div('asset-path',el('code','',path),el('small','',compact.format(assets.get(path).length/1024)+' '+t('KIB'))),
+      drop(()=>confirmAction(t('ZIP_REMOVE'),path,t('DELETE'),()=>changed(()=>{
+        const next=new Map(assets);next.delete(path);assets=next.size===1 && next.has(A.manifest)?new Map():next;
+      }),true),t('REMOVE')+' · '+path)));
+    return box;
+  }
+  let clearPreview;
+  function mediaPreview(path){
+    const bytes=assets.get(path);
+    if(!bytes)return null;
+    if(!path.endsWith('.png')){
+      const audio=el('audio','audio-preview');audio.controls=true;audio.preload='none';
+      audio.src=URL.createObjectURL(new Blob([bytes],{type:path.endsWith('.wav')?'audio/wav':'audio/ogg'}));
+      clearPreview=()=>{audio.pause();URL.revokeObjectURL(audio.src);};
+      return audio;
+    }
+    if(typeof createImageBitmap!=='function')return null;
+    const canvas=el('canvas','motion-preview');canvas.setAttribute('aria-label',path);
+    createImageBitmap(new Blob([bytes],{type:'image/png'})).then(bitmap=>{
+      if(!canvas.isConnected){bitmap.close();return;}
+      const w=canvas.width=bitmap.width/5,h=canvas.height=bitmap.height/4,ctx=canvas.getContext('2d');
+      let i=0;
+      function repaint(){
+        if(document.hidden)return;
+        ctx.clearRect(0,0,w,h);ctx.drawImage(bitmap,(i%5)*w,Math.floor(i/5)*h,w,h,0,0,w,h);
+        i=(i+1)%20;
+      }
+      repaint();
+      const ticker=motion.matches?null:setInterval(repaint,80);
+      clearPreview=()=>{clearInterval(ticker);bitmap.close();};
+    }).catch(()=>canvas.replaceWith(note(t('ZIP_MEDIA'))));
+    return canvas;
+  }
+  function mediaFields(r,id){
+    const box=div('stack',id);
+    if(kind==='motions'){
+      const dir=selectBox(H.directions(r.action).map(x=>[String(x),'→↗↑↖←↙↓↘'[x]+'  '+x]),String(r.direction),
+        value=>changed(()=>r.direction=Number(value)));
+      dir.dataset.key='direction';
+      const action=selectBox(H.moves,r.action,v=>changed(()=>{
+        r.action=v;if(!H.directions(v).includes(r.direction))r.direction=6;
+      }));
+      action.dataset.key='action';
+      box.append(pick(r,'actor',name('actors'),refsFor('actors','—')),
+        twin(field(t('ACTION'),action),field(t('V3_DIR'),dir)),note(t('ZIP_ATLAS')));
+    }else box.append(pick(r,'cue',t('V3_CUE'),H.cues),note(t('ZIP_AUDIO')));
+    const options=files().filter(path=>matchesMedia(kind,path)).map(path=>[path,path]);
+    box.append(pick(r,'file',t('FILE'),[['',t('ZIP_CHOOSE')],...options],'',true),assetButton(r));
+    const preview=mediaPreview(r.file);if(preview)box.append(preview);
+    return box;
+  }
+  function resourceFields(r){
+    const box=group();
+    const food=selectBox(H.foods,r.food??'none',value=>changed(()=>{
+      if(value==='none'){delete r.food;delete r.spoilage;}else r.food=value;
+      if(!['meal','snack'].includes(value))delete r.nutrition;
+    }));
+    food.dataset.key='food';food.disabled=!!r.equipment;
+    const gear=selectBox([['',human('none')],...H.equipment],r.equipment??'',value=>changed(()=>{
+      if(value)r.equipment=value;else delete r.equipment;
+      if(!['rifle','sniper','shotgun'].includes(value)){delete r.damage;delete r.range;}
+      if(!['armor','clothing'].includes(value))delete r.protection;
+      if(value!=='tools')delete r.speed;
+    }));
+    gear.dataset.key='equipment';gear.disabled=!!r.food && r.food!=='none';
+    box.append(twin(field(t('V3_FOOD'),food),field(t('V3_EQUIP'),gear)));
+    if(r.food && r.food!=='none'){
+      const spoilage=num(r,'spoilage',t('V3_SPOILAGE'),0,100,0);
+      box.append(r.food==='ingredient'?spoilage:twin(
+        num(r,'nutrition',t('V3_NUTRITION'),1,100,r.food==='meal'?55:24),spoilage));
+    }
+    if(['rifle','sniper','shotgun'].includes(r.equipment))box.append(twin(
+      num(r,'damage',t('V3_DAMAGE'),1,200,t('DEFAULT')),num(r,'range',t('V3_RANGE'),1,16,t('DEFAULT'))));
+    if(['armor','clothing'].includes(r.equipment))box.append(num(r,'protection',t('V3_PROTECT'),0,90,t('DEFAULT')));
+    if(r.equipment==='tools')box.append(num(r,'speed',t('SPEED'),50,250,t('DEFAULT')));
+    return box;
+  }
+  const extension=HearthExtension({t,term:key=>H.has(HearthCopy.extension,key)?HearthCopy.extension[key][en?1:0]:human(key),el,div,span,note,button,square,field,selectBox,refsFor,num,pick,group,twin,drop,
+    remember,changed,refresh,addLine,section,name,human,confirmAction,render});
   function specialFields(r) {
+    if(H.extension.includes(kind))return extension[kind](r);
     const box=div('stack');
     const n=(k,title,a,b,base)=>num(r,k,title,a,b,base);
     const interval=max=>n('interval',t('INTERVAL_DAYS'),1,max,1);
-    const measure=row=>twin(line(row,'measure',t('MEASURE'),112),num(row,'target',t('TARGET'),1,1000000,1));
-    if(['events','scripts','widgets','diseases'].includes(kind)) box.append(strings(r,'when',t('CONDITIONS'),'day >= 4'));
+    if(['events','scripts','widgets','diseases','encounters'].includes(kind))box.append(rules.sequence(r,kind,'when'));
     switch(kind) {
+      case 'actors':
+        box.append(num(r,'slot',t('V3_SLOT'),0,35,0,true));break;
+      case 'drops':
+        box.append(twin(pick(r,'resource',name('resources'),refsFor('resources')),n('amount',t('AMOUNT'),1,8,1)));break;
+      case 'enemies':{
+        const bound=(key,label)=>n(key,t('V3_'+label),...H.enemyBounds[key],t('V3_INHERIT'));
+        box.append(twin(pick(r,'base',t('SPECIES'),H.core.enemies),pick(r,'drop',name('drops'),refsFor('drops',human('none')))),
+          twin(bound('hp','HP'),bound('damage','DAMAGE')),twin(bound('pursuit','PURSUIT'),bound('stepMs','STEP')),
+          twin(bound('intervalMs','INTERVAL'),bound('windupMs','WINDUP')));break;
+      }
+      case 'dungeons':{
+        box.append(twin(pick(r,'theme',t('V3_THEME'),['cave','village','cellar'],'cave'),n('count',t('COUNT'),0,4,1)));
+        if(doc.api>=4)box.append(extension.plan(r));
+        const guard=selectBox(refsFor('enemies',t('DEFAULT')),r.guard??'',v=>changed(()=>{
+          if(v)r.guard=v;else{delete r.guard;delete r.guardChance;}
+        }));guard.dataset.key='guard';
+        const chance=n('guardChance',t('GUARD_CHANCE'),1,100,t('DEFAULT'));
+        chance.querySelector('input').disabled=!r.guard;
+        box.append(twin(field(t('SURFACE_GUARD'),guard),chance));
+        const guards=group(div('caption',t('V3_GUARD')));
+        for(const [i,id] of (r.guards??[]).entries()){
+          const enemy=selectBox(refsFor('enemies'),id,next=>changed(()=>r.guards[i]=next),t('V3_GUARD')+' '+(i+1));
+          enemy.dataset.key='guards';
+          guards.append(div('line-edit',enemy,drop(()=>changed(()=>{
+            r.guards.splice(i,1);if(!r.guards.length)delete r.guards;
+          }))));
+        }
+        guards.append(addLine(t('V3_GUARD'),()=>changed(()=>(r.guards??=[]).push('core:rat')),r.guards?.length>=3));
+        const find=key=>pick(r,key,t('V3_'+key.toUpperCase()),refsFor('drops',t('DEFAULT')));
+        box.append(guards,group(section(name('drops',true),'drops'),twin(find('clue'),find('cache')),twin(find('gate'),find('relic'))));
+        break;
+      }
+      case 'encounters':{
+        const raid=H.has(r,'raid');
+        const choose=selectBox([['raid',t('V3_RAID')],['dungeon',name('dungeons')]],raid?'raid':'dungeon',key=>changed(()=>{
+          if(key==='raid'){delete r.dungeon;r.raid=1;}else{delete r.raid;r.dungeon=refsFor('dungeons')[0][0];}
+        }));
+        box.append(twin(field(t('TYPE'),choose),raid?num(r,'raid',t('V3_RAID_SIZE'),1,4,1,true):
+          pick(r,'dungeon',name('dungeons'),refsFor('dungeons'))),twin(n('chance',t('CHANCE'),1,100,100),
+          n('interval',t('INTERVAL_DAYS'),1,365,3)),n('limit',t('TRIGGER_LIMIT'),1,30,1));
+        break;
+      }
+      case 'jobs':{
+        const outputs=id=>{
+          const [owner,key]=id.includes(':')?id.split(':'):[doc.id,id];
+          const recipe=owner==='core'?H.core.recipeBook[key]:owner===doc.id?doc.recipes?.find(v=>v.id===key):
+            library.get(owner)?.index?.get('recipes')?.get(key);
+          return Object.keys(recipe?.output??{}).map(v=>v.includes(':')||owner===doc.id?v:owner+':'+v);
+        };
+        const changeRecipe=id=>{
+          r.recipe=id;
+          const products=outputs(id);
+          if(products.length && !products.includes(r.resource))r.resource=products[0];
+        };
+        const action=selectBox(H.work,r.action,value=>changed(()=>{
+          r.action=value;if(value!=='craft')delete r.recipe;
+          else changeRecipe(refsFor('recipes')[0]?.[0]??'');
+          if(H.jobGoods[value])r.resource=H.jobGoods[value][0];
+        }));action.dataset.key='action';
+        const allowed=r.action==='craft'?outputs(r.recipe??''):H.jobGoods[r.action];
+        const goods=refsFor('resources').filter(([key])=>!allowed?.length || allowed.includes(key));
+        box.append(twin(field(t('ACTION'),action),pick(r,'resource',name('resources'),goods)),
+          twin(num(r,'below',t('V3_BELOW'),1,999,20,true),n('radius',t('V3_RADIUS'),1,36,10)),
+          n('priority',t('V3_PRIORITY'),0,3,1));
+        if(r.action==='craft'){
+          const recipe=selectBox(refsFor('recipes','—'),r.recipe,v=>changed(()=>changeRecipe(v)));
+          recipe.dataset.key='recipe';box.append(field(name('recipes'),recipe));
+          if(r.recipe?.startsWith('core:')){
+            const id=r.recipe.slice(5),base=H.core.recipeBook[id];
+            if(base)box.append(note(t('CORE_RECIPE_WORK',coreLabel('recipes',id),human(base.station.slice(5)))+
+              (base.research?' '+t('CORE_RECIPE_LOCK',human(base.research.slice(5))):'')));
+          }
+        }
+        break;
+      }
       case 'biomes':
         box.append(twin(pick(r,'base',t('TERRAIN'),['any','valley','highlands','steppe'],'any'),n('temperature',t('HEAT_C'),-20,20,0)),
           twin(n('fertility',t('FERTILITY'),40,180,100),n('soil',t('SOIL'),-100,100,0)),
@@ -811,7 +1240,7 @@
       case 'diseases':case 'scripts':
         box.append(twin(n('chance',t('CHANCE'),1,100,100),interval(365)));
         if(kind==='diseases')box.append(n('severity',t('SEVERITY'),1,75,25));
-        else box.append(n('limit',t('TRIGGER_LIMIT'),1,3650,1),strings(r,'do',t('EFFECTS'),'give core:wood 4'));
+        else box.append(n('limit',t('TRIGGER_LIMIT'),1,3650,1),rules.sequence(r,kind,'do'));
         break;
       case 'factions':
         box.append(twin(n('goodwill',t('RELATIONS'),-100,100,0),n('minimum',t('TRADE_THRESHOLD'),-100,100,0)),
@@ -820,7 +1249,7 @@
         box.append(line(r,'text',t('EVENT_TEXT'),110,{long:true,counter:true}));
         for(const v of ['a','b'])box.append(div('subform',section(t('OPTION')+v.toUpperCase(),'events'),
           line(r[v],'label',t('ANSWER'),22),
-          deal(r[v],true),strings(r[v],'do',t('CONSEQUENCES'),'mood 3')));
+          deal(r[v],true),rules.sequence(r[v],kind,'do',v+'.')));
         break;
       case 'scenarios':
         box.append(amountEditor(r,'supplies',t('STARTING_SUPPLIES'),true,true));
@@ -828,13 +1257,13 @@
           const cut=drop(()=>changed(()=>r.steps.splice(i,1)));cut.disabled=r.steps.length===1;
           box.append(div('subform',div('flex between',section(t('STEP')+(i+1),'scenarios'),cut),
             line(s,'name',t('GOAL'),56),line(s,'description',t('TASK'),240,{long:true}),
-            measure(s),pick(s,'action',t('ACTION'),['reach','deliver'],'reach'),
+            rules.measure(s,kind,'steps['+i+'].measure'),pick(s,'action',t('ACTION'),['reach','deliver'],'reach',true),
             amountEditor(s,'reward',t('REWARD'),true,true)));
         });
         box.append(addLine(t('ADD_STEP'),()=>changed(()=>r.steps.push(E.step(en))),r.steps.length>=12));break;
       case 'widgets':
-        box.append(twin(pick(r,'slot',t('SCREEN'),['world','warehouse','people']),
-          pick(r,'warn',t('ALERT'),['none','low','high'],'none')),measure(r));break;
+        box.append(twin(pick(r,'slot',t('SCREEN'),['world','warehouse','people'],'',true),
+          pick(r,'warn',t('ALERT'),['none','low','high'],'none')),rules.measure(r,kind,'measure'));break;
     }
     return box;
   }
@@ -845,7 +1274,7 @@
     }
     const root=kind===ROOT;
     entry(r,'name',t('NAME'),root?36:H.categories[kind]?56:48,root?'nameEn':'en');
-    entry(r,'description',t('DESCRIPTION'),root?140:240,'descriptionEn',true);
+    if(!H.nameOnly.includes(kind))entry(r,'description',t('DESCRIPTION'),root?140:240,'descriptionEn',true);
     if(kind==='events'){
       entry(r,'text',t('EVENT_TEXT'),110,'textEn',true);
       for(const k of ['a','b'])entry(r[k],'label',t('ANSWER_2')+k.toUpperCase(),22,'en');
@@ -868,7 +1297,14 @@
       const id=findCode(row,code);
       if(id && row.translations[id][key])return row.translations[id][key];
     }
-    return /^en(?:-|$)/i.test(locale) && row[previous] || row[key];
+    // Text.supported currently selects the English dictionary for all
+    // locales without a Russian or English parent.
+    if(!/^ru(?:-|$)/i.test(locale)){
+      const english=findCode(row,'en');
+      if(english && row.translations[english][key])return row.translations[english][key];
+      if(row[previous])return row[previous];
+    }
+    return row[key];
   }
   function translationsView(){
     const items=translatedFields(current()),box=div('stack translations');
@@ -923,15 +1359,20 @@
     for(const e of items){
       const {node,key,caption,max,long}=e;
       const counter=span('translation-count');
+      // Remember the storage field for this edit, even while the input is
+      // empty. A modern translation may shadow an older English fallback.
+      const id=findCode(node,editTag)??editTag;
+      const legacy=isLegacy(e) && !node.translations?.[id]?.[key];
       const edit=textBox(own(e),(v,n)=>{
         remember(n);
-        const id=findCode(node,editTag)??editTag;
-        if(isLegacy(e) && !node.translations?.[id]?.[key] && v)node[e.previous]=v;
+        if(legacy){
+          if(v)node[e.previous]=v;
+          else delete node[e.previous];
+        }
         else if(v){
           const bucket=node.translations??={};
           (bucket[id]??={})[key]=v;
         }else{
-          if(isLegacy(e))delete node[e.previous];
           if(node.translations?.[id]){
             delete node.translations[id][key];
             if(!Object.keys(node.translations[id]).length)delete node.translations[id];
@@ -939,7 +1380,7 @@
           }
         }
         counter.textContent=v.length+' / '+max;count();renderTree();refresh();
-      },{max,long,rows:3,placeholder:t('USE_ORIGINAL'),aria:caption+' · '+editTag});
+      },{max,long,rows:3,placeholder:!legacy && isLegacy(e)?node[e.previous]:t('USE_ORIGINAL'),aria:caption+' · '+editTag});
       edit.setAttribute('lang',editTag);edit.dir='auto';
       edit.dataset.translation=key;
       counter.textContent=edit.value.length+' / '+max;
@@ -954,21 +1395,25 @@
     const box=div('stack');
     const id=line(r,'id',t('IDENTIFIER'),48);
     if(kind==='sprites') {
-      box.append(twin(id,num(r,'fps',t('FRAMES_PER_SECOND'),1,12,4)),
+      box.append(twin(id,num(r,'fps',t('FRAMES_PER_SECOND'),1,doc.api>=3?30:12,4)),
         note(t('SEE_DIMENSIONS_AND_FRAMES_IN_PREVIEW')),
         button(t('EDIT_SPRITE'),'draw',()=>select(kind,index,'art'),'secondary'));
       return box;
     }
-    const max=project?36:H.categories[kind]||kind==='scripts'?56:48;
-    const mainName=line(r,'name',t('NAME'),max,{optional:kind==='scripts'});
+    if(H.simple.includes(kind))return mediaFields(r,id);
+    const max=project?36:H.longName(kind)?56:48;
+    const mainName=line(r,'name',t('NAME'),max,{optional:H.optionalName.includes(kind)});
     box.append(twin(mainName,id));
     if(project)box.append(twin(line(r,'author',t('AUTHOR'),32),line(r,'version',t('VERSION'),24)));
-    if(project || kind!=='scripts')box.append(line(r,'description',t('DESCRIPTION'),project?140:240,
+    if(project || kind!=='scripts' && !H.nameOnly.includes(kind))box.append(line(r,'description',t('DESCRIPTION'),project?140:240,
       {long:true,optional:!project,counter:true,placeholder:t('HOW_THIS_WORKS_IN_THE_GAME')}));
     if(project) {
-      box.append(button(t('ADD_ITEM'),'plus',addMenu,'secondary'),ruleEditor(),
-        details(t('COMPATIBILITY_AND_DEPENDENCIES'),line(r,'compatibleSince',t('COMPATIBLE_SINCE'),24,{optional:true}),
-          note(t('USE_REQUIRES_IN_THE_CODE_TAB'))));
+      box.append(div('tile-grid',button(t('ADD_ITEM'),'plus',addMenu,'secondary'),
+        button(t('V3_CORE'),'list',coreList,'secondary')));
+      if(doc.api===2)box.append(button(t('V3_UPGRADE'),'plus',()=>changed(()=>doc.api=3),'secondary'));
+      else box.append(assetFiles());
+      if(doc.api<4)box.append(button(t('V4_UPGRADE'),'plus',()=>changed(()=>doc.api=4),'secondary'));
+      box.append(ruleEditor(),dependencies(r));
     } else {
       if(H.categories[kind]) {
         const defaultCategory={resources:'materials',buildings:r.type==='wall'?'home':r.type==='decor'?'decor':'crafts',recipes:'crafts',research:'foundations'}[kind];
@@ -978,14 +1423,18 @@
         const g=div('stack divided',section(t('GAMEPLAY'),'sliders'));
         if(kind==='resources')g.append(category,
           twin(num(r,'price',t('PRICE_IN_SILVER'),1,999,1),num(r,'start',t('STARTING_AMOUNT'),0,999,0)));
-        if(kind==='buildings')g.append(twin(category,pick(r,'type',t('TYPE'),['station','wall','decor'],'station',true)),
+        if(kind==='resources' && doc.api>=3)g.append(resourceFields(r));
+        if(kind==='buildings')g.append(twin(category,pick(r,'type',t('TYPE'),doc.api>=3?H.types:H.types.slice(0,3),'station',true)),
           twin(duration,num(r,'strength',t('STRENGTH'),1,999,60)),study,amountEditor(r,'cost',t('CONSTRUCTION_COST')));
+        if(kind==='buildings' && doc.api>=3)g.append(pick(r,'animation',t('V3_ANIM'),[['',t('AUTO')],...H.animation]));
         if(kind==='recipes')g.append(twin(category,pick(r,'station',t('STATION'),refsFor('buildings'),'core:bench')),
           twin(duration,pick(r,'season',t('SEASON'),[['',t('ALL_YEAR')],...H.seasons])),study,
           amountEditor(r,'input',t('INGREDIENTS'),false,true),amountEditor(r,'output',t('OUTPUT')));
+        if(kind==='recipes' && doc.api>=3)g.append(pick(r,'action',t('V3_ANIM'),[['',t('AUTO')],'bench','stir']));
         if(kind==='research')g.append(twin(category,duration),requirements(r),amountEditor(r,'cost',t('RESEARCH_COST'),false,true));
         box.append(g);
       } else box.append(specialFields(r));
+      if(H.noArt.includes(kind))return box;
       const art=pick(r,'sprite',t('SPRITE'),refsFor('sprites',t('AUTO')+(doc.sprites?.some(s=>s.id===r.id)?' · '+r.id:'')));
       const row=div('input-pair',art.lastChild,square(t('EDIT_SPRITE_2'),'draw',()=>select(kind,index,'art'),'secondary'));
       const artTitle=art.firstChild;artTitle.className='caption';row.firstChild.ariaLabel=artTitle.textContent;
@@ -994,7 +1443,7 @@
     return box;
   }
   function newSprite(bind=true){
-    const choices=[8,16,24,32,48,64,96,128].map(size=>button(size+' × '+size,'grid',()=>{
+    const choices=[8,16,24,32,48,64,96,128,...(doc.api>=3?[192,256]:[])].map(size=>button(size+' × '+size,'grid',()=>{
       if(!bind){add('sprites',size);return;}
       const r=current();
       canLeave(()=>{
@@ -1009,6 +1458,7 @@
   function studio(){
     const row=current(),s=spriteFor(row,kind),box=div('stack');
     if(!s){
+      if(externalSprite(row))box.append(note(t('PACK_SPRITE',row.sprite)),thumbnail(row,kind,128,true));
       box.append(note(t('CREATE_A_NEW_SPRITE_OR_SELECT')),
         button(t('NEW_SPRITE'),'plus',()=>newSprite(true),'secondary'));
       return box;
@@ -1102,14 +1552,14 @@
       const more=square(t('DUPLICATE_FRAME'),'copy',()=>changed(()=>{
         s.frames.splice(frame+1,0,[...s.frames[frame]]);frame++;
       }),'secondary');
-      more.disabled=s.frames.length>=8;
+      more.disabled=s.frames.length>=(doc.api>=3?32:8);
       const less=square(t('DELETE_FRAME'),'trash',()=>changed(()=>s.frames.splice(frame,1)),'secondary danger');
       less.disabled=s.frames.length===1;
       frames.append(more,less);
     }
     renderFrames();
     box.append(colours,colourRow,grid,group(div('caption',t('ANIMATION_FRAMES')),frames),
-      num(s,'fps',t('FRAMES_PER_SECOND_2'),1,12,4));
+      num(s,'fps',t('FRAMES_PER_SECOND_2'),1,doc.api>=3?30:12,4));
     return box;
   }
   function sourceEditor(){
@@ -1127,11 +1577,12 @@
       editor,status,div('toolbar',revert,apply));
   }
   function render() {
+    if(clearPreview){clearPreview();clearPreview=null;}
     $('#notice').replaceChildren();
     validate();
     renderTop();renderTree();renderBar();
     $('#editor').replaceChildren(tab==='code'?sourceEditor():tab==='art'?studio():tab==='languages'?translationsView():fields());
     renderInspector();renderBottom();
   }
-  restore();render();
+  restore().then(render);
 })();
