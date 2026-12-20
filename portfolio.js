@@ -208,14 +208,14 @@ const projects = [
       brief: 'Постройте поселение у реки и помогите жителям пережить первую зиму.',
       details: 'Распределите работу между поселенцами, соберите урожай и запаситесь дровами до холодов. Отправляйте экспедиции в долину и торгуйте с соседями. В редакторе модов можно придумать новые здания и события для своей колонии.',
       screens: [['lasthearth-ru', 'Дома, огород и мост через реку в лесной колонии']],
-      site: 'https://kavabunga6.github.io/lasthearth/editor/', siteLabel: 'Редактор модов'
+      site: 'https://kavabunga6.github.io/lasthearth/', siteLabel: 'Страница игры', guide: 'Об игре', guidePath: ''
     },
     en: {
       name: 'LastHearth',
       brief: 'Build a riverside settlement and help your colonists survive their first winter.',
       details: 'Assign jobs, gather the harvest and stockpile firewood before the cold sets in. Send expeditions into the valley and trade with neighboring settlements. Use the mod editor to design new buildings and events for your colony.',
       screens: [['lasthearth-en', 'A woodland colony with houses, crops and a bridge across the river']],
-      site: 'https://kavabunga6.github.io/lasthearth/editor/', siteLabel: 'Mod editor'
+      site: 'https://kavabunga6.github.io/lasthearth/en/', siteLabel: 'Game website', guide: 'About the game', guidePath: ''
     }
   }
 ];
@@ -284,7 +284,7 @@ function renderCards() {
     if (content.guide) {
       const guide = document.createElement('a');
       guide.className = 'guide-link';
-      guide.href = content.site + '#bridges';
+      guide.href = content.site + (content.guidePath ?? '#bridges');
       guide.textContent = content.guide;
       description.append(' ', guide);
     }
