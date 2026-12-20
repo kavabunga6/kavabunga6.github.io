@@ -452,14 +452,17 @@ dialog::backdrop {background:#031011c4}
 .rig-tabs button{min-width:var(--h);padding-inline:12px}
 .rig-tabs button[aria-pressed=true]{color:var(--ink);background:var(--gold);border-color:var(--gold)}
 .rig-properties summary{padding-block:12px;min-height:var(--h);color:var(--gold);font-weight:600;cursor:pointer}
+.floor-viewport{width:100%;max-width:680px;justify-self:center;min-width:0}
+.floor-viewport.zoom{max-height:60dvh;overflow:auto}
+.floor-viewport.zoom .floor-grid{width:max(100%,calc(var(--cols) * 2.5rem));touch-action:pan-x pan-y}
 .floor-grid{
-  display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:1px;
-  background:var(--line);border:1px solid var(--border);max-width:680px;width:100%;
-  touch-action:none;user-select:none;container-type:inline-size;justify-self:center;align-self:center
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--border);width:100%;
+  touch-action:none;user-select:none;container-type:inline-size
 }
 .floor-grid .tile{
   padding:0;border:0;border-radius:1px;min-height:0;min-width:0;aspect-ratio:1;
-  font:bold clamp(11px,3.8cqi,21px)/1 monospace;color:var(--ink);background:var(--gold)
+  font:bold min(21px,calc(78cqi / var(--cols)))/1 monospace;color:var(--ink);background:var(--gold)
 }
 .floor-grid .tile[data-tile="#"]{background:#102021;box-shadow:inset 0 2px #293e3c;opacity:1}
 .floor-grid .tile[data-tile="."]{background:#627e71}

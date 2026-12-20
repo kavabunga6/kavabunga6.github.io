@@ -73,33 +73,73 @@ const HearthExtension=ui=>{
   // swaps it with an occupied destination so no required marker is lost.
   function board(r){
     let paint='#',pointer=null,previous=-1,stroke=false;
-    const marks='#.@L?CGRS123'.split('');
+    const {sizes}=H.core.dungeon;
+    const size=sizes.find(([w,h])=>r.rows?.length===h && Array.isArray(r.rows) &&
+      r.rows.every(row=>typeof row==='string' && row.length===w));
+    if(!size)return note(t('V4_DIMENSIONS',...sizes.map(pair=>pair.join(' × '))));
+    const [width,height]=size;
+    const marks=('#.@L?CGRS'+H.guardPosts).split('');
     const brush=selectBox(marks.map(c=>[c,c+'  ·  '+term(c)]),paint,c=>paint=c);
     brush.dataset.key='brush';
+    // Keep coordinates stable. Shrinking can discard walls only, including the
+    // row and column that would become the locked edge of the smaller plan.
+    const [smallW,smallH]=sizes[0];
+    const hint=note(t('V4_CLEAR_EDGE'));
+    const dimensions=selectBox(sizes.map(pair=>[String(pair[0]),pair.join(' × ')]),String(width),v=>{
+      const [w,h]=sizes.find(([x])=>String(x)===v);
+      if(w<width && !canShrink()){dimensions.value=String(width);return;}
+      changed(()=>r.rows=Array.from({length:h},(_,i)=>(r.rows[i]??'').slice(0,w).padEnd(w,'#')));
+    });
+    dimensions.dataset.key='dimensions';
+    function canShrink(){
+      const blocked=width>smallW && r.rows.some((row,y)=>/[^#]/.test(row.slice(y<smallH-1?smallW-1:0)));
+      dimensions.options[0].disabled=blocked;
+      hint.hidden=!blocked;
+      return !blocked;
+    }
+    canShrink();
     const grid=div('floor-grid');
+    const viewport=div('floor-viewport',grid);
+    grid.style.setProperty('--cols',String(width));
+    const help=note(t('V4_DRAW'));
+    const zoom=button(t('V4_ZOOM'),null,()=>{
+      const large=viewport.classList.toggle('zoom');
+      zoom.textContent=t(large?'V4_FIT':'V4_ZOOM');
+      help.textContent=t(large?'V4_PAN':'V4_DRAW');
+    },'secondary');
     grid.setAttribute('role','group');grid.setAttribute('aria-label',t('V4_GRID'));
+    const border=i=>i<width||i>=(height-1)*width||i%width===0||i%width===width-1;
     function update(i,c){
       const b=grid.children[i];
       b.dataset.tile=c;b.textContent=c==='#'||c==='.'?'':c;
-      b.title=term(c)+' · '+(i%17+1)+', '+(Math.floor(i/17)+1);
+      b.title=term(c)+' · '+(i%width+1)+', '+(Math.floor(i/width)+1);
       b.setAttribute('aria-label',b.title);
     }
+    const tiles=r.rows.join('').split('');
     function draw(i){
-      if(i<0||i>=187||i%17===0||i%17===16||i<17||i>=170||i===previous)return;
+      if(border(i)||i===previous)return;
       previous=i;
-      const tiles=r.rows.join('').split(''),old=tiles[i];
-      if(old===paint)return;
+      const old=tiles[i],terrain='#.'.includes(paint);
+      const src=terrain?-1:tiles.indexOf(paint);
+      // Placing a new post has no source cell to swap with. Never replace
+      // an existing marker unless it can be moved to the vacated position.
+      if(old===paint || terrain && '@L?CGRS'.includes(old) ||
+          !terrain && src===-1 && !'#.'.includes(old))return;
       if(!stroke){remember();stroke=true;}
-      const src=tiles.indexOf(paint);
-      if(!'#.'.includes(paint) && src!==-1){
+      if(src!==-1){
         tiles[src]='#.'.includes(old)?'.':old;update(src,tiles[src]);
       }
       tiles[i]=paint;update(i,paint);
-      r.rows=tiles.join('').match(/.{17}/g);refresh();
+      r.rows=r.rows.map((_,y)=>tiles.slice(y*width,(y+1)*width).join(''));
+      canShrink();refresh();
     }
-    r.rows.join('').split('').forEach((c,i)=>{
-      const b=button('',null,e=>{if(e.detail===0){stroke=false;previous=-1;draw(i);}},'tile');
-      b.disabled=i%17===0||i%17===16||i<17||i>=170;
+    tiles.forEach((c,i)=>{
+      const b=button('',null,e=>{
+        if(e.detail===0 || viewport.classList.contains('zoom')){
+          stroke=false;previous=-1;draw(i);
+        }
+      },'tile');
+      b.disabled=border(i);
       grid.append(b);update(i,c);
     });
     function apply(e){
@@ -107,19 +147,20 @@ const HearthExtension=ui=>{
       if(b?.parentNode!==grid)return;
       const i=Array.prototype.indexOf.call(grid.children,b);
       if(previous>=0 && '#.'.includes(paint)){
-        const x=previous%17,y=Math.floor(previous/17),dx=i%17-x,dy=Math.floor(i/17)-y;
+        const x=previous%width,y=Math.floor(previous/width),dx=i%width-x,dy=Math.floor(i/width)-y;
         const steps=Math.max(Math.abs(dx),Math.abs(dy));
-        for(let j=1;j<steps;j++)draw(Math.round(y+j*dy/steps)*17+Math.round(x+j*dx/steps));
+        for(let j=1;j<steps;j++)draw(Math.round(y+j*dy/steps)*width+Math.round(x+j*dx/steps));
       }
       draw(i);
     }
     grid.addEventListener('pointerdown',e=>{
-      if(pointer!==null||e.button!==0)return;
+      if(pointer!==null||e.button!==0||viewport.classList.contains('zoom')&&e.pointerType==='touch')return;
       pointer=e.pointerId;stroke=false;previous=-1;grid.setPointerCapture(pointer);apply(e);
     });
     grid.addEventListener('pointermove',e=>{if(pointer===e.pointerId && '#.'.includes(paint))apply(e);});
     grid.addEventListener('lostpointercapture',()=>pointer=null);
-    return group(field(t('V4_TOOL'),brush),grid,note(t('V4_DRAW')));
+    // Keep conditional feedback below the board so it cannot move under a drag.
+    return group(twin(field(t('V4_FLOOR_SIZE'),dimensions),field(t('V4_TOOL'),brush)),viewport,zoom,hint,help);
   }
   function layouts(r){
     const select=selectBox(options(H.generators),r.generator,(value,node)=>{

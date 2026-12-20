@@ -69,7 +69,7 @@
   const names=HearthCopy.names;
   const name=(key,plural=false)=>names[key][(en?1:0)+(plural?2:0)];
   const ru=HearthCopy.terms;
-  const human=k=>!en && H.has(ru,k)?ru[k]:(k[0]?.toUpperCase()??'')+k.slice(1).replaceAll('_',' ');
+  const human=k=>!en && H.has(ru,k)?ru[k]:k==='transport'?'Trade':(k[0]?.toUpperCase()??'')+k.slice(1).replaceAll('_',' ');
   function el(tag,cls,...children) {
     const n=document.createElement(tag);
     if(cls) n.className=cls;
@@ -1148,9 +1148,14 @@
         box.append(twin(pick(r,'resource',name('resources'),refsFor('resources')),n('amount',t('AMOUNT'),1,8,1)));break;
       case 'enemies':{
         const bound=(key,label)=>n(key,t('V3_'+label),...H.enemyBounds[key],t('V3_INHERIT'));
-        box.append(twin(pick(r,'base',t('SPECIES'),H.core.enemies),pick(r,'drop',name('drops'),refsFor('drops',human('none')))),
+        const interval=n('intervalMs',t('V3_INTERVAL'),...H.enemyBounds.intervalMs,H.core.attackIntervals[r.base]);
+        const windup=bound('windupMs','WINDUP');
+        const limit=()=>windup.querySelector('input').max=H.windupLimit(r);
+        interval.querySelector('input').addEventListener('input',limit);
+        limit();
+        box.append(twin(pick(r,'base',t('SPECIES'),H.core.enemies,'',true),pick(r,'drop',name('drops'),refsFor('drops',human('none')))),
           twin(bound('hp','HP'),bound('damage','DAMAGE')),twin(bound('pursuit','PURSUIT'),bound('stepMs','STEP')),
-          twin(bound('intervalMs','INTERVAL'),bound('windupMs','WINDUP')));break;
+          twin(interval,windup));break;
       }
       case 'dungeons':{
         box.append(twin(pick(r,'theme',t('V3_THEME'),['cave','village','cellar'],'cave'),n('count',t('COUNT'),0,4,1)));
@@ -1418,16 +1423,32 @@
     } else {
       if(H.categories[kind]) {
         const defaultCategory={resources:'materials',buildings:r.type==='wall'?'home':r.type==='decor'?'decor':'crafts',recipes:'crafts',research:'foundations'}[kind];
-        const category=pick(r,'category',t('CATEGORY'),[['',t('AUTO')+' · '+human(defaultCategory)],...H.categories[kind]]);
+        const category=pick(r,'category',t('CATEGORY'),[['',t('AUTO')+' · '+human(defaultCategory)],...H.categories[kind]],'',kind==='buildings');
         const duration=num(r,'seconds',t('WORK_TIME_S'),1,3600,kind==='research'?60:15);
         const study=pick(r,'research',t('RESEARCH'),refsFor('research',t('NOT_REQUIRED')));
         const g=div('stack divided',section(t('GAMEPLAY'),'sliders'));
         if(kind==='resources')g.append(category,
           twin(num(r,'price',t('PRICE_IN_SILVER'),1,999,1),num(r,'start',t('STARTING_AMOUNT'),0,999,0)));
         if(kind==='resources' && doc.api>=3)g.append(resourceFields(r));
-        if(kind==='buildings')g.append(twin(category,pick(r,'type',t('TYPE'),doc.api>=3?H.types:H.types.slice(0,3),'station',true)),
-          twin(duration,num(r,'strength',t('STRENGTH'),1,999,60)),study,amountEditor(r,'cost',t('CONSTRUCTION_COST')));
-        if(kind==='buildings' && doc.api>=3)g.append(pick(r,'animation',t('V3_ANIM'),[['',t('AUTO')],...H.animation]));
+        if(kind==='buildings'){
+          const type=pick(r,'type',t('TYPE'),doc.api>=3?H.types:H.types.slice(0,3),'station',true);
+          if(r.size===2)type.querySelector('option[value="wall"]').disabled=true;
+          g.append(twin(category,type),twin(duration,num(r,'strength',t('STRENGTH'),1,999,60)),
+            study,amountEditor(r,'cost',t('CONSTRUCTION_COST')));
+          if(r.category==='roads')g.append(note(t('ROADS_VERSION')));
+        }
+        if(kind==='buildings' && doc.api>=3){
+          const animation=pick(r,'animation',t('V3_ANIM'),[['',t('AUTO')],...H.animation]);
+          if(doc.api<4)g.append(animation);
+          else{
+            const size=selectBox([['1','1 × 1'],['2','2 × 2']],String(r.size??1),v=>changed(()=>{
+              if(v==='1')delete r.size;else r.size=Number(v);
+            }));
+            size.dataset.key='size';
+            size.options[1].disabled=r.type==='wall';
+            g.append(twin(animation,field(t('V4_FOOTPRINT'),size)),note(t('V4_FOOTPRINT_VERSION')));
+          }
+        }
         if(kind==='recipes')g.append(twin(category,pick(r,'station',t('STATION'),refsFor('buildings'),'core:bench')),
           twin(duration,pick(r,'season',t('SEASON'),[['',t('ALL_YEAR')],...H.seasons])),study,
           amountEditor(r,'input',t('INGREDIENTS'),false,true),amountEditor(r,'output',t('OUTPUT')));
