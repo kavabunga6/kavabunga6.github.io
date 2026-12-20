@@ -175,27 +175,29 @@ const projects = [
     }
   },
   {
-    id: 'kitten-watch', playId: 'ru.kava.catcatgo', inReview: true, platform: 'Android',
+    id: 'kitten-watch', playId: 'ru.kava.catcatgo', campaign: 'kw_launch', platform: 'Android',
     categories: ['android'], stack: ['Godot', 'GDScript', 'Android'],
     ru: {
       name: 'Муркин дозор',
+      guide: 'Как пережить первую ночь',
       brief: 'Днём стройте башни, а ночью управляйте котёнком и защищайте дом.',
-      details: 'Утром решите, где поставить башни и сколько монет оставить на частокол. Ночью ведите котёнка туда, где враги прорываются к дому. В кампании 120 уровней, и в конце каждой из 12 глав вас ждёт босс.',
+      details: 'Два моста и семь монет. Поставите по башне у каждого моста или потратите четыре монеты на частокол? Ночью вы сами ведёте котёнка к месту прорыва. В этой стратегии без рекламы все 120 уровней можно пройти без покупок. Есть платные облики, спутники и усиления.',
       screens: [
         ['kitten-watch-day-ru', 'Расстановка башен на острове перед началом боя'],
         ['kitten-watch-night-ru', 'Ночная защита дома от гигантского краба']
       ],
-      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/#ru', siteLabel: 'Страница игры'
+      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/ru/', siteLabel: 'Страница игры'
     },
     en: {
       name: 'Kitten Watch',
+      guide: 'First night guide',
       brief: 'Build towers by day and guide your kitten through the night to defend your home.',
-      details: 'Choose where to build towers and how many coins to save for the fence. At night, steer your kitten toward any gaps in your defenses. The campaign spans 120 levels across 12 chapters, each ending in a boss fight.',
+      details: 'Two bridges, seven coins. Do you build a tower at each bridge or spend four coins on a fence? At night, steer your kitten to the rescue. This ad-free tower defense game has 120 stages you can play without paying. Outfits, companions and boosts are optional purchases.',
       screens: [
         ['kitten-watch-day-en', 'Tower placement on an island before the battle'],
         ['kitten-watch-night-en', 'Defending the house from a giant crab at night']
       ],
-      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/#en', siteLabel: 'Game website'
+      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/', siteLabel: 'Game website'
     }
   },
   {
@@ -256,7 +258,14 @@ if (!['en', 'ru'].includes(locale)) locale = language;
 if (!['system', 'dark', 'light'].includes(theme)) theme = 'system';
 
 function playUrl(project) {
-  return 'https://play.google.com/store/apps/details?id=' + project.playId;
+  const url = new URL('https://play.google.com/store/apps/details');
+  url.searchParams.set('id', project.playId);
+  if (project.campaign) {
+    url.searchParams.set('referrer', new URLSearchParams({
+      utm_source: 'portfolio', utm_medium: 'referral', utm_campaign: project.campaign + '_' + locale
+    }).toString());
+  }
+  return url.href;
 }
 
 function renderCards() {
@@ -269,7 +278,16 @@ function renderCards() {
     const name = project[locale].name || project.name;
     card.querySelector('.project-title span').textContent = name;
     card.querySelector('.project-title').addEventListener('click', () => showProject(project, card));
-    card.querySelector('.project-description').textContent = project[locale].brief;
+    const description = card.querySelector('.project-description');
+    const content = project[locale];
+    description.textContent = content.brief;
+    if (content.guide) {
+      const guide = document.createElement('a');
+      guide.className = 'guide-link';
+      guide.href = content.site + '#bridges';
+      guide.textContent = content.guide;
+      description.append(' ', guide);
+    }
     card.querySelector('.platform').textContent = project.platform;
     const button = card.querySelector('button.quick-link');
     const link = card.querySelector('a.quick-link');

@@ -568,6 +568,14 @@ dialog::backdrop { background: rgb(9 12 30 / .57); }
   font-weight: 750;
 }
 .quick-link { position: relative; z-index: 2; }
+.guide-link {
+  position: relative;
+  z-index: 2;
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
 #download-dialog { width: min(94vw, 36rem); }
 #install-info { color: var(--body); line-height: 1.65; }
 .installers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem),1fr)); gap: .75rem; margin-block: 1.5rem .65rem; }
