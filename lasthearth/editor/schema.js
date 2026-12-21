@@ -12,7 +12,7 @@ const HearthFormat = (() => {
     "dungeons": ["cellar","inferno","cave","village"],
     "drops": ["medicine","herbs","preserves","books","gears","springs","fur","vegetables","metal","lenses","birch","silver"],
     "resources": ["wood","stone","food","meals","medicine","metal","cloth","parts","silver","rifles","clothing","herbs","armor","tools","fuel","shotguns","longrifles","clay","sand","planks","bricks","glass","fish","salmon","birch","apples","potatoes","wheat","corn","rice","vegetables","milk","eggs","wool","carcasses","meat","hides","fur","flour","bread","smoked","cheese","preserves","paper","ink","books","lenses","gears","springs","clocks","cement","tiles","soap","dye","tapestries"],
-    "research": ["insulation","agriculture","defense","energy","industry","radio","medicine","spec_insulation","spec_agronomy","spec_batteries","spec_manufacturing","spec_medicine","spec_diplomacy","spec_joinery","spec_ceramics","spec_glassmaking","blueprints","masonry","hydraulics","concrete","tiling","baths","district","mechanics","precision","winding","telescope","timepieces","grid","nightshift","pollination","dyeing","preservation","weaving","pickling","pastry","rotation","papermaking","print","schooling","archive","festival","galleries","renaissance","survey","caravans","charter","ledger","league","exchange","guilds","botany","soapmaking","care","cleanliness","rehabilitation","healing","longevity"],
+    "research": ["insulation","agriculture","defense","energy","industry","radio","medicine","spec_insulation","spec_agronomy","spec_batteries","spec_manufacturing","spec_medicine","spec_diplomacy","spec_joinery","spec_ceramics","spec_glassmaking","spec_storage_i","spec_storage_ii","blueprints","masonry","hydraulics","concrete","tiling","baths","district","mechanics","precision","winding","telescope","timepieces","grid","nightshift","pollination","dyeing","preservation","weaving","pickling","pastry","rotation","papermaking","print","schooling","archive","festival","galleries","renaissance","survey","caravans","charter","ledger","league","exchange","guilds","botany","soapmaking","care","cleanliness","rehabilitation","healing","longevity"],
     "buildings": ["bench","sawmill","kiln","glassworks","mixer","stove","mill","bakery","dairy","apiary","butcher","smoker","cannery","cellar","forge","engineering","refinery","optician","clockshop","tailor","loom","dyehouse","papermill","printing","clinic","herbalist","soapmaker","infirmary"],
     "facilities": ["wall","door","bed","fire","stock","stove","bench","lamp","heater","trap","cotton","herbgarden","table","recreation","forge","tailor","clinic","solar","battery","freezer","turret","radio","grave","bridge","statue","prisonbed","hospital","barricade","generator","watermill","hydroponic","cooler","drill","training","refinery","stonewall","pen","sawmill","kiln","glassworks","greenhouse","depot","brickwall","concretewall","fishing_pier","fishing_net","pine","birch","orchard","potato","wheat","corn","rice","vegetables","irrigation","composter","butcher","smoker","mill","bakery","dairy","cannery","chair","cabinet","bookshelf","rug","planter","fountain","well","pump","tank","basin","school","gazebo","papermill","printing","library","stage","gallery","engineering","optician","clockshop","observatory","mixer","bath","soapmaker","dyehouse","loom","apiary","cellar","herbalist","market_hall","pavilion","posthouse","infirmary","substation","milestone","window","simple_grave","pyre","armchair","screen","sideboard","toolrack","lectern","granary","dirt_road","wood_road","stone_road","trading_post","cemetery","crematorium","shrine"],
     "residentJobs": ["chop","forage","mine","build","haul","harvest","cook","research","fuel","remove","craft","tend","extinguish","repair","hunt","tame","capture","prison_care","rescue","bury","refuel","drill","train","salvage","remove_wire","excavate","special_research","explore","roof","feed","scout","comfort","mod_build","mod_craft","mod_study","errand","loft","water_crop","restore_crop"],
@@ -322,7 +322,7 @@ const HearthFormat = (() => {
         need(i>0 && !has(values,k),k,'CHECK_KEY_VALUE_SYNTAX_AND_DUPLICATE');
         values[k]=line.slice(i+1).trim();
       }
-      need(values.api==='1','api','OPEN_AN_API_1_OR_2');
+      need(values.api==='1','api','OPEN_SUPPORTED_MOD');
       meta(values);
       const quest=has(values,'quest.afterBuild');
       if (quest) {
@@ -394,12 +394,14 @@ const HearthFormat = (() => {
     }
     need(m.rules || kinds.some(k=>k!=='sprites' && index.get(k).size),'mod','ADD_A_GAME_ITEM_OR_A');
     const canonical = v => v.includes(':')?v:m.id+':'+v;
+    let usesStorageResearch=false;
     function ref(kind,v,p,base=kind) {
       text(v,p,97);
       const [owner,key,...rest]=canonical(v).split(':');
       const ok=!rest.length && namePattern.test(key??'') && (
         owner===m.id ? index.get(kind)?.has(key) : owner==='core' ? core[base]?.includes(key) : has(dependencies,owner));
       need(ok,p,'UNKNOWN_REFERENCE_0',v);
+      if(kind==='research' && owner==='core' && (key==='spec_storage_i'||key==='spec_storage_ii'))usesStorageResearch=true;
       if(loaded && owner!==m.id && owner!=='core' && loaded.has(owner))
         need(loaded.get(owner).index?.get(kind)?.has(key),p,'MISSING_PACKAGE_ITEM',v,HearthCopy.names[kind][en?1:0]);
       return canonical(v);
@@ -774,7 +776,7 @@ const HearthFormat = (() => {
       active.delete(d.id);visited.add(d.id);
     }
     for (const d of index.get('research').values()) visit(d);
-    return {doc:m,meta:m,index,commands,population,slots,bindings};
+    return {doc:m,meta:m,index,commands,population,slots,bindings,usesStorageResearch};
   }
   function pack(source,en=false){
     const data=verify(source,en);
@@ -844,7 +846,7 @@ const HearthFormat = (() => {
       active.delete(id);ordered.set(id,p);
     }
     visit(root);
-    return {ordered,missing,total};
+    return {ordered,missing,total,usesStorageResearch:[...ordered.values()].some(p=>p.usesStorageResearch)};
   }
   return {verify,pack,collection,encode,bytes,kinds,life,categories,core,seasons,jobs,keys,basic,rates,limit,has,namePattern,tagPattern,
     versionPattern,versionKey,metricRefs,metrics,metricLimit,personal,comparisons,effects,effectRefs,expression,format,

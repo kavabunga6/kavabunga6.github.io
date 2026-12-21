@@ -31,7 +31,7 @@ const HearthCopy = (() => {
     hammer:'Молоток',join:'Сборка',lay:'Кладка',set:'Установка',dig:'Земляные работы',fit:'Подгонка',sow:'Посев',
     walk:'Ходьба',run:'Бег',idle:'Покой',pick:'Кирка',carry:'Переноска',lift:'Подъём груза',eat:'Еда',drink:'Питьё',read:'Чтение',
     stir:'Помешивание',gather:'Сбор',shoot:'Выстрел',melee:'Ближний бой',flinch:'Реакция на удар',
-    leaves:'Листва',load:'Погрузка',boards:'Доски',music1:'Музыка 1',music2:'Музыка 2',music3:'Музыка 3',music4:'Музыка 4',music5:'Музыка 5',music6:'Музыка 6',
+    leaves:'Листва',load:'Погрузка',boards:'Доски',
     loft:'Мансарда',water_crop:'Полив посевов',restore_crop:'Восстановление посевов',
     dirt_road:'Земляная дорога',wood_road:'Деревянная дорога',stone_road:'Каменная мостовая',
     trading_post:'Торговый пост',cemetery:'Кладбище',crematorium:'Крематорий',shrine:'Алтарь',
@@ -72,6 +72,13 @@ const HearthCopy = (() => {
     rightElbow:['Правый локоть','Right elbow'],leftKnee:['Левое колено','Left knee'],rightKnee:['Правое колено','Right knee']
   };
   const messages={
+    STORAGE_I:['Хранение I','Storage I'],
+    STORAGE_II:['Хранение II','Storage II'],
+    STORAGE_VERSION:['Для исследований «Хранение I» и «Хранение II» нужна сборка №125 или новее.','Storage I and Storage II require build 125 or later.'],
+    ORCHARD_FARM:['Сад и ферма','Orchard and farm'],
+    MUSIC_SLOT:['Музыка {0}','Music {0}'],
+    MUSIC_REPLACE:['Этот файл заменит одну из четырёх мелодий поселения. Музыка в главном меню останется прежней.','This file replaces one of the four settlement tracks. The main menu music stays the same.'],
+    MUSIC_EXTRA:['Дополнительный трек поселения. В сборке №126 и более ранних версиях звучат только слоты 1–4. Для слотов 5 и 6 обновите игру.','Extra settlement track. Build 126 and earlier play only slots 1–4. Slots 5 and 6 require an updated game.'],
     V4_DEMO:['Соляной след · API 4','Salt Trail · API 4'],V4_UPGRADE:['Перейти на API 4','Upgrade to API 4'],
     V4_SECTION:['Поведение, позы и подземелья','Behaviour, poses and dungeons'],
     V4_SHEET:['На эту позу уже назначен готовый спрайт. Оставьте один способ анимации.','A sprite sheet and a skeleton both control this pose. Choose one.'],
@@ -431,7 +438,7 @@ const HearthCopy = (() => {
     NOT_REQUIRED:["Не требуется", "Not required"],
     ONE_DRAFT_IS_STORED_IN_THIS:["Браузер хранит один черновик. Для проверки зависимостей подключите файлы в свойствах мода. Они останутся в этой вкладке до перезагрузки.", "This browser stores one draft. Attach files in mod properties to check dependencies. They stay in this tab until reload."],
     OPEN:["Открыть", "Open"],
-    OPEN_AN_API_1_OR_2:["Откройте .lhmod версии 1, 2 или 3", "Open an API 1, 2 or 3 .lhmod file"],
+    OPEN_SUPPORTED_MOD:["Откройте файл .lhmod с API 1–4", "Open a .lhmod file using API 1–4"],
     OPEN_A_FILE:["Открыть файл", "Open a file"],
     OPEN_MOD:["Открыть мод", "Open mod"],
     OPTION:["Вариант ", "Option "],

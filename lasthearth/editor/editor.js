@@ -12,7 +12,7 @@
   let frame=0, brush=null, messageTimer, lintTimer, saved=true, issue=null, recentField=null;
   // Attached references never enter the exported document or browser draft.
   const library=new Map();
-  let bundle=null;
+  let bundle=null,usesStorageResearch=false;
   const past=[],future=[];
   const t=(key,...values)=>HearthCopy.get(en,key,values);
   let editTag='en';
@@ -69,7 +69,14 @@
   const names=HearthCopy.names;
   const name=(key,plural=false)=>names[key][(en?1:0)+(plural?2:0)];
   const ru=HearthCopy.terms;
-  const human=k=>!en && H.has(ru,k)?ru[k]:k==='transport'?'Trade':(k[0]?.toUpperCase()??'')+k.slice(1).replaceAll('_',' ');
+  function human(k){
+    if(k==='spec_storage_i')return t('STORAGE_I');
+    if(k==='spec_storage_ii')return t('STORAGE_II');
+    if(/^music[1-6]$/.test(k))return t('MUSIC_SLOT',k.slice(5));
+    if(!en && H.has(ru,k))return ru[k];
+    return k==='transport'?'Trade':(k[0]?.toUpperCase()??'')+k.slice(1).replaceAll('_',' ');
+  }
+  const categoryName=k=>kind==='buildings' && (k==='crops'||k==='farm')?t('ORCHARD_FARM'):human(k);
   function el(tag,cls,...children) {
     const n=document.createElement(tag);
     if(cls) n.className=cls;
@@ -209,9 +216,10 @@
     });
   }
   function validate() {
-    clearTimeout(lintTimer);issue=null;bundle=null;
+    clearTimeout(lintTimer);issue=null;bundle=null;usesStorageResearch=false;
     try{
       const pack=H.pack(raw??H.encode(doc),en);
+      usesStorageResearch=!!pack.usesStorageResearch;
       A.validate(pack.doc,assets,en);
       if(assets.size){
         // The exact compressed size is checked on export.
@@ -662,6 +670,7 @@
     }else if(bundle?.missing.size)box.append(div('flex gold',icon('alert'),el('strong','',t('PACK_PARTIAL'))));
     else box.append(div('flex good',icon('check'),el('strong','',t('VALIDATION_PASSED'))));
     box.append(el('small','',t('FILE')+' · '+compact.format(total/1024)+' / 512 '+t('KIB')+' · API '+(doc.api??1)));
+    if(usesStorageResearch || bundle?.usesStorageResearch)box.append(note(t('STORAGE_VERSION')));
     if(bundle){
       if(bundle.missing.size)box.append(note(missingFiles()));
       else box.append(div('load-order',el('strong','',t('PACK_ORDER')),el('ol','',
@@ -678,7 +687,7 @@
       const locale=tab==='languages'?editTag:(en?'en':'ru');
       const heading=el('h2','',localized(row,'name',kind===ROOT?'nameEn':'en',locale)||row.id);
       heading.dir='auto';heading.lang=locale;
-      const category=row.category?human(row.category):name(kind);
+      const category=row.category?categoryName(row.category):name(kind);
       d.append(heading,span('badge',icon(kind),category));
       for(const field of kind==='events'?['description','text']:['description']){
         const desc=localized(row,field,field+'En',locale);
@@ -1101,7 +1110,15 @@
       action.dataset.key='action';
       box.append(pick(r,'actor',name('actors'),refsFor('actors','—')),
         twin(field(t('ACTION'),action),field(t('V3_DIR'),dir)),note(t('ZIP_ATLAS')));
-    }else box.append(pick(r,'cue',t('V3_CUE'),H.cues),note(t('ZIP_AUDIO')));
+    }else{
+      const cue=pick(r,'cue',t('V3_CUE'),H.cues);
+      const hint=note('');
+      const showHint=()=>{hint.textContent=t(/^music[56]$/.test(r.cue)?'MUSIC_EXTRA':
+        /^music[1-4]$/.test(r.cue)?'MUSIC_REPLACE':'ZIP_AUDIO');};
+      cue.addEventListener('change',showHint);
+      showHint();
+      box.append(cue,hint);
+    }
     const options=files().filter(path=>matchesMedia(kind,path)).map(path=>[path,path]);
     box.append(pick(r,'file',t('FILE'),[['',t('ZIP_CHOOSE')],...options],'',true),assetButton(r));
     const preview=mediaPreview(r.file);if(preview)box.append(preview);
@@ -1423,7 +1440,10 @@
     } else {
       if(H.categories[kind]) {
         const defaultCategory={resources:'materials',buildings:r.type==='wall'?'home':r.type==='decor'?'decor':'crafts',recipes:'crafts',research:'foundations'}[kind];
-        const category=pick(r,'category',t('CATEGORY'),[['',t('AUTO')+' · '+human(defaultCategory)],...H.categories[kind]],'',kind==='buildings');
+        // Keep the original key on imported buildings until their category changes.
+        const categories=H.categories[kind].filter(k=>kind!=='buildings'||k!=='crops')
+          .map(k=>[kind==='buildings' && k==='farm' && r.category==='crops'?'crops':k,categoryName(k)]);
+        const category=pick(r,'category',t('CATEGORY'),[['',t('AUTO')+' · '+categoryName(defaultCategory)],...categories],'',kind==='buildings');
         const duration=num(r,'seconds',t('WORK_TIME_S'),1,3600,kind==='research'?60:15);
         const study=pick(r,'research',t('RESEARCH'),refsFor('research',t('NOT_REQUIRED')));
         const g=div('stack divided',section(t('GAMEPLAY'),'sliders'));
