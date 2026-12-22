@@ -175,47 +175,21 @@ const projects = [
     }
   },
   {
-    id: 'kitten-watch', playId: 'ru.kava.catcatgo', campaign: 'kw_launch', platform: 'Android',
-    categories: ['android'], stack: ['Godot', 'GDScript', 'Android'],
-    ru: {
-      name: 'Муркин дозор',
-      guide: 'Как пережить первую ночь',
-      brief: 'Днём стройте башни, а ночью управляйте котёнком и защищайте дом.',
-      details: 'Два моста и семь монет. Поставите по башне у каждого моста или потратите четыре монеты на частокол? Ночью вы сами ведёте котёнка к месту прорыва. В этой стратегии без рекламы все 120 уровней можно пройти без покупок. Есть платные облики, спутники и усиления.',
-      screens: [
-        ['kitten-watch-day-ru', 'Расстановка башен на острове перед началом боя'],
-        ['kitten-watch-night-ru', 'Ночная защита дома от гигантского краба']
-      ],
-      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/ru/', siteLabel: 'Страница игры'
-    },
-    en: {
-      name: 'Kitten Watch',
-      guide: 'First night guide',
-      brief: 'Build towers by day and guide your kitten through the night to defend your home.',
-      details: 'Two bridges, seven coins. Do you build a tower at each bridge or spend four coins on a fence? At night, steer your kitten to the rescue. This ad-free tower defense game has 120 stages you can play without paying. Outfits, companions and boosts are optional purchases.',
-      screens: [
-        ['kitten-watch-day-en', 'Tower placement on an island before the battle'],
-        ['kitten-watch-night-en', 'Defending the house from a giant crab at night']
-      ],
-      site: 'https://kavabunga6.github.io/privacy-docs/catcatgo/game/', siteLabel: 'Game website'
-    }
-  },
-  {
-    id: 'lasthearth', playId: 'ru.kava.lasthearth', inReview: true, platform: 'Android',
+    id: 'lasthearth', playId: 'ru.kava.lasthearth', platform: 'Android',
     categories: ['android'], stack: ['Java', 'Android Canvas'],
     ru: {
       name: 'Последний очаг',
       brief: 'Постройте поселение у реки и помогите жителям пережить первую зиму.',
       details: 'Распределите работу между поселенцами, соберите урожай и запаситесь дровами до холодов. Отправляйте экспедиции в долину и торгуйте с соседями. В редакторе модов можно придумать новые здания и события для своей колонии.',
       screens: [['lasthearth-ru', 'Дома, огород и мост через реку в лесной колонии']],
-      site: 'https://kavabunga6.github.io/lasthearth/', siteLabel: 'Страница игры', guide: 'Об игре', guidePath: ''
+      site: 'https://kavabunga6.github.io/lasthearth/', siteLabel: 'Страница игры', guide: 'Об игре'
     },
     en: {
       name: 'LastHearth',
       brief: 'Build a riverside settlement and help your colonists survive their first winter.',
       details: 'Assign jobs, gather the harvest and stockpile firewood before the cold sets in. Send expeditions into the valley and trade with neighboring settlements. Use the mod editor to design new buildings and events for your colony.',
       screens: [['lasthearth-en', 'A woodland colony with houses, crops and a bridge across the river']],
-      site: 'https://kavabunga6.github.io/lasthearth/en/', siteLabel: 'Game website', guide: 'About the game', guidePath: ''
+      site: 'https://kavabunga6.github.io/lasthearth/en/', siteLabel: 'Game website', guide: 'About the game'
     }
   }
 ];
@@ -241,7 +215,7 @@ const examples = {
   }
 };
 
-const order = ['preview', 'widget', 'models', 'smenka', 'kitten-watch', 'lasthearth', 'space', 'farm', 'history'];
+const order = ['preview', 'widget', 'models', 'smenka', 'lasthearth', 'space', 'farm', 'history'];
 projects.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 const find = selector => document.querySelector(selector);
 const github = find('.github').href;
@@ -284,7 +258,7 @@ function renderCards() {
     if (content.guide) {
       const guide = document.createElement('a');
       guide.className = 'guide-link';
-      guide.href = content.site + (content.guidePath ?? '#bridges');
+      guide.href = content.site;
       guide.textContent = content.guide;
       description.append(' ', guide);
     }
