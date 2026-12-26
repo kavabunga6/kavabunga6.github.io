@@ -2,7 +2,7 @@
 // API 4 forms share the editor's undo history, validation, references and draft.
 const HearthExtension=ui=>{
   const H=HearthFormat;
-  const {t,term,el,div,span,note,button,field,selectBox,refsFor,num,pick,group,twin,drop,
+  const {t,term,el,div,span,note,button,field,textBox,selectBox,refsFor,num,pick,group,twin,drop,
     remember,changed,refresh,addLine,section,name,human,confirmAction,render}=ui;
   const options=keys=>keys.map(key=>[key,term(key)]);
   function chooser(key,title,values,selected,change){
@@ -14,8 +14,9 @@ const HearthExtension=ui=>{
     const s=r.subject,settler=s==='settler';
     const targets=[['all',term('all')],...options(H.subjects[s]??[])];
     if(settler){
+      targets.push(['person:',t('V4_BY_NUMBER')]);
       for(let i=0;i<6;i++)targets.push(['role:'+i,t('V4_ROLE',term('role:'+i))]);
-      for(let i=0;i<128;i++)targets.push(['person:'+i,t('V4_PERSON',i+1)]);
+      for(let i=0;i<H.legacySettlers;i++)targets.push(['person:'+i,t('V4_PERSON',i+1)]);
     }
     for(const k of H.behaviorKinds(s))for(const [id,title] of refsFor(k,'','','customOnly')){
       if(!targets.some(([v])=>v===id))targets.push([id,name(k)+' · '+title]);
@@ -29,14 +30,24 @@ const HearthExtension=ui=>{
       if(!H.phases(value).includes(r.when))delete r.when;
       action(H.tactics(value)[0]);
     });
-    const target=chooser('target',t('V4_TARGET'),targets,r.target??'all',value=>{
-      r.target=value;
+    const byNumber=settler && /^person:(?:-?\d+(?:\.\d+)?)?$/.test(r.target)
+      && (r.target==='person:' || !targets.some(([id])=>id===r.target));
+    const target=chooser('target',t('V4_TARGET'),targets,byNumber?'person:':r.target??'all',value=>{
+      r.target=value==='person:'?'person:'+H.legacySettlers:value;
       if(!H.tactics(s,value).includes(r.action))action(H.tactics(s,value)[0]);
     });
     const [min,max]=H.tacticBounds(r.action);
     const value=num(r,'value',t(settler?'V4_VALUE':r.action==='pace'?'V4_SPEED':'V4_RADIUS'),min,max,settler?45:min,!settler);
-    const box=div('stack v4-controls',twin(subject,target),
-      twin(pick(r,'when',t('V4_WHEN'),options(H.phases(s)),'always'),
+    const box=div('stack v4-controls',twin(subject,target));
+    if(byNumber){
+      const current=r.target.slice(7);
+      const input=textBox(current===''?'':Number(current)+1,(v,node)=>{
+        remember(node);r.target=v===''?'person:':'person:'+(Number(v)-1);refresh();
+      },{key:'settler',min:1,max:H.maxSettlers});
+      const row=field(t('SETTLER_NUMBER'),input,'1–'+H.maxSettlers);
+      row.dataset.issue='target';box.append(row);
+    }
+    box.append(twin(pick(r,'when',t('V4_WHEN'),options(H.phases(s)),'always'),
         chooser('action',t('ACTION'),options(H.tactics(s,r.target)),r.action,action)));
     if(settler)box.append(twin(pick(r,'job',t('V4_JOB'),H.professions),value),note(t('V4_PRIORITY')));
     else{

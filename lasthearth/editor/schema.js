@@ -11,11 +11,12 @@ const HearthFormat = (() => {
     "enemies": ["rat","skeleton","demon","bandit"],
     "dungeons": ["cellar","inferno","cave","village"],
     "drops": ["medicine","herbs","preserves","books","gears","springs","fur","vegetables","metal","lenses","birch","silver"],
-    "resources": ["wood","stone","food","meals","medicine","metal","cloth","parts","silver","rifles","clothing","herbs","armor","tools","fuel","shotguns","longrifles","clay","sand","planks","bricks","glass","fish","salmon","birch","apples","potatoes","wheat","corn","rice","vegetables","milk","eggs","wool","carcasses","meat","hides","fur","flour","bread","smoked","cheese","preserves","paper","ink","books","lenses","gears","springs","clocks","cement","tiles","soap","dye","tapestries"],
-    "research": ["insulation","agriculture","defense","energy","industry","radio","medicine","spec_insulation","spec_agronomy","spec_batteries","spec_manufacturing","spec_medicine","spec_diplomacy","spec_joinery","spec_ceramics","spec_glassmaking","spec_storage_i","spec_storage_ii","blueprints","masonry","hydraulics","concrete","tiling","baths","district","mechanics","precision","winding","telescope","timepieces","grid","nightshift","pollination","dyeing","preservation","weaving","pickling","pastry","rotation","papermaking","print","schooling","archive","festival","galleries","renaissance","survey","caravans","charter","ledger","league","exchange","guilds","botany","soapmaking","care","cleanliness","rehabilitation","healing","longevity"],
+    "resources": ["wood","stone","food","meals","medicine","metal","cloth","parts","silver","rifles","clothing","herbs","armor","tools","fuel","shotguns","longrifles","clay","sand","planks","bricks","glass","fish","salmon","birch","apples","potatoes","wheat","corn","rice","vegetables","milk","eggs","wool","carcasses","meat","hides","fur","flour","bread","smoked","cheese","preserves","paper","ink","books","lenses","gears","springs","clocks","cement","tiles","soap","dye","tapestries","club","knife","spear","bow","axe","sword","crossbow","revolver","pistol","carbine","assault","machinegun","lastwatch","cap","helmet","vest","plate","gaiters","greaves","mace","machete","pike","longbow","smg","musket","jacket","parka","cloak","mail","brigandine","coif","visor","boots","cuisses","wooden_sword","laser"],
+    "research": ["insulation","agriculture","defense","energy","industry","radio","medicine","spec_insulation","spec_agronomy","spec_batteries","spec_manufacturing","spec_medicine","spec_diplomacy","spec_joinery","spec_ceramics","spec_glassmaking","spec_storage_i","spec_storage_ii","spec_mining","spec_silver_smelting","blueprints","masonry","hydraulics","concrete","tiling","baths","district","mechanics","precision","winding","telescope","timepieces","grid","nightshift","pollination","dyeing","preservation","weaving","pickling","pastry","rotation","papermaking","print","schooling","archive","festival","galleries","renaissance","survey","caravans","charter","ledger","league","exchange","guilds","botany","soapmaking","care","cleanliness","rehabilitation","healing","longevity"],
     "buildings": ["bench","sawmill","kiln","glassworks","mixer","stove","mill","bakery","dairy","apiary","butcher","smoker","cannery","cellar","forge","engineering","refinery","optician","clockshop","tailor","loom","dyehouse","papermill","printing","clinic","herbalist","soapmaker","infirmary"],
-    "facilities": ["wall","door","bed","fire","stock","stove","bench","lamp","heater","trap","cotton","herbgarden","table","recreation","forge","tailor","clinic","solar","battery","freezer","turret","radio","grave","bridge","statue","prisonbed","hospital","barricade","generator","watermill","hydroponic","cooler","drill","training","refinery","stonewall","pen","sawmill","kiln","glassworks","greenhouse","depot","brickwall","concretewall","fishing_pier","fishing_net","pine","birch","orchard","potato","wheat","corn","rice","vegetables","irrigation","composter","butcher","smoker","mill","bakery","dairy","cannery","chair","cabinet","bookshelf","rug","planter","fountain","well","pump","tank","basin","school","gazebo","papermill","printing","library","stage","gallery","engineering","optician","clockshop","observatory","mixer","bath","soapmaker","dyehouse","loom","apiary","cellar","herbalist","market_hall","pavilion","posthouse","infirmary","substation","milestone","window","simple_grave","pyre","armchair","screen","sideboard","toolrack","lectern","granary","dirt_road","wood_road","stone_road","trading_post","cemetery","crematorium","shrine"],
-    "residentJobs": ["chop","forage","mine","build","haul","harvest","cook","research","fuel","remove","craft","tend","extinguish","repair","hunt","tame","capture","prison_care","rescue","bury","refuel","drill","train","salvage","remove_wire","excavate","special_research","explore","roof","feed","scout","comfort","mod_build","mod_craft","mod_study","errand","loft","water_crop","restore_crop"],
+    "facilities": ["wall","door","bed","fire","stock","stove","bench","lamp","heater","trap","cotton","herbgarden","table","recreation","forge","tailor","clinic","solar","battery","freezer","turret","radio","grave","bridge","statue","prisonbed","hospital","barricade","generator","watermill","hydroponic","cooler","drill","training","refinery","stonewall","pen","sawmill","kiln","glassworks","greenhouse","depot","brickwall","concretewall","fishing_pier","fishing_net","pine","birch","orchard","potato","wheat","corn","rice","vegetables","irrigation","composter","butcher","smoker","mill","bakery","dairy","cannery","chair","cabinet","bookshelf","rug","planter","fountain","well","pump","tank","basin","school","gazebo","papermill","printing","library","stage","gallery","engineering","optician","clockshop","observatory","mixer","bath","soapmaker","dyehouse","loom","apiary","cellar","herbalist","market_hall","pavilion","posthouse","infirmary","substation","milestone","window","simple_grave","pyre","armchair","screen","sideboard","toolrack","lectern","granary","dirt_road","wood_road","stone_road","trading_post","cemetery","crematorium","shrine","fence","brazier","torch"],
+    "residentJobs": ["chop","forage","mine","build","haul","harvest","cook","research","fuel","remove","craft","tend","extinguish","repair","hunt","tame","capture","prison_care","rescue","bury","refuel","drill","train","salvage","remove_wire","excavate","special_research","explore","roof","feed","scout","comfort","mod_build","mod_craft","mod_study","errand","loft","water_crop","restore_crop","clear_pile"],
+    "gearDefaults": {"rifle":{"damage":19,"range":4,"reloadMs":1400},"clothing":{"protection":15},"armor":{"protection":45,"movePenalty":0},"tools":{"speed":120},"shotgun":{"damage":30,"rangeTenths":25,"reloadMs":2100},"sniper":{"damage":27,"range":6,"reloadMs":2600},"club":{"damage":12,"range":1,"reloadMs":1080},"knife":{"damage":10,"range":1,"reloadMs":720},"spear":{"damage":16,"range":2,"reloadMs":1450},"bow":{"damage":14,"range":4,"reloadMs":1620},"axe":{"damage":26,"range":1,"reloadMs":1510},"sword":{"damage":19,"range":1,"reloadMs":950},"crossbow":{"damage":24,"range":6,"reloadMs":2450},"revolver":{"damage":14,"range":3,"reloadMs":900},"pistol":{"damage":11,"range":3,"reloadMs":640},"carbine":{"damage":32,"range":8,"reloadMs":2320},"assault":{"damage":10,"range":4,"reloadMs":490},"machinegun":{"damage":9,"range":5,"reloadMs":360},"helmet":{"protection":19,"movePenalty":4},"legs":{"protection":17,"movePenalty":5},"mace":{"damage":28,"range":1,"reloadMs":1660},"machete":{"damage":14,"range":1,"reloadMs":860},"pike":{"damage":21,"range":3,"reloadMs":1840},"longbow":{"damage":17,"range":6,"reloadMs":1850},"smg":{"damage":8,"range":3,"reloadMs":380},"musket":{"damage":43,"range":7,"reloadMs":3600},"wooden_sword":{"damage":11,"range":1,"reloadMs":900},"laser":{"damage":32,"range":8,"reloadMs":1200}},
     "attackIntervals": {"rat":940,"skeleton":1220,"demon":1480,"bandit":1150},
     "dungeon": {"sizes":[[17,11],[33,21]],"radius":4,"guards":3},
     "recipeBook": {
@@ -49,7 +50,7 @@ const HearthFormat = (() => {
       "insulators":{"output":{"core:parts":4},"station":"core:glassworks","research":"core:spec_glassmaking"},
       "cut_meat":{"output":{"core:meat":6},"station":"core:butcher"},
       "smoke_fish":{"output":{"core:smoked":4},"station":"core:smoker"},
-      "smoke_salmon":{"output":{"core:smoked":6},"station":"core:smoker"},
+      "smoke_salmon":{"output":{"core:smoked":4},"station":"core:smoker"},
       "smoke_meat":{"output":{"core:smoked":5},"station":"core:smoker"},
       "mill_wheat":{"output":{"core:flour":6},"station":"core:mill"},
       "mill_corn":{"output":{"core:flour":4},"station":"core:mill"},
@@ -66,7 +67,7 @@ const HearthFormat = (() => {
       "wool_cloth":{"output":{"core:cloth":6},"station":"core:tailor"},
       "fur_coat":{"output":{"core:clothing":1},"station":"core:tailor"},
       "birch_planks":{"output":{"core:planks":9},"station":"core:sawmill"},
-      "porridge":{"output":{"core:meals":5},"station":"core:stove"},
+      "porridge":{"output":{"core:meals":3},"station":"core:stove"},
       "grill":{"output":{"core:meals":4},"station":"core:stove"},
       "lunch":{"output":{"core:meals":4},"station":"core:stove"},
       "sheets":{"output":{"core:paper":6},"station":"core:papermill","research":"core:papermaking"},
@@ -88,7 +89,7 @@ const HearthFormat = (() => {
       "green_dye":{"output":{"core:dye":4},"station":"core:dyehouse","research":"core:dyeing"},
       "weave":{"output":{"core:cloth":10},"station":"core:loom","research":"core:weaving"},
       "tapestries":{"output":{"core:tapestries":2},"station":"core:loom","research":"core:weaving"},
-      "honey":{"output":{"core:meals":6},"station":"core:apiary","research":"core:pollination"},
+      "honey":{"output":{"core:meals":3},"station":"core:apiary","research":"core:pollination"},
       "pickles":{"output":{"core:preserves":10},"station":"core:cellar","research":"core:pickling"},
       "yoghurt":{"output":{"core:cheese":6},"station":"core:cellar","research":"core:pickling"},
       "gingerbread":{"output":{"core:meals":12},"station":"core:bakery","research":"core:pastry"},
@@ -97,7 +98,48 @@ const HearthFormat = (() => {
       "treatment":{"output":{"core:medicine":7},"station":"core:infirmary","research":"core:healing"},
       "glass_mosaic":{"output":{"core:tiles":7},"station":"core:kiln","research":"core:tiling"},
       "enamel_clock":{"output":{"core:clocks":3},"station":"core:clockshop","research":"core:timepieces"},
-      "brocade_book":{"output":{"core:books":6},"station":"core:printing","research":"core:galleries"}
+      "brocade_book":{"output":{"core:books":6},"station":"core:printing","research":"core:galleries"},
+      "make_club":{"output":{"core:club":1},"station":"core:bench"},
+      "make_knife":{"output":{"core:knife":1},"station":"core:bench"},
+      "make_spear":{"output":{"core:spear":1},"station":"core:bench"},
+      "make_bow":{"output":{"core:bow":1},"station":"core:bench"},
+      "make_axe":{"output":{"core:axe":1},"station":"core:forge","research":"core:defense"},
+      "make_sword":{"output":{"core:sword":1},"station":"core:forge","research":"core:defense"},
+      "make_crossbow":{"output":{"core:crossbow":1},"station":"core:forge","research":"core:defense"},
+      "make_revolver":{"output":{"core:revolver":1},"station":"core:forge","research":"core:defense"},
+      "make_pistol":{"output":{"core:pistol":1},"station":"core:forge","research":"core:industry"},
+      "make_carbine":{"output":{"core:carbine":1},"station":"core:forge","research":"core:radio"},
+      "make_assault":{"output":{"core:assault":1},"station":"core:engineering","research":"core:mechanics"},
+      "make_machinegun":{"output":{"core:machinegun":1},"station":"core:engineering","research":"core:winding"},
+      "make_cap":{"output":{"core:cap":1},"station":"core:tailor"},
+      "make_helmet":{"output":{"core:helmet":1},"station":"core:forge","research":"core:defense"},
+      "make_vest":{"output":{"core:vest":1},"station":"core:tailor"},
+      "make_plate":{"output":{"core:plate":1},"station":"core:forge","research":"core:industry"},
+      "make_gaiters":{"output":{"core:gaiters":1},"station":"core:tailor"},
+      "make_greaves":{"output":{"core:greaves":1},"station":"core:forge","research":"core:defense"},
+      "make_mace":{"output":{"core:mace":1},"station":"core:forge","research":"core:defense"},
+      "make_machete":{"output":{"core:machete":1},"station":"core:forge"},
+      "make_pike":{"output":{"core:pike":1},"station":"core:forge","research":"core:defense"},
+      "make_longbow":{"output":{"core:longbow":1},"station":"core:bench","research":"core:defense"},
+      "make_smg":{"output":{"core:smg":1},"station":"core:engineering","research":"core:mechanics"},
+      "make_musket":{"output":{"core:musket":1},"station":"core:forge","research":"core:industry"},
+      "make_jacket":{"output":{"core:jacket":1},"station":"core:tailor"},
+      "make_parka":{"output":{"core:parka":1},"station":"core:tailor","research":"core:insulation"},
+      "make_cloak":{"output":{"core:cloak":1},"station":"core:tailor","research":"core:weaving"},
+      "make_mail":{"output":{"core:mail":1},"station":"core:forge","research":"core:defense"},
+      "make_brigandine":{"output":{"core:brigandine":1},"station":"core:tailor","research":"core:industry"},
+      "make_coif":{"output":{"core:coif":1},"station":"core:forge","research":"core:defense"},
+      "make_visor":{"output":{"core:visor":1},"station":"core:forge","research":"core:industry"},
+      "make_boots":{"output":{"core:boots":1},"station":"core:tailor"},
+      "make_cuisses":{"output":{"core:cuisses":1},"station":"core:forge","research":"core:industry"},
+      "felt_boots":{"output":{"core:boots":1},"station":"core:tailor"},
+      "farm_breakfast":{"output":{"core:meals":4},"station":"core:stove"},
+      "milk_rice":{"output":{"core:meals":6},"station":"core:stove"},
+      "milk_pancakes":{"output":{"core:meals":8},"station":"core:stove"},
+      "bread_pudding":{"output":{"core:meals":11},"station":"core:bakery"},
+      "hot_sandwiches":{"output":{"core:meals":14},"station":"core:stove","research":"core:agriculture"},
+      "make_wooden_sword":{"output":{"core:wooden_sword":1},"station":"core:bench"},
+      "make_laser":{"output":{"core:laser":1},"station":"core:engineering","research":"core:grid"}
     }
   };
   core.recipes=Object.keys(core.recipeBook);
@@ -120,8 +162,9 @@ const HearthFormat = (() => {
   const effectRefs={give:'resources',take:'resources',goodwill:'factions',sick:'diseases'};
   const effects={mood:[-20,20],warmth:[-20,20],set:[-1000,1000],add:[-1000,1000],
     goodwill:[-20,20],sick:[1,75],cure:[1,75],give:[1,100],take:[1,100]};
+  const maxSettlers=12800,legacySettlers=128;
   const metricLimit=op=>({known:1,exists:1,answered:1,person:100,goodwill:100,research:7,choice:3,season:3,story:13,
-    morale:100,danger:100,pressure:100,losses:128,pledges:6,approach:4,rhythm:2}[op]??1000000);
+    morale:100,danger:100,pressure:100,losses:maxSettlers,pledges:6,approach:4,rhythm:2}[op]??1000000);
   function expression(text,mode){
     const [head='',second='',third='']=text.trim().split(/ +/);
     if(mode==='do'){
@@ -161,7 +204,23 @@ const HearthFormat = (() => {
   const professions=[...jobs.slice(1),'kitchen'];
   const behaviorKinds=subject=>subject==='settler'?['traits','professions']:[subject==='animal'?'animals':'enemies'];
   const types = words('station wall decor well granary depot bed heater stove table chair lamp fridge bench');
-  const equipment = words('rifle shotgun sniper armor clothing tools');
+  const legacyEquipment=words('rifle shotgun sniper armor clothing tools');
+  const extraWeapons=Object.keys(core.gearDefaults).filter(key=>
+    !legacyEquipment.includes(key) && 'damage' in core.gearDefaults[key]);
+  const kitArmor=words('armor helmet legs');
+  const equipment=[...legacyEquipment,...extraWeapons,'helmet','legs'];
+  const weapons=[...legacyEquipment.slice(0,3),...extraWeapons];
+  const gearStats={
+    damage:[weapons,1,200],range:[weapons,1,16],reloadMs:[weapons,200,10000],
+    protection:[[...kitArmor,'clothing'],0,90],movePenalty:[kitArmor,0,25],speed:[['tools'],50,250]
+  };
+  // The core goods registry is append-only. A recipe that yields a new item
+  // also needs the updated game even if a mod never names that item directly.
+  const newGoods=new Set(core.resources.slice(core.resources.indexOf('tapestries')+1));
+  const armoryGoods=new Set(core.resources.slice(core.resources.indexOf('greaves')+1));
+  const roads=words('hermit smuggler');
+  const trades=words('herbalist hunter gunsmith soldier collector outlaw');
+  const fighters=words('lookout shield marksman assault arsonist medic chief');
   const foods = words('none meal snack ingredient');
   const animation = words('hammer join lay set dig fit sow');
   const work = words('chop mine forage haul craft');
@@ -174,6 +233,8 @@ const HearthFormat = (() => {
     resources:'food nutrition spoilage equipment damage range protection speed',
     buildings:'animation',recipes:'action'
   };
+  const v4Fields={resources:'reloadMs movePenalty',buildings:'size',dungeons:'layout variants',
+    encounters:'roadside profession prisonerChance days roles drop'};
   const simple = words('motions sounds');
   const noArt = [...simple,...extension,'drops','encounters','jobs','actors'];
   const optionalName = words('scripts drops motions sounds jobs behaviors skeletons');
@@ -394,7 +455,7 @@ const HearthFormat = (() => {
     }
     need(m.rules || kinds.some(k=>k!=='sprites' && index.get(k).size),'mod','ADD_A_GAME_ITEM_OR_A');
     const canonical = v => v.includes(':')?v:m.id+':'+v;
-    let usesStorageResearch=false;
+    let usesStorageResearch=false,usesRoadside=false,usesArmory=false,usesLargeRoster=false;
     function ref(kind,v,p,base=kind) {
       text(v,p,97);
       const [owner,key,...rest]=canonical(v).split(':');
@@ -402,6 +463,11 @@ const HearthFormat = (() => {
         owner===m.id ? index.get(kind)?.has(key) : owner==='core' ? core[base]?.includes(key) : has(dependencies,owner));
       need(ok,p,'UNKNOWN_REFERENCE_0',v);
       if(kind==='research' && owner==='core' && (key==='spec_storage_i'||key==='spec_storage_ii'))usesStorageResearch=true;
+      if(owner==='core' && (kind==='resources' || kind==='recipes')){
+        const ids=kind==='recipes'?Object.keys(core.recipeBook[key].output).map(v=>v.slice(5)):[key];
+        if(ids.some(id=>newGoods.has(id)))usesRoadside=true;
+        if(ids.some(id=>armoryGoods.has(id)))usesArmory=true;
+      }
       if(loaded && owner!==m.id && owner!=='core' && loaded.has(owner))
         need(loaded.get(owner).index?.get(kind)?.has(key),p,'MISSING_PACKAGE_ITEM',v,HearthCopy.names[kind][en?1:0]);
       return canonical(v);
@@ -503,6 +569,7 @@ const HearthFormat = (() => {
     function gauge(row,p,step) {
       const op=metric(row.measure,p+'.measure',!step && row.slot==='people');
       number(row.target??1,p+'.target',1,metricLimit(op));
+      if(op==='losses' && row.target>legacySettlers)usesLargeRoster=true;
       if (step) {
         one(row.action??'reach',p+'.action',['reach','deliver']);
         need(!['choice','story'].includes(op),p+'.measure','USE_ANSWERED_OR_FLAG');
@@ -587,8 +654,11 @@ const HearthFormat = (() => {
       one(d.subject,p+'.subject',Object.keys(subjects));one(d.when??'always',p+'.when',phases(d.subject));
       const target=d.target??'all',settler=d.subject==='settler';
       text(target,p+'.target',97);
-      if(target!=='all' && !subjects[d.subject].includes(target) &&
-          !(settler && /^(role:[0-5]|person:(0|[1-9]\d?|1[01]\d|12[0-7]))$/.test(target))){
+      if(settler && /^person:(0|[1-9]\d{0,4})$/.test(target)){
+        const slot=Number(target.slice(7))+1;
+        number(slot,p+'.target',1,maxSettlers);
+        if(slot>legacySettlers)usesLargeRoster=true;
+      }else if(target!=='all' && !subjects[d.subject].includes(target) && !(settler && /^role:[0-5]$/.test(target))){
         const [owner,key]=canonical(target).split(':');
         const types=behaviorKinds(d.subject),rows=owner===m.id?index:loaded?.get(owner)?.index;
         const group=types.find(type=>rows?.get(type)?.has(key))??types[0];
@@ -607,8 +677,8 @@ const HearthFormat = (() => {
       const p=k+'['+i+']';
       if (k==='sprites') {sprite(d,p);continue;}
       only(d,p,(simple.includes(k)?'id ':nameOnly.includes(k)?'id name en translations ':'id name en description descriptionEn translations ')+(noArt.includes(k)?'':'sprite ')+
-        (has(categories,k)?'category ':'')+keys[k]+(k==='dungeons' && v4?' layout variants':'')+
-        (k==='buildings' && v4?' size':'')+(v3 && extraFields[k]?' '+extraFields[k]:''));
+        (has(categories,k)?'category ':'')+keys[k]+(v4 && v4Fields[k]?' '+v4Fields[k]:'')+
+        (v3 && extraFields[k]?' '+extraFields[k]:''));
       translations(d,p,{name:has(categories,k)?56:48,description:240,...(k==='events'?{text:110}:{})});
       if (!optionalName.includes(k) || has(d,'name')) text(d.name,p+'.name',longName(k)?56:48);
       if (has(d,'en')) text(d.en,p+'.en',life.includes(k)||advanced.includes(k)&&!longName(k)?48:56);
@@ -623,15 +693,17 @@ const HearthFormat = (() => {
         case 'resources':
           one(d.food??'none',p+'.food',foods);
           range('nutrition',1,100);range('spoilage',0,100);
-          if(has(d,'equipment'))one(d.equipment,p+'.equipment',equipment);
+          if(has(d,'equipment'))one(d.equipment,p+'.equipment',v4?equipment:legacyEquipment);
+          if(d.equipment && !legacyEquipment.includes(d.equipment) || has(d,'reloadMs') || has(d,'movePenalty'))usesRoadside=true;
+          if(armoryGoods.has(d.equipment))usesArmory=true;
           if(d.equipment)need(!d.food || d.food==='none',p+'.equipment','FOOD_EQUIPMENT');
           if(d.spoilage)need(d.food && d.food!=='none',p+'.spoilage','FOOD_SPOILAGE');
           if(has(d,'nutrition'))need(['meal','snack'].includes(d.food),p+'.nutrition','FOOD_NUTRITION');
-          for(const [key,allowed] of Object.entries({damage:['rifle','shotgun','sniper'],range:['rifle','shotgun','sniper'],
-            protection:['armor','clothing'],speed:['tools']})){
-            if(has(d,key))need(allowed.includes(d.equipment),p+'.'+key,'EQUIP_PARAMETER');
+          for(const [key,[allowed,lo,hi]] of Object.entries(gearStats)){
+            if(!has(d,key))continue;
+            need(allowed.includes(d.equipment),p+'.'+key,'EQUIP_PARAMETER');
+            range(key,lo,hi);
           }
-          range('damage',1,200);range('range',1,16);range('protection',0,90);range('speed',50,250);
           break;
         case 'buildings':
           one(d.type??'station',p+'.type',v3?types:types.slice(0,3));
@@ -663,7 +735,8 @@ const HearthFormat = (() => {
           }
           break;
         case 'traits':case 'professions':
-          range('settler',1,128);range('rate',50,200);range('warmth',-10,15);
+          range('settler',1,maxSettlers);range('rate',50,200);range('warmth',-10,15);
+          if(d.settler>legacySettlers)usesLargeRoster=true;
           if(has(d,'job')) {text(d.job,p+'.job',32);one(d.job.toLowerCase(),p+'.job',jobs);}
           break;
         case 'factions':
@@ -730,11 +803,26 @@ const HearthFormat = (() => {
           }
           for(const k of ['clue','cache','gate','relic'])if(has(d,k))ref('drops',d[k],p+'.'+k);
           break;
-        case 'encounters':
-          need(has(d,'dungeon')!==has(d,'raid'),p,'CHOOSE_ENCOUNTER');
+        case 'encounters':{
+          need(['dungeon','raid','roadside'].filter(key=>has(d,key)).length===1,p,v4?'ROAD_KIND':'CHOOSE_ENCOUNTER');
           if(has(d,'dungeon'))ref('dungeons',d.dungeon,p+'.dungeon');
           range('raid',1,4);range('chance',1,100);range('limit',1,30);range('interval',1,365);
+          if(has(d,'roadside'))one(d.roadside,p+'.roadside',roads);
+          const camp=d.roadside==='smuggler';
+          for(const [key,allowed] of Object.entries({profession:d.roadside==='hermit',prisonerChance:camp,
+            days:camp,roles:camp||has(d,'raid'),drop:has(d,'roadside')})){
+            if(has(d,key))need(allowed,p+'.'+key,'ROAD_PARAMETER');
+          }
+          if(has(d,'profession'))one(d.profession,p+'.profession',trades);
+          range('prisonerChance',0,100);range('days',1,3);
+          if(has(d,'roles')){
+            list(d.roles,p+'.roles',camp?2:d.raid,camp?6:d.raid);
+            d.roles.forEach((v,i)=>one(v,p+'.roles['+i+']',fighters));
+          }
+          if(has(d,'drop'))ref('drops',d.drop,p+'.drop');
+          if(d.roadside || d.roles)usesRoadside=true;
           break;
+        }
         case 'jobs':
           one(d.action,p+'.action',work);
           ref('resources',d.resource,p+'.resource');
@@ -776,7 +864,7 @@ const HearthFormat = (() => {
       active.delete(d.id);visited.add(d.id);
     }
     for (const d of index.get('research').values()) visit(d);
-    return {doc:m,meta:m,index,commands,population,slots,bindings,usesStorageResearch};
+    return {doc:m,meta:m,index,commands,population,slots,bindings,usesStorageResearch,usesRoadside,usesArmory,usesLargeRoster};
   }
   function pack(source,en=false){
     const data=verify(source,en);
@@ -846,10 +934,13 @@ const HearthFormat = (() => {
       active.delete(id);ordered.set(id,p);
     }
     visit(root);
-    return {ordered,missing,total,usesStorageResearch:[...ordered.values()].some(p=>p.usesStorageResearch)};
+    const activePacks=[...ordered.values()];
+    return {ordered,missing,total,usesStorageResearch:activePacks.some(p=>p.usesStorageResearch),
+      usesRoadside:activePacks.some(p=>p.usesRoadside),usesArmory:activePacks.some(p=>p.usesArmory),
+      usesLargeRoster:activePacks.some(p=>p.usesLargeRoster)};
   }
   return {verify,pack,collection,encode,bytes,kinds,life,categories,core,seasons,jobs,keys,basic,rates,limit,has,namePattern,tagPattern,
-    versionPattern,versionKey,metricRefs,metrics,metricLimit,personal,comparisons,effects,effectRefs,expression,format,
-    advanced,types,equipment,foods,animation,work,moves,cues,directions,assetPath,simple,noArt,optionalName,enemyBounds,windupLimit,guardPosts,
+    versionPattern,versionKey,maxSettlers,legacySettlers,metricRefs,metrics,metricLimit,personal,comparisons,effects,effectRefs,expression,format,
+    advanced,types,equipment,legacyEquipment,gearStats,roads,trades,fighters,foods,animation,work,moves,cues,directions,assetPath,simple,noArt,optionalName,enemyBounds,windupLimit,guardPosts,
     jobGoods,nameOnly,longName,extension,rigActions,enemyActions,singlePoses,bones,angles,generators,subjects,phases,tactics,tacticBounds,professions,behaviorKinds};
 })();

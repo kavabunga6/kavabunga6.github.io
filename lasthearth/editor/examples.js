@@ -145,6 +145,32 @@ const HearthExamples = (() => {
         season:'winter',input:{'forest_tea:mint':1,'core:apples':1},output:{'forest_tea:tea':3}}]
     };
   }
+  function roadside(){
+    return {
+      api:4,id:'roadside',name:'Дым у реки',nameEn:'Smoke by the river',version:'1.0',author:'LastHearth',
+      description:'У отшельника можно купить лёгкие поножи. Через несколько дней контрабандисты приведут пленника.',
+      descriptionEn:'A hermit sells light greaves. Several days later smugglers arrive with a captive.',
+      resources:[
+        {id:'reedbow',name:'Речной арбалет',en:'River crossbow',category:'equipment',equipment:'crossbow',
+          damage:22,range:6,reloadMs:2100,price:98},
+        {id:'guards',name:'Лёгкие поножи',en:'Light greaves',category:'equipment',equipment:'legs',
+          protection:13,movePenalty:2,price:46},
+        {id:'helm',name:'Каска часового',en:'Sentry helmet',category:'equipment',equipment:'helmet',
+          protection:18,movePenalty:3,price:66,start:1}
+      ],
+      drops:[{id:'peddler',resource:'guards',amount:1},{id:'cache',resource:'reedbow',amount:1}],
+      encounters:[
+        {id:'visitor',name:'Тихон',en:'Rowan',
+          description:'В долине поселился охотник.',descriptionEn:'A hunter has settled in the valley.',
+          when:['day >= 2'],roadside:'hermit',profession:'hunter',drop:'peddler',limit:1},
+        {id:'smoke',name:'Дым над деревьями',en:'Smoke above the treetops',
+          when:['day >= 5'],roadside:'smuggler',days:2,prisonerChance:100,
+          roles:['lookout','shield','marksman'],drop:'cache',limit:1},
+        {id:'rivals',name:'Следопыты вышли к тракту',en:'Trackers reach the road',
+          when:['day >= 9'],raid:2,roles:['lookout','marksman'],chance:20,limit:1}
+      ]
+    };
+  }
   function mine(){
     return {
       api:3,id:'forgotten_mine',name:'Забытая шахта',nameEn:'Forgotten mine',version:'1.0',author:'LastHearth',
@@ -232,5 +258,5 @@ const HearthExamples = (() => {
   function step(en) {
     return {name:en?'Firewood':'Запас дров',description:en?'Gather 60 wood.':'Соберите 60 единиц древесины.',measure:'stock.core:wood',target:60,reward:{'core:meals':2}};
   }
-  return {tea,letters,teaOrders,mine,echoes,blank,entry,step};
+  return {tea,letters,teaOrders,mine,echoes,roadside,blank,entry,step};
 })();

@@ -12,7 +12,7 @@
   let frame=0, brush=null, messageTimer, lintTimer, saved=true, issue=null, recentField=null;
   // Attached references never enter the exported document or browser draft.
   const library=new Map();
-  let bundle=null,usesStorageResearch=false;
+  let bundle=null,usesStorageResearch=false,usesRoadside=false,usesArmory=false,usesLargeRoster=false;
   const past=[],future=[];
   const t=(key,...values)=>HearthCopy.get(en,key,values);
   let editTag='en';
@@ -70,8 +70,11 @@
   const name=(key,plural=false)=>names[key][(en?1:0)+(plural?2:0)];
   const ru=HearthCopy.terms;
   function human(k){
+    if(H.has(HearthCopy.arsenal,k))return HearthCopy.arsenal[k][en?1:0];
     if(k==='spec_storage_i')return t('STORAGE_I');
     if(k==='spec_storage_ii')return t('STORAGE_II');
+    if(k==='spec_mining')return t('SPEC_MINING');
+    if(k==='spec_silver_smelting')return t('SPEC_SILVER_SMELTING');
     if(/^music[1-6]$/.test(k))return t('MUSIC_SLOT',k.slice(5));
     if(!en && H.has(ru,k))return ru[k];
     return k==='transport'?'Trade':(k[0]?.toUpperCase()??'')+k.slice(1).replaceAll('_',' ');
@@ -216,10 +219,13 @@
     });
   }
   function validate() {
-    clearTimeout(lintTimer);issue=null;bundle=null;usesStorageResearch=false;
+    clearTimeout(lintTimer);issue=null;bundle=null;usesStorageResearch=false;usesRoadside=false;usesArmory=false;usesLargeRoster=false;
     try{
       const pack=H.pack(raw??H.encode(doc),en);
       usesStorageResearch=!!pack.usesStorageResearch;
+      usesRoadside=!!pack.usesRoadside;
+      usesArmory=!!pack.usesArmory;
+      usesLargeRoster=!!pack.usesLargeRoster;
       A.validate(pack.doc,assets,en);
       if(assets.size){
         // The exact compressed size is checked on export.
@@ -252,6 +258,7 @@
         button(t('TEA_HOUSE_EXAMPLE'),'recipes',()=>use(E.tea,'resources'),'secondary'),
         button(t('RULE_DEMOS'),'events',()=>use(E.letters,'events'),'secondary'),
         button(t('V4_DEMO'),'layouts',()=>use(E.echoes,'layouts'),'secondary'),
+        button(t('ROAD_DEMO'),'encounters',()=>use(E.roadside,'encounters'),'secondary'),
         button(t('V3_DEMO'),'dungeons',()=>use(E.mine,'dungeons'),'secondary'),
         button(t('RULE_LINKED_DEMO'),'chain',()=>use(E.teaOrders),'secondary')),
       button(t('OPEN_A_FILE'),'open',()=>$('#upload').click(),'action-link'));
@@ -671,6 +678,9 @@
     else box.append(div('flex good',icon('check'),el('strong','',t('VALIDATION_PASSED'))));
     box.append(el('small','',t('FILE')+' · '+compact.format(total/1024)+' / 512 '+t('KIB')+' · API '+(doc.api??1)));
     if(usesStorageResearch || bundle?.usesStorageResearch)box.append(note(t('STORAGE_VERSION')));
+    if(usesLargeRoster || bundle?.usesLargeRoster)box.append(note(t('LARGE_ROSTER_VERSION')));
+    if(usesArmory || bundle?.usesArmory)box.append(note(t('ARMORY_VERSION')));
+    else if(usesRoadside || bundle?.usesRoadside)box.append(note(t('ROAD_VERSION')));
     if(bundle){
       if(bundle.missing.size)box.append(note(missingFiles()));
       else box.append(div('load-order',el('strong','',t('PACK_ORDER')),el('ol','',
@@ -1124,6 +1134,10 @@
     const preview=mediaPreview(r.file);if(preview)box.append(preview);
     return box;
   }
+  function gearLabel(key){
+    const armor={armor:'ARMOR_BODY',helmet:'ARMOR_HEAD',legs:'ARMOR_LEGS'};
+    return H.has(armor,key)?t(armor[key]):human(key);
+  }
   function resourceFields(r){
     const box=group();
     const food=selectBox(H.foods,r.food??'none',value=>changed(()=>{
@@ -1131,11 +1145,10 @@
       if(!['meal','snack'].includes(value))delete r.nutrition;
     }));
     food.dataset.key='food';food.disabled=!!r.equipment;
-    const gear=selectBox([['',human('none')],...H.equipment],r.equipment??'',value=>changed(()=>{
+    const types=doc.api===4?H.equipment:H.legacyEquipment;
+    const gear=selectBox([['',human('none')],...types.map(key=>[key,gearLabel(key)])],r.equipment??'',value=>changed(()=>{
       if(value)r.equipment=value;else delete r.equipment;
-      if(!['rifle','sniper','shotgun'].includes(value)){delete r.damage;delete r.range;}
-      if(!['armor','clothing'].includes(value))delete r.protection;
-      if(value!=='tools')delete r.speed;
+      for(const [key,[allowed]] of Object.entries(H.gearStats))if(!allowed.includes(value))delete r[key];
     }));
     gear.dataset.key='equipment';gear.disabled=!!r.food && r.food!=='none';
     box.append(twin(field(t('V3_FOOD'),food),field(t('V3_EQUIP'),gear)));
@@ -1144,13 +1157,77 @@
       box.append(r.food==='ingredient'?spoilage:twin(
         num(r,'nutrition',t('V3_NUTRITION'),1,100,r.food==='meal'?55:24),spoilage));
     }
-    if(['rifle','sniper','shotgun'].includes(r.equipment))box.append(twin(
-      num(r,'damage',t('V3_DAMAGE'),1,200,t('DEFAULT')),num(r,'range',t('V3_RANGE'),1,16,t('DEFAULT'))));
-    if(['armor','clothing'].includes(r.equipment))box.append(num(r,'protection',t('V3_PROTECT'),0,90,t('DEFAULT')));
-    if(r.equipment==='tools')box.append(num(r,'speed',t('SPEED'),50,250,t('DEFAULT')));
+    const labels={damage:'V3_DAMAGE',range:'V3_RANGE',reloadMs:'ATTACK_DELAY',
+      protection:'V3_PROTECT',movePenalty:'ARMOR_SLOW',speed:'SPEED'};
+    const stats=[],base=H.core.gearDefaults[r.equipment];
+    for(const [key,[allowed,lo,hi]] of Object.entries(H.gearStats)){
+      if(!allowed.includes(r.equipment) || doc.api<4 && ['reloadMs','movePenalty'].includes(key))continue;
+      const value=key==='range' && base.rangeTenths?base.rangeTenths/10:base[key];
+      stats.push(num(r,key,t(labels[key]),lo,hi,value??t('DEFAULT')));
+    }
+    if(stats.length>=2)box.append(twin(...stats.splice(0,2)));
+    box.append(...stats);
     return box;
   }
-  const extension=HearthExtension({t,term:key=>H.has(HearthCopy.extension,key)?HearthCopy.extension[key][en?1:0]:human(key),el,div,span,note,button,square,field,selectBox,refsFor,num,pick,group,twin,drop,
+  const roadOptions=keys=>keys.map(key=>[key,HearthCopy.roadside[key][en?1:0]]);
+  function roster(r,size){
+    const raid=H.has(r,'raid'), min=raid?1:2, max=raid?4:6;
+    const box=group(div('caption',t('ROAD_ROLES')));
+    if(raid)box.append(note(t('ROAD_RAID_HINT')));
+    if(!r.roles){
+      const choose=addLine(t('ROAD_MANUAL'),()=>changed(()=>r.roles=H.fighters.slice(0,raid?r.raid:min)));
+      const sync=()=>choose.disabled=raid && (!Number.isInteger(r.raid)||r.raid<min||r.raid>max);
+      size?.addEventListener('input',sync);
+      sync();box.append(choose);
+      return box;
+    }
+    for(const [index,role] of r.roles.entries()){
+      const title=t('ROAD_FIGHTER',index+1);
+      const select=selectBox(roadOptions(H.fighters),role,next=>changed(()=>r.roles[index]=next),title);
+      select.dataset.key='roles';
+      const remove=drop(()=>changed(()=>{
+        r.roles.splice(index,1);
+        if(raid)r.raid=r.roles.length;
+      }),t('REMOVE')+' · '+title);
+      remove.disabled=r.roles.length<=min;
+      const row=div('line-edit',select,remove);row.dataset.issue='roles['+index+']';box.append(row);
+    }
+    box.append(addLine(t('ROAD_ADD'),()=>changed(()=>{
+      r.roles.push(H.fighters.find(role=>!r.roles.includes(role))??H.fighters[0]);
+      if(raid)r.raid=r.roles.length;
+    }),r.roles.length>=max),button(t('ROAD_ROLL'),null,()=>changed(()=>delete r.roles),'secondary'));
+    return box;
+  }
+  function encounterFields(r){
+    const box=group(),raid=H.has(r,'raid'),camp=r.roadside==='smuggler',v4=doc.api===4;
+    const options=[['raid',t('V3_RAID')],['dungeon',name('dungeons')],...(v4?roadOptions(H.roads):[])];
+    const choose=selectBox(options,r.roadside??(raid?'raid':'dungeon'),key=>changed(()=>{
+      for(const field of ['roadside','raid','dungeon','profession','prisonerChance','days','roles'])delete r[field];
+      if(!H.roads.includes(key))delete r.drop;
+      if(key==='raid')r.raid=1;
+      else if(key==='dungeon')r.dungeon=refsFor('dungeons')[0][0];
+      else r.roadside=key;
+    }));
+    choose.dataset.key='encounterType';
+    const type=field(t('TYPE'),choose);
+    let count;
+    if(r.roadside){
+      box.append(type);
+      if(camp)box.append(twin(num(r,'days',t('ROAD_DAYS'),1,3,'1–3'),
+        num(r,'prisonerChance',t('ROAD_CAPTIVE'),0,100,25)));
+      else box.append(note(t('ROAD_NAME')),pick(r,'profession',t('ROAD_TRADE'),[['',t('ROAD_RANDOM')],...roadOptions(H.trades)]));
+      box.append(pick(r,'drop',t(camp?'ROAD_LOOT':'ROAD_DROP'),refsFor('drops',t('DEFAULT'))));
+    }else if(raid){
+      const size=num(r,'raid',t('V3_RAID_SIZE'),1,4,1,true);
+      count=size.querySelector('input');count.disabled=!!r.roles;
+      box.append(twin(type,size));
+    }else box.append(twin(type,pick(r,'dungeon',name('dungeons'),refsFor('dungeons'))));
+    if(v4 && (raid||camp))box.append(roster(r,count));
+    box.append(twin(num(r,'chance',t('CHANCE'),1,100,100),num(r,'interval',t('INTERVAL_DAYS'),1,365,3)),
+      num(r,'limit',t('TRIGGER_LIMIT'),1,30,1));
+    return box;
+  }
+  const extension=HearthExtension({t,term:key=>H.has(HearthCopy.extension,key)?HearthCopy.extension[key][en?1:0]:human(key),el,div,span,note,button,square,field,textBox,selectBox,refsFor,num,pick,group,twin,drop,
     remember,changed,refresh,addLine,section,name,human,confirmAction,render});
   function specialFields(r) {
     if(H.extension.includes(kind))return extension[kind](r);
@@ -1196,16 +1273,7 @@
         box.append(guards,group(section(name('drops',true),'drops'),twin(find('clue'),find('cache')),twin(find('gate'),find('relic'))));
         break;
       }
-      case 'encounters':{
-        const raid=H.has(r,'raid');
-        const choose=selectBox([['raid',t('V3_RAID')],['dungeon',name('dungeons')]],raid?'raid':'dungeon',key=>changed(()=>{
-          if(key==='raid'){delete r.dungeon;r.raid=1;}else{delete r.raid;r.dungeon=refsFor('dungeons')[0][0];}
-        }));
-        box.append(twin(field(t('TYPE'),choose),raid?num(r,'raid',t('V3_RAID_SIZE'),1,4,1,true):
-          pick(r,'dungeon',name('dungeons'),refsFor('dungeons'))),twin(n('chance',t('CHANCE'),1,100,100),
-          n('interval',t('INTERVAL_DAYS'),1,365,3)),n('limit',t('TRIGGER_LIMIT'),1,30,1));
-        break;
-      }
+      case 'encounters': box.append(encounterFields(r));break;
       case 'jobs':{
         const outputs=id=>{
           const [owner,key]=id.includes(':')?id.split(':'):[doc.id,id];
@@ -1258,7 +1326,7 @@
         box.append(twin(field(t('HARVEST'),item),amt));break;
       }
       case 'traits':case 'professions':
-        box.append(twin(n('settler',t('SETTLER_NUMBER'),1,128,1),pick(r,'job',t('ACTIVITY'),H.jobs,'all')),
+        box.append(twin(n('settler',t('SETTLER_NUMBER'),1,H.maxSettlers,1),pick(r,'job',t('ACTIVITY'),H.jobs,'all')),
           twin(n('rate',t('PACE_2'),50,200,100),n('warmth',t('WARMTH'),-10,15,0)));break;
       case 'diseases':case 'scripts':
         box.append(twin(n('chance',t('CHANCE'),1,100,100),interval(365)));

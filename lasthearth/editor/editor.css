@@ -129,7 +129,10 @@ main>*,.panel,.dialog-content>* {min-width:0}
 .field>span:first-child small{margin-left:auto;color:var(--muted);font-size:.78rem;font-weight:400}
 .field>span:first-child .glyph {height:16px;width:16px;align-self:center}
 .twin>.field,.triple>.field,.params>.field {display:grid;grid-row:span 2;grid-template-rows:subgrid;gap:7px;align-self:stretch}
-.twin:has(select[data-key="category"]) {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.twin:has(select:is([data-key="category"],[data-key="equipment"],[data-key="encounterType"])),
+.twin:has(input:is([data-key="movePenalty"],[data-key="damage"],[data-key="prisonerChance"])) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))
+}
 input:not([type=file]), textarea, select {
   display:block; width:100%;min-height:var(--h);border-radius:7px;border:1px solid var(--border);
   background-color:var(--input);padding:9px 12px;line-height:1.45; color:var(--fg);

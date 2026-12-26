@@ -46,6 +46,38 @@ const HearthCopy = (() => {
     bench:'Верстак',sawmill:'Лесопилка',kiln:'Обжиг',glassworks:'Стекольня',mixer:'Бетономешалка',stove:'Кухня',mill:'Мельница',bakery:'Пекарня',dairy:'Сыроварня',apiary:'Пасека',butcher:'Разделка',smoker:'Коптильня',cannery:'Консервный цех',cellar:'Погреб',forge:'Кузница',engineering:'Механический цех',refinery:'Перегонка',optician:'Оптический стол',clockshop:'Часовая мастерская',tailor:'Швейный стол',loom:'Ткацкий станок',dyehouse:'Красильня',papermill:'Бумажная мельница',printing:'Печатный станок',clinic:'Медпункт',herbalist:'Травная лавка',soapmaker:'Мыловарня',infirmary:'Санаторий',
     insulation:'Утепление',agriculture:'Земледелие',defense:'Оборона',energy:'Энергия',industry:'Производство',radio:'Радиосвязь',masonry:'Каменная кладка',pollination:'Пчеловодство'
   };
+  const arsenal={
+    club:['Дубинка','Club'],knife:['Нож','Knife'],spear:['Копьё','Spear'],bow:['Охотничий лук','Hunting bow'],
+    axe:['Боевой топор','Battle axe'],sword:['Меч','Sword'],crossbow:['Арбалет','Crossbow'],
+    revolver:['Револьвер','Revolver'],pistol:['Пистолет','Pistol'],carbine:['Карабин','Carbine'],
+    assault:['Автомат','Assault rifle'],machinegun:['Пулемёт','Machine gun'],lastwatch:['Последний дозор','Last Watch'],
+    cap:['Кожаный шлем','Leather helmet'],helmet:['Стальная каска','Steel helmet'],vest:['Кожаный жилет','Leather vest'],
+    plate:['Тяжёлый бронежилет','Heavy body armor'],gaiters:['Кожаные гамаши','Leather gaiters'],
+    greaves:['Стальные поножи','Steel greaves'],
+    mace:['Булава','Mace'],
+    machete:['Мачете','Machete'],
+    pike:['Пика','Pike'],
+    longbow:['Длинный лук','Longbow'],
+    smg:['Пистолет-пулемёт','Submachine gun'],
+    musket:['Мушкет','Musket'],
+    wooden_sword:['Деревянный меч','Wooden sword'],laser:['Лазерная винтовка','Laser rifle'],
+    jacket:['Стёганка','Quilted jacket'],
+    parka:['Меховая парка','Fur parka'],
+    cloak:['Плащ разведчика','Scout cloak'],
+    mail:['Кольчуга','Chainmail'],
+    brigandine:['Бригантина','Brigandine'],
+    coif:['Кольчужный капюшон','Mail coif'],
+    visor:['Шлем с забралом','Visored helm'],
+    boots:['Походные сапоги','Trail boots'],
+    cuisses:['Латные поножи','Plate greaves']
+  };
+  const roadside={
+    hermit:['Отшельник','Hermit'],smuggler:['Привал контрабандистов','Smuggler camp'],
+    herbalist:['Травник','Herbalist'],hunter:['Охотник','Hunter'],gunsmith:['Оружейник','Gunsmith'],
+    soldier:['Старый военный','Veteran'],collector:['Коллекционер','Collector'],outlaw:['Беглый контрабандист','Fugitive smuggler'],
+    lookout:['Дозорный','Lookout'],shield:['Щитоносец','Shield bearer'],marksman:['Стрелок','Marksman'],
+    assault:['Штурмовик','Assault trooper'],arsonist:['Поджигатель','Arsonist'],medic:['Медик','Medic'],chief:['Главарь','Chief']
+  };
   const extension={
     'role:0':['Универсал','Generalist'],'role:1':['Строитель','Builder'],'role:2':['Добытчик','Gatherer'],
     'role:3':['Фермер','Farmer'],'role:4':['Исследователь','Researcher'],'role:5':['Смотритель','Caretaker'],
@@ -74,7 +106,33 @@ const HearthCopy = (() => {
   const messages={
     STORAGE_I:['Хранение I','Storage I'],
     STORAGE_II:['Хранение II','Storage II'],
+    SPEC_MINING:['Рудное дело','Mining'],
+    SPEC_SILVER_SMELTING:['Плавка серебра','Silver Smelting'],
     STORAGE_VERSION:['Для исследований «Хранение I» и «Хранение II» нужна сборка №125 или новее.','Storage I and Storage II require build 125 or later.'],
+    ROAD_DEMO:['Дым у реки · API 4','Smoke by the river · API 4'],
+    ROAD_VERSION:['Мод использует новые встречи или снаряжение. Нужна версия игры новее сборки №126.','This mod uses new encounters or equipment. It needs a game version later than build 126.'],
+    ARMORY_VERSION:['Для этого мода нужен расширенный арсенал. Если в моде есть деревянный меч или лазерная винтовка, проверьте, есть ли деревянный меч в рецептах верстака.','This mod needs the expanded arsenal. If it uses wooden swords or laser rifles, check for the wooden sword in the workbench recipes.'],
+    LARGE_ROSTER_VERSION:['Значения выше 128 для номеров жителей и счётчика потерь требуют версии игры с поддержкой больших поселений.','Settler numbers and loss targets above 128 require a game version with large settlement support.'],
+    ROAD_KIND:['Выберите один тип встречи.','Choose exactly one encounter type.'],
+    ROAD_PARAMETER:['Этот параметр не подходит к типу встречи.','This setting is not available for this encounter type.'],
+    ROAD_TRADE:['Занятие отшельника','Hermit’s trade'],
+    ROAD_NAME:['Название встречи станет именем отшельника и сохранится после его найма.','The encounter title is the hermit’s name. They keep it after recruitment.'],
+    ROAD_DROP:['Первый товар','First trade item'],
+    ROAD_LOOT:['Первый товар и добыча после победы','First trade item and loot after victory'],
+    ROAD_CAPTIVE:['Шанс пленника, %','Captive chance, %'],
+    ROAD_DAYS:['Срок привала, дней','Days at camp'],
+    ROAD_RANDOM:['Случайно','Random'],
+    ROAD_ROLES:['Состав отряда','Squad roster'],
+    ROAD_FIGHTER:['Боец {0}','Fighter {0}'],
+    ROAD_ADD:['Добавить бойца','Add fighter'],
+    ROAD_MANUAL:['Выбрать бойцов','Choose fighters'],
+    ROAD_ROLL:['Случайный состав','Random roster'],
+    ROAD_RAID_HINT:['Число нападающих зависит от сложности игры. Настройте до четырёх мест в отряде.','The difficulty limits the number of raiders. Assign up to four positions.'],
+    ARMOR_HEAD:['Защита головы','Head armor'],
+    ARMOR_BODY:['Защита тела','Body armor'],
+    ARMOR_LEGS:['Защита ног','Leg armor'],
+    ARMOR_SLOW:['Снижение скорости движения, %','Movement speed penalty, %'],
+    ATTACK_DELAY:['Пауза между атаками, мс','Time between attacks, ms'],
     ORCHARD_FARM:['Сад и ферма','Orchard and farm'],
     MUSIC_SLOT:['Музыка {0}','Music {0}'],
     MUSIC_REPLACE:['Этот файл заменит одну из четырёх мелодий поселения. Музыка в главном меню останется прежней.','This file replaces one of the four settlement tracks. The main menu music stays the same.'],
@@ -107,6 +165,7 @@ const HearthCopy = (() => {
     V4_ANIMAL:['Испуг срабатывает на диких животных при выборе следующей точки пути. Радиус задаётся в клетках.','Wild animals check this distance when choosing where to go next.'],
     V4_PRIORITY:['Чем выше вес, тем охотнее житель берётся за доступную работу. При совпадении условий важнее последнее правило.','A higher score favours available work. The last matching rule takes priority.'],
     V4_TARGET:['К кому применить','Apply to'],V4_PERSON:['Житель № {0}','Settler #{0}'],V4_ROLE:['Роль · {0}','Role · {0}'],
+    V4_BY_NUMBER:['По номеру','By number'],
     V4_SOURCE:['Привязка','Bind to'],V4_BY_SLOT:['Номер облика','Appearance slot'],
     V4_RIG:['Пропорции, %','Proportions, %'],V4_LIMITS:['Предел сгиба, °','Bend limits, °'],
     V4_PROPORTIONS:['Пропорции и суставы','Proportions and joints'],
@@ -549,5 +608,5 @@ const HearthCopy = (() => {
     const phrase=messages[key][en?1:0];
     return values.length ? phrase.replace(/\{(\d+)\}/g,(_,i)=>String(values[i])) : phrase;
   }
-  return {get,names,terms,extension};
+  return {get,names,terms,extension,arsenal,roadside};
 })();
